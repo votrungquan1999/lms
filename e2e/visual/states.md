@@ -132,8 +132,8 @@ Every row this tour creates is prefixed `[pools] `, and `resetOwnFixtures()` del
 
 ### Compose into a test — /admin/courses/[courseId]/tests/[testId]
 
-- [T1] pools/compose-panel-selected: "Add from Pools" panel listing all three pools, one checked with a draw count of 2, the other rows' count inputs disabled (compose-from-pools-form.tsx:130-178)
-- [T1] pools/compose-success: "Added 2 questions from pools" banner with the drawn copies now in the test's question list (compose-from-pools-form.tsx:185-189)
+- [T1] pools/compose-panel-selected: the "Add from question bank" page (…/tests/[testId]/from-bank) listing all three pools in the Pool / Available / Take grid, one ticked with "How many" set to 2, the empty pool's checkbox disabled with its helper line, the "What will be added" aside counting 2 questions above the "Add 2 questions" button (compose-from-pools-form.tsx:192-274, 277-311)
+- [T1] pools/compose-success: the "Added 2 questions from the question bank." status line with its "See the test" link, the grid reset to nothing ticked (compose-from-pools-form.tsx:314-321)
 
 ### Not captured
 

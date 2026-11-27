@@ -15,6 +15,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CourseDetailBreadcrumb from "../@breadcrumb/courses/[courseId]/page";
 import ResultsReportBreadcrumb from "../@breadcrumb/courses/[courseId]/results-report/page";
+import FromBankBreadcrumb from "../@breadcrumb/courses/[courseId]/tests/[testId]/from-bank/page";
 import ImportAiBreadcrumb from "../@breadcrumb/courses/[courseId]/tests/[testId]/import-ai/page";
 import TestDetailBreadcrumb from "../@breadcrumb/courses/[courseId]/tests/[testId]/page";
 import PoolDetailBreadcrumb from "../@breadcrumb/pools/[poolId]/page";
@@ -28,6 +29,7 @@ import TestTabsLayout from "../courses/[courseId]/tests/[testId]/(tabs)/layout";
 import TestDetailPage from "../courses/[courseId]/tests/[testId]/(tabs)/page";
 import TestSettingsPage from "../courses/[courseId]/tests/[testId]/(tabs)/settings/page";
 import TestSubmissionsPage from "../courses/[courseId]/tests/[testId]/(tabs)/submissions/page";
+import FromBankPage from "../courses/[courseId]/tests/[testId]/from-bank/page";
 import TestGradingPage from "../courses/[courseId]/tests/[testId]/grading/page";
 import ImportAiPage from "../courses/[courseId]/tests/[testId]/import-ai/page";
 import GradingVariantPage from "../grading/[testId]/page";
@@ -253,6 +255,15 @@ describe("Feature: a school admin who opens another school's record by id gets n
       },
     ],
     [
+      "courses/[courseId]/tests/[testId]/from-bank/page.tsx",
+      async () => {
+        const { courseId, testId } = await createForeignTest();
+        await expect(
+          FromBankPage({ params: Promise.resolve({ courseId, testId }) }),
+        ).rejects.toThrow("not found called");
+      },
+    ],
+    [
       "grading/[testId]/page.tsx",
       async () => {
         const { testId } = await createForeignTest();
@@ -393,6 +404,19 @@ describe("Feature: a school admin's breadcrumbs never name another school's reco
         const { courseId, testId } = await createForeignTest();
         render(
           await ImportAiBreadcrumb({
+            params: Promise.resolve({ courseId, testId }),
+          }),
+        );
+        expect(screen.getByText("Course")).toBeInTheDocument();
+        expect(screen.getByText("Test")).toBeInTheDocument();
+      },
+    ],
+    [
+      "@breadcrumb/courses/[courseId]/tests/[testId]/from-bank/page.tsx",
+      async () => {
+        const { courseId, testId } = await createForeignTest();
+        render(
+          await FromBankBreadcrumb({
             params: Promise.resolve({ courseId, testId }),
           }),
         );

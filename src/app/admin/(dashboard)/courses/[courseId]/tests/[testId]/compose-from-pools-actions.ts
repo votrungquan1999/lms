@@ -108,6 +108,8 @@ export async function composeFromPoolsAction(
         );
 
         const testPath = `/admin/courses/${parsed.data.courseId}/tests/${parsed.data.testId}`;
+        // The "available" counts render on the From question bank page.
+        const fromBankPath = `${testPath}/from-bank`;
         const composed = await questionService.composeFromPools(
           parsed.data.testId,
           resolvedSelections,
@@ -128,9 +130,10 @@ export async function composeFromPoolsAction(
               return pool?.name ?? "A pool";
             }),
           );
-          // The stale "(N available)" counts came from the pre-submit
-          // render — refresh them so a retry doesn't repeat this refusal.
+          // The Available counts came from the pre-submit render — refresh
+          // them so a retry doesn't repeat this refusal.
           revalidatePath(testPath);
+          revalidatePath(fromBankPath);
           return {
             success: false,
             message: formatEmptyPoolsMessage(emptyPoolNames),
@@ -138,9 +141,10 @@ export async function composeFromPoolsAction(
         }
 
         revalidatePath(testPath);
+        revalidatePath(fromBankPath);
         return {
           success: true,
-          message: `Added ${composed.length} question${composed.length !== 1 ? "s" : ""} from pools`,
+          message: `Added ${composed.length} question${composed.length !== 1 ? "s" : ""} from the question bank.`,
         };
       },
     );

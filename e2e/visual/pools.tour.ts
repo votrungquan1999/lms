@@ -19,7 +19,8 @@ const FORM_SOURCES = [
 ];
 const COMPOSE_SOURCES = [
   "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/compose-from-pools-form.tsx",
-  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/(tabs)/page.tsx",
+  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/from-bank/page.tsx",
+  "src/app/admin/(dashboard)/@breadcrumb/courses/[courseId]/tests/[testId]/from-bank/page.tsx",
 ];
 
 /** Marker on every row this tour creates, so cleanup can never touch seeded data. */
@@ -402,18 +403,20 @@ test("pools: drawing pool questions into a test", async ({ page }) => {
   });
   const testId = await idOf("test", { courseId, title: TEST_TITLE });
 
-  await page.goto(`/admin/courses/${courseId}/tests/${testId}`);
-  const compose = page.getByRole("button", { name: "Add from Pools" });
-  await expect(compose).toBeVisible();
-  await page.getByLabel(`Select pool ${POOL_MAIN}`).check();
-  await page.getByLabel(`Count for pool ${POOL_MAIN}`).fill("2");
+  await page.goto(`/admin/courses/${courseId}/tests/${testId}/from-bank`);
+  await expect(
+    page.getByRole("heading", { name: "Add from question bank", level: 1 }),
+  ).toBeVisible();
+  await page.getByLabel(`Use pool ${POOL_MAIN}`).check();
+  await page.getByLabel(`How many from ${POOL_MAIN}`).fill("2");
   await snap(page, "pools/compose-panel-selected", {
     sources: COMPOSE_SOURCES,
   });
 
-  await compose.click();
-  await expect(page.getByText(/Added 2 questions from pools/)).toBeVisible({
-    timeout: 20000,
-  });
+  await page.getByRole("button", { name: "Add 2 questions" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Added 2 questions from the question bank",
+    { timeout: 20000 },
+  );
   await snap(page, "pools/compose-success", { sources: COMPOSE_SOURCES });
 });

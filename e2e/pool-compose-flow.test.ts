@@ -7,7 +7,7 @@ const POOL_QUESTION_TITLE = "E2E Pool Question";
 
 /**
  * End-to-end: an admin builds a question pool, authors a question in it, then
- * composes that question into a test via the "Add from Pools" panel — the full
+ * composes that question into a test via the From question bank page — the full
  * Feature B flow through the UI. Runs serially; relies on the pre-authenticated
  * admin storage state (see auth.setup.ts), like the other admin e2e flows.
  */
@@ -78,16 +78,20 @@ test.describe("Question pool → compose test flow", () => {
     await page.getByText(COURSE_NAME).click();
     await page.getByText(TEST_NAME).click();
     await expect(page.getByRole("heading", { name: TEST_NAME })).toBeVisible();
+    // The Questions tab has no link to this page, so it is reached by address
+    await page.goto(`${new URL(page.url()).pathname}/from-bank`);
 
-    // Select the pool in the "Add from Pools" panel and compose 1 question.
-    await page.getByLabel(`Select pool ${POOL_NAME}`).check();
-    await page.getByRole("button", { name: "Add from Pools" }).click();
-    await expect(page.getByText(/Added 1 question from pools/)).toBeVisible({
+    // Tick the pool on the From question bank page and take 1 question.
+    await page.getByLabel(`Use pool ${POOL_NAME}`).check();
+    await page.getByRole("button", { name: "Add 1 question" }).click();
+    await expect(
+      page.getByText(/Added 1 question from the question bank/),
+    ).toBeVisible({
       timeout: 10000,
     });
 
     // The composed question now appears in the test's question list.
-    await page.reload();
+    await page.getByRole("link", { name: "See the test" }).click();
     await expect(page.getByText(POOL_QUESTION_TITLE)).toBeVisible();
   });
 });

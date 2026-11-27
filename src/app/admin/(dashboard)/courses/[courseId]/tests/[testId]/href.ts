@@ -51,3 +51,12 @@ export function buildTestGradingHref(courseId: string, testId: string): string {
 export function buildImportAiHref(courseId: string, testId: string): string {
   return `${buildTestQuestionsHref(courseId, testId)}/import-ai`;
 }
+
+/**
+ * Builds the path of the From question bank page of a test.
+ * @param courseId - The course the test belongs to.
+ * @param testId - The test to add questions to.
+ */
+export function buildFromBankHref(courseId: string, testId: string): string {
+  return `${buildTestQuestionsHref(courseId, testId)}/from-bank`;
+}

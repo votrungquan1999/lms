@@ -84,9 +84,35 @@ describe("composeFromPoolsAction", () => {
     const result = await composeFromPoolsAction(null, form);
 
     expect(result.success).toBe(true);
+    expect(result.message).toBe("Added 2 questions from the question bank.");
     const questions = await questionService.listQuestions("test-1");
     expect(questions).toHaveLength(2);
     expect(questions.map((q) => q.title).sort()).toEqual(["PQ1", "PQ2"]);
+    // Both the Questions tab and the from-bank page must show the new pool counts.
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/admin/courses/course-1/tests/test-1",
+    );
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/admin/courses/course-1/tests/test-1/from-bank",
+    );
+  });
+
+  it("says Added 1 question in the singular when one question is drawn", async () => {
+    const { poolQuestionService } = getTestServices();
+    await poolQuestionService.addPoolQuestion("pool-1", {
+      title: "PQ1",
+      content: "",
+      createdBy: "admin-1",
+    });
+
+    const form = new FormData();
+    form.set("testId", "test-1");
+    form.set("courseId", "course-1");
+    form.set("selections", JSON.stringify([{ poolId: "pool-1", count: 1 }]));
+
+    const result = await composeFromPoolsAction(null, form);
+
+    expect(result.message).toBe("Added 1 question from the question bank.");
   });
 
   it("names the emptied pool in the refusal and refreshes its available count", async () => {
@@ -112,6 +138,9 @@ describe("composeFromPoolsAction", () => {
     // form's own success path.
     expect(revalidatePath).toHaveBeenCalledWith(
       "/admin/courses/course-1/tests/test-1",
+    );
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/admin/courses/course-1/tests/test-1/from-bank",
     );
   });
 

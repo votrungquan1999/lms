@@ -15,11 +15,8 @@ import { isMcQuestion, type Question } from "src/lib/question-service";
 import { questionTypeWord } from "src/lib/question-type-words";
 import {
   getAnswerService,
-  getPoolQuestionService,
-  getQuestionPoolService,
   getQuestionService,
 } from "src/lib/services-singleton";
-import { ComposeFromPoolsForm } from "../compose-from-pools-form";
 import { buildImportAiHref } from "../href";
 import { ImportQuestionsForm } from "../import-questions-form";
 import { loadOwnedTestPage } from "../owned-test-page";
@@ -104,19 +101,6 @@ export default async function TestDetailPage({
     questions.map((q) => q.id),
   );
 
-  // Pools (with their current sizes) available to compose questions from.
-  const poolService = await getQuestionPoolService(session.school.id);
-  const poolQuestionService = await getPoolQuestionService(session.school.id);
-  const allPools = await poolService.listPools();
-  const composablePools = await Promise.all(
-    allPools.map(async (pool) => ({
-      id: pool.id,
-      name: pool.name,
-      questionCount: (await poolQuestionService.listPoolQuestions(pool.id))
-        .length,
-    })),
-  );
-
   const questionList = (
     <QuestionList
       questions={questions}
@@ -150,12 +134,6 @@ export default async function TestDetailPage({
             </Link>
           </Button>
         </div>
-
-        <ComposeFromPoolsForm
-          testId={testId}
-          courseId={courseId}
-          pools={composablePools}
-        />
 
         <Separator />
 

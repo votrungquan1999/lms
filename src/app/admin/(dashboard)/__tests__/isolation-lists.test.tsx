@@ -21,8 +21,8 @@ import CourseStudentsPage from "../courses/[courseId]/(tabs)/students/page";
 import { ManageEnrollmentsDialog } from "../courses/[courseId]/enroll-student-form";
 import ResultsReportPage from "../courses/[courseId]/results-report/page";
 import { ResultsReportSelectionProvider } from "../courses/[courseId]/results-report/results-report-selection.state";
-import TestDetailPage from "../courses/[courseId]/tests/[testId]/(tabs)/page";
 import { ComposeFromPoolsForm } from "../courses/[courseId]/tests/[testId]/compose-from-pools-form";
+import FromBankPage from "../courses/[courseId]/tests/[testId]/from-bank/page";
 import TestGradingPage from "../courses/[courseId]/tests/[testId]/grading/page";
 import CoursesPage from "../courses/page";
 import GradingHubPage from "../grading/page";
@@ -385,7 +385,7 @@ describe("Feature: a school admin's question pools show only their current schoo
     expect(screen.queryByText("Foreign Pool")).not.toBeInTheDocument();
   });
 
-  it("the test page's pool picker offers only the current school's pools", async () => {
+  it("the From question bank page offers only the current school's pools", async () => {
     const own = getTestServices(schoolId);
     const course = await own.courseService.createCourse({
       title: "Own Course",
@@ -398,7 +398,7 @@ describe("Feature: a school admin's question pools show only their current schoo
       createdBy: "school-b-admin",
     });
 
-    const page = await TestDetailPage({
+    const page = await FromBankPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
     });
 

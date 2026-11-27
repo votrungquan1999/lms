@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { addQuestionAction } from "../actions";
 import { QuestionCreatePanel } from "../question-edit.state";
-import { requestUploadSlotsAction } from "../question-media-actions";
 
 vi.mock("../actions", () => ({
   addQuestionAction: vi.fn(),

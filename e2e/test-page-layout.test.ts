@@ -32,22 +32,23 @@ test.describe("Test page layout", () => {
     ).toBeInViewport({ ratio: 1 });
   });
 
-  test("the Add from Pools card uses the full available width of the test page", async ({
+  test("the pool grid and summary fill the full available width of the From question bank page", async ({
     page,
   }) => {
     const { courseId, testId } = await withDb(async (db) => {
       const courseId = await insertCourse(db);
       const testId = await insertTest(db, courseId);
+      // With no pool the page shows a "No question pools exist yet" note and no form.
+      await insertPool(db);
       return { courseId, testId };
     });
 
-    await page.goto(`/admin/courses/${courseId}/tests/${testId}`);
-    const { cardWidth, availableWidth } = await page.evaluate(() => {
-      const heading = [
-        ...document.querySelectorAll('[data-slot="card-title"]'),
-      ].find((el) => el.textContent === "Add from Pools");
-      if (!heading) throw new Error("Add from Pools card not found");
-      const card = heading.closest('[data-slot="card"]') as HTMLElement;
+    await page.goto(`/admin/courses/${courseId}/tests/${testId}/from-bank`);
+    await expect(
+      page.getByRole("heading", { name: "Add from question bank" }),
+    ).toBeVisible();
+    const { formWidth, availableWidth } = await page.evaluate(() => {
+      const form = document.querySelector("main form") as HTMLElement;
       // The page's root content div — unconstrained by the section's own cap.
       const outer = document.querySelector("main > div") as HTMLElement;
       const outerStyle = getComputedStyle(outer);
@@ -55,15 +56,15 @@ test.describe("Test page layout", () => {
         Number.parseFloat(outerStyle.paddingLeft) +
         Number.parseFloat(outerStyle.paddingRight);
       return {
-        cardWidth: card.getBoundingClientRect().width,
+        formWidth: form.getBoundingClientRect().width,
         availableWidth: outer.getBoundingClientRect().width - paddingX,
       };
     });
 
-    expect(Math.abs(cardWidth - availableWidth)).toBeLessThanOrEqual(1);
+    expect(Math.abs(formWidth - availableWidth)).toBeLessThanOrEqual(1);
   });
 
-  test("an unbroken pool name never crushes its row in Add from Pools", async ({
+  test("an unbroken pool name never crushes its row on the From question bank page", async ({
     page,
   }) => {
     // ~2x the widest container, so a later widening can't silently hollow
@@ -77,7 +78,7 @@ test.describe("Test page layout", () => {
       return { courseId, testId };
     });
 
-    await page.goto(`/admin/courses/${courseId}/tests/${testId}`);
+    await page.goto(`/admin/courses/${courseId}/tests/${testId}/from-bank`);
     const row = page.getByTestId("compose-pool-row").filter({
       hasText: unbrokenName,
     });
@@ -88,7 +89,7 @@ test.describe("Test page layout", () => {
 
     // ...while the availability text stays on one line.
     const { availableHeight, availableLineHeight } = await row
-      .getByText(/available\)$/)
+      .getByText("No questions", { exact: true })
       .evaluate((el) => ({
         availableHeight: el.getBoundingClientRect().height,
         availableLineHeight: Number.parseFloat(getComputedStyle(el).lineHeight),
@@ -96,7 +97,7 @@ test.describe("Test page layout", () => {
     expect(availableHeight).toBeLessThanOrEqual(availableLineHeight * 1.2);
   });
 
-  test("only a pool with no questions is muted in Add from Pools", async ({
+  test("only a pool with no questions is muted on the From question bank page", async ({
     page,
   }) => {
     // The pool list is global, so a random tag keeps re-runs distinct.
@@ -112,7 +113,7 @@ test.describe("Test page layout", () => {
       return { courseId, testId };
     });
 
-    await page.goto(`/admin/courses/${courseId}/tests/${testId}`);
+    await page.goto(`/admin/courses/${courseId}/tests/${testId}/from-bank`);
     const opacityOf = (name: string) =>
       page
         .getByTestId("compose-pool-row")
@@ -122,6 +123,6 @@ test.describe("Test page layout", () => {
     // An unticked pool that has questions reads at full strength...
     expect(await opacityOf(filledName)).toBe("1");
     // ...and only the empty one is muted.
-    expect(await opacityOf(emptyName)).toBe("0.5");
+    expect(await opacityOf(emptyName)).toBe("0.55");
   });
 });
