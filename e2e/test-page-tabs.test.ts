@@ -164,6 +164,129 @@ test.describe("Test page tabs", () => {
     await page.close();
   });
 
+  test("a test with no questions says so in the header and offers the four ways to add as cards", async () => {
+    test.setTimeout(180_000);
+
+    // Given a test with no questions
+    const schoolId = own.schoolId;
+    const ids = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, {
+        title: "Empty Course",
+        schoolId,
+      });
+      const testId = await insertTest(db, courseId, {
+        title: "Empty Quiz",
+        schoolId,
+      });
+      return { courseId, testId };
+    });
+    const base = `/admin/courses/${ids.courseId}/tests/${ids.testId}`;
+
+    // When the teacher opens it
+    const page = await own.context.newPage();
+    await page.goto(base);
+    const main = page.getByRole("main");
+
+    // Then the header carries a "No questions yet" tag
+    await expect(
+      main.locator("header").getByText("No questions yet"),
+    ).toBeVisible();
+
+    // And the empty card explains and offers the four ways to add
+    await expect(
+      main.getByRole("heading", { name: "No questions yet" }),
+    ).toBeVisible();
+    await expect(
+      main.getByText(
+        "Add questions in any of these ways. You can mix them in one test.",
+      ),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("link", { name: /^Import with AI/ }),
+    ).toHaveAttribute("href", `${base}/import-ai`);
+    await expect(
+      main.getByRole("link", { name: /^From question bank/ }),
+    ).toHaveAttribute("href", `${base}/from-bank`);
+    await expect(
+      main.getByRole("button", { name: /^Write a question/ }),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("button", { name: /^Import from a JSON file/ }),
+    ).toBeVisible();
+
+    // And there is no number row, status line or view toggle
+    await expect(
+      main.getByRole("region", { name: "Question outline" }),
+    ).toHaveCount(0);
+    await expect(main.getByRole("status")).toHaveCount(0);
+    await expect(
+      main.getByRole("button", { name: "Student view" }),
+    ).toHaveCount(0);
+
+    // When the teacher picks Write a question
+    await main.getByRole("button", { name: /^Write a question/ }).click();
+
+    // Then the New question dialog opens
+    const dialog = page.getByRole("dialog", { name: "New question" });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    // When the teacher picks Import from a JSON file
+    await main
+      .getByRole("button", { name: /^Import from a JSON file/ })
+      .click();
+
+    // Then the JSON dialog opens
+    await expect(
+      page.getByRole("dialog", { name: "Import a JSON file" }),
+    ).toBeVisible();
+    await page.close();
+  });
+
+  test("deleting the last question brings the empty card back", async () => {
+    test.setTimeout(180_000);
+
+    // Given a test with one question
+    const schoolId = own.schoolId;
+    const ids = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, {
+        title: "Last Course",
+        schoolId,
+      });
+      const testId = await insertTest(db, courseId, {
+        title: "Last Quiz",
+        schoolId,
+      });
+      await insertQuestion(db, testId, { title: "Only one", order: 1 });
+      return { courseId, testId };
+    });
+    const page = await own.context.newPage();
+    await page.goto(`/admin/courses/${ids.courseId}/tests/${ids.testId}`);
+    const main = page.getByRole("main");
+    await expect(
+      main.getByRole("heading", { name: "No questions yet" }),
+    ).toHaveCount(0);
+
+    // When the teacher deletes it and confirms
+    await main.getByRole("button", { name: "Delete question" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete", exact: true })
+      .click();
+
+    // Then the empty card and the header tag appear
+    await expect(
+      main.getByRole("heading", { name: "No questions yet" }),
+    ).toBeVisible();
+    await expect(
+      main.locator("header").getByText("No questions yet"),
+    ).toBeVisible();
+    await page.close();
+  });
+
   test("a test of another school is not found on any tab", async () => {
     test.setTimeout(120_000);
 

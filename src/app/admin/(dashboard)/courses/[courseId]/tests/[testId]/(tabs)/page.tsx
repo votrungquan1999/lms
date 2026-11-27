@@ -17,6 +17,7 @@ import {
 import { loadOwnedTestPage } from "../owned-test-page";
 import { QuestionList } from "../question-list";
 import { TestQuestionsView } from "../test-questions-view";
+import { EmptyTest } from "./empty-test.ui";
 import { QuestionReadinessStrip } from "./question-readiness-strip.state";
 import { QuestionsPageProvider } from "./questions-page.state";
 import { QuestionsToolbar } from "./questions-toolbar";
@@ -127,7 +128,7 @@ export default async function TestDetailPage({
         />
 
         {questions.length === 0 ? (
-          questionList
+          <EmptyTest testId={testId} courseId={courseId} />
         ) : (
           <TestQuestionsView
             teacherView={

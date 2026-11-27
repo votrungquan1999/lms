@@ -161,7 +161,7 @@ test("tests: a brand-new test with no questions", async ({ page }) => {
 
   await gotoScratchTest(page);
   await expect(
-    page.getByText("No questions yet. Add one above or import from JSON."),
+    page.getByRole("heading", { name: "No questions yet" }),
   ).toBeVisible();
   await snap(page, "tests/detail-empty", { sources: DETAIL_SOURCES });
 });

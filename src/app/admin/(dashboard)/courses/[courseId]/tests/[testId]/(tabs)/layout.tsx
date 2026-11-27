@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import type { QuestionType } from "src/lib/question-service";
 import { questionTypeSummary } from "src/lib/question-type-words";
@@ -46,9 +47,14 @@ export default async function TestTabsLayout({
         className="flex w-full max-w-5xl flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-x-4"
       >
         <div className="min-w-0 md:flex-1">
-          <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">
-            {test.title}
-          </h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">
+              {test.title}
+            </h1>
+            {questionCount === 0 && (
+              <Badge variant="outline">No questions yet</Badge>
+            )}
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {questionTypeSummary(
               questionCount,

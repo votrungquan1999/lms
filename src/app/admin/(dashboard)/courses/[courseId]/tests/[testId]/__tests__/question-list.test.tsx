@@ -99,16 +99,16 @@ describe("Feature: Question List media preview", () => {
 });
 
 /**
- * Feature: A test with no questions yet says so, styled like its sibling
- * empty sections.
+ * Feature: The empty state of a test belongs to the page, not the list.
  */
-describe("Feature: Question list says when it is empty", () => {
-  it("shows non-centered empty text when there are no questions yet", () => {
-    render(<QuestionList questions={[]} courseId="course-1" />);
-
-    expect(screen.getByText(/no questions yet/i).className).toBe(
-      "text-sm text-muted-foreground",
+describe("Feature: Question list at zero questions", () => {
+  it("renders no cards and no sentence of its own", () => {
+    const { container } = render(
+      <QuestionList questions={[]} courseId="course-1" />,
     );
+
+    expect(container.textContent).toBe("");
+    expect(screen.queryByText(/no questions yet/i)).not.toBeInTheDocument();
   });
 });
 

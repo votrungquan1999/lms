@@ -26,11 +26,6 @@ export function QuestionList({
 }) {
   return (
     <div className="space-y-3">
-      {questions.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No questions yet. Add one above or import from JSON.
-        </p>
-      )}
       {questions.map((storedQuestion) => {
         // The preview shows resolved picture names; the Edit modal gets the stored text.
         const question = resolveQuestionLinks(storedQuestion);

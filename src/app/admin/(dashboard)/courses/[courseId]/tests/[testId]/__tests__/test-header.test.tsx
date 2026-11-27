@@ -110,4 +110,35 @@ describe("Feature: test header with nothing waiting", () => {
       /^Grade$/,
     );
   });
+
+  it("tags a test with no questions as No questions yet beside its zero counts", async () => {
+    // Given a test with no questions but one enrolled student
+    const { services, course, test } = await createEmptyTest();
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-1",
+      username: "u1",
+      name: "Stu",
+      createdBy: "admin",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin",
+    );
+
+    // When the teacher opens the test
+    render(
+      await TestTabsLayout({
+        children: null,
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    // Then the tag sits beside the title and the line counts zero questions
+    const heading = screen.getByRole("heading", { level: 1, name: "Quiz" });
+    expect(heading.parentElement).toHaveTextContent("No questions yet");
+    expect(screen.getByText(/^0 questions/)).toHaveTextContent(
+      "0 questions · 0 of 1 submitted",
+    );
+  });
 });
