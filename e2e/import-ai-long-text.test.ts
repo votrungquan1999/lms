@@ -12,6 +12,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { Document, Page, renderToBuffer, Text } from "@react-pdf/renderer";
 import { createElement } from "react";
+import { chooseAddQuestionItem } from "./add-question-dialog";
 
 const COURSE_TITLE = "Import Long Text E2E Course";
 const TEST_TITLE = "Import Long Text E2E Test";
@@ -67,7 +68,7 @@ test.describe("AI Document Import — long unbroken text", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByText(TEST_TITLE).click();
-    await page.getByRole("link", { name: "Import Questions with AI" }).click();
+    await chooseAddQuestionItem(page, "Import with AI");
     await page.getByLabel(/document/i).setInputFiles(pdfPath);
 
     const edit = page.getByRole("button", { name: "Edit", exact: true });
@@ -89,7 +90,7 @@ test.describe("AI Document Import — long unbroken text", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByText(TEST_TITLE).click();
-    await page.getByRole("link", { name: "Import Questions with AI" }).click();
+    await chooseAddQuestionItem(page, "Import with AI");
     await page.getByLabel(/document/i).setInputFiles(pdfPath);
     await expect(
       page.getByRole("button", { name: "Edit", exact: true }),

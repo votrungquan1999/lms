@@ -7,6 +7,7 @@
  * same dialog, opened from "Add question", writes a new question of any type.
  */
 import { expect, test } from "@playwright/test";
+import { chooseAddQuestionItem } from "./add-question-dialog";
 import { createOwnSchool, type OwnSchool } from "./own-school";
 import {
   clearSchoolData,
@@ -211,7 +212,7 @@ test.describe("Question editor", () => {
     await expect(meta).toContainText("6 questions");
 
     // When the teacher opens Add question and writes a multiple choice question
-    await page.getByRole("button", { name: "Add question" }).click();
+    await chooseAddQuestionItem(page, "Write one");
     const dialog = page.getByRole("dialog", { name: "New question" });
     await dialog.getByRole("radio", { name: "Multiple choice" }).click();
     await dialog.getByLabel("Title", { exact: true }).fill("Prime numbers");
@@ -270,7 +271,7 @@ test.describe("Question editor", () => {
     ).toHaveAttribute("aria-pressed", "true");
 
     // When the teacher adds a written question
-    await page.getByRole("button", { name: "Add question" }).click();
+    await chooseAddQuestionItem(page, "Write one");
     const dialog = page.getByRole("dialog", { name: "New question" });
     await dialog.getByLabel("Title", { exact: true }).fill("Second");
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
@@ -316,7 +317,7 @@ test.describe("Question editor", () => {
     ).toHaveCount(0);
 
     // When the teacher opens the dialog, it starts as a written answer using the test's setting
-    await page.getByRole("button", { name: "Add question" }).click();
+    await chooseAddQuestionItem(page, "Write one");
     const dialog = page.getByRole("dialog", { name: "New question" });
     await expect(
       dialog.getByRole("radio", { name: "Written answer" }),
@@ -351,7 +352,7 @@ test.describe("Question editor", () => {
     await expect(discard).toBeHidden();
 
     // When they open the dialog again and save a first question
-    await page.getByRole("button", { name: "Add question" }).click();
+    await chooseAddQuestionItem(page, "Write one");
     await dialog.getByLabel("Title", { exact: true }).fill("First one");
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
 

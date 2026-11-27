@@ -17,6 +17,11 @@ interface QuestionsPageValue {
   setView: (view: QuestionListView) => void;
   isCreateOpen: boolean;
   setCreateOpen: (open: boolean) => void;
+  isJsonOpen: boolean;
+  setJsonOpen: (open: boolean) => void;
+  /** Result line of the last JSON import; lives here so it survives the empty-to-list swap. */
+  importResult: string | null;
+  setImportResult: (message: string | null) => void;
   /** Shows the teacher list and scrolls to this question once its card is on the page. */
   revealQuestion: (order: number) => void;
 }
@@ -28,13 +33,16 @@ const SCROLL_GIVE_UP_MS = 10_000;
 
 /**
  * State shared by everything on the Questions tab: which view shows, whether
- * the New question dialog is open, and a question waiting to be scrolled to.
+ * the New question and JSON import dialogs are open, the last import's result
+ * line, and a question waiting to be scrolled to.
  * It sits above the empty-versus-list branch so the first saved question does
  * not remount the dialog host mid-save.
  */
 export function QuestionsPageProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<QuestionListView>("teacher");
   const [isCreateOpen, setCreateOpen] = useState(false);
+  const [isJsonOpen, setJsonOpen] = useState(false);
+  const [importResult, setImportResult] = useState<string | null>(null);
   const [pendingScrollOrder, setPendingScrollOrder] = useState<number | null>(
     null,
   );
@@ -70,8 +78,18 @@ export function QuestionsPageProvider({ children }: { children: ReactNode }) {
   }, [pendingScrollOrder]);
 
   const value = useMemo(
-    () => ({ view, setView, isCreateOpen, setCreateOpen, revealQuestion }),
-    [view, isCreateOpen, revealQuestion],
+    () => ({
+      view,
+      setView,
+      isCreateOpen,
+      setCreateOpen,
+      isJsonOpen,
+      setJsonOpen,
+      importResult,
+      setImportResult,
+      revealQuestion,
+    }),
+    [view, isCreateOpen, isJsonOpen, importResult, revealQuestion],
   );
 
   return (
@@ -79,6 +97,16 @@ export function QuestionsPageProvider({ children }: { children: ReactNode }) {
       {children}
     </QuestionsPageContext.Provider>
   );
+}
+
+/**
+ * Returns a function that clears the import result line. Outside
+ * `QuestionsPageProvider` (e.g. the pool pages) it does nothing.
+ */
+export function useClearImportResult(): () => void {
+  const value = useContext(QuestionsPageContext);
+  const setImportResult = value?.setImportResult;
+  return useCallback(() => setImportResult?.(null), [setImportResult]);
 }
 
 /** Reads the Questions tab state; throws outside `QuestionsPageProvider`. */

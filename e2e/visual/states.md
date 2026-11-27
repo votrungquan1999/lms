@@ -187,7 +187,7 @@ identically, so the tour skips the answering steps when it is already there.
 
 ## tests (src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/page.tsx, .../import-ai/page.tsx)
 
-- [T1] tests/detail-empty: brand-new test created through the UI, zero questions — "No questions yet" under the "Questions (0)" heading and its "Add question" button, with the JSON import form and the AI import link above; its h1 is the long name with spaces
+- [T1] tests/detail-empty: brand-new test created through the UI, zero questions — "No questions yet" under the "Questions (0)" heading and its "Add question" menu button; its h1 is the long name with spaces
 - [T1] tests/header-seeded: a test with 4 questions (one per type), 5 enrolled students and 2 waiting hand-ins — h1 with the meta line "4 questions · 1 single choice · 1 multiple choice · 1 written · 1 photo · 2 of 5 submitted", the primary "Grade · 2 waiting" button linking to grading (plain "Grade" at 0 waiting), the release badge and Release… button beside it, and the Questions | Submissions | Settings tab strip with Questions current
 - [T2] tests/header-zero: a test with no questions or students — "0 questions · 0 of 0 submitted" and a plain "Grade" button
 - [T1] tests/readiness-row-mixed: Questions tab of a 14-question test (one-option choice, unmarked choice, written without model answer, choice without explanation, a photo, the rest ready) — the Question outline card with 14 numbered boxes (red for no answer key, amber for no explanation, grey ready, ringed current box), legend "No answer key 3 · No explanation 1 · Ready 10", and the red status lines above it each linking to the first offender

@@ -1018,6 +1018,38 @@ describe("Feature: a teacher imports questions from a JSON file", () => {
     expect(result.message).toBe("Successfully imported 1 question");
     expect(result.message).not.toContain("question(s)");
   });
+
+  it("accepts an empty list and reports zero questions imported", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin-1",
+    });
+
+    const formData = new FormData();
+    formData.set("testId", test.id);
+    formData.set("courseId", course.id);
+    formData.set(
+      "file",
+      new File(["[]"], "questions.json", { type: "application/json" }),
+    );
+
+    const result = await importQuestionsAction(null, formData);
+
+    expect(result).toEqual({
+      success: true,
+      message: "Successfully imported 0 questions",
+    });
+    expect(await services.questionService.listQuestions(test.id)).toHaveLength(
+      0,
+    );
+  });
 });
 
 describe("Feature: a teacher re-marks students' answers after changing a choice question's key", () => {

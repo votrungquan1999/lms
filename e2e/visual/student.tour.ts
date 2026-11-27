@@ -15,6 +15,7 @@
  * idempotent — once submitted it stays submitted and re-renders identically.
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { chooseAddQuestionItem } from "../add-question-dialog";
 import { prepareVisualPage, snap } from "./snap";
 
 const ADMIN_STATE = "playwright/.auth/admin.json";
@@ -267,8 +268,7 @@ test.describe("student setup: scratch timed test", () => {
     expect(drillTestId).not.toBe("");
 
     await page.goto(`${ADMIN_COURSE_URL}/tests/${drillTestId}`);
-    await hydrated(page.getByRole("button", { name: "Add question" }));
-    await page.getByRole("button", { name: "Add question" }).click();
+    await chooseAddQuestionItem(page, "Write one");
     const questionDialog = page.getByRole("dialog", { name: "New question" });
     await questionDialog
       .getByLabel("Title", { exact: true })

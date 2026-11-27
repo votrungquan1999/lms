@@ -31,7 +31,10 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { Document, Page, renderToBuffer, Text } from "@react-pdf/renderer";
 import { createElement } from "react";
-import { addWrittenQuestion } from "./add-question-dialog";
+import {
+  addWrittenQuestion,
+  chooseAddQuestionItem,
+} from "./add-question-dialog";
 
 const COURSE_TITLE = "Import AI E2E Course";
 const TEST_TITLE = "Import AI E2E Test";
@@ -100,7 +103,7 @@ test.describe("AI Document Import Flow", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByText(TEST_TITLE).click();
-    await page.getByRole("link", { name: "Import Questions with AI" }).click();
+    await chooseAddQuestionItem(page, "Import with AI");
     await expect(
       page.getByRole("heading", { name: "Import Questions with AI" }),
     ).toBeVisible();
@@ -131,7 +134,7 @@ test.describe("AI Document Import Flow", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByText(TEST_TITLE).click();
-    await page.getByRole("link", { name: "Import Questions with AI" }).click();
+    await chooseAddQuestionItem(page, "Import with AI");
     await expect(
       page.getByRole("heading", { name: "Import Questions with AI" }),
     ).toBeVisible();
@@ -247,7 +250,7 @@ test.describe("AI Document Import Flow — REPLACE mode", () => {
     await page.goto("/admin/courses");
     await page.getByText(REPLACE_COURSE_TITLE).click();
     await page.getByText(REPLACE_TEST_TITLE).click();
-    await page.getByRole("link", { name: "Import Questions with AI" }).click();
+    await chooseAddQuestionItem(page, "Import with AI");
     await expect(
       page.getByRole("heading", { name: "Import Questions with AI" }),
     ).toBeVisible();

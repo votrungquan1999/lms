@@ -1,6 +1,6 @@
 ## tests (src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/(tabs)/page.tsx, .../import-ai/page.tsx)
 
-- [T1] tests/detail-empty: brand-new test created through the UI, zero questions — "No questions yet" under the "Questions (0)" heading and its "Add question" button, with the JSON import form and the AI import link above; its h1 is the long name with spaces
+- [T1] tests/detail-empty: brand-new test created through the UI, zero questions — "No questions yet" under the "Questions (0)" heading and its "Add question" menu button; its h1 is the long name with spaces
 - [T1] tests/add-free-text-filled: New question dialog on Written answer, every field filled (title, 15-row markdown body, model answer, explanation, "Side-by-side comparison" picked under "How students see their answer")
 - [T1] tests/add-single-select-filled: New question dialog on Single choice, 3 option rows (one an unbroken email-like string, one long with spaces), radio marking the correct one, explanation filled
 - [T1] tests/add-multi-select-filled: New question dialog on Multiple choice, 3 option rows, two checkboxes ticked, the Grading group (All or nothing / Partial credit), explanation filled

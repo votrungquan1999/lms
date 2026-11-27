@@ -11,6 +11,7 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { MongoClient } from "mongodb";
+import { chooseAddQuestionItem } from "./add-question-dialog";
 import { E2E_MONGODB_URI } from "./mongodb-uri";
 
 const COURSE_TITLE = "Import Pictures E2E Course";
@@ -58,7 +59,7 @@ test.describe("AI Document Import — pictures", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByText(TEST_TITLE).click();
-    await page.getByRole("link", { name: "Import Questions with AI" }).click();
+    await chooseAddQuestionItem(page, "Import with AI");
     await page.getByLabel(/document/i).setInputFiles(PICTURES_DOCX);
 
     // The marker the mock left in the question text attached picture 1.

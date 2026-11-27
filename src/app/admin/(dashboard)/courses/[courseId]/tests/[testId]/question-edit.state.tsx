@@ -59,6 +59,7 @@ import {
   type QuestionType,
 } from "src/lib/question-service";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
+import { useClearImportResult } from "./(tabs)/questions-page.state";
 import {
   type AddQuestionState,
   addQuestionAction,
@@ -1113,6 +1114,13 @@ export function DeleteQuestionButton({
     deleteQuestionAction,
     null,
   );
+  const clearImportResult = useClearImportResult();
+  const deleted = state?.success === true;
+
+  // The import result line's count no longer matches the list
+  useEffect(() => {
+    if (deleted) clearImportResult();
+  }, [deleted, clearImportResult]);
 
   return (
     <>

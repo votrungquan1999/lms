@@ -1,9 +1,28 @@
 import { expect, type Page } from "@playwright/test";
+import { hydrated } from "./hydrated";
 
 interface WrittenQuestion {
   title: string;
   content?: string;
   modelAnswer?: string;
+}
+
+/** Opens the Questions tab's "Add question" menu and picks one of its items. */
+export async function chooseAddQuestionItem(
+  page: Page,
+  item:
+    | "Write one"
+    | "Import with AI"
+    | "From question bank"
+    | "Import a JSON file",
+): Promise<void> {
+  const trigger = page.getByRole("button", { name: "Add question" });
+  await hydrated(trigger);
+  await trigger.click();
+  await page
+    .getByRole("menu")
+    .getByRole("menuitem", { name: new RegExp(`^${item}`) })
+    .click();
 }
 
 /**
@@ -14,7 +33,7 @@ export async function addWrittenQuestion(
   page: Page,
   { title, content, modelAnswer }: WrittenQuestion,
 ): Promise<void> {
-  await page.getByRole("button", { name: "Add question" }).click();
+  await chooseAddQuestionItem(page, "Write one");
   const dialog = page.getByRole("dialog", { name: "New question" });
   await dialog.getByLabel("Title", { exact: true }).fill(title);
   if (content)

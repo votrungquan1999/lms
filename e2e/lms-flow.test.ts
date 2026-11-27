@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { chooseAddQuestionItem } from "./add-question-dialog";
 
 const STUDENT_NAME = "Test Student";
 const STUDENT_USERNAME = "e2e-student";
@@ -10,7 +11,7 @@ const authDir = path.join(__dirname, "../playwright/.auth");
 
 /** Opens the New question dialog and returns it. */
 async function openNewQuestion(page: Page) {
-  await page.getByRole("button", { name: "Add question" }).click();
+  await chooseAddQuestionItem(page, "Write one");
   return page.getByRole("dialog", { name: "New question" });
 }
 

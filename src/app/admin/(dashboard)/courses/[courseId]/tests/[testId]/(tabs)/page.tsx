@@ -1,7 +1,4 @@
-import Link from "next/link";
 import type { StudentCardQuestion } from "src/components/student-question-card.ui";
-import { Button } from "src/components/ui/button";
-import { Separator } from "src/components/ui/separator";
 import { resolveQuestionLinks } from "src/lib/picture-links";
 import { attachQuestionMediaUrls } from "src/lib/question-media-urls";
 import {
@@ -17,8 +14,6 @@ import {
   getAnswerService,
   getQuestionService,
 } from "src/lib/services-singleton";
-import { buildImportAiHref } from "../href";
-import { ImportQuestionsForm } from "../import-questions-form";
 import { loadOwnedTestPage } from "../owned-test-page";
 import { QuestionList } from "../question-list";
 import { TestQuestionsView } from "../test-questions-view";
@@ -124,18 +119,6 @@ export default async function TestDetailPage({
             ))}
           </output>
         )}
-
-        <ImportQuestionsForm testId={testId} courseId={courseId} />
-
-        <div>
-          <Button asChild variant="outline">
-            <Link href={buildImportAiHref(courseId, testId)}>
-              Import Questions with AI →
-            </Link>
-          </Button>
-        </div>
-
-        <Separator />
 
         <QuestionsToolbar
           testId={testId}

@@ -7,6 +7,7 @@
  */
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { chooseAddQuestionItem } from "./add-question-dialog";
 
 const COURSE_TITLE = "Leave Guard E2E Course";
 const TEST_TITLE = "Leave Guard E2E Test";
@@ -16,7 +17,7 @@ async function openImportPage(page: Page) {
   await page.goto("/admin/courses");
   await page.getByText(COURSE_TITLE).click();
   await page.getByText(TEST_TITLE).click();
-  await page.getByRole("link", { name: "Import Questions with AI" }).click();
+  await chooseAddQuestionItem(page, "Import with AI");
   await expect(page).toHaveURL(/import-ai$/);
 }
 

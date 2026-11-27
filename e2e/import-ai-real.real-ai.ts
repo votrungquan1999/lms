@@ -33,6 +33,7 @@ import {
   type RunUsageTotals,
   readRunUsageTotals,
 } from "../src/lib/ai/ai-usage-file";
+import { chooseAddQuestionItem } from "./add-question-dialog";
 import { E2E_MONGODB_URI } from "./mongodb-uri";
 import { recordReadSeconds } from "./real-ai-read-timing";
 
@@ -411,7 +412,7 @@ test.describe("AI Document Import — real AI", () => {
         return route.fulfill({ response: await route.fetch() });
       },
     );
-    await page.getByRole("link", { name: "Import Questions with AI" }).click();
+    await chooseAddQuestionItem(page, "Import with AI");
     await expect(
       page.getByRole("heading", { name: "Import Questions with AI" }),
     ).toBeVisible();

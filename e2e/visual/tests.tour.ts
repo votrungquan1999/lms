@@ -17,6 +17,7 @@ import {
   Text,
 } from "@react-pdf/renderer";
 import { createElement } from "react";
+import { chooseAddQuestionItem } from "../add-question-dialog";
 import { prepareVisualPage, snap } from "./snap";
 
 const DETAIL_SOURCES = [
@@ -111,7 +112,7 @@ async function gotoScratchTest(page: Page): Promise<void> {
  * returns it. Written answer is the dialog's own default.
  */
 async function openNewQuestion(page: Page, type?: string): Promise<Locator> {
-  await page.getByRole("button", { name: "Add question", exact: true }).click();
+  await chooseAddQuestionItem(page, "Write one");
   const dialog = page.getByRole("dialog", { name: "New question" });
   await expect(dialog).toBeVisible();
   if (type) await dialog.getByRole("radio", { name: type }).click();
@@ -385,7 +386,7 @@ test("tests: import-ai review list", async ({ page }) => {
   // Real in-browser pdf.js extraction before the (mocked) provider answers.
   test.slow();
   await gotoScratchTest(page);
-  await page.getByRole("link", { name: "Import Questions with AI" }).click();
+  await chooseAddQuestionItem(page, "Import with AI");
   await expect(
     page.getByRole("heading", { name: "Import Questions with AI" }),
   ).toBeVisible();
