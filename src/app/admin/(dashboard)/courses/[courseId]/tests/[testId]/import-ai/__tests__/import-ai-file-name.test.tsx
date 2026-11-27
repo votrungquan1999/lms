@@ -65,7 +65,7 @@ describe("file picker shows the file on screen", () => {
     });
 
     await userEvent.upload(
-      screen.getByLabelText("Document (.docx or .pdf)"),
+      screen.getByLabelText("Document (.docx or .pdf, up to 10 MB)"),
       makeDocxFile("pictures.docx"),
     );
 
@@ -73,6 +73,31 @@ describe("file picker shows the file on screen", () => {
       expect(screen.getByText("pictures.docx")).toBeTruthy();
     });
     expect(screen.queryByText("No file chosen")).toBeNull();
+    expect(screen.getByText("Read · 1 question")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Choose another file" }),
+    ).toBeTruthy();
+  });
+
+  it("reads the badge in the plural when two questions were found", async () => {
+    renderPicker();
+    vi.mocked(parseQuestionsAction).mockResolvedValue({
+      success: true,
+      message: "Extracted 2 question(s)",
+      questions: [
+        { title: "Q1", content: "Explain.", type: "free_text" },
+        { title: "Q2", content: "Explain more.", type: "free_text" },
+      ],
+    });
+
+    await userEvent.upload(
+      screen.getByLabelText("Document (.docx or .pdf, up to 10 MB)"),
+      makeDocxFile("two.docx"),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Read · 2 questions")).toBeTruthy();
+    });
   });
 
   it("keeps the last read file visible when a later read fails", async () => {
@@ -82,7 +107,9 @@ describe("file picker shows the file on screen", () => {
       message: "Extracted 1 question(s)",
       questions: [{ title: "Q1", content: "Explain.", type: "free_text" }],
     });
-    const input = screen.getByLabelText("Document (.docx or .pdf)");
+    const input = screen.getByLabelText(
+      "Document (.docx or .pdf, up to 10 MB)",
+    );
     await userEvent.upload(input, makeDocxFile("first.docx"));
     await waitFor(() => expect(screen.getByText("first.docx")).toBeTruthy());
 
@@ -104,7 +131,7 @@ describe("file picker shows the file on screen", () => {
     vi.mocked(parseQuestionsAction).mockReturnValue(new Promise(() => {}));
 
     await userEvent.upload(
-      screen.getByLabelText("Document (.docx or .pdf)"),
+      screen.getByLabelText("Document (.docx or .pdf, up to 10 MB)"),
       makeDocxFile("slow.docx"),
     );
 
@@ -115,7 +142,9 @@ describe("file picker shows the file on screen", () => {
 
   it("opens the native input from the Choose file button", async () => {
     renderPicker();
-    const input = screen.getByLabelText("Document (.docx or .pdf)");
+    const input = screen.getByLabelText(
+      "Document (.docx or .pdf, up to 10 MB)",
+    );
     const click = vi.spyOn(input as HTMLInputElement, "click");
 
     await userEvent.click(screen.getByRole("button", { name: "Choose file" }));

@@ -53,6 +53,78 @@ test.describe("AI Document Import — pictures", () => {
     });
   });
 
+  test("Unused pictures sit in the pinned Import panel in both views and the panel scrolls inside itself on a short screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await page.goto("/admin/courses");
+    await page.getByText(COURSE_TITLE).click();
+    await page.getByText(TEST_TITLE).click();
+    await chooseAddQuestionItem(page, "Import with AI");
+    await page.getByLabel(/document/i).setInputFiles(PICTURES_DOCX);
+    const panel = page.getByRole("complementary", { name: "Import" });
+    await expect(panel.getByAltText("Unused picture 2")).toBeVisible({
+      timeout: 20000,
+    });
+
+    // The Import button and the unused picture share one panel
+    await expect(
+      panel.getByRole("button", { name: "Import questions" }),
+    ).toBeVisible();
+    await expect(
+      panel.getByRole("heading", { name: "Unused pictures" }),
+    ).toBeVisible();
+
+    // Student view keeps the pictures in the panel
+    await page.getByRole("button", { name: "Student view" }).click();
+    await expect(panel.getByAltText("Unused picture 2")).toBeVisible();
+
+    // The panel is taller than the screen, so it scrolls inside itself
+    const { scrollHeight, clientHeight } = await panel.evaluate((node) => ({
+      scrollHeight: node.scrollHeight,
+      clientHeight: node.clientHeight,
+    }));
+    expect(scrollHeight).toBeGreaterThan(clientHeight);
+
+    // And it stays on screen while the page scrolls
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(panel).toBeInViewport({ ratio: 1 });
+  });
+
+  test("on a phone the Import panel stacks under the drafts, unpinned, and Import and Unused pictures stay reachable", async ({
+    page,
+  }) => {
+    await page.goto("/admin/courses");
+    await page.getByText(COURSE_TITLE).click();
+    await page.getByText(TEST_TITLE).click();
+    await chooseAddQuestionItem(page, "Import with AI");
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.getByLabel(/document/i).setInputFiles(PICTURES_DOCX);
+    const panel = page.getByRole("complementary", { name: "Import" });
+    await expect(panel.getByAltText("Unused picture 2")).toBeVisible({
+      timeout: 20000,
+    });
+
+    // One column: the panel starts below the draft card instead of beside it
+    const figureBox = await page.getByAltText("Figure 1").boundingBox();
+    const panelBox = await panel.boundingBox();
+    if (!figureBox || !panelBox) throw new Error("draft or panel not laid out");
+    expect(panelBox.y).toBeGreaterThan(figureBox.y + figureBox.height);
+    await expect(panel).toHaveCSS("position", "static");
+
+    // Scrolling reaches both the Import button and the unused picture
+    const importButton = panel.getByRole("button", {
+      name: "Import questions",
+    });
+    await importButton.scrollIntoViewIfNeeded();
+    await expect(importButton).toBeInViewport();
+    const unusedHeading = panel.getByRole("heading", {
+      name: "Unused pictures",
+    });
+    await unusedHeading.scrollIntoViewIfNeeded();
+    await expect(unusedHeading).toBeInViewport();
+  });
+
   test("the marked picture lands on its question, the unmarked one is added by hand, and Import saves both", async ({
     page,
   }) => {

@@ -32,6 +32,7 @@ import {
 } from "src/components/ui/alert-dialog";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
+import { Card, CardContent } from "src/components/ui/card";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "src/components/ui/radio-group";
@@ -42,6 +43,7 @@ import {
 import { QUESTION_TYPE_LABELS } from "src/lib/question-labels";
 import { MAX_MEDIA_PER_QUESTION } from "src/lib/question-media-merge";
 import type { MediaContentType } from "src/lib/question-service";
+import { cn } from "src/lib/utils";
 import type { ImportMode } from "./actions";
 import { editableFieldsOf, type ImportQuestionDraft } from "./import-ai-draft";
 import type { ReviewPicture } from "./import-ai-form.state";
@@ -111,6 +113,7 @@ export function ImportAiFilePicker(): React.ReactNode {
     isReading,
     readingFileName,
     lastReadFileName,
+    readQuestionCount,
     questions,
     hasWorkOnScreen,
   } = useImportAi();
@@ -121,20 +124,28 @@ export function ImportAiFilePicker(): React.ReactNode {
   const shownFileName = isReading ? readingFileName : lastReadFileName;
 
   return (
-    <div className="space-y-3">
-      <Label htmlFor="import-ai-file">Document (.docx or .pdf)</Label>
-      <div className="flex items-center gap-3">
+    <div className="space-y-3 rounded-xl border bg-card p-4">
+      <Label htmlFor="import-ai-file">
+        Document (.docx or .pdf, up to 10 MB)
+      </Label>
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
           variant="outline"
           disabled={isBusy}
           onClick={() => inputRef.current?.click()}
         >
-          Choose file
+          {lastReadFileName ? "Choose another file" : "Choose file"}
         </Button>
-        <span className="text-sm text-muted-foreground">
+        <span className="min-w-0 text-sm text-muted-foreground wrap-anywhere">
           {shownFileName ?? "No file chosen"}
         </span>
+        {lastReadFileName && readQuestionCount !== null && (
+          <Badge variant="success">
+            Read · {readQuestionCount}{" "}
+            {readQuestionCount === 1 ? "question" : "questions"}
+          </Badge>
+        )}
       </div>
       <Input
         ref={inputRef}
@@ -320,90 +331,111 @@ function ReviewScreen({
   });
 
   return (
-    <div className="space-y-3">
-      {questions.length === 0 ? (
-        <h2 className="text-lg font-semibold">
-          All questions deleted. Undo to bring them back.
-        </h2>
-      ) : (
-        <h2 className="text-lg font-semibold">
-          {questions.length} question{questions.length === 1 ? "" : "s"} found
-        </h2>
-      )}
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={!undoChange || isBusy}
-          ref={undoButton}
-          onClick={undoWithFocus}
-        >
-          {historyLabel(
-            "Undo",
-            undoChange,
-            questionsAfterUndo,
-            firstQuestionNumber,
-          )}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={!redoChange || isBusy}
-          onClick={redo}
-        >
-          {historyLabel("Redo", redoChange, questions, firstQuestionNumber)}
-        </Button>
-      </div>
-      <StudentViewToggle
-        view={view}
-        onViewChange={setView}
-        teacherView={
-          // Dimmed while a new file is read, since its answer replaces this list.
-          <div
-            aria-busy={isReading}
-            className={isReading ? "space-y-3 opacity-50" : "space-y-3"}
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0 space-y-3">
+        {questions.length === 0 ? (
+          <h2 className="text-lg font-semibold">
+            All questions deleted. Undo to bring them back.
+          </h2>
+        ) : (
+          <h2 className="text-lg font-semibold">
+            {questions.length} question{questions.length === 1 ? "" : "s"} found
+          </h2>
+        )}
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!undoChange || isBusy}
+            ref={undoButton}
+            onClick={undoWithFocus}
           >
-            <UnusedPictures firstQuestionNumber={firstQuestionNumber} />
-            {questions.map((question, index) => (
-              <QuestionCard
-                key={question.id}
-                question={question}
-                number={firstQuestionNumber + index}
-                firstQuestionNumber={firstQuestionNumber}
-                onDelete={() => {
-                  pendingFocus.current = "undo";
-                  removeQuestion(question.id);
-                }}
+            {historyLabel(
+              "Undo",
+              undoChange,
+              questionsAfterUndo,
+              firstQuestionNumber,
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!redoChange || isBusy}
+            onClick={redo}
+          >
+            {historyLabel("Redo", redoChange, questions, firstQuestionNumber)}
+          </Button>
+        </div>
+        <StudentViewToggle
+          view={view}
+          onViewChange={setView}
+          teacherView={
+            // Dimmed while a new file is read, since its answer replaces this list.
+            <div
+              aria-busy={isReading}
+              className={isReading ? "space-y-3 opacity-50" : "space-y-3"}
+            >
+              {questions.map((question, index) => (
+                <QuestionCard
+                  key={question.id}
+                  question={question}
+                  number={firstQuestionNumber + index}
+                  firstQuestionNumber={firstQuestionNumber}
+                  onDelete={() => {
+                    pendingFocus.current = "undo";
+                    removeQuestion(question.id);
+                  }}
+                />
+              ))}
+            </div>
+          }
+          studentView={
+            <div
+              aria-busy={isReading}
+              className={isReading ? "opacity-50" : undefined}
+            >
+              <StudentViewList
+                questions={toStudentCards(
+                  questions,
+                  pictures,
+                  firstQuestionNumber,
+                )}
               />
-            ))}
-          </div>
-        }
-        studentView={
-          <div
-            aria-busy={isReading}
-            className={isReading ? "opacity-50" : undefined}
-          >
-            <StudentViewList
-              questions={toStudentCards(
-                questions,
-                pictures,
-                firstQuestionNumber,
-              )}
+            </div>
+          }
+        />
+      </div>
+      {/* Pinned beside the drafts; scrolls inside itself when taller than the screen */}
+      <aside
+        aria-labelledby="import-panel-heading"
+        aria-busy={isReading}
+        className={cn(
+          // p-1 inside a matching -m-1 leaves room for focus rings, which the scroll box would otherwise clip
+          "space-y-4 lg:sticky lg:top-4 lg:-m-1 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:p-1",
+          // Dimmed while a new file is read, like the list
+          isReading && "opacity-50",
+        )}
+      >
+        <Card>
+          <CardContent className="space-y-4">
+            <h2 id="import-panel-heading" className="text-lg font-semibold">
+              Import
+            </h2>
+            <ImportModeSelector />
+            <ImportQuestionsButton
+              testId={testId}
+              courseId={courseId}
+              existingQuestionCount={existingQuestionCount}
+              answeredStudentCount={answeredStudentCount}
+              showQuestionRejection={view === "student"}
+              firstQuestionNumber={firstQuestionNumber}
             />
-          </div>
-        }
-      />
-      <ImportModeSelector />
-      <ImportQuestionsButton
-        testId={testId}
-        courseId={courseId}
-        existingQuestionCount={existingQuestionCount}
-        answeredStudentCount={answeredStudentCount}
-        showQuestionRejection={view === "student"}
-        firstQuestionNumber={firstQuestionNumber}
-      />
+          </CardContent>
+        </Card>
+        <UnusedPictures firstQuestionNumber={firstQuestionNumber} />
+      </aside>
     </div>
   );
 }
@@ -450,8 +482,8 @@ function ImportModeSelector(): React.ReactNode {
   const { mode, setMode, isBusy } = useImportAi();
 
   return (
-    <div className="space-y-1">
-      <Label>When importing</Label>
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium">When importing</legend>
       <RadioGroup
         value={mode}
         disabled={isBusy}
@@ -463,14 +495,27 @@ function ImportModeSelector(): React.ReactNode {
             Add to the test's existing questions
           </Label>
         </div>
-        <div className="flex items-center gap-2">
-          <RadioGroupItem value="replace" id="import-mode-replace" />
-          <Label htmlFor="import-mode-replace">
-            Replace the test's existing questions
-          </Label>
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2">
+            <RadioGroupItem
+              value="replace"
+              id="import-mode-replace"
+              aria-describedby="import-mode-replace-hint"
+            />
+            <Label htmlFor="import-mode-replace">
+              Replace the test's existing questions
+            </Label>
+          </div>
+          {/* Outside the label so the radio's name stays the plain wording */}
+          <p
+            id="import-mode-replace-hint"
+            className="pl-6 text-xs text-muted-foreground"
+          >
+            Asks you to type "override" first
+          </p>
         </div>
       </RadioGroup>
-    </div>
+    </fieldset>
   );
 }
 
@@ -550,6 +595,7 @@ function ImportQuestionsButton({
     <div className="space-y-2">
       <Button
         type="button"
+        className="w-full"
         disabled={
           isBusy ||
           isRetrying ||
@@ -567,6 +613,7 @@ function ImportQuestionsButton({
             ? "Replace questions"
             : "Import questions"}
       </Button>
+      <p className="text-xs text-muted-foreground">Opens the test when done.</p>
       {hasOpenEdits && (
         <p className="text-sm text-muted-foreground">
           Save or cancel your open edits first

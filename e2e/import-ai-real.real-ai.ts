@@ -414,7 +414,7 @@ test.describe("AI Document Import — real AI", () => {
     );
     await chooseAddQuestionItem(page, "Import with AI");
     await expect(
-      page.getByRole("heading", { name: "Import Questions with AI" }),
+      page.getByRole("heading", { name: "Import questions with AI" }),
     ).toBeVisible();
     const testId = page.url().match(/\/tests\/([^/]+)\/import-ai/)?.[1];
     expect(testId, "test id in the import page URL").toBeTruthy();

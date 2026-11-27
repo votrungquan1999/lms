@@ -377,7 +377,7 @@ test("tests: seeded test with three question types", async ({ page }) => {
 test("tests: import-ai initial state", async ({ page }) => {
   await page.goto(`${SEED_TEST_URL}/import-ai`);
   await expect(
-    page.getByRole("heading", { name: "Import Questions with AI" }),
+    page.getByRole("heading", { name: "Import questions with AI" }),
   ).toBeVisible();
   await snap(page, "tests/import-ai-initial", { sources: IMPORT_AI_SOURCES });
 });
@@ -388,7 +388,7 @@ test("tests: import-ai review list", async ({ page }) => {
   await gotoScratchTest(page);
   await chooseAddQuestionItem(page, "Import with AI");
   await expect(
-    page.getByRole("heading", { name: "Import Questions with AI" }),
+    page.getByRole("heading", { name: "Import questions with AI" }),
   ).toBeVisible();
 
   await page.getByLabel(/document/i).setInputFiles(pdfPath);

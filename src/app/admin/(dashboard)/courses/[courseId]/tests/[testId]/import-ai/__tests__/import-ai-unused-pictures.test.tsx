@@ -155,7 +155,7 @@ describe("Feature: AI document import — pictures no question uses", () => {
     expect(within(unused).getByAltText("Unused picture 1")).toBeInTheDocument();
   });
 
-  it("hides the unused pictures in Student view", async () => {
+  it("keeps the unused pictures in Student view", async () => {
     const user = userEvent.setup();
     await uploadDocument(3, [
       { title: "Câu 14", imageNumbers: [1] },
@@ -164,9 +164,14 @@ describe("Feature: AI document import — pictures no question uses", () => {
 
     await user.click(screen.getByRole("button", { name: "Student view" }));
 
+    const panel = screen.getByRole("complementary", { name: "Import" });
     expect(
-      screen.queryByRole("region", { name: "Unused pictures" }),
-    ).not.toBeInTheDocument();
+      within(panel).getByRole("button", { name: "Import questions" }),
+    ).toBeInTheDocument();
+    const unused = within(panel).getByRole("region", {
+      name: "Unused pictures",
+    });
+    expect(within(unused).getByAltText("Unused picture 2")).toBeInTheDocument();
   });
 
   it("shows no unused pictures area when every picture is used or the document has none", async () => {

@@ -45,12 +45,12 @@ export default async function ImportAiPage({
     <div className="flex flex-1 flex-col gap-6 p-6">
       <header>
         <h1 className="text-3xl font-bold tracking-tight">
-          Import Questions with AI
+          Import questions with AI
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Upload a .docx or .pdf of {test.title}&rsquo;s questions. AI drafts
-          each question here for you to review before anything is added to the
-          test.
+          Upload a .docx or .pdf of the test&apos;s questions. AI drafts each
+          question here for you to check. Nothing is added to {test.title} until
+          you press Import.
         </p>
       </header>
 

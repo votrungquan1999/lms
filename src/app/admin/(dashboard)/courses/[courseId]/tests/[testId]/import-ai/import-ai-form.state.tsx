@@ -132,6 +132,8 @@ interface ImportAiState {
   readingFileName: string | null;
   /** The file whose questions are on screen; kept when a later read fails. */
   lastReadFileName: string | null;
+  /** How many questions that file held; kept like `lastReadFileName`, since deleting drafts does not change what was read. */
+  readQuestionCount: number | null;
   /** An import rejection with no specific offending question to attach to (e.g. an auth failure). */
   importFailureMessage: string | null;
   /** APPEND (default) or REPLACE — chosen before Import runs. */
@@ -190,6 +192,7 @@ const initialState: ImportAiState = {
   phase: "idle",
   readingFileName: null,
   lastReadFileName: null,
+  readQuestionCount: null,
   importFailureMessage: null,
   mode: "append",
   retryingIds: [],
@@ -260,6 +263,7 @@ function importAiReducer(
         importFailureMessage: null,
         phase: "idle",
         lastReadFileName: state.readingFileName,
+        readQuestionCount: action.questions.length,
         importOutcomeUnknown: false,
         documentText: action.documentText,
         pictures: action.pictures,

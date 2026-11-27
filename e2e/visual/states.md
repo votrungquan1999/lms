@@ -201,8 +201,8 @@ identically, so the tour skips the answering steps when it is already there.
 - [T1] tests/unbroken-question: a question whose title and body are one pasted email-like string, rendered in the question list and the "Questions (2)" header count
 - [T1] tests/settings-practice-saved: Test Settings with Practice ticked and saved — "Settings saved", time-limit input disabled with its alternate helper text
 - [T1] tests/detail-seeded: seed-test-visible on its Questions tab — the header (title, "3 questions · 1 single choice · 1 multiple choice · 1 written · n of N submitted", Grade button), the Questions | Submissions | Settings tabs, the Question outline row, "Questions (3)" with the Teacher | Student view toggle and Add question menu, then each question as the student card with read-only options and the thin "Only you see this" strip underneath (Answer key, "n students answered", Edit, Delete, Explanation or the amber "No explanation" prompt with Add explanation)
-- [T1] tests/import-ai-initial: the AI import page before any file is chosen (picker only; the review list renders nothing)
-- [T2] tests/import-ai-review: after a real PDF upload — the mocked provider's canned single free-response draft, APPEND/REPLACE selector, and Import button
+- [T1] tests/import-ai-initial: the AI import page before any file is chosen (header, intro and the Document card with "No file chosen"; the review list renders nothing)
+- [T2] tests/import-ai-review: after a real PDF upload — the Document card with its "Read · 1 question" badge, the mocked provider's canned single free-response draft, and the Import card pinned beside it (When importing selector, Import questions button)
 
 Not captured:
 

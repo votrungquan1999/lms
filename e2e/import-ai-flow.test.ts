@@ -105,7 +105,7 @@ test.describe("AI Document Import Flow", () => {
     await page.getByText(TEST_TITLE).click();
     await chooseAddQuestionItem(page, "Import with AI");
     await expect(
-      page.getByRole("heading", { name: "Import Questions with AI" }),
+      page.getByRole("heading", { name: "Import questions with AI" }),
     ).toBeVisible();
 
     // Real <input type="file"> upload — this is what triggers the real
@@ -125,6 +125,73 @@ test.describe("AI Document Import Flow", () => {
     await expect(page.getByText(/written answer/i)).toBeVisible();
   });
 
+  test("the page wears the new shell: header, document card with its read badge, drafts and the Import card beside them", async ({
+    page,
+  }) => {
+    await page.goto("/admin/courses");
+    await page.getByText(COURSE_TITLE).click();
+    await page.getByText(TEST_TITLE).click();
+    await chooseAddQuestionItem(page, "Import with AI");
+
+    // The header and intro name the test
+    await expect(
+      page.getByRole("heading", {
+        name: "Import questions with AI",
+        level: 1,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        `Upload a .docx or .pdf of the test's questions. AI drafts each question here for you to check. Nothing is added to ${TEST_TITLE} until you press Import.`,
+      ),
+    ).toBeVisible();
+
+    // The document card has one labelled input and no file yet
+    await expect(page.getByLabel(/document/i)).toHaveCount(1);
+    await expect(
+      page.getByLabel("Document (.docx or .pdf, up to 10 MB)"),
+    ).toHaveCount(1);
+    await expect(page.getByText("No file chosen")).toBeVisible();
+    await page.getByLabel(/document/i).setInputFiles(pdfPath);
+
+    // After the read it shows what was read and offers another file
+    await expect(page.getByText("Read · 1 question")).toBeVisible({
+      timeout: 20000,
+    });
+    await expect(
+      page.getByRole("button", { name: "Choose another file" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "1 question found" }),
+    ).toBeVisible();
+
+    // The Import card sits beside the drafts, pinned and scrolling inside itself
+    const importCard = page.getByRole("complementary", { name: "Import" });
+    await expect(
+      importCard.getByRole("heading", { name: "Import", exact: true }),
+    ).toBeVisible();
+    await expect(
+      importCard.getByRole("group", { name: "When importing" }),
+    ).toBeVisible();
+    await expect(
+      importCard.getByRole("radio", {
+        name: "Replace the test's existing questions",
+      }),
+    ).toBeVisible();
+    await expect(
+      importCard.getByRole("button", { name: "Import questions" }),
+    ).toBeVisible();
+    const draftsBox = await page
+      .getByRole("heading", { name: "1 question found" })
+      .boundingBox();
+    const cardBox = await importCard.boundingBox();
+    expect(cardBox?.x ?? 0).toBeGreaterThan(draftsBox?.x ?? 0);
+    expect(Math.abs((cardBox?.y ?? 0) - (draftsBox?.y ?? 0))).toBeLessThan(120);
+    await expect(importCard).toHaveCSS("position", "sticky");
+    await expect(importCard).toHaveCSS("overflow-y", "auto");
+  });
+
   test("admin clicks Import and the question is actually written onto the test", async ({
     page,
   }) => {
@@ -136,7 +203,7 @@ test.describe("AI Document Import Flow", () => {
     await page.getByText(TEST_TITLE).click();
     await chooseAddQuestionItem(page, "Import with AI");
     await expect(
-      page.getByRole("heading", { name: "Import Questions with AI" }),
+      page.getByRole("heading", { name: "Import questions with AI" }),
     ).toBeVisible();
     await page.getByLabel(/document/i).setInputFiles(pdfPath);
     await expect(page.getByText(MOCK_QUESTION_TITLE)).toBeVisible({
@@ -252,7 +319,7 @@ test.describe("AI Document Import Flow — REPLACE mode", () => {
     await page.getByText(REPLACE_TEST_TITLE).click();
     await chooseAddQuestionItem(page, "Import with AI");
     await expect(
-      page.getByRole("heading", { name: "Import Questions with AI" }),
+      page.getByRole("heading", { name: "Import questions with AI" }),
     ).toBeVisible();
 
     await page.getByLabel(/document/i).setInputFiles(replacePdfPath);

@@ -7,7 +7,7 @@ import type { ReviewPicture } from "./import-ai-form.state";
 import { picturesOf, shownTitle, useImportAi } from "./import-ai-form.state";
 
 /**
- * The document pictures no question uses yet, shown above the review list so
+ * The document pictures no question uses yet, shown under the Import card so
  * the teacher can see what the AI left out. Derived from the drafts on every
  * render, so a picture removed from a question shows up here again.
  */
@@ -24,11 +24,17 @@ export function UnusedPictures({
   if (unused.length === 0) return null;
 
   return (
-    <section aria-labelledby="unused-pictures-heading" className="space-y-2">
+    <section
+      aria-labelledby="unused-pictures-heading"
+      className="space-y-2 rounded-xl border bg-card p-4"
+    >
       <h3 id="unused-pictures-heading" className="text-sm font-semibold">
         Unused pictures
       </h3>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <p className="text-xs text-muted-foreground">
+        Found in the document but not in any question.
+      </p>
+      <div className="grid grid-cols-2 gap-2">
         {unused.map((picture) => (
           <div key={picture.number} className="grid gap-1">
             {/* A local blob preview — next/image can't optimize it. */}
