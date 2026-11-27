@@ -112,7 +112,7 @@ async function renderAndOpenEdit(
  * @param content - The text to type.
  */
 async function saveContent(dialog: HTMLElement, content: string) {
-  fireEvent.change(within(dialog).getByLabelText(/^content/i), {
+  fireEvent.change(within(dialog).getByLabelText(/^question text/i), {
     target: { value: content },
   });
   await userEvent.click(
@@ -269,7 +269,7 @@ describe("Feature: Picture links on the test page", () => {
 
     // When: the teacher opens Edit and saves without changing anything
     const dialog = await renderAndOpenEdit(course.id, test.id);
-    expect(within(dialog).getByLabelText(/^content/i)).toHaveValue(
+    expect(within(dialog).getByLabelText(/^question text/i)).toHaveValue(
       "See [image 2]",
     );
     await userEvent.click(

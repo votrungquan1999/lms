@@ -253,7 +253,7 @@ describe("Feature: closing the test question Edit modal with unsaved changes", (
     await renderPageWithQuestion();
     const dialog = await openEditModal();
     await user.upload(
-      within(dialog).getByLabelText("Media Files"),
+      within(dialog).getByLabelText("Pictures and video (up to 3)"),
       new File(["c"], "c.png", { type: "image/png" }),
     );
 
@@ -292,7 +292,7 @@ describe("Feature: closing the test question Edit modal with unsaved changes", (
     await renderPageWithQuestion();
     const dialog = await openEditModal();
     await user.upload(
-      within(dialog).getByLabelText("Media Files"),
+      within(dialog).getByLabelText("Pictures and video (up to 3)"),
       new File(["c"], "c.png", { type: "image/png" }),
     );
 

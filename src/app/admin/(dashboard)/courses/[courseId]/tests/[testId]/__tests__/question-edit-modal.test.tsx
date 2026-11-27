@@ -145,7 +145,7 @@ describe("Feature: Test question Edit modal", () => {
     const title = within(dialog).getByLabelText("Title");
     await user.clear(title);
     await user.type(title, "Which result is right?");
-    const content = within(dialog).getByLabelText("Content (Markdown)");
+    const content = within(dialog).getByLabelText("Question text (Markdown)");
     await user.clear(content);
     await user.type(content, "Pick one.");
     await user.click(
@@ -229,7 +229,7 @@ describe("Feature: Test question Edit modal", () => {
       within(dialog).getByRole("button", { name: /remove picture 1/i }),
     );
     await user.upload(
-      within(dialog).getByLabelText("Media Files"),
+      within(dialog).getByLabelText("Pictures and video (up to 3)"),
       new File(["c"], "c.png", { type: "image/png" }),
     );
     const title = within(dialog).getByLabelText("Title");
@@ -373,7 +373,7 @@ describe("Feature: Test question Edit modal", () => {
       within(dialog).getByRole("button", { name: /remove video/i }),
     );
     await user.upload(
-      within(dialog).getByLabelText("Media Files"),
+      within(dialog).getByLabelText("Pictures and video (up to 3)"),
       new File(["v"], "new.mp4", { type: "video/mp4" }),
     );
     await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
@@ -428,10 +428,13 @@ describe("Feature: Test question Edit modal", () => {
 
     // When: the teacher keeps both pictures and picks two more files
     const dialog = await openEditModal();
-    await user.upload(within(dialog).getByLabelText("Media Files"), [
-      new File(["c"], "c.png", { type: "image/png" }),
-      new File(["d"], "d.png", { type: "image/png" }),
-    ]);
+    await user.upload(
+      within(dialog).getByLabelText("Pictures and video (up to 3)"),
+      [
+        new File(["c"], "c.png", { type: "image/png" }),
+        new File(["d"], "d.png", { type: "image/png" }),
+      ],
+    );
 
     // Then: the cap message shows
     expect(

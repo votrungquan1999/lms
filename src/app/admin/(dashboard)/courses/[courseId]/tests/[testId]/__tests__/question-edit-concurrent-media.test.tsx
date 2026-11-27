@@ -179,7 +179,7 @@ describe("Feature: Concurrent picture edits on the test page", () => {
     const { course, test, question } = await seedQuestion();
     const dialog = await renderAndOpenEdit(course.id, test.id);
     await user.upload(
-      within(dialog).getByLabelText("Media Files"),
+      within(dialog).getByLabelText("Pictures and video (up to 3)"),
       new File(["d"], "d.png", { type: "image/png" }),
     );
 
@@ -207,7 +207,7 @@ describe("Feature: Concurrent picture edits on the test page", () => {
     const fetchMock = vi.mocked(fetch);
     const dialog = await renderAndOpenEdit(course.id, test.id);
     await user.upload(
-      within(dialog).getByLabelText("Media Files"),
+      within(dialog).getByLabelText("Pictures and video (up to 3)"),
       new File(["d"], "d.png", { type: "image/png" }),
     );
 

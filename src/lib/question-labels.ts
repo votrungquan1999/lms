@@ -20,7 +20,7 @@ export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
 export const ANSWER_REVEAL_MODE_HEADING = "How students see their answer";
 
 /** The explicit "leave this to the test" choice — one wording everywhere it's offered. */
-export const ANSWER_REVEAL_MODE_INHERIT_LABEL = "Use the test's setting";
+export const ANSWER_REVEAL_MODE_INHERIT_LABEL = "Use test setting";
 
 export const ANSWER_REVEAL_MODE_LABELS: Record<AnswerRevealMode, string> = {
   diff: "Side-by-side comparison",
@@ -32,6 +32,13 @@ export const ANSWER_REVEAL_MODE_LABELS: Record<AnswerRevealMode, string> = {
  * in the question list's teacher strip and by the Add forms/edit panels' own radio.
  */
 export const MC_GRADING_STRATEGY_LABELS: Record<McGradingStrategy, string> = {
-  all_or_nothing: "All-or-nothing",
+  all_or_nothing: "All or nothing",
   partial: "Partial credit",
+};
+
+/** The sentence under each grading rule where a teacher chooses between them. */
+export const MC_GRADING_STRATEGY_HINTS: Record<McGradingStrategy, string> = {
+  all_or_nothing:
+    "full marks only when the picks match the correct options exactly",
+  partial: "part of the marks for a partly right answer",
 };

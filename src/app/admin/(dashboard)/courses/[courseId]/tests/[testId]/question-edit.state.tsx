@@ -44,6 +44,7 @@ import {
   ANSWER_REVEAL_MODE_HEADING,
   ANSWER_REVEAL_MODE_INHERIT_LABEL,
   ANSWER_REVEAL_MODE_LABELS,
+  MC_GRADING_STRATEGY_HINTS,
   MC_GRADING_STRATEGY_LABELS,
   QUESTION_TYPE_LABELS,
 } from "src/lib/question-labels";
@@ -71,6 +72,30 @@ import {
   QuestionMediaFileInput,
   QuestionMediaFileList,
 } from "./question-media-picker.ui";
+
+interface TypeChoice {
+  value: QuestionType;
+  /** Part of the radio's DOM id. */
+  idPart: string;
+}
+
+interface RevealChoice {
+  value: "inherit" | "diff" | "plain";
+  label: string;
+}
+
+const TYPE_CHOICES: TypeChoice[] = [
+  { value: "free_text", idPart: "free-text" },
+  { value: "single_select", idPart: "single-select" },
+  { value: "multi_select", idPart: "multi-select" },
+  { value: "image_answer", idPart: "image-answer" },
+];
+
+const REVEAL_CHOICES: RevealChoice[] = [
+  { value: "inherit", label: ANSWER_REVEAL_MODE_INHERIT_LABEL },
+  { value: "diff", label: ANSWER_REVEAL_MODE_LABELS.diff },
+  { value: "plain", label: ANSWER_REVEAL_MODE_LABELS.plain },
+];
 
 interface QuestionEditButtonProps {
   question: Question;
@@ -593,6 +618,15 @@ function QuestionEditForm({
       <input type="hidden" name="testId" value={question.testId} />
       <input type="hidden" name="courseId" value={courseId} />
 
+      {answeredCount > 0 && (
+        <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+          {answeredCount === 1
+            ? "1 student has"
+            : `${answeredCount} students have`}{" "}
+          answered this question. Saving a change asks you to confirm first.
+        </p>
+      )}
+
       {/* Locks every field while a save runs, so the saved values match what is on screen. */}
       <fieldset disabled={isPending} className="min-w-0 space-y-3">
         <div className="space-y-1">
@@ -604,8 +638,37 @@ function QuestionEditForm({
             defaultValue={question.title}
           />
         </div>
+
         <div className="space-y-1">
-          <Label htmlFor={`content-${question.id}`}>Content (Markdown)</Label>
+          <Label id={`type-label-${question.id}`}>Question type</Label>
+          <RadioGroup
+            name="type"
+            aria-labelledby={`type-label-${question.id}`}
+            className="flex flex-wrap gap-2"
+            value={selectedType}
+            onValueChange={(value) => handleTypeSelect(value as QuestionType)}
+          >
+            {TYPE_CHOICES.map((choice) => (
+              <div
+                key={choice.value}
+                className="flex items-center gap-2 rounded-md border px-3 py-1.5"
+              >
+                <RadioGroupItem
+                  value={choice.value}
+                  id={`type-${choice.idPart}-${question.id}`}
+                />
+                <Label htmlFor={`type-${choice.idPart}-${question.id}`}>
+                  {QUESTION_TYPE_LABELS[choice.value]}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+
+        <div className="space-y-1">
+          <Label htmlFor={`content-${question.id}`}>
+            Question text (Markdown)
+          </Label>
           <Textarea
             id={`content-${question.id}`}
             name="content"
@@ -615,97 +678,35 @@ function QuestionEditForm({
           />
         </div>
 
-        <div className="space-y-1">
-          <Label>Question type</Label>
-          <RadioGroup
-            name="type"
-            value={selectedType}
-            onValueChange={(value) => handleTypeSelect(value as QuestionType)}
-          >
-            <div className="flex items-center gap-2">
-              <RadioGroupItem
-                value="free_text"
-                id={`type-free-text-${question.id}`}
-              />
-              <Label htmlFor={`type-free-text-${question.id}`}>
-                {QUESTION_TYPE_LABELS.free_text}
-              </Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <RadioGroupItem
-                value="single_select"
-                id={`type-single-select-${question.id}`}
-              />
-              <Label htmlFor={`type-single-select-${question.id}`}>
-                {QUESTION_TYPE_LABELS.single_select}
-              </Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <RadioGroupItem
-                value="multi_select"
-                id={`type-multi-select-${question.id}`}
-              />
-              <Label htmlFor={`type-multi-select-${question.id}`}>
-                {QUESTION_TYPE_LABELS.multi_select}
-              </Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <RadioGroupItem
-                value="image_answer"
-                id={`type-image-answer-${question.id}`}
-              />
-              <Label htmlFor={`type-image-answer-${question.id}`}>
-                {QUESTION_TYPE_LABELS.image_answer}
-              </Label>
-            </div>
-          </RadioGroup>
+        <div className="space-y-2">
+          <KeptMediaList
+            media={keptMedia}
+            numbers={openNumbers}
+            onRemove={onRemoveKept}
+          />
+          <QuestionMediaFileInput
+            id={`media-files-${question.id}`}
+            label="Pictures and video (up to 3)"
+            hint="PNG, JPG, WebP or MP4. Type [image 1] in the text to place a picture."
+          />
+          <QuestionMediaFileList
+            firstNumber={Math.max(0, ...openNumbers.values()) + 1}
+          />
+          <PictureReferenceWarning
+            message={
+              missingPicture ? missingPictureMessage(missingPicture) : null
+            }
+          />
         </div>
 
         {isFreeText && (
-          <>
-            <OptionalTextField
-              id={`reference-answer-${question.id}`}
-              name="referenceAnswer"
-              label="Model Answer"
-              placeholder="Write a sample correct answer…"
-              defaultValue={originalReferenceAnswer}
-            />
-            <div className="space-y-1">
-              <Label>{ANSWER_REVEAL_MODE_HEADING}</Label>
-              <RadioGroup
-                name="answerRevealMode"
-                defaultValue={originalAnswerRevealMode ?? "inherit"}
-              >
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem
-                    value="inherit"
-                    id={`reveal-inherit-${question.id}`}
-                  />
-                  <Label htmlFor={`reveal-inherit-${question.id}`}>
-                    {ANSWER_REVEAL_MODE_INHERIT_LABEL}
-                  </Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem
-                    value="diff"
-                    id={`reveal-diff-${question.id}`}
-                  />
-                  <Label htmlFor={`reveal-diff-${question.id}`}>
-                    {ANSWER_REVEAL_MODE_LABELS.diff}
-                  </Label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem
-                    value="plain"
-                    id={`reveal-plain-${question.id}`}
-                  />
-                  <Label htmlFor={`reveal-plain-${question.id}`}>
-                    {ANSWER_REVEAL_MODE_LABELS.plain}
-                  </Label>
-                </div>
-              </RadioGroup>
-            </div>
-          </>
+          <OptionalTextField
+            id={`reference-answer-${question.id}`}
+            name="referenceAnswer"
+            label="Model answer"
+            placeholder="Write a sample correct answer…"
+            defaultValue={originalReferenceAnswer}
+          />
         )}
 
         {isMc && (
@@ -716,7 +717,7 @@ function QuestionEditForm({
                 (
                 {selectedType === "single_select"
                   ? "pick one correct"
-                  : "pick all correct"}
+                  : "tick every correct one"}
                 )
               </span>
             </Label>
@@ -749,7 +750,8 @@ function QuestionEditForm({
                   value={opt.text}
                   onChange={(e) => updateOptionText(idx, e.target.value)}
                   placeholder={`Option ${idx + 1}`}
-                  className="flex-1"
+                  aria-label={`Option ${idx + 1}`}
+                  className="flex-1 font-mono"
                 />
 
                 {options.length > 2 && (
@@ -758,6 +760,7 @@ function QuestionEditForm({
                     variant="ghost"
                     size="sm"
                     onClick={() => removeOption(idx)}
+                    aria-label={`Remove option ${idx + 1}`}
                     className="text-destructive hover:text-destructive px-2"
                   >
                     ✕
@@ -772,56 +775,44 @@ function QuestionEditForm({
               size="sm"
               onClick={addOption}
             >
-              + Add Option
+              + Add option
             </Button>
           </div>
         )}
 
         {selectedType === "multi_select" && (
-          <div className="space-y-1">
-            <Label>Grading</Label>
+          <fieldset className="space-y-1">
+            <legend className="text-sm font-medium">Grading</legend>
             <RadioGroup
               name="mcGradingStrategy"
               defaultValue={originalMcGradingStrategy ?? "all_or_nothing"}
             >
-              <div className="flex items-center gap-2">
-                <RadioGroupItem
-                  value="all_or_nothing"
-                  id={`grading-all-or-nothing-${question.id}`}
-                />
-                <Label htmlFor={`grading-all-or-nothing-${question.id}`}>
-                  {MC_GRADING_STRATEGY_LABELS.all_or_nothing}
-                </Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <RadioGroupItem
-                  value="partial"
-                  id={`grading-partial-${question.id}`}
-                />
-                <Label htmlFor={`grading-partial-${question.id}`}>
-                  {MC_GRADING_STRATEGY_LABELS.partial}
-                </Label>
-              </div>
+              {(["all_or_nothing", "partial"] as const).map((strategy) => (
+                <div key={strategy} className="flex items-start gap-2">
+                  <RadioGroupItem
+                    value={strategy}
+                    id={`grading-${strategy.replaceAll("_", "-")}-${question.id}`}
+                    aria-describedby={`grading-hint-${strategy}-${question.id}`}
+                    className="mt-0.5"
+                  />
+                  <div>
+                    <Label
+                      htmlFor={`grading-${strategy.replaceAll("_", "-")}-${question.id}`}
+                    >
+                      {MC_GRADING_STRATEGY_LABELS[strategy]}
+                    </Label>
+                    <p
+                      id={`grading-hint-${strategy}-${question.id}`}
+                      className="text-xs text-muted-foreground"
+                    >
+                      {MC_GRADING_STRATEGY_HINTS[strategy]}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </RadioGroup>
-          </div>
+          </fieldset>
         )}
-
-        <div className="space-y-2">
-          <KeptMediaList
-            media={keptMedia}
-            numbers={openNumbers}
-            onRemove={onRemoveKept}
-          />
-          <QuestionMediaFileInput id={`media-files-${question.id}`} />
-          <QuestionMediaFileList
-            firstNumber={Math.max(0, ...openNumbers.values()) + 1}
-          />
-          <PictureReferenceWarning
-            message={
-              missingPicture ? missingPictureMessage(missingPicture) : null
-            }
-          />
-        </div>
 
         {(isFreeText || isMc) && (
           <OptionalTextField
@@ -831,6 +822,34 @@ function QuestionEditForm({
             placeholder="Explain what makes a good answer…"
             defaultValue={originalExplanation}
           />
+        )}
+
+        {isFreeText && (
+          <fieldset className="space-y-1">
+            <legend className="text-sm font-medium">
+              {ANSWER_REVEAL_MODE_HEADING}
+            </legend>
+            <RadioGroup
+              name="answerRevealMode"
+              defaultValue={originalAnswerRevealMode ?? "inherit"}
+              className="flex flex-wrap gap-2"
+            >
+              {REVEAL_CHOICES.map((choice) => (
+                <div
+                  key={choice.value}
+                  className="flex items-center gap-2 rounded-md border px-3 py-1.5"
+                >
+                  <RadioGroupItem
+                    value={choice.value}
+                    id={`reveal-${choice.value}-${question.id}`}
+                  />
+                  <Label htmlFor={`reveal-${choice.value}-${question.id}`}>
+                    {choice.label}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </fieldset>
         )}
 
         <div className="flex gap-2">

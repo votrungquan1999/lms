@@ -146,7 +146,7 @@ describe("Feature: Pool question edit panel (Step 30)", () => {
       within(dialog).getByText("How students see their answer"),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("radio", { name: "Use the test's setting" }),
+      within(dialog).getByRole("radio", { name: "Use test setting" }),
     ).toBeInTheDocument();
     expect(
       within(dialog).getByRole("radio", { name: "Side-by-side comparison" }),
@@ -176,7 +176,7 @@ describe("Feature: Pool question edit panel — grading strategy", () => {
       weight: 1,
       media: [],
       type: "multi_select",
-      // Stored as partial, not the control's own All-or-nothing fallback.
+      // Stored as partial, not the control's own All or nothing fallback.
       mcGradingStrategy: "partial",
       options: [
         { id: "opt-0", text: "2", isCorrect: true },
@@ -192,7 +192,7 @@ describe("Feature: Pool question edit panel — grading strategy", () => {
     ).toBeChecked();
 
     await user.click(
-      within(dialog).getByRole("radio", { name: "All-or-nothing" }),
+      within(dialog).getByRole("radio", { name: "All or nothing" }),
     );
     await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
 
@@ -214,7 +214,7 @@ describe("Feature: Pool question edit panel — grading strategy", () => {
     const dialog = await openEditModal(question);
 
     expect(
-      within(dialog).queryByRole("radio", { name: "All-or-nothing" }),
+      within(dialog).queryByRole("radio", { name: "All or nothing" }),
     ).not.toBeInTheDocument();
   });
 });

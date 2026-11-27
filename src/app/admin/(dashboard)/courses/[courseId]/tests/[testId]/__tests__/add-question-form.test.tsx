@@ -69,7 +69,7 @@ describe("Feature: Add Question Form", () => {
   });
 
   describe("Scenario: Admin chooses partial credit for a multi-select question", () => {
-    it("shows the grading control only for Multiple choice, defaults to All-or-nothing, and submits the chosen strategy", async () => {
+    it("shows the grading control only for Multiple choice, defaults to All or nothing, and submits the chosen strategy", async () => {
       // Given the add-question form, still on its default free_text type
       const user = userEvent.setup();
       vi.mocked(addQuestionAction).mockClear();
@@ -81,19 +81,19 @@ describe("Feature: Add Question Form", () => {
 
       // Then no grading control exists yet, nor for Single choice
       expect(
-        screen.queryByRole("radio", { name: "All-or-nothing" }),
+        screen.queryByRole("radio", { name: "All or nothing" }),
       ).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Single choice" }));
       expect(
-        screen.queryByRole("radio", { name: "All-or-nothing" }),
+        screen.queryByRole("radio", { name: "All or nothing" }),
       ).not.toBeInTheDocument();
 
       // When the admin switches to Multiple choice
       await user.click(screen.getByRole("button", { name: "Multiple choice" }));
 
-      // Then it appears, defaulting to All-or-nothing
+      // Then it appears, defaulting to All or nothing
       expect(
-        screen.getByRole("radio", { name: "All-or-nothing" }),
+        screen.getByRole("radio", { name: "All or nothing" }),
       ).toBeChecked();
 
       // When the admin picks Partial credit and submits

@@ -160,9 +160,9 @@ describe("Feature: Question read-visibility", () => {
 
       render(<QuestionList questions={[question]} courseId="course-1" />);
 
-      // Scoped to the read-only <p> — the edit panel also offers "Use the test's setting" as a radio Label.
+      // Scoped to the read-only <p> — the edit panel also offers "Use test setting" as a radio Label.
       expect(
-        screen.getByText(/use the test's setting/i, { selector: "p" }),
+        screen.getByText(/use test setting/i, { selector: "p" }),
       ).toBeInTheDocument();
     });
   });

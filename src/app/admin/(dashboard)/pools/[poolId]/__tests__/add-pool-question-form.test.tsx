@@ -162,7 +162,7 @@ describe("Feature: Add Pool Question Form", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the grading control only for Multiple choice, defaults to All-or-nothing, and submits the chosen strategy", async () => {
+  it("shows the grading control only for Multiple choice, defaults to All or nothing, and submits the chosen strategy", async () => {
     const user = userEvent.setup();
     vi.mocked(addPoolQuestionAction).mockClear();
     vi.mocked(addPoolQuestionAction).mockResolvedValue({
@@ -172,16 +172,16 @@ describe("Feature: Add Pool Question Form", () => {
     render(<AddPoolQuestionForm poolId="pool-1" />);
 
     expect(
-      screen.queryByRole("radio", { name: "All-or-nothing" }),
+      screen.queryByRole("radio", { name: "All or nothing" }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /single choice/i }));
     expect(
-      screen.queryByRole("radio", { name: "All-or-nothing" }),
+      screen.queryByRole("radio", { name: "All or nothing" }),
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /multiple choice/i }));
 
-    expect(screen.getByRole("radio", { name: "All-or-nothing" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "All or nothing" })).toBeChecked();
 
     await user.click(screen.getByRole("radio", { name: "Partial credit" }));
     await user.type(screen.getByLabelText("Question Title"), "Closures");

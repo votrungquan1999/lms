@@ -11,6 +11,10 @@ import {
 interface QuestionMediaFileInputProps {
   /** Unique per form, since the add-question form shares the page. */
   id?: string;
+  /** The visible label; defaults to "Media Files". */
+  label?: string;
+  /** A line of help under the file input. */
+  hint?: string;
 }
 
 /**
@@ -60,13 +64,15 @@ export function QuestionTypeSidebar<T extends string>({
  */
 export function QuestionMediaFileInput({
   id = "media-files",
+  label = "Media Files",
+  hint,
 }: QuestionMediaFileInputProps): React.ReactNode {
   const { addFiles } = useQuestionMediaPickerActions();
   const { validationError } = useQuestionMediaPickerState();
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>Media Files</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
         type="file"
@@ -78,7 +84,13 @@ export function QuestionMediaFileInput({
           // Reset so re-selecting the same file fires onChange again.
           e.target.value = "";
         }}
+        aria-describedby={hint ? `${id}-hint` : undefined}
       />
+      {hint && (
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {validationError && (
         <p role="alert" className="text-sm text-destructive">
           {validationError}

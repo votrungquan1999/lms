@@ -98,7 +98,7 @@ describe("Feature: Question edit panel — answer-reveal override", () => {
 
     // Given: the question has no override yet — it inherits the test's
     // default. Scoped by id — the Add Question form on this same page
-    // shares the exact "Use the test's setting" wording.
+    // shares the exact "Use test setting" wording.
     const inheritRadio = document.getElementById(
       `reveal-inherit-${question.id}`,
     );
@@ -155,7 +155,7 @@ describe("Feature: Question edit panel — answer-reveal override", () => {
       screen.getByText("How students see their answer"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("radio", { name: "Use the test's setting" }),
+      screen.getByRole("radio", { name: "Use test setting" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("radio", { name: "Side-by-side comparison" }),
@@ -167,7 +167,7 @@ describe("Feature: Question edit panel — answer-reveal override", () => {
     ).toBeInTheDocument();
   });
 
-  it("clears an answer-reveal override when the teacher picks 'Use the test's setting'", async () => {
+  it("clears an answer-reveal override when the teacher picks 'Use test setting'", async () => {
     const user = userEvent.setup();
     const services = getTestServices();
     const course = await services.courseService.createCourse({
@@ -364,7 +364,7 @@ describe("Feature: Question edit panel — model answer and explanation", () => 
     // (AddQuestionForm's own default-type Model Answer field is a separate,
     // unrelated field elsewhere on this page — see `editPanelField`'s note).
     // Checked by id, not an unscoped role query — the Add Question form's
-    // own inherit radio shares this same "Use the test's setting" wording.
+    // own inherit radio shares this same "Use test setting" wording.
     expect(document.getElementById(`reference-answer-${question.id}`)).toBe(
       null,
     );
@@ -469,6 +469,55 @@ describe("Feature: Question edit panel warns before saving an answered question"
       test.id,
     )) as FreeTextQuestion[];
     expect(afterConfirm.referenceAnswer).toBe("A better model answer.");
+  });
+
+  it("tells the teacher in singular that one student has answered, and says nothing when nobody has", async () => {
+    // Given a written question
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+    });
+    const question = await services.questionService.addQuestion(test.id, {
+      title: "Explain gravity",
+      content: "In your own words.",
+      createdBy: "admin",
+    });
+
+    // When one student has answered it
+    const { unmount } = render(
+      <QuestionEditPanel
+        question={question}
+        courseId={course.id}
+        answeredCount={1}
+      />,
+    );
+
+    // Then the note reads in the singular
+    expect(
+      screen.getByText(
+        "1 student has answered this question. Saving a change asks you to confirm first.",
+      ),
+    ).toBeInTheDocument();
+    unmount();
+
+    // And when nobody has answered, there is no note
+    render(
+      <QuestionEditPanel
+        question={question}
+        courseId={course.id}
+        answeredCount={0}
+      />,
+    );
+    expect(
+      screen.queryByText(/answered this question/),
+    ).not.toBeInTheDocument();
   });
 
   it("does not save the change when the teacher cancels the confirmation", async () => {
@@ -1346,7 +1395,7 @@ describe("Feature: Question edit panel — multi-select grading strategy", () =>
       description: "",
       createdBy: "admin",
     });
-    // Stored as partial, not the control's own All-or-nothing fallback, so
+    // Stored as partial, not the control's own All or nothing fallback, so
     // the panel must read the stored rule to start on it.
     const question = await services.questionService.addQuestion(test.id, {
       title: "Pick the prime numbers",
