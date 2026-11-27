@@ -3,8 +3,17 @@ import type { StudentCardQuestion } from "src/components/student-question-card.u
 import { Button } from "src/components/ui/button";
 import { Separator } from "src/components/ui/separator";
 import { resolveQuestionLinks } from "src/lib/picture-links";
+import { questionAnchorId } from "src/lib/question-anchor";
 import { attachQuestionMediaUrls } from "src/lib/question-media-urls";
+import {
+  needsAnswerKey,
+  needsAnswerOptions,
+  needsModelAnswer,
+  questionReadiness,
+  summarizeReadiness,
+} from "src/lib/question-readiness";
 import { isMcQuestion, type Question } from "src/lib/question-service";
+import { questionTypeWord } from "src/lib/question-type-words";
 import {
   getAnswerService,
   getPoolQuestionService,
@@ -16,12 +25,9 @@ import { ComposeFromPoolsForm } from "../compose-from-pools-form";
 import { buildImportAiHref } from "../href";
 import { ImportQuestionsForm } from "../import-questions-form";
 import { loadOwnedTestPage } from "../owned-test-page";
-import {
-  needsAnswerKey,
-  needsAnswerOptions,
-  QuestionList,
-} from "../question-list";
+import { QuestionList } from "../question-list";
 import { TestQuestionsView } from "../test-questions-view";
+import { QuestionReadinessStrip } from "./question-readiness-strip.state";
 
 export const metadata = {
   title: "Test Questions — LMS Admin",
@@ -57,18 +63,39 @@ export default async function TestDetailPage({
   params: Promise<{ courseId: string; testId: string }>;
 }) {
   const { courseId, testId } = await params;
-  const { session } = await loadOwnedTestPage(params);
+  const { session, test } = await loadOwnedTestPage(params);
 
   const questionService = await getQuestionService(session.school.id);
   const questions = await attachQuestionMediaUrls(
     await questionService.listQuestions(testId, { raw: true }),
   );
-  // D44: no student-facing guard exists, so this count is the prominent
-  // mitigation — the per-card badge alone is easy to miss on a long list.
-  const needsAnswerKeyCount = questions.filter(needsAnswerKey).length;
-  // D72: a distinct count for MC questions with fewer than 2 options — the
-  // real defect a "needs an answer key" label can't name.
-  const needsAnswerOptionsCount = questions.filter(needsAnswerOptions).length;
+  // The first offender of each kind, so a sentence can link straight to it.
+  const needsOptions = questions.filter(needsAnswerOptions);
+  const needsKey = questions.filter(needsAnswerKey);
+  const needsModel = questions.filter(needsModelAnswer);
+  const readinessSentences = [
+    {
+      questions: needsOptions,
+      text: (n: number) =>
+        n === 1
+          ? "1 question needs answer options"
+          : `${n} questions need answer options`,
+    },
+    {
+      questions: needsKey,
+      text: (n: number) =>
+        n === 1
+          ? "1 question needs an answer key"
+          : `${n} questions need an answer key`,
+    },
+    {
+      questions: needsModel,
+      text: (n: number) =>
+        n === 1
+          ? "1 written question has no answer key"
+          : `${n} written questions have no answer key`,
+    },
+  ].filter((sentence) => sentence.questions.length > 0);
 
   // One batch call for the answered-student count of every question on the test.
   const answerService = await getAnswerService(session.school.id);
@@ -99,19 +126,19 @@ export default async function TestDetailPage({
 
   return (
     <section className="w-full max-w-5xl space-y-6">
-      {needsAnswerOptionsCount > 0 && (
-        <p className="text-sm font-semibold text-destructive">
-          {needsAnswerOptionsCount === 1
-            ? "1 question needs answer options"
-            : `${needsAnswerOptionsCount} questions need answer options`}
-        </p>
-      )}
-      {needsAnswerKeyCount > 0 && (
-        <p className="text-sm font-semibold text-destructive">
-          {needsAnswerKeyCount === 1
-            ? "1 question needs an answer key"
-            : `${needsAnswerKeyCount} questions need an answer key`}
-        </p>
+      {readinessSentences.length > 0 && (
+        <output className="block space-y-1">
+          {readinessSentences.map((sentence) => (
+            <p key={sentence.text(1)} className="text-sm font-semibold">
+              <a
+                href={`#${questionAnchorId(sentence.questions[0].order)}`}
+                className="text-destructive underline-offset-4 hover:underline"
+              >
+                {sentence.text(sentence.questions.length)}
+              </a>
+            </p>
+          ))}
+        </output>
       )}
 
       <AddQuestionForm testId={testId} courseId={courseId} />
@@ -138,7 +165,20 @@ export default async function TestDetailPage({
         questionList
       ) : (
         <TestQuestionsView
-          teacherView={questionList}
+          teacherView={
+            <>
+              <QuestionReadinessStrip
+                testTitle={test.title}
+                questions={questions.map((question) => ({
+                  order: question.order,
+                  typeWord: questionTypeWord(question.type),
+                  readiness: questionReadiness(question),
+                }))}
+                summary={summarizeReadiness(questions)}
+              />
+              {questionList}
+            </>
+          }
           studentQuestions={questions.map((question) =>
             toStudentCard(resolveQuestionLinks(question)),
           )}

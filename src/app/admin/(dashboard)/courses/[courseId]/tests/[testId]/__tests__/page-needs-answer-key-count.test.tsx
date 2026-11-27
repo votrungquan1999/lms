@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import {
   getTestServices,
   servicesSingletonMockFactory,
@@ -84,9 +84,12 @@ describe("Feature: test page header — needs-answer-key count", () => {
     });
     render(ui);
 
+    // The sentence links to the first keyless question, not the last.
     expect(
-      screen.getByText("2 questions need an answer key"),
-    ).toBeInTheDocument();
+      within(screen.getByRole("status")).getByRole("link", {
+        name: "2 questions need an answer key",
+      }),
+    ).toHaveAttribute("href", "#question-2");
   });
 
   it("shows no count when every question already has a marked correct option", async () => {
@@ -116,5 +119,44 @@ describe("Feature: test page header — needs-answer-key count", () => {
     render(ui);
 
     expect(screen.queryByText(/needs? an answer key/i)).not.toBeInTheDocument();
+  });
+
+  it("says how many written questions have no model answer, linking to the first one", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+    });
+    await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Q1",
+      content: "Q1",
+      referenceAnswer: "Because.",
+      createdBy: "admin",
+    });
+    await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Q2",
+      content: "Q2",
+      createdBy: "admin",
+    });
+
+    const ui = await TestDetailPage({
+      params: Promise.resolve({ courseId: course.id, testId: test.id }),
+    });
+    render(ui);
+
+    const status = screen.getByRole("status");
+    expect(
+      within(status).getByRole("link", {
+        name: "1 written question has no answer key",
+      }),
+    ).toHaveAttribute("href", "#question-2");
   });
 });

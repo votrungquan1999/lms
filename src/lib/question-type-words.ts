@@ -10,6 +10,15 @@ const QUESTION_TYPE_WORDS: [QuestionType, string][] = [
 ];
 
 /**
+ * The teacher-facing word for one question type, e.g. "single choice".
+ * @param type - The question's type.
+ */
+export function questionTypeWord(type: QuestionType): string {
+  const entry = QUESTION_TYPE_WORDS.find(([candidate]) => candidate === type);
+  return entry ? entry[1] : type;
+}
+
+/**
  * Summarises a test's questions, e.g. "30 questions · 16 single choice · 8 written".
  * Only the types the test has are listed.
  * @param questionCount - How many live questions the test has.

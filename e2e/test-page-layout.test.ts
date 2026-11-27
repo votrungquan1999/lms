@@ -114,7 +114,7 @@ test.describe("Test page layout", () => {
     await page.getByLabel("Question Title").fill("[layout] Q1");
     await page.getByRole("button", { name: "Add Question" }).click();
 
-    const banner = page.getByRole("status");
+    const banner = page.getByRole("status").filter({ hasText: "added" });
     await expect(banner).toBeVisible();
     // Row and banner boxes are both read here, after the click's own
     // auto-scroll has settled — comparing a pre-scroll box against a
@@ -189,7 +189,7 @@ test.describe("Test page layout", () => {
     await page.getByLabel("Question Title").fill(longTitle);
     await page.getByRole("button", { name: "Add Question" }).click();
 
-    const banner = page.getByRole("status");
+    const banner = page.getByRole("status").filter({ hasText: "added" });
     await expect(banner).toContainText(`Question "${longTitle}" added`);
 
     // `boundingBox()` reports the banner's real layout box even when an

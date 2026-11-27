@@ -519,7 +519,7 @@ describe("Feature: a teacher deletes a question from a test", () => {
     // a DB-only wait can observe the tombstone before that write settles,
     // racing this test's own teardown (which closes the DB connection).
     await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(/deleted/i);
+      expect(screen.getByText("Question deleted")).toBeInTheDocument();
     });
 
     const remaining = await services.questionService.listQuestions(test.id);

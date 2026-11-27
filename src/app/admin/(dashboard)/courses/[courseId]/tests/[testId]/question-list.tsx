@@ -1,6 +1,7 @@
 import { StudentQuestionCard } from "src/components/student-question-card.ui";
 import { Badge } from "src/components/ui/badge";
 import { resolveQuestionLinks } from "src/lib/picture-links";
+import { questionAnchorId } from "src/lib/question-anchor";
 import {
   ANSWER_REVEAL_MODE_HEADING,
   ANSWER_REVEAL_MODE_INHERIT_LABEL,
@@ -8,6 +9,7 @@ import {
   MC_GRADING_STRATEGY_LABELS,
   QUESTION_TYPE_LABELS,
 } from "src/lib/question-labels";
+import { needsAnswerKey, needsAnswerOptions } from "src/lib/question-readiness";
 import { isMcQuestion, type Question } from "src/lib/question-service";
 import type { AnswerRevealMode } from "src/lib/test-service";
 import {
@@ -19,33 +21,6 @@ import {
 function answerRevealModeLabel(mode: AnswerRevealMode | undefined): string {
   if (mode === undefined) return ANSWER_REVEAL_MODE_INHERIT_LABEL;
   return ANSWER_REVEAL_MODE_LABELS[mode];
-}
-
-/**
- * True when an MC question has fewer than 2 options (D72): zero options can
- * never carry an answer key, and one option is the same practical defect —
- * `[].every(...)` is vacuously true, so without this check such a question
- * would misleadingly read "Needs an answer key" with no box to tick. Takes
- * priority over `needsAnswerKey` below, which requires 2+ options so the two
- * flags never fire on the same question.
- */
-export function needsAnswerOptions(question: Question): boolean {
-  return isMcQuestion(question) && question.options.length < 2;
-}
-
-/**
- * True when an MC question has 2+ options but none marked correct (D32/D44):
- * the AI import path allows this rather than blocking the batch, so the
- * admin list is the only place this state becomes visible to the teacher.
- * Exported so the page header can derive a count from the same rule as the
- * per-card badge.
- */
-export function needsAnswerKey(question: Question): boolean {
-  return (
-    isMcQuestion(question) &&
-    question.options.length >= 2 &&
-    question.options.every((o) => !o.isCorrect)
-  );
 }
 
 /** Renders the distinct answered-student count (Step 23), singular-aware. */
@@ -85,6 +60,7 @@ export function QuestionList({
           <StudentQuestionCard
             key={question.id}
             question={question}
+            anchorId={questionAnchorId(question.order)}
             headerActions={
               <>
                 <Badge variant="secondary">
