@@ -26,7 +26,6 @@ export function QuestionList({
 }) {
   return (
     <div className="space-y-3">
-      <h2 className="text-xl font-semibold">Questions ({questions.length})</h2>
       {questions.length === 0 && (
         <p className="text-sm text-muted-foreground">
           No questions yet. Add one above or import from JSON.

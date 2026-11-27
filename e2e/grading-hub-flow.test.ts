@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { addWrittenQuestion } from "./add-question-dialog";
 
 const STUDENT_USERNAME = "gh-student";
 const STUDENT_PASSWORD = "gh-student-password";
@@ -90,11 +91,7 @@ test.describe("Grading Hub Flow", () => {
       timeout: 10000,
     });
 
-    await page.getByLabel("Question Title").fill("Describe Big-O");
-    await page.getByRole("button", { name: "Add Question" }).click();
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    await addWrittenQuestion(page, { title: "Describe Big-O" });
   });
 
   test("setup: student authenticates and saves auth state", async ({

@@ -17,6 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { addWrittenQuestion } from "./add-question-dialog";
 
 // Must follow playwright.config.ts's E2E_PORT, or this spec would drive a
 // different server than the one the suite started (see mc-edge-cases.test.ts).
@@ -71,12 +72,10 @@ test.describe("Answer Reveal — plain mode", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByText(TEST_TITLE).click();
-    await page.getByLabel("Question Title").fill(QUESTION_TITLE);
-    await page.getByLabel("Content (Markdown)").fill(QUESTION_CONTENT);
-    await page.getByLabel("Model Answer").fill(MODEL_ANSWER);
-    await page.getByRole("button", { name: "Add Question" }).click();
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 10000,
+    await addWrittenQuestion(page, {
+      title: QUESTION_TITLE,
+      content: QUESTION_CONTENT,
+      modelAnswer: MODEL_ANSWER,
     });
   });
 
@@ -243,8 +242,7 @@ test.describe("Answer Reveal — diff mode", () => {
 
     // Switch this test's reveal mode to side-by-side comparison ("diff") via
     // the Test Settings panel — the setting the product exposes for this.
-    // By id: Add Question's own per-question override radio on this same
-    // page shares this exact wording now.
+    // By id: the New question dialog's per-question override radio shares this wording.
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByText(TEST_TITLE).click();
@@ -257,11 +255,9 @@ test.describe("Answer Reveal — diff mode", () => {
     });
     await tabs.getByRole("link", { name: "Questions" }).click();
 
-    await page.getByLabel("Question Title").fill(QUESTION_TITLE);
-    await page.getByLabel("Content (Markdown)").fill(QUESTION_CONTENT);
-    await page.getByRole("button", { name: "Add Question" }).click();
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 10000,
+    await addWrittenQuestion(page, {
+      title: QUESTION_TITLE,
+      content: QUESTION_CONTENT,
     });
   });
 

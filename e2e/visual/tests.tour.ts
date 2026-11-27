@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   Document,
   Page as PdfPage,
@@ -21,16 +21,17 @@ import { prepareVisualPage, snap } from "./snap";
 
 const DETAIL_SOURCES = [
   "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/(tabs)/page.tsx",
+  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/(tabs)/questions-toolbar.tsx",
   "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/test-settings-panel.tsx",
-  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/add-question-form.tsx",
   "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/import-questions-form.tsx",
-  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/compose-from-pools-form.tsx",
   "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/question-list.tsx",
   "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/question-edit.state.tsx",
 ];
 
 const ADD_FORM_SOURCES = [
-  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/add-question-form.tsx",
+  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/(tabs)/questions-toolbar.tsx",
+  "src/components/question-edit-modal.state.tsx",
+  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/question-edit.state.tsx",
   "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/question-media-picker.ui.tsx",
   "src/components/optional-text-field.tsx",
 ];
@@ -105,9 +106,22 @@ async function gotoScratchTest(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-/** Opens the Add Question panel on the given question type. */
-async function selectQuestionType(page: Page, label: string): Promise<void> {
-  await page.getByRole("button", { name: label, exact: true }).click();
+/**
+ * Opens the New question dialog, switched to the given question type, and
+ * returns it. Written answer is the dialog's own default.
+ */
+async function openNewQuestion(page: Page, type?: string): Promise<Locator> {
+  await page.getByRole("button", { name: "Add question", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New question" });
+  await expect(dialog).toBeVisible();
+  if (type) await dialog.getByRole("radio", { name: type }).click();
+  return dialog;
+}
+
+/** Saves the New question dialog and waits for it to close. */
+async function saveNewQuestion(dialog: Locator): Promise<void> {
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden({ timeout: 20000 });
 }
 
 test("tests: a brand-new test with no questions", async ({ page }) => {
@@ -154,56 +168,56 @@ test("tests: a brand-new test with no questions", async ({ page }) => {
 test("tests: add-question filled for free text", async ({ page }) => {
   await gotoScratchTest(page);
 
-  await selectQuestionType(page, "Written answer");
-  await page
-    .locator("#question-title")
+  const dialog = await openNewQuestion(page, "Written answer");
+  await dialog
+    .getByLabel("Title", { exact: true })
     .fill("Q1: Giải thích độ phức tạp thời gian của thuật toán sắp xếp nhanh");
-  await page
-    .locator("#question-content")
+  await dialog
+    .getByLabel("Question text (Markdown)")
     .fill(
       "## Yêu cầu\n\nGiải thích **quicksort** và cho biết:\n\n1. Trường hợp tốt nhất\n2. Trường hợp xấu nhất\n3. Trung bình\n\n```ts\nfunction quicksort(xs: number[]): number[] {}\n```",
     );
-  await page
-    .locator("#question-reference-answer")
+  await dialog
+    .getByLabel("Model answer")
     .fill(
       "Trung bình O(n log n); xấu nhất O(n^2) khi pivot luôn là phần tử nhỏ nhất.",
     );
-  await page
-    .locator("#question-explanation")
+  await dialog
+    .getByLabel("Explanation")
     .fill(
       "Một câu trả lời tốt nêu cả ba trường hợp và giải thích vai trò của pivot.",
     );
-  await page.getByLabel("Compare side by side").click();
+  await dialog.getByRole("radio", { name: "Side-by-side comparison" }).click();
 
-  await expect(page.locator("#question-reference-answer")).not.toBeEmpty();
+  await expect(dialog.getByLabel("Model answer")).not.toBeEmpty();
   await snap(page, "tests/add-free-text-filled", { sources: ADD_FORM_SOURCES });
 });
 
 test("tests: add-question filled for single select", async ({ page }) => {
   await gotoScratchTest(page);
 
-  await selectQuestionType(page, "Single choice");
-  await page
-    .locator("#question-title")
+  const dialog = await openNewQuestion(page, "Single choice");
+  await dialog
+    .getByLabel("Title", { exact: true })
     .fill("Q2: Which mailbox owns the course?");
-  await page
-    .locator("#question-content")
+  await dialog
+    .getByLabel("Question text (Markdown)")
     .fill("Pick the address the enrolment confirmation is sent from.");
 
-  await page.locator("#option-text-0").fill("A short one");
-  await page.locator("#option-text-1").fill(UNBROKEN);
-  await page.getByRole("button", { name: "+ Add Option" }).click();
-  await page
-    .locator("#option-text-2")
+  await dialog.getByLabel("Option 1", { exact: true }).fill("A short one");
+  await dialog.getByLabel("Option 2", { exact: true }).fill(UNBROKEN);
+  await dialog.getByRole("button", { name: "+ Add option" }).click();
+  await dialog
+    .getByLabel("Option 3", { exact: true })
     .fill(
       "Một phương án rất dài có nhiều dấu cách để xem chữ có xuống dòng đúng hay không",
     );
-  await page.getByLabel("Mark option 2 correct").click();
-  await page
-    .locator("#question-explanation")
+  await dialog.getByRole("radio", { name: "Mark option 2 correct" }).check();
+  await dialog
+    .getByLabel("Explanation")
     .fill("Only the student-domain address is monitored.");
 
-  await expect(page.locator("#option-text-2")).not.toBeEmpty();
+  await expect(dialog.getByLabel("Option 3", { exact: true })).not.toBeEmpty();
   await snap(page, "tests/add-single-select-filled", {
     sources: ADD_FORM_SOURCES,
   });
@@ -212,27 +226,31 @@ test("tests: add-question filled for single select", async ({ page }) => {
 test("tests: add-question filled for multi select", async ({ page }) => {
   await gotoScratchTest(page);
 
-  await selectQuestionType(page, "Multiple choice");
-  await page
-    .locator("#question-title")
+  const dialog = await openNewQuestion(page, "Multiple choice");
+  await dialog
+    .getByLabel("Title", { exact: true })
     .fill(
       "Q3: Chọn tất cả các cấu trúc dữ liệu có thời gian tra cứu trung bình O(1)",
     );
-  await page
-    .locator("#question-content")
+  await dialog
+    .getByLabel("Question text (Markdown)")
     .fill("Chọn **tất cả** các đáp án đúng. Câu hỏi này được chấm tự động.");
 
-  await page.locator("#option-text-0").fill("Hash table");
-  await page.locator("#option-text-1").fill("Balanced binary search tree");
-  await page.getByRole("button", { name: "+ Add Option" }).click();
-  await page.locator("#option-text-2").fill("Array indexed by key");
-  await page.getByLabel("Mark option 1 correct").click();
-  await page.getByLabel("Mark option 3 correct").click();
-  await page
-    .locator("#question-explanation")
+  await dialog.getByLabel("Option 1", { exact: true }).fill("Hash table");
+  await dialog
+    .getByLabel("Option 2", { exact: true })
+    .fill("Balanced binary search tree");
+  await dialog.getByRole("button", { name: "+ Add option" }).click();
+  await dialog
+    .getByLabel("Option 3", { exact: true })
+    .fill("Array indexed by key");
+  await dialog.getByRole("checkbox", { name: "Mark option 1 correct" }).check();
+  await dialog.getByRole("checkbox", { name: "Mark option 3 correct" }).check();
+  await dialog
+    .getByLabel("Explanation")
     .fill("A balanced BST is O(log n), not O(1).");
 
-  await expect(page.locator("#option-text-2")).not.toBeEmpty();
+  await expect(dialog.getByLabel("Option 3", { exact: true })).not.toBeEmpty();
   await snap(page, "tests/add-multi-select-filled", {
     sources: ADD_FORM_SOURCES,
   });
@@ -241,9 +259,9 @@ test("tests: add-question filled for multi select", async ({ page }) => {
 test("tests: add-question with many options", async ({ page }) => {
   await gotoScratchTest(page);
 
-  await selectQuestionType(page, "Multiple choice");
-  await page
-    .locator("#question-title")
+  const dialog = await openNewQuestion(page, "Multiple choice");
+  await dialog
+    .getByLabel("Title", { exact: true })
     .fill("Q4: Select every valid contact address");
 
   const optionTexts = [
@@ -256,16 +274,16 @@ test("tests: add-question with many options", async ({ page }) => {
     "eve@x.io",
   ];
   for (let i = 2; i < optionTexts.length; i++) {
-    await page.getByRole("button", { name: "+ Add Option" }).click();
+    await dialog.getByRole("button", { name: "+ Add option" }).click();
   }
   for (const [i, text] of optionTexts.entries()) {
-    await page.locator(`#option-text-${i}`).fill(text);
+    await dialog.getByLabel(`Option ${i + 1}`, { exact: true }).fill(text);
   }
-  await page.getByLabel("Mark option 1 correct").click();
-  await page.getByLabel("Mark option 4 correct").click();
-  await page.getByLabel("Mark option 7 correct").click();
+  await dialog.getByRole("checkbox", { name: "Mark option 1 correct" }).check();
+  await dialog.getByRole("checkbox", { name: "Mark option 4 correct" }).check();
+  await dialog.getByRole("checkbox", { name: "Mark option 7 correct" }).check();
 
-  await expect(page.locator("#option-text-6")).not.toBeEmpty();
+  await expect(dialog.getByLabel("Option 7", { exact: true })).not.toBeEmpty();
   await snap(page, "tests/add-many-options", { sources: ADD_FORM_SOURCES });
 });
 
@@ -274,43 +292,51 @@ test("tests: add-question rejected with a blank title", async ({ page }) => {
 
   // Whitespace satisfies the input's own `required`, so the server-side
   // "required field is empty" rejection is what actually renders.
-  await page.locator("#question-title").fill("   ");
-  await page
-    .locator("#question-content")
+  const dialog = await openNewQuestion(page);
+  await dialog.getByLabel("Title", { exact: true }).fill("   ");
+  await dialog
+    .getByLabel("Question text (Markdown)")
     .fill("Body written, title forgotten.");
-  await page.getByRole("button", { name: "Add Question" }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
 
-  await expect(page.getByText("Question title is required")).toBeVisible();
+  await expect(dialog.getByText("Question title is required")).toBeVisible({
+    timeout: 20000,
+  });
   await snap(page, "tests/add-validation-error", { sources: ADD_FORM_SOURCES });
 });
 
-test("tests: add-question success banner", async ({ page }) => {
+test("tests: the list right after a question is saved", async ({ page }) => {
   await gotoScratchTest(page);
 
-  await page.locator("#question-title").fill("Q1: Mảng và danh sách liên kết");
-  await page
-    .locator("#question-content")
+  const dialog = await openNewQuestion(page);
+  await dialog
+    .getByLabel("Title", { exact: true })
+    .fill("Q1: Mảng và danh sách liên kết");
+  await dialog
+    .getByLabel("Question text (Markdown)")
     .fill(
       "So sánh mảng động và danh sách liên kết đôi về chi phí chèn và xoá.",
     );
-  await page.getByRole("button", { name: "Add Question" }).click();
+  await saveNewQuestion(dialog);
 
-  await expect(page.getByText("added successfully")).toBeVisible({
-    timeout: 20000,
-  });
-  await snap(page, "tests/add-success-banner", { sources: ADD_FORM_SOURCES });
+  // Saving closes the dialog and scrolls the list to the new card.
+  await expect(
+    page.getByText("Question 1: Q1: Mảng và danh sách liên kết"),
+  ).toBeVisible();
+  await snap(page, "tests/add-saved", { sources: DETAIL_SOURCES });
 });
 
 test("tests: a question pasted as one unbroken string", async ({ page }) => {
   await gotoScratchTest(page);
 
-  await page.locator("#question-title").fill(UNBROKEN);
-  await page.locator("#question-content").fill(`${UNBROKEN} ${UNBROKEN}`);
-  await page.getByRole("button", { name: "Add Question" }).click();
+  const dialog = await openNewQuestion(page);
+  await dialog.getByLabel("Title", { exact: true }).fill(UNBROKEN);
+  await dialog
+    .getByLabel("Question text (Markdown)")
+    .fill(`${UNBROKEN} ${UNBROKEN}`);
+  await saveNewQuestion(dialog);
 
-  await expect(page.getByText("added successfully")).toBeVisible({
-    timeout: 20000,
-  });
+  await expect(page.getByText(`Question 2: ${UNBROKEN}`)).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Questions (2)" }),
   ).toBeVisible();

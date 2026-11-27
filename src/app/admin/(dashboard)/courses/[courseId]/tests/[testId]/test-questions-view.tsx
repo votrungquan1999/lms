@@ -1,12 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import type { StudentCardQuestion } from "src/components/student-question-card.ui";
 import { StudentViewList } from "src/components/student-view-list.ui";
-import {
-  type QuestionListView,
-  StudentViewToggle,
-} from "src/components/student-view-toggle";
+import { StudentViewToggle } from "src/components/student-view-toggle";
+import { useQuestionsPage } from "./(tabs)/questions-page.state";
 
 /**
  * The test page's question list with a Teacher view / Student view switch.
@@ -20,7 +17,7 @@ export function TestQuestionsView({
   teacherView: React.ReactNode;
   studentQuestions: StudentCardQuestion[];
 }) {
-  const [view, setView] = useState<QuestionListView>("teacher");
+  const { view, setView } = useQuestionsPage();
 
   return (
     <StudentViewToggle

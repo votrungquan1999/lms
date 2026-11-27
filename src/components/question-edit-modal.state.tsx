@@ -43,6 +43,10 @@ interface QuestionEditModalProps {
   open?: boolean;
   /** Called with the next open state in controlled mode, after any discard prompt. */
   onOpenChange?: (open: boolean) => void;
+  /** Line under the heading; defaults to the edit wording. */
+  description?: string;
+  /** Called when the dialog closes and is about to hand focus back; `preventDefault` keeps focus where it is. */
+  onCloseAutoFocus?: (event: Event) => void;
   /** Replaces the default Edit button; `null` renders no trigger at all. */
   trigger?: React.ReactNode | null;
   /** Renders the form; it mounts only while the modal is open, so each open starts fresh. */
@@ -57,6 +61,8 @@ interface QuestionEditModalProps {
  * @param triggerDisabled - Whether the Edit button is disabled.
  * @param open - Controlled open state, when the caller owns it.
  * @param onOpenChange - Notified whenever the modal opens or closes.
+ * @param description - Line under the heading.
+ * @param onCloseAutoFocus - Takes over where focus goes when the modal closes.
  * @param trigger - Custom trigger; `null` for none, omitted for the Edit button.
  * @param children - Render function receiving the modal's controls.
  */
@@ -66,6 +72,8 @@ export function QuestionEditModal({
   open: controlledOpen,
   onOpenChange,
   trigger,
+  description = "Changes apply to the question once you save.",
+  onCloseAutoFocus,
   children,
 }: QuestionEditModalProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
@@ -105,12 +113,13 @@ export function QuestionEditModal({
       ) : (
         trigger !== null && <DialogTrigger asChild>{trigger}</DialogTrigger>
       )}
-      <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent
+        className="max-h-[80vh] overflow-y-auto sm:max-w-2xl"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            Changes apply to the question once you save.
-          </DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {children({
           onSaved: () => setOpen(false),

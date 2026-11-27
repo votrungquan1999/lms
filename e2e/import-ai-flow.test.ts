@@ -31,6 +31,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { Document, Page, renderToBuffer, Text } from "@react-pdf/renderer";
 import { createElement } from "react";
+import { addWrittenQuestion } from "./add-question-dialog";
 
 const COURSE_TITLE = "Import AI E2E Course";
 const TEST_TITLE = "Import AI E2E Test";
@@ -228,16 +229,11 @@ test.describe("AI Document Import Flow — REPLACE mode", () => {
     await page.goto("/admin/courses");
     await page.getByText(REPLACE_COURSE_TITLE).click();
     await page.getByText(REPLACE_TEST_TITLE).click();
-    await page.getByLabel("Question Title").fill(OLD_QUESTION_TITLE);
-    await page
-      .getByLabel("Content (Markdown)")
-      .fill("This question should be removed by REPLACE.");
-    await page.getByRole("button", { name: "Add Question" }).click();
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 10000,
+    await addWrittenQuestion(page, {
+      title: OLD_QUESTION_TITLE,
+      content: "This question should be removed by REPLACE.",
     });
-    // Scoped to the question card's own title (not the success toast, which
-    // also contains this text) to avoid a strict-mode ambiguity.
+    // Matched on the card's own title, which also carries the question number.
     await expect(
       page
         .locator('[data-slot="card-title"]')

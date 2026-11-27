@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FreeTextQuestion } from "src/lib/question-service";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
@@ -10,7 +10,7 @@ import {
   teardownTestDb,
 } from "src/tests/render-server-page";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AddQuestionForm } from "../add-question-form";
+import { QuestionCreatePanel } from "../question-edit.state";
 
 const mockRequireAdminSession = vi.fn();
 
@@ -26,7 +26,7 @@ vi.mock("src/lib/auth-singleton", () => ({
   }),
 }));
 
-describe("Feature: Add Question Form — per-question answer-reveal override", () => {
+describe("Feature: New question form — per-question answer-reveal override", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     await setupTestDb();
@@ -58,12 +58,12 @@ describe("Feature: Add Question Form — per-question answer-reveal override", (
       answerRevealMode: "diff",
     });
 
-    render(<AddQuestionForm testId={test.id} courseId={course.id} />);
+    render(<QuestionCreatePanel testId={test.id} courseId={course.id} />);
 
     // Given: writing a free_text question, the teacher picks "plainly" for
     // this one question — departing from the test's side-by-side default.
     await user.type(
-      screen.getByLabelText("Question Title"),
+      screen.getByLabelText("Title", { exact: true }),
       "Explain photosynthesis",
     );
     await user.click(
@@ -71,19 +71,22 @@ describe("Feature: Add Question Form — per-question answer-reveal override", (
         name: /correct answer written out plainly/i,
       }),
     );
-    await user.click(screen.getByRole("button", { name: "Add Question" }));
-    // The success banner lives outside <form> and survives the remount, so it
-    // is already on screen for the second submit — wait on the persisted
-    // count instead, which can only be satisfied by this submission's write.
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
+    // Wait on the persisted count, which only this submission's write satisfies.
     await waitFor(async () => {
       expect(
         await services.questionService.listQuestions(test.id),
       ).toHaveLength(1);
     });
 
-    // When: a second question is written without touching the control
-    await user.type(screen.getByLabelText("Question Title"), "Explain gravity");
-    await user.click(screen.getByRole("button", { name: "Add Question" }));
+    // When: a second question is written in a freshly opened form, control untouched
+    cleanup();
+    render(<QuestionCreatePanel testId={test.id} courseId={course.id} />);
+    await user.type(
+      screen.getByLabelText("Title", { exact: true }),
+      "Explain gravity",
+    );
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
     await waitFor(async () => {
       expect(
         await services.questionService.listQuestions(test.id),
@@ -115,9 +118,9 @@ describe("Feature: Add Question Form — per-question answer-reveal override", (
       createdBy: "admin-1",
     });
 
-    render(<AddQuestionForm testId={test.id} courseId={course.id} />);
+    render(<QuestionCreatePanel testId={test.id} courseId={course.id} />);
 
-    await user.click(screen.getByRole("button", { name: /single choice/i }));
+    await user.click(screen.getByRole("radio", { name: /single choice/i }));
 
     expect(
       screen.queryByRole("radio", {

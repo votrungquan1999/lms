@@ -211,10 +211,9 @@ describe("Feature: Question edit panel — answer-reveal override", () => {
 });
 
 /**
- * The admin page also renders `AddQuestionForm`, which has its own "Model
- * Answer"/"Explanation" fields (default type free_text) — so plain
- * `getByLabelText` on those labels is ambiguous on this page. The edit panel
- * gives each field a stable id keyed by question id; look those up directly.
+ * The edit panel gives each field a stable id keyed by question id; the
+ * helpers below look fields up by that id rather than by label, so a query
+ * stays scoped to this question's panel.
  */
 function editPanelField(
   questionId: string,
@@ -360,11 +359,8 @@ describe("Feature: Question edit panel — model answer and explanation", () => 
     render(page);
     await openEditModal();
 
-    // No free-text-only controls on an MC question's own edit panel
-    // (AddQuestionForm's own default-type Model Answer field is a separate,
-    // unrelated field elsewhere on this page — see `editPanelField`'s note).
-    // Checked by id, not an unscoped role query — the Add Question form's
-    // own inherit radio shares this same "Use test setting" wording.
+    // No free-text-only controls on an MC question's own edit panel,
+    // checked by id so the query stays scoped to this panel.
     expect(document.getElementById(`reference-answer-${question.id}`)).toBe(
       null,
     );

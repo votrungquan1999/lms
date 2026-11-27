@@ -267,17 +267,22 @@ test.describe("student setup: scratch timed test", () => {
     expect(drillTestId).not.toBe("");
 
     await page.goto(`${ADMIN_COURSE_URL}/tests/${drillTestId}`);
-    await hydrated(page.locator("#question-title"));
-    await page
-      .locator("#question-title")
+    await hydrated(page.getByRole("button", { name: "Add question" }));
+    await page.getByRole("button", { name: "Add question" }).click();
+    const questionDialog = page.getByRole("dialog", { name: "New question" });
+    await questionDialog
+      .getByLabel("Title", { exact: true })
       .fill("Q1: Giải thích độ phức tạp O(n)");
-    await page
-      .locator("#question-content")
+    await questionDialog
+      .getByLabel("Question text (Markdown)")
       .fill("Viết 2-3 câu giải thích O(n) nghĩa là gì.");
-    await page.getByRole("button", { name: "Add Question" }).click();
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 20000,
-    });
+    await questionDialog
+      .getByRole("button", { name: "Save", exact: true })
+      .click();
+    await expect(questionDialog).toBeHidden({ timeout: 20000 });
+    await expect(
+      page.getByText("Question 1: Q1: Giải thích độ phức tạp O(n)"),
+    ).toBeVisible();
 
     await page
       .getByRole("navigation", { name: "Test sections" })

@@ -60,6 +60,8 @@ import {
 } from "src/lib/question-service";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import {
+  type AddQuestionState,
+  addQuestionAction,
   deleteQuestionAction,
   type UpdateQuestionState,
   updateQuestionAction,
@@ -119,8 +121,10 @@ interface QuestionEditPanelProps
     QuestionEditButtonProps,
     "question" | "courseId" | "answeredCount" | "isPractice"
   > {
-  /** Called after a successful save (the Edit modal closes itself here). */
-  onSaved?: () => void;
+  /** `create` adds a new question; `edit` (the default) changes the given one. */
+  mode?: "create" | "edit";
+  /** Called after a successful save with the action's result (the modal closes itself here). */
+  onSaved?: (result?: AddQuestionState) => void;
   /** When given, the form shows a Cancel button that calls it. */
   requestClose?: () => void;
   /** The form registers its "has unsaved changes" check here. */
@@ -373,6 +377,7 @@ function QuestionEditForm({
   courseId,
   answeredCount,
   isPractice = false,
+  mode = "edit",
   onSaved,
   requestClose,
   dirtyCheckRef,
@@ -384,10 +389,14 @@ function QuestionEditForm({
 }: QuestionEditFormProps) {
   const { selectedFiles } = useQuestionMediaPickerState();
   const { uploadSelectedFiles } = useQuestionMediaPickerActions();
+  const isCreate = mode === "create";
+  // A new question has no id to name its fields by
+  const reactId = useId();
+  const idKey = question.id || reactId;
 
-  // The teacher's live type selection (Step 28) — starts at the question's
-  // stored type; switching it reshapes which fields render below, the way
-  // `AddQuestionForm`'s sidebar does for a new question.
+  // The teacher's live type selection — starts at the question's stored type
+  // (Written answer for a new question); switching it reshapes which fields
+  // render below.
   const [selectedType, setSelectedType] = useState<QuestionType>(question.type);
   const isFreeText = selectedType === "free_text";
   const isMc = isMcQuestionType(selectedType);
@@ -409,8 +418,7 @@ function QuestionEditForm({
 
   // Options aren't plain uncontrolled inputs (rows can be added/removed), so
   // they're tracked as component state, prefilled from the stored question,
-  // and injected into FormData just before the real action runs — same
-  // technique `AddQuestionForm` uses for its own (unrelated) options builder.
+  // and injected into FormData just before the real action runs.
   const [options, setOptions] = useState<OptionDraft[]>(() =>
     optionDraftsOf(question),
   );
@@ -430,7 +438,7 @@ function QuestionEditForm({
     keptMedia.length !== question.media.length || selectedFiles.length > 0;
 
   const [state, formAction, isPending] = useActionState<
-    UpdateQuestionState | null,
+    UpdateQuestionState | AddQuestionState | null,
     FormData
   >(async (prevState, formData) => {
     if (savingRef) savingRef.current = true;
@@ -443,13 +451,14 @@ function QuestionEditForm({
 
   /** Uploads new files, then sends the one save. */
   async function saveQuestion(
-    prevState: UpdateQuestionState | null,
+    prevState: UpdateQuestionState | AddQuestionState | null,
     formData: FormData,
-  ): Promise<UpdateQuestionState> {
+  ): Promise<UpdateQuestionState | AddQuestionState> {
     // Omit the field entirely when nothing about the options changed, so the
     // service's answer-key check stays skipped for an unrelated edit (D69).
+    // A new question always sends its options.
     const storedOptions = isMcQuestion(question) ? question.options : [];
-    if (isMc && !optionsUnchanged(options, storedOptions)) {
+    if (isMc && (isCreate || !optionsUnchanged(options, storedOptions))) {
       formData.set("options", JSON.stringify(options));
     }
     // New files upload first so the one save below carries the final list
@@ -461,12 +470,16 @@ function QuestionEditForm({
         const keptKeys = new Set(keptMedia.map(({ key }) => key));
         formData.set(
           "media",
-          JSON.stringify({
-            removedKeys: storedQuestion.media
-              .map(({ key }) => key)
-              .filter((key) => !keptKeys.has(key)),
-            added: uploaded,
-          }),
+          JSON.stringify(
+            isCreate
+              ? uploaded
+              : {
+                  removedKeys: storedQuestion.media
+                    .map(({ key }) => key)
+                    .filter((key) => !keptKeys.has(key)),
+                  added: uploaded,
+                },
+          ),
         );
       } catch (error) {
         const message =
@@ -519,6 +532,11 @@ function QuestionEditForm({
           })),
         ),
       );
+    }
+    if (isCreate) {
+      const created = await addQuestionAction(prevState, formData);
+      if (created.success) onSaved?.(created);
+      return created;
     }
     const result = await updateQuestionAction(prevState, formData);
     if (result.success) onSaved?.();
@@ -670,7 +688,9 @@ function QuestionEditForm({
       }}
       className="space-y-3 border-t pt-3"
     >
-      <input type="hidden" name="questionId" value={question.id} />
+      {!isCreate && (
+        <input type="hidden" name="questionId" value={question.id} />
+      )}
       <input type="hidden" name="testId" value={question.testId} />
       <input type="hidden" name="courseId" value={courseId} />
       {/* The confirm dialog is portaled, so its checkbox is not one of the form's controls */}
@@ -690,20 +710,21 @@ function QuestionEditForm({
       {/* Locks every field while a save runs, so the saved values match what is on screen. */}
       <fieldset disabled={isPending} className="min-w-0 space-y-3">
         <div className="space-y-1">
-          <Label htmlFor={`title-${question.id}`}>Title</Label>
+          <Label htmlFor={`title-${idKey}`}>Title</Label>
           <Input
-            id={`title-${question.id}`}
+            id={`title-${idKey}`}
             name="title"
             type="text"
+            required={isCreate}
             defaultValue={question.title}
           />
         </div>
 
         <div className="space-y-1">
-          <Label id={`type-label-${question.id}`}>Question type</Label>
+          <Label id={`type-label-${idKey}`}>Question type</Label>
           <RadioGroup
             name="type"
-            aria-labelledby={`type-label-${question.id}`}
+            aria-labelledby={`type-label-${idKey}`}
             className="flex flex-wrap gap-2"
             value={selectedType}
             onValueChange={(value) => handleTypeSelect(value as QuestionType)}
@@ -715,9 +736,9 @@ function QuestionEditForm({
               >
                 <RadioGroupItem
                   value={choice.value}
-                  id={`type-${choice.idPart}-${question.id}`}
+                  id={`type-${choice.idPart}-${idKey}`}
                 />
-                <Label htmlFor={`type-${choice.idPart}-${question.id}`}>
+                <Label htmlFor={`type-${choice.idPart}-${idKey}`}>
                   {QUESTION_TYPE_LABELS[choice.value]}
                 </Label>
               </div>
@@ -726,11 +747,9 @@ function QuestionEditForm({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor={`content-${question.id}`}>
-            Question text (Markdown)
-          </Label>
+          <Label htmlFor={`content-${idKey}`}>Question text (Markdown)</Label>
           <Textarea
-            id={`content-${question.id}`}
+            id={`content-${idKey}`}
             name="content"
             rows={4}
             className="font-mono text-sm"
@@ -745,7 +764,7 @@ function QuestionEditForm({
             onRemove={onRemoveKept}
           />
           <QuestionMediaFileInput
-            id={`media-files-${question.id}`}
+            id={`media-files-${idKey}`}
             label="Pictures and video (up to 3)"
             hint="PNG, JPG, WebP or MP4. Type [image 1] in the text to place a picture."
           />
@@ -761,7 +780,7 @@ function QuestionEditForm({
 
         {isFreeText && (
           <OptionalTextField
-            id={`reference-answer-${question.id}`}
+            id={`reference-answer-${idKey}`}
             name="referenceAnswer"
             label="Model answer"
             placeholder="Write a sample correct answer…"
@@ -806,7 +825,7 @@ function QuestionEditForm({
                 )}
 
                 <Input
-                  id={`option-text-${question.id}-${idx}`}
+                  id={`option-text-${idKey}-${idx}`}
                   value={opt.text}
                   onChange={(e) => updateOptionText(idx, e.target.value)}
                   placeholder={`Option ${idx + 1}`}
@@ -851,18 +870,18 @@ function QuestionEditForm({
                 <div key={strategy} className="flex items-start gap-2">
                   <RadioGroupItem
                     value={strategy}
-                    id={`grading-${strategy.replaceAll("_", "-")}-${question.id}`}
-                    aria-describedby={`grading-hint-${strategy}-${question.id}`}
+                    id={`grading-${strategy.replaceAll("_", "-")}-${idKey}`}
+                    aria-describedby={`grading-hint-${strategy}-${idKey}`}
                     className="mt-0.5"
                   />
                   <div>
                     <Label
-                      htmlFor={`grading-${strategy.replaceAll("_", "-")}-${question.id}`}
+                      htmlFor={`grading-${strategy.replaceAll("_", "-")}-${idKey}`}
                     >
                       {MC_GRADING_STRATEGY_LABELS[strategy]}
                     </Label>
                     <p
-                      id={`grading-hint-${strategy}-${question.id}`}
+                      id={`grading-hint-${strategy}-${idKey}`}
                       className="text-xs text-muted-foreground"
                     >
                       {MC_GRADING_STRATEGY_HINTS[strategy]}
@@ -876,7 +895,7 @@ function QuestionEditForm({
 
         {(isFreeText || isMc) && (
           <OptionalTextField
-            id={`explanation-${question.id}`}
+            id={`explanation-${idKey}`}
             name="explanation"
             label="Explanation"
             placeholder="Explain what makes a good answer…"
@@ -901,9 +920,9 @@ function QuestionEditForm({
                 >
                   <RadioGroupItem
                     value={choice.value}
-                    id={`reveal-${choice.value}-${question.id}`}
+                    id={`reveal-${choice.value}-${idKey}`}
                   />
-                  <Label htmlFor={`reveal-${choice.value}-${question.id}`}>
+                  <Label htmlFor={`reveal-${choice.value}-${idKey}`}>
                     {choice.label}
                   </Label>
                 </div>
@@ -1031,6 +1050,40 @@ export function QuestionEditPanel(props: QuestionEditPanelProps) {
         }
       />
     </QuestionMediaPickerProvider>
+  );
+}
+
+/**
+ * New-question form: the edit form over a blank written-answer draft, so a
+ * title typed and deleted again counts as untouched.
+ * @param props - The test and course the question is added to, plus the modal hooks.
+ */
+export function QuestionCreatePanel({
+  testId,
+  ...props
+}: { testId: string } & Pick<
+  QuestionEditPanelProps,
+  "courseId" | "onSaved" | "requestClose" | "dirtyCheckRef" | "savingRef"
+>) {
+  const [blank] = useState<Question>(() => ({
+    id: "",
+    testId,
+    order: 0,
+    type: "free_text",
+    title: "",
+    content: "",
+    createdAt: new Date(),
+    weight: 1,
+    media: [],
+  }));
+
+  return (
+    <QuestionEditPanel
+      {...props}
+      mode="create"
+      question={blank}
+      answeredCount={0}
+    />
   );
 }
 

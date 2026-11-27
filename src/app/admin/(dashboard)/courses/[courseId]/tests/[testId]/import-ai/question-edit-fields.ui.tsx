@@ -18,10 +18,10 @@ import {
 import { QuestionEditPictures } from "./question-edit-pictures.ui";
 
 /**
- * Editable fields for one question's in-progress edit buffer. Mirrors
- * `add-question-form.tsx`'s field set (title, content, free-text model answer,
- * explanation, multiple-choice choices + correctness), minus type-switching —
- * a wrong type is corrected by the card's AI retry, not this form.
+ * Editable fields for one question's in-progress edit buffer: title, content,
+ * free-text model answer, explanation and multiple-choice choices with their
+ * correctness. It has no type switch — a wrong type is corrected by the card's
+ * AI retry, not this form.
  */
 export function QuestionEditFields({
   questionId,

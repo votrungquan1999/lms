@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { addWrittenQuestion } from "./add-question-dialog";
 import { hydrated } from "./hydrated";
 
 const STUDENT_USERNAME = "redo-student";
@@ -103,11 +104,7 @@ test.describe("Redo Flow", () => {
     });
 
     // Add a free-text question
-    await page.getByLabel("Question Title").fill("Describe recursion");
-    await page.getByRole("button", { name: "Add Question" }).click();
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    await addWrittenQuestion(page, { title: "Describe recursion" });
   });
 
   test("setup: student authenticates and saves auth state", async ({

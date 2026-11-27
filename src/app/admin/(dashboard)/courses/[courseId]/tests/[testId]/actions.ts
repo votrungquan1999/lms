@@ -32,6 +32,9 @@ import {
 export interface AddQuestionState {
   success: boolean;
   message: string;
+  /** The stored question, so the page can scroll to it. Present on success. */
+  questionId?: string;
+  order?: number;
 }
 
 export interface UpdateQuestionState {
@@ -311,8 +314,9 @@ export async function addQuestionAction(
         );
         const questionService = await getQuestionService(schoolId);
         const data = parsed.data;
+        let created: { id: string; order: number };
         if (data.type === "free_text") {
-          await questionService.addQuestion(data.testId, {
+          created = await questionService.addQuestion(data.testId, {
             title: data.title,
             content: data.content,
             type: "free_text",
@@ -328,7 +332,7 @@ export async function addQuestionAction(
                 : data.answerRevealMode,
           });
         } else if (data.type === "image_answer") {
-          await questionService.addQuestion(data.testId, {
+          created = await questionService.addQuestion(data.testId, {
             title: data.title,
             content: data.content,
             type: "image_answer",
@@ -336,7 +340,7 @@ export async function addQuestionAction(
             media,
           });
         } else if (data.type === "single_select") {
-          await questionService.addQuestion(data.testId, {
+          created = await questionService.addQuestion(data.testId, {
             title: data.title,
             content: data.content,
             type: "single_select",
@@ -347,7 +351,7 @@ export async function addQuestionAction(
             explanation: data.explanation || undefined,
           });
         } else {
-          await questionService.addQuestion(data.testId, {
+          created = await questionService.addQuestion(data.testId, {
             title: data.title,
             content: data.content,
             type: "multi_select",
@@ -364,6 +368,8 @@ export async function addQuestionAction(
         return {
           success: true,
           message: `Question "${data.title}" added successfully`,
+          questionId: created.id,
+          order: created.order,
         };
       },
     );

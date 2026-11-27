@@ -156,6 +156,11 @@ describe("Feature: teacher attaches media to a question", () => {
       expect(result.success).toBe(true);
       const [question] =
         await getTestServices().questionService.listQuestions("test-1");
+      // And the result names the stored question so the page can scroll to it
+      expect(result).toMatchObject({
+        questionId: question.id,
+        order: question.order,
+      });
       expect(question.media.map((m) => m.key)).toEqual([
         `media/schools/${TEST_SCHOOL_ID}/questions/00000000-0000-4000-8000-00000000aaaa.png`,
         `media/schools/${TEST_SCHOOL_ID}/questions/00000000-0000-4000-8000-00000000bbbb.mp4`,
@@ -394,6 +399,11 @@ describe("Feature: teacher attaches media to a question", () => {
       expect((question as SingleSelectQuestion).explanation).toBe(
         "4 is the sum of 2 and 2.",
       );
+      // And the result names the stored question so the page can scroll to it
+      expect(result).toMatchObject({
+        questionId: question.id,
+        order: question.order,
+      });
     });
 
     it("normalizes a whitespace-only explanation to absent rather than persisting the whitespace", async () => {
@@ -503,6 +513,11 @@ describe("Feature: a teacher chooses all-or-nothing or partial credit for a mult
     const [question] =
       await getTestServices().questionService.listQuestions("test-1");
     expect((question as MultiSelectQuestion).mcGradingStrategy).toBe("partial");
+    // And the result names the stored question so the page can scroll to it
+    expect(result).toMatchObject({
+      questionId: question.id,
+      order: question.order,
+    });
   });
 
   it("persists a changed grading strategy when editing a multi_select question", async () => {

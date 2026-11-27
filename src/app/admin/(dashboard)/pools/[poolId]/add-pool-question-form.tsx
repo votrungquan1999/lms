@@ -77,8 +77,8 @@ export function AddPoolQuestionForm({ poolId }: { poolId: string }) {
 }
 
 /**
- * Form body for authoring a pool question. Mirrors the test `AddQuestionForm`
- * but posts to `addPoolQuestionAction` with a single `poolId` scope.
+ * Form body for authoring a pool question. It posts to
+ * `addPoolQuestionAction` with a single `poolId` scope.
  */
 function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
   const { uploadSelectedFiles, reset: resetMedia } =

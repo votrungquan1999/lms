@@ -3,7 +3,6 @@ import type { StudentCardQuestion } from "src/components/student-question-card.u
 import { Button } from "src/components/ui/button";
 import { Separator } from "src/components/ui/separator";
 import { resolveQuestionLinks } from "src/lib/picture-links";
-import { questionAnchorId } from "src/lib/question-anchor";
 import { attachQuestionMediaUrls } from "src/lib/question-media-urls";
 import {
   needsAnswerKey,
@@ -20,7 +19,6 @@ import {
   getQuestionPoolService,
   getQuestionService,
 } from "src/lib/services-singleton";
-import { AddQuestionForm } from "../add-question-form";
 import { ComposeFromPoolsForm } from "../compose-from-pools-form";
 import { buildImportAiHref } from "../href";
 import { ImportQuestionsForm } from "../import-questions-form";
@@ -28,6 +26,9 @@ import { loadOwnedTestPage } from "../owned-test-page";
 import { QuestionList } from "../question-list";
 import { TestQuestionsView } from "../test-questions-view";
 import { QuestionReadinessStrip } from "./question-readiness-strip.state";
+import { QuestionsPageProvider } from "./questions-page.state";
+import { QuestionsToolbar } from "./questions-toolbar";
+import { StatusLineLink } from "./status-line-link.state";
 
 export const metadata = {
   title: "Test Questions — LMS Admin",
@@ -126,65 +127,68 @@ export default async function TestDetailPage({
   );
 
   return (
-    <section className="w-full max-w-5xl space-y-6">
-      {readinessSentences.length > 0 && (
-        <output className="block space-y-1">
-          {readinessSentences.map((sentence) => (
-            <p key={sentence.text(1)} className="text-sm font-semibold">
-              <a
-                href={`#${questionAnchorId(sentence.questions[0].order)}`}
-                className="text-destructive underline-offset-4 hover:underline"
-              >
-                {sentence.text(sentence.questions.length)}
-              </a>
-            </p>
-          ))}
-        </output>
-      )}
+    <QuestionsPageProvider>
+      <section className="w-full max-w-5xl space-y-6">
+        {readinessSentences.length > 0 && (
+          <output className="block space-y-1">
+            {readinessSentences.map((sentence) => (
+              <p key={sentence.text(1)} className="text-sm font-semibold">
+                <StatusLineLink order={sentence.questions[0].order}>
+                  {sentence.text(sentence.questions.length)}
+                </StatusLineLink>
+              </p>
+            ))}
+          </output>
+        )}
 
-      <AddQuestionForm testId={testId} courseId={courseId} />
+        <ImportQuestionsForm testId={testId} courseId={courseId} />
 
-      <ImportQuestionsForm testId={testId} courseId={courseId} />
+        <div>
+          <Button asChild variant="outline">
+            <Link href={buildImportAiHref(courseId, testId)}>
+              Import Questions with AI →
+            </Link>
+          </Button>
+        </div>
 
-      <div>
-        <Button asChild variant="outline">
-          <Link href={buildImportAiHref(courseId, testId)}>
-            Import Questions with AI →
-          </Link>
-        </Button>
-      </div>
-
-      <ComposeFromPoolsForm
-        testId={testId}
-        courseId={courseId}
-        pools={composablePools}
-      />
-
-      <Separator />
-
-      {questions.length === 0 ? (
-        questionList
-      ) : (
-        <TestQuestionsView
-          teacherView={
-            <>
-              <QuestionReadinessStrip
-                testTitle={test.title}
-                questions={questions.map((question) => ({
-                  order: question.order,
-                  typeWord: questionTypeWord(question.type),
-                  readiness: questionReadiness(question),
-                }))}
-                summary={summarizeReadiness(questions)}
-              />
-              {questionList}
-            </>
-          }
-          studentQuestions={questions.map((question) =>
-            toStudentCard(resolveQuestionLinks(question)),
-          )}
+        <ComposeFromPoolsForm
+          testId={testId}
+          courseId={courseId}
+          pools={composablePools}
         />
-      )}
-    </section>
+
+        <Separator />
+
+        <QuestionsToolbar
+          testId={testId}
+          courseId={courseId}
+          questionCount={questions.length}
+        />
+
+        {questions.length === 0 ? (
+          questionList
+        ) : (
+          <TestQuestionsView
+            teacherView={
+              <>
+                <QuestionReadinessStrip
+                  testTitle={test.title}
+                  questions={questions.map((question) => ({
+                    order: question.order,
+                    typeWord: questionTypeWord(question.type),
+                    readiness: questionReadiness(question),
+                  }))}
+                  summary={summarizeReadiness(questions)}
+                />
+                {questionList}
+              </>
+            }
+            studentQuestions={questions.map((question) =>
+              toStudentCard(resolveQuestionLinks(question)),
+            )}
+          />
+        )}
+      </section>
+    </QuestionsPageProvider>
   );
 }

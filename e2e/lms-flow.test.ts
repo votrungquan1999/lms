@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 const STUDENT_NAME = "Test Student";
 const STUDENT_USERNAME = "e2e-student";
@@ -8,13 +8,16 @@ const STUDENT_PASSWORD = "e2e-student-password";
 
 const authDir = path.join(__dirname, "../playwright/.auth");
 
-// Each question in the list renders its own edit form whose content textarea
-// carries the same label, so an unscoped "Content (Markdown)" is ambiguous the
-// moment one question exists. Only the add form holds an "Add Question" button.
-function addQuestionForm(page: Page) {
-  return page
-    .locator("form")
-    .filter({ has: page.getByRole("button", { name: "Add Question" }) });
+/** Opens the New question dialog and returns it. */
+async function openNewQuestion(page: Page) {
+  await page.getByRole("button", { name: "Add question" }).click();
+  return page.getByRole("dialog", { name: "New question" });
+}
+
+/** Saves the New question dialog and waits for it to close. */
+async function saveNewQuestion(dialog: Locator) {
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden({ timeout: 10000 });
 }
 
 test.describe("LMS E2E Flow", () => {
@@ -251,25 +254,18 @@ test.describe("LMS E2E Flow", () => {
       page.getByRole("heading", { name: "E2E Midterm" }),
     ).toBeVisible();
 
-    // When filling the add question form
-    await page.getByLabel("Question Title").fill("Q1: Hello World");
-    await addQuestionForm(page)
-      .getByLabel("Content (Markdown)")
+    // When filling the New question dialog
+    const dialog = await openNewQuestion(page);
+    await dialog.getByLabel("Title", { exact: true }).fill("Q1: Hello World");
+    await dialog
+      .getByLabel("Question text (Markdown)")
       .fill("Write a function that returns the string `hello world`.");
-    await page.getByRole("button", { name: "Add Question" }).click();
+    await saveNewQuestion(dialog);
 
-    // Then a success message appears
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    // Then the question appears in the list
+    await expect(page.getByText("Question 1: Q1: Hello World")).toBeVisible();
 
-    // And the form clears automatically (no reload needed)
-    await expect(page.getByLabel("Question Title")).toHaveValue("");
-    await expect(
-      addQuestionForm(page).getByLabel("Content (Markdown)"),
-    ).toHaveValue("");
-
-    // And the question appears in the list after reload
+    // And it is still there after reload
     await page.reload();
     await expect(page.getByText("Q1: Hello World")).toBeVisible();
   });
@@ -301,14 +297,17 @@ test.describe("LMS E2E Flow", () => {
       .click();
 
     // When filling only the title (no content)
-    await page.getByLabel("Question Title").fill("Q1b: Title-only Question");
-    // Leave Content (Markdown) empty
-    await page.getByRole("button", { name: "Add Question" }).click();
+    const dialog = await openNewQuestion(page);
+    await dialog
+      .getByLabel("Title", { exact: true })
+      .fill("Q1b: Title-only Question");
+    // Leave the question text empty
+    await saveNewQuestion(dialog);
 
-    // Then a success message appears
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    // Then the question appears in the list
+    await expect(
+      page.getByText("Question 1: Q1b: Title-only Question"),
+    ).toBeVisible();
 
     // And the question appears in the list
     await page.reload();
@@ -331,44 +330,33 @@ test.describe("LMS E2E Flow", () => {
       page.getByRole("heading", { name: "E2E Midterm" }),
     ).toBeVisible();
 
-    // When the admin selects "Single choice" in the question type sidebar
-    await page.getByRole("button", { name: "Single choice" }).click();
+    // When the admin selects "Single choice" in the New question dialog
+    const dialog = await openNewQuestion(page);
+    await dialog.getByRole("radio", { name: "Single choice" }).click();
 
-    // Then the options builder panel appears on the right
-    await expect(addQuestionForm(page).getByText("Options")).toBeVisible();
+    // Then the options builder appears
+    await expect(dialog.getByText("Options")).toBeVisible();
 
     // Fill in the question title and content
-    await page.getByLabel("Question Title").fill("Q2: MC Capital of France");
-    await addQuestionForm(page)
-      .getByLabel("Content (Markdown)")
+    await dialog
+      .getByLabel("Title", { exact: true })
+      .fill("Q2: MC Capital of France");
+    await dialog
+      .getByLabel("Question text (Markdown)")
       .fill("What is the capital of France?");
 
     // Fill options (two default options should exist)
-    const optionInputs = addQuestionForm(page).getByPlaceholder(/Option \d/);
-    await optionInputs.nth(0).fill("Berlin");
-    await optionInputs.nth(1).fill("Paris");
+    await dialog.getByLabel("Option 1", { exact: true }).fill("Berlin");
+    await dialog.getByLabel("Option 2", { exact: true }).fill("Paris");
 
     // Named by aria-label, not index, so no other radio on the page can
     // shift which option gets marked.
-    await addQuestionForm(page)
-      .getByRole("radio", { name: "Mark option 2 correct" })
-      .check();
+    await dialog.getByRole("radio", { name: "Mark option 2 correct" }).check();
 
     // Submit the question
-    await page.getByRole("button", { name: "Add Question" }).click();
+    await saveNewQuestion(dialog);
 
-    // Then a success message appears
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 10000,
-    });
-
-    // And the form clears automatically (no reload needed)
-    await expect(page.getByLabel("Question Title")).toHaveValue("");
-    await expect(
-      addQuestionForm(page).getByLabel("Content (Markdown)"),
-    ).toHaveValue("");
-
-    // And after reload both questions appear in the list
+    // Then both questions appear in the list after reload
     await page.reload();
     await expect(page.getByText("Q2: MC Capital of France")).toBeVisible();
   });
@@ -389,57 +377,42 @@ test.describe("LMS E2E Flow", () => {
       page.getByRole("heading", { name: "E2E Midterm" }),
     ).toBeVisible();
 
-    // When the admin selects "Multiple choice" in the question type sidebar
-    await page.getByRole("button", { name: "Multiple choice" }).click();
+    // When the admin selects "Multiple choice" in the New question dialog
+    const dialog = await openNewQuestion(page);
+    await dialog.getByRole("radio", { name: "Multiple choice" }).click();
 
-    // Then the options builder panel appears (label is specific to multi-select)
-    await expect(
-      addQuestionForm(page).getByText("Options (pick all correct)"),
-    ).toBeVisible();
+    // Then the options builder appears with the tick-every-correct hint
+    await expect(dialog.getByText("tick every correct one")).toBeVisible();
 
     // Fill in the question title and content
-    await page.getByLabel("Question Title").fill("Q3: MC Planets");
-    await addQuestionForm(page)
-      .getByLabel("Content (Markdown)")
+    await dialog.getByLabel("Title", { exact: true }).fill("Q3: MC Planets");
+    await dialog
+      .getByLabel("Question text (Markdown)")
       .fill(
         "Which of the following are planets in our solar system? Select all that apply.",
       );
 
     // Add a third option (two default ones exist)
-    await addQuestionForm(page)
-      .getByRole("button", { name: "Add Option" })
-      .click();
+    await dialog.getByRole("button", { name: "+ Add option" }).click();
 
-    const optionInputs = addQuestionForm(page).getByPlaceholder(/Option \d/);
-    await optionInputs.nth(0).fill("Earth");
-    await optionInputs.nth(1).fill("Mars");
-    await optionInputs.nth(2).fill("Sun");
+    await dialog.getByLabel("Option 1", { exact: true }).fill("Earth");
+    await dialog.getByLabel("Option 2", { exact: true }).fill("Mars");
+    await dialog.getByLabel("Option 3", { exact: true }).fill("Sun");
 
     // Mark Earth and Mars as correct via their checkboxes, named by
     // aria-label rather than index so no other checkbox on the page can
     // shift a bare `getByRole("checkbox").nth(n)` onto the wrong controls.
-    await addQuestionForm(page)
+    await dialog
       .getByRole("checkbox", { name: "Mark option 1 correct" })
       .check();
-    await addQuestionForm(page)
+    await dialog
       .getByRole("checkbox", { name: "Mark option 2 correct" })
       .check();
 
     // Submit the question
-    await page.getByRole("button", { name: "Add Question" }).click();
+    await saveNewQuestion(dialog);
 
-    // Then a success message appears
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 10000,
-    });
-
-    // And the form clears automatically (no reload needed)
-    await expect(page.getByLabel("Question Title")).toHaveValue("");
-    await expect(
-      addQuestionForm(page).getByLabel("Content (Markdown)"),
-    ).toHaveValue("");
-
-    // And after reload all three questions appear in the list
+    // Then all three questions appear in the list after reload
     await page.reload();
     await expect(page.getByText("Q3: MC Planets")).toBeVisible();
   });
