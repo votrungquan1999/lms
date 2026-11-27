@@ -5,8 +5,8 @@
  * the photo, draws a stroke and types a text mark over it, and saves with Save & next; once the grade is revealed
  * the student sees the grader's annotation on their photo.
  *
- * Self-contained — creates its own student, course, test, and image-answer
- * question via the UI.
+ * Self-contained — creates its own student and course via the UI and seeds
+ * the test with its image-answer question.
  *
  * NOTE on S3: the browser→S3 presigned PUT is intercepted with `page.route`
  * (returns 200) so uploads succeed without a live bucket. The server-side
@@ -17,6 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { insertQuestion, insertTest, withDb } from "./seed";
 
 const STUDENT_NAME = "Annotation Student";
 const STUDENT_USERNAME = "annotation-student";
@@ -53,7 +54,7 @@ test.describe("Image-answer + annotation flow", () => {
     fs.writeFileSync(photoPath, png);
   });
 
-  test("setup: admin creates student, course, enrollment, and an image-answer test", async ({
+  test("setup: admin creates student, course and enrollment, and an image-answer test is seeded", async ({
     page,
   }) => {
     await page.goto("/admin/students");
@@ -89,24 +90,21 @@ test.describe("Image-answer + annotation flow", () => {
     // close it before continuing on the same page, or it blocks "New test".
     await page.getByRole("button", { name: "Close" }).click();
 
-    // Create the test
-    await page.getByRole("button", { name: "New test" }).click();
-    await page.getByLabel("Test Title").fill(TEST_TITLE);
-    await page.getByLabel("Description").fill("For annotation e2e");
-    await page.getByRole("button", { name: "Create Test" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10000,
-    });
-
-    // Add an image-answer question
-    await page.goto("/admin/courses");
-    await page.getByText(COURSE_TITLE).click();
-    await page.getByRole("link", { name: TEST_TITLE_RE }).click();
-    await page.getByRole("button", { name: "Image Answer" }).click();
-    await page.getByLabel("Question Title").fill("Solve the integral");
-    await page.getByRole("button", { name: "Add Question" }).click();
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 10000,
+    // Seed the test with its image-answer question
+    await withDb(async (db) => {
+      const course = await db
+        .collection("course")
+        .findOne({ title: COURSE_TITLE });
+      if (!course) throw new Error(`${COURSE_TITLE} was not created`);
+      const testId = await insertTest(db, course.id, {
+        title: TEST_TITLE,
+        description: "For annotation e2e",
+      });
+      await insertQuestion(db, testId, {
+        title: "Solve the integral",
+        type: "image_answer",
+        order: 1,
+      });
     });
   });
 

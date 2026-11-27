@@ -95,8 +95,8 @@ describe("Feature: AI document import — a teacher uploads a Word document of q
 
     expect(await screen.findByText(cardTitleText("Q1"))).toBeInTheDocument();
     expect(screen.getByText(cardTitleText("Q2"))).toBeInTheDocument();
-    expect(screen.getByText("Free Text")).toBeInTheDocument();
-    expect(screen.getByText("Single Select")).toBeInTheDocument();
+    expect(screen.getByText("Written answer")).toBeInTheDocument();
+    expect(screen.getByText("Single choice")).toBeInTheDocument();
   });
 });
 
@@ -129,7 +129,7 @@ describe("Feature: AI document import — a teacher uploads a PDF of questions f
     await user.upload(screen.getByLabelText(/document/i), makePdfFile());
 
     expect(await screen.findByText(cardTitleText("Q1"))).toBeInTheDocument();
-    expect(screen.getByText("Free Text")).toBeInTheDocument();
+    expect(screen.getByText("Written answer")).toBeInTheDocument();
     expect(extractTextFromPdf).toHaveBeenCalledTimes(1);
   });
 

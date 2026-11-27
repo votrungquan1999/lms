@@ -2,36 +2,14 @@ import { StudentQuestionCard } from "src/components/student-question-card.ui";
 import { Badge } from "src/components/ui/badge";
 import { resolveQuestionLinks } from "src/lib/picture-links";
 import { questionAnchorId } from "src/lib/question-anchor";
-import {
-  ANSWER_REVEAL_MODE_HEADING,
-  ANSWER_REVEAL_MODE_INHERIT_LABEL,
-  ANSWER_REVEAL_MODE_LABELS,
-  MC_GRADING_STRATEGY_LABELS,
-  QUESTION_TYPE_LABELS,
-} from "src/lib/question-labels";
-import { needsAnswerKey, needsAnswerOptions } from "src/lib/question-readiness";
+import { QUESTION_TYPE_LABELS } from "src/lib/question-labels";
 import { isMcQuestion, type Question } from "src/lib/question-service";
-import type { AnswerRevealMode } from "src/lib/test-service";
-import {
-  DeleteQuestionButton,
-  QuestionEditButton,
-} from "./question-edit.state";
-
-/** Renders a free_text question's reveal-mode override as read-only text; absent means it inherits the test's own choice. */
-function answerRevealModeLabel(mode: AnswerRevealMode | undefined): string {
-  if (mode === undefined) return ANSWER_REVEAL_MODE_INHERIT_LABEL;
-  return ANSWER_REVEAL_MODE_LABELS[mode];
-}
-
-/** Renders the distinct answered-student count (Step 23), singular-aware. */
-function answeredStudentCountLabel(count: number): string {
-  return count === 1
-    ? "1 student has answered this"
-    : `${count} students have answered this`;
-}
+import { ReadOnlyOptions } from "./read-only-options.ui";
+import { TeacherStrip } from "./teacher-strip.ui";
 
 /**
- * Server component: renders a list of questions for a test.
+ * Server component: renders a list of questions for a test, each as the
+ * student sees it with a teacher-only strip underneath.
  */
 export function QuestionList({
   questions,
@@ -54,7 +32,6 @@ export function QuestionList({
       {questions.map((storedQuestion) => {
         // The preview shows resolved picture names; the Edit modal gets the stored text.
         const question = resolveQuestionLinks(storedQuestion);
-        const answeredCount = answeredCounts.get(question.id) ?? 0;
 
         return (
           <StudentQuestionCard
@@ -62,85 +39,23 @@ export function QuestionList({
             question={question}
             anchorId={questionAnchorId(question.order)}
             headerActions={
-              <>
-                <Badge variant="secondary">
-                  {QUESTION_TYPE_LABELS[question.type]}
-                </Badge>
-                {needsAnswerOptions(question) && (
-                  <Badge variant="destructive">Needs answer options</Badge>
-                )}
-                {needsAnswerKey(question) && (
-                  <Badge variant="destructive">Needs an answer key</Badge>
-                )}
-                <QuestionEditButton
-                  question={storedQuestion}
-                  courseId={courseId}
-                  answeredCount={answeredCount}
-                />
-                <DeleteQuestionButton
-                  questionId={question.id}
-                  testId={question.testId}
-                  courseId={courseId}
-                  answeredCount={answeredCount}
-                />
-              </>
+              <Badge variant="secondary">
+                {QUESTION_TYPE_LABELS[question.type]}
+              </Badge>
             }
           >
-            {answeredCount > 0 && (
-              <p className="text-sm font-medium text-amber-600">
-                {answeredStudentCountLabel(answeredCount)}
-              </p>
-            )}
-            {question.type === "free_text" && (
-              <div className="space-y-1 text-sm">
-                <p>
-                  <span className="font-medium">Model answer:</span>{" "}
-                  {question.referenceAnswer ?? (
-                    <span className="text-muted-foreground">None</span>
-                  )}
-                </p>
-                <p>
-                  <span className="font-medium">Explanation:</span>{" "}
-                  {question.explanation ?? (
-                    <span className="text-muted-foreground">None</span>
-                  )}
-                </p>
-                <p>
-                  <span className="font-medium">
-                    {ANSWER_REVEAL_MODE_HEADING}:
-                  </span>{" "}
-                  {answerRevealModeLabel(question.answerRevealMode)}
-                </p>
-              </div>
-            )}
             {isMcQuestion(question) && (
-              <div className="space-y-1 text-sm">
-                <p>
-                  <span className="font-medium">Type:</span>{" "}
-                  {QUESTION_TYPE_LABELS[question.type]}
-                </p>
-                {question.type === "multi_select" && (
-                  <p>
-                    <span className="font-medium">Grading:</span>{" "}
-                    {MC_GRADING_STRATEGY_LABELS[question.mcGradingStrategy]}
-                  </p>
-                )}
-                <ul className="list-inside list-disc">
-                  {question.options.map((option) => (
-                    <li key={option.id}>
-                      {option.text}
-                      {option.isCorrect && " (correct)"}
-                    </li>
-                  ))}
-                </ul>
-                {question.explanation && (
-                  <p>
-                    <span className="font-medium">Explanation:</span>{" "}
-                    {question.explanation}
-                  </p>
-                )}
-              </div>
+              <ReadOnlyOptions
+                options={question.options}
+                multiple={question.type === "multi_select"}
+              />
             )}
+            <TeacherStrip
+              question={question}
+              storedQuestion={storedQuestion}
+              courseId={courseId}
+              answeredCount={answeredCounts.get(question.id) ?? 0}
+            />
           </StudentQuestionCard>
         );
       })}

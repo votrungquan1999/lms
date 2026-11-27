@@ -67,7 +67,7 @@ describe("Feature: AI import review — drafts shown as the student card plus a 
     ).toBeInTheDocument();
 
     // And: the card keeps its type label and Edit / Delete actions
-    expect(card.getByText("Single Select")).toBeInTheDocument();
+    expect(card.getByText("Single choice")).toBeInTheDocument();
     expect(card.getByRole("button", { name: "Edit" })).toBeInTheDocument();
     expect(
       card.getByRole("button", { name: "Delete question 1" }),

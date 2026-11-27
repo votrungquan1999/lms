@@ -39,9 +39,9 @@ const NS_FILTER = { $regex: "^\\[pools\\] " };
 type QuestionType = "free_text" | "single_select" | "multi_select";
 
 const TYPE_BUTTON: Record<QuestionType, string> = {
-  free_text: "Free Text",
-  single_select: "Single Select",
-  multi_select: "Multi Select",
+  free_text: "Written answer",
+  single_select: "Single choice",
+  multi_select: "Multiple choice",
 };
 
 /**

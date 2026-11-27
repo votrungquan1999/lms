@@ -1,6 +1,5 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
 import type * as React from "react";
 import {
   type RefObject,
@@ -78,9 +77,19 @@ interface QuestionEditButtonProps {
   courseId: string;
   /** Distinct answered-student count for this question (Step 23) — gates the D50 confirmation. */
   answeredCount: number;
+  /** Controlled open state of the Edit modal; omitted lets the button manage it. */
+  open?: boolean;
+  /** Notified when the modal opens or closes. */
+  onOpenChange?: (open: boolean) => void;
+  /** `null` renders the modal without its own Edit button. */
+  trigger?: React.ReactNode | null;
 }
 
-interface QuestionEditPanelProps extends QuestionEditButtonProps {
+interface QuestionEditPanelProps
+  extends Pick<
+    QuestionEditButtonProps,
+    "question" | "courseId" | "answeredCount"
+  > {
   /** Called after a successful save (the Edit modal closes itself here). */
   onSaved?: () => void;
   /** When given, the form shows a Cancel button that calls it. */
@@ -954,11 +963,11 @@ export function DeleteQuestionButton({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="sm"
+            aria-label="Delete question"
             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
-            <Trash2 className="size-4" />
-            <span className="sr-only">Delete question</span>
+            Delete
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
@@ -1017,9 +1026,16 @@ export function QuestionEditButton({
   question,
   courseId,
   answeredCount,
+  open,
+  onOpenChange,
+  trigger,
 }: QuestionEditButtonProps) {
   return (
-    <QuestionEditModal>
+    <QuestionEditModal
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={trigger}
+    >
       {({ onSaved, requestClose, dirtyCheckRef, savingRef }) => (
         <QuestionEditPanel
           question={question}
@@ -1032,5 +1048,40 @@ export function QuestionEditButton({
         />
       )}
     </QuestionEditModal>
+  );
+}
+
+/**
+ * Link-styled "Add explanation" button for a card with no explanation; it
+ * opens that question's Edit modal, which has no Edit button of its own here.
+ * @param props - The question to edit and its answered-student count.
+ */
+export function AddExplanationButton({
+  question,
+  courseId,
+  answeredCount,
+}: Pick<QuestionEditButtonProps, "question" | "courseId" | "answeredCount">) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="link"
+        size="sm"
+        className="h-auto p-0 text-warning"
+        onClick={() => setOpen(true)}
+      >
+        Add explanation
+      </Button>
+      <QuestionEditButton
+        question={question}
+        courseId={courseId}
+        answeredCount={answeredCount}
+        open={open}
+        onOpenChange={setOpen}
+        trigger={null}
+      />
+    </>
   );
 }

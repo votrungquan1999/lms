@@ -7,10 +7,10 @@ import type { AnswerRevealMode } from "src/lib/test-service";
  * never reads differently on two screens.
  */
 export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
-  free_text: "Free Text",
-  single_select: "Single Select",
-  multi_select: "Multi Select",
-  image_answer: "Image Answer",
+  free_text: "Written answer",
+  single_select: "Single choice",
+  multi_select: "Multiple choice",
+  image_answer: "Photo answer",
 };
 
 /**
@@ -28,8 +28,8 @@ export const ANSWER_REVEAL_MODE_LABELS: Record<AnswerRevealMode, string> = {
 };
 
 /**
- * One wording per multi-select grading strategy, used by the
- * question list's "Grading:" line and the Add forms/edit panels' own radio.
+ * One wording per multi-select grading strategy, shown after the answer key
+ * in the question list's teacher strip and by the Add forms/edit panels' own radio.
  */
 export const MC_GRADING_STRATEGY_LABELS: Record<McGradingStrategy, string> = {
   all_or_nothing: "All-or-nothing",

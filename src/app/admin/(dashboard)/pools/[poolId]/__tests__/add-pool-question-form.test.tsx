@@ -38,7 +38,7 @@ describe("Feature: Add Pool Question Form", () => {
     const user = userEvent.setup();
     render(<AddPoolQuestionForm poolId="pool-1" />);
 
-    await user.click(screen.getByRole("button", { name: /single select/i }));
+    await user.click(screen.getByRole("button", { name: /single choice/i }));
 
     expect(screen.getByPlaceholderText("Option 1")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Option 2")).toBeInTheDocument();
@@ -53,7 +53,7 @@ describe("Feature: Add Pool Question Form", () => {
     });
     render(<AddPoolQuestionForm poolId="pool-1" />);
 
-    await user.click(screen.getByRole("button", { name: /multi select/i }));
+    await user.click(screen.getByRole("button", { name: /multiple choice/i }));
     await user.type(screen.getByLabelText("Question Title"), "Closures");
     await user.type(
       screen.getByLabelText("Content (Markdown)"),
@@ -153,7 +153,7 @@ describe("Feature: Add Pool Question Form", () => {
     const user = userEvent.setup();
     render(<AddPoolQuestionForm poolId="pool-1" />);
 
-    await user.click(screen.getByRole("button", { name: /single select/i }));
+    await user.click(screen.getByRole("button", { name: /single choice/i }));
 
     expect(
       screen.queryByRole("radio", {
@@ -162,7 +162,7 @@ describe("Feature: Add Pool Question Form", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the grading control only for Multi Select, defaults to All-or-nothing, and submits the chosen strategy", async () => {
+  it("shows the grading control only for Multiple choice, defaults to All-or-nothing, and submits the chosen strategy", async () => {
     const user = userEvent.setup();
     vi.mocked(addPoolQuestionAction).mockClear();
     vi.mocked(addPoolQuestionAction).mockResolvedValue({
@@ -174,12 +174,12 @@ describe("Feature: Add Pool Question Form", () => {
     expect(
       screen.queryByRole("radio", { name: "All-or-nothing" }),
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /single select/i }));
+    await user.click(screen.getByRole("button", { name: /single choice/i }));
     expect(
       screen.queryByRole("radio", { name: "All-or-nothing" }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /multi select/i }));
+    await user.click(screen.getByRole("button", { name: /multiple choice/i }));
 
     expect(screen.getByRole("radio", { name: "All-or-nothing" })).toBeChecked();
 
@@ -204,7 +204,7 @@ describe("Feature: Add Pool Question Form", () => {
     });
     render(<AddPoolQuestionForm poolId="pool-1" />);
 
-    await user.click(screen.getByRole("button", { name: /multi select/i }));
+    await user.click(screen.getByRole("button", { name: /multiple choice/i }));
     await user.click(screen.getByRole("radio", { name: "Partial credit" }));
     await user.type(screen.getByLabelText("Question Title"), "Closures");
     await user.click(screen.getByRole("button", { name: "Add Question" }));
@@ -213,9 +213,9 @@ describe("Feature: Add Pool Question Form", () => {
       expect(screen.getByLabelText("Question Title")).toHaveValue(""),
     );
 
-    expect(screen.getByRole("button", { name: /multi select/i })).toHaveClass(
-      "bg-background",
-    );
+    expect(
+      screen.getByRole("button", { name: /multiple choice/i }),
+    ).toHaveClass("bg-background");
     expect(screen.getByRole("radio", { name: "Partial credit" })).toBeChecked();
   });
 });

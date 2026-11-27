@@ -8,7 +8,7 @@ export enum QuestionReadiness {
 }
 
 /** True when a teacher-written text is missing: absent, empty or only spaces. */
-function isBlank(text: string | undefined): boolean {
+export function isBlank(text: string | undefined): boolean {
   return text === undefined || text.trim() === "";
 }
 

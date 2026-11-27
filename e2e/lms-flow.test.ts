@@ -331,8 +331,8 @@ test.describe("LMS E2E Flow", () => {
       page.getByRole("heading", { name: "E2E Midterm" }),
     ).toBeVisible();
 
-    // When the admin selects "Single Select" in the question type sidebar
-    await page.getByRole("button", { name: "Single Select" }).click();
+    // When the admin selects "Single choice" in the question type sidebar
+    await page.getByRole("button", { name: "Single choice" }).click();
 
     // Then the options builder panel appears on the right
     await expect(addQuestionForm(page).getByText("Options")).toBeVisible();
@@ -389,8 +389,8 @@ test.describe("LMS E2E Flow", () => {
       page.getByRole("heading", { name: "E2E Midterm" }),
     ).toBeVisible();
 
-    // When the admin selects "Multi Select" in the question type sidebar
-    await page.getByRole("button", { name: "Multi Select" }).click();
+    // When the admin selects "Multiple choice" in the question type sidebar
+    await page.getByRole("button", { name: "Multiple choice" }).click();
 
     // Then the options builder panel appears (label is specific to multi-select)
     await expect(

@@ -1228,7 +1228,9 @@ describe("Feature: Question edit panel — question type", () => {
     render(page);
     await openEditModal();
 
-    expect(screen.getByRole("radio", { name: /^free text$/i })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: /^written answer$/i }),
+    ).toBeChecked();
   });
 
   it("switching to single_select reveals an options editor, and saving persists the new type and options", async () => {
@@ -1256,7 +1258,7 @@ describe("Feature: Question edit panel — question type", () => {
     render(page);
     await openEditModal();
 
-    await user.click(screen.getByRole("radio", { name: /^single select$/i }));
+    await user.click(screen.getByRole("radio", { name: /^single choice$/i }));
 
     const options = screen.getAllByPlaceholderText(/^Option \d$/);
     expect(options).toHaveLength(2);
@@ -1309,7 +1311,7 @@ describe("Feature: Question edit panel — question type", () => {
     render(page);
     await openEditModal();
 
-    await user.click(screen.getByRole("radio", { name: /^image answer$/i }));
+    await user.click(screen.getByRole("radio", { name: /^photo answer$/i }));
     await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     const dialog = await screen.findByRole("alertdialog");

@@ -4,9 +4,7 @@ import userEvent from "@testing-library/user-event";
 import {
   type FreeTextQuestion,
   MediaContentType,
-  type MultiSelectQuestion,
   type Question,
-  type SingleSelectQuestion,
 } from "src/lib/question-service";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import {
@@ -38,45 +36,6 @@ vi.mock("src/lib/auth-singleton", () => ({
       mockRequireAdminSession(...args),
   }),
 }));
-
-/** Builds a minimal single_select question, media-free, for the flag tests. */
-function singleSelectQuestion(
-  options: { text: string; isCorrect: boolean }[],
-): SingleSelectQuestion {
-  return {
-    id: "q-1",
-    testId: "test-1",
-    title: "Pick the prime number",
-    content: "Choose one.",
-    order: 1,
-    createdAt: new Date(0),
-    weight: 1,
-    media: [],
-    type: "single_select",
-    mcGradingStrategy: "all_or_nothing",
-    options: options.map((o, i) => ({ id: `opt-${i}`, ...o })),
-  };
-}
-
-/** Builds a minimal multi_select question, media-free, for the grading-strategy tests. */
-function multiSelectQuestion(
-  options: { text: string; isCorrect: boolean }[],
-  mcGradingStrategy: MultiSelectQuestion["mcGradingStrategy"] = "all_or_nothing",
-): MultiSelectQuestion {
-  return {
-    id: "q-1",
-    testId: "test-1",
-    title: "Pick the prime numbers",
-    content: "Choose all that apply.",
-    order: 1,
-    createdAt: new Date(0),
-    weight: 1,
-    media: [],
-    type: "multi_select",
-    mcGradingStrategy,
-    options: options.map((o, i) => ({ id: `opt-${i}`, ...o })),
-  };
-}
 
 /** Builds a minimal free_text question, media-free, for the read-visibility tests. */
 function freeTextQuestion(
@@ -137,45 +96,6 @@ describe("Feature: Question List media preview", () => {
       );
     });
   });
-
-  describe("Scenario: an imported multiple-choice question has no correct option marked (D32/D44)", () => {
-    it("shows a needs-answer-key flag", () => {
-      const question = singleSelectQuestion([
-        { text: "4", isCorrect: false },
-        { text: "7", isCorrect: false },
-      ]);
-
-      render(<QuestionList questions={[question]} courseId="course-1" />);
-
-      expect(screen.getByText(/needs an? answer key/i)).toBeInTheDocument();
-    });
-
-    it("does not show the flag once a correct option is marked", () => {
-      const question = singleSelectQuestion([
-        { text: "4", isCorrect: false },
-        { text: "7", isCorrect: true },
-      ]);
-
-      render(<QuestionList questions={[question]} courseId="course-1" />);
-
-      expect(
-        screen.queryByText(/needs an? answer key/i),
-      ).not.toBeInTheDocument();
-    });
-  });
-
-  describe("Scenario: an imported multiple-choice question arrived with no options at all (D72)", () => {
-    it("shows a needs-answer-options flag instead of needs-an-answer-key", () => {
-      const question = singleSelectQuestion([]);
-
-      render(<QuestionList questions={[question]} courseId="course-1" />);
-
-      expect(screen.getByText(/needs answer options/i)).toBeInTheDocument();
-      expect(
-        screen.queryByText(/needs an? answer key/i),
-      ).not.toBeInTheDocument();
-    });
-  });
 });
 
 /**
@@ -212,21 +132,15 @@ describe("Feature: Question read-visibility", () => {
 
       render(<QuestionList questions={[question]} courseId="course-1" />);
 
-      // Scoped to the read-only <p> summary — the same value also legitimately
-      // appears as the editable field's defaultValue in the panel below it.
       expect(
-        screen.getByText(/plants convert light into chemical energy/i, {
-          selector: "p",
-        }),
+        screen.getByText(/plants convert light into chemical energy/i),
       ).toBeInTheDocument();
       expect(
         screen.getByText(/focus on the role of chlorophyll/i, {
           selector: "p",
         }),
       ).toBeInTheDocument();
-      // The heading text is its own text node inside the <span>; the edit
-      // panel below renders the identical heading as a <label> (one
-      // wording everywhere), so scoping to "span" picks the summary's own.
+      // The heading is a <span>; the edit panel renders the same wording as a <label>.
       expect(
         screen.getByText("How students see their answer:", {
           selector: "span",
@@ -246,51 +160,10 @@ describe("Feature: Question read-visibility", () => {
 
       render(<QuestionList questions={[question]} courseId="course-1" />);
 
-      // Scoped to the read-only <p> — the edit panel below also offers
-      // "Use the test's setting" as its own inherit radio's Label.
+      // Scoped to the read-only <p> — the edit panel also offers "Use the test's setting" as a radio Label.
       expect(
         screen.getByText(/use the test's setting/i, { selector: "p" }),
       ).toBeInTheDocument();
-    });
-  });
-
-  describe("Scenario: a single-select question already has options", () => {
-    it("shows the question's type and options with the correct one marked, with no Grading line (the strategy is meaningless for single-select)", () => {
-      const question = singleSelectQuestion([
-        { text: "4", isCorrect: false },
-        { text: "7", isCorrect: true },
-      ]);
-
-      render(<QuestionList questions={[question]} courseId="course-1" />);
-
-      // Scoped to the "Type:" line's own paragraph — the edit panel below
-      // also renders a "Single Select" label for its type radio, so a bare
-      // getByText(/single select/i) would match both.
-      const typeLine = screen.getByText(/^Type:$/).closest("p");
-      expect(typeLine).toHaveTextContent("Single Select");
-      expect(screen.getByText("4")).toBeInTheDocument();
-      expect(screen.getByText(/7.*correct/i)).toBeInTheDocument();
-      expect(screen.queryByText(/^Grading:$/)).not.toBeInTheDocument();
-    });
-  });
-
-  describe("Scenario: a multi-select question has a grading strategy", () => {
-    it("shows the Grading line naming the stored strategy", () => {
-      const question = multiSelectQuestion(
-        [
-          { text: "2", isCorrect: true },
-          { text: "3", isCorrect: true },
-          { text: "4", isCorrect: false },
-        ],
-        "partial",
-      );
-
-      render(<QuestionList questions={[question]} courseId="course-1" />);
-
-      // Scoped to the "Grading:" line's own paragraph — the edit panel below
-      // will also offer a "Partial credit" radio option.
-      const gradingLine = screen.getByText(/^Grading:$/).closest("p");
-      expect(gradingLine).toHaveTextContent("Partial credit");
     });
   });
 });
@@ -312,9 +185,7 @@ describe("Feature: Question card shows the answered-student count", () => {
         />,
       );
 
-      expect(
-        screen.getByText(/3 students have answered this/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/3 students answered/i)).toBeInTheDocument();
     });
   });
 
@@ -330,9 +201,7 @@ describe("Feature: Question card shows the answered-student count", () => {
         />,
       );
 
-      expect(
-        screen.queryByText(/students? have answered this/i),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/students? answered/i)).not.toBeInTheDocument();
     });
   });
 });
@@ -390,9 +259,7 @@ describe("Feature: Test detail page wires the answered-student count", () => {
     });
     render(page);
 
-    expect(
-      screen.getByText(/1 student has answered this/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/1 student answered/i)).toBeInTheDocument();
   });
 });
 
@@ -592,5 +459,227 @@ describe("Feature: a teacher deletes a question from a test", () => {
     expect(
       screen.getByRole("button", { name: /delete question/i }),
     ).toBeInTheDocument();
+  });
+});
+
+/**
+ * Feature: each question appears as the student will see it, with a thin
+ * teacher-only strip underneath: the answer key, how many students answered,
+ * Edit, Delete and the explanation (or an amber prompt to add one).
+ */
+describe("Feature: the teacher strip under each question card", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await setupTestDb();
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  it("shows the answer key, answered count, Edit, Delete and explanation under each card, with plain type words and no key on a photo question", async () => {
+    // Given a test with a single-choice, a multiple-choice, a written, a photo and a keyless choice question
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+    });
+    const single = await services.questionService.addQuestion(test.id, {
+      type: "single_select",
+      title: "Pick the prime",
+      content: "Choose one.",
+      options: [
+        { text: "Seven", isCorrect: true },
+        { text: "Eight", isCorrect: false },
+      ],
+      explanation: "Seven has two factors.",
+      createdBy: "admin",
+    });
+    await services.questionService.addQuestion(test.id, {
+      type: "multi_select",
+      title: "Pick the primes",
+      content: "Choose all.",
+      options: [
+        { text: "Two", isCorrect: true },
+        { text: "Three", isCorrect: true },
+        { text: "Four", isCorrect: false },
+      ],
+      mcGradingStrategy: "partial",
+      createdBy: "admin",
+    });
+    await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Explain gravity",
+      content: "In your words.",
+      referenceAnswer: "Masses attract.",
+      explanation: "Think of apples.",
+      createdBy: "admin",
+    });
+    await services.questionService.addQuestion(test.id, {
+      type: "image_answer",
+      title: "Show your work",
+      content: "Photograph it.",
+      createdBy: "admin",
+    });
+    await services.questionService.addQuestion(
+      test.id,
+      {
+        type: "single_select",
+        title: "Unkeyed",
+        content: "No key yet.",
+        options: [
+          { text: "A", isCorrect: false },
+          { text: "B", isCorrect: false },
+        ],
+        createdBy: "admin",
+      },
+      { allowMissingAnswerKey: true },
+    );
+    if (single.type !== "single_select")
+      throw new Error("expected single_select");
+    const singleOptionId = single.options[0].id;
+    for (const studentId of ["s-1", "s-2"]) {
+      await services.answerService.submitAnswer({
+        testId: test.id,
+        questionId: single.id,
+        studentId,
+        answer: { type: "mc", selectedIds: [singleOptionId] },
+      });
+    }
+
+    // When the teacher opens the Questions tab
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+    const cardOf = (title: string) =>
+      screen
+        .getByText(new RegExp(`^Question \\d+: ${title}$`))
+        .closest('[data-slot="card"]') as HTMLElement;
+    const stripOf = (title: string) =>
+      within(cardOf(title)).getByRole("complementary", {
+        name: "Only you see this",
+      });
+
+    // Then a single-choice card names its key, its answered count, Edit, Delete and explanation
+    const singleStrip = stripOf("Pick the prime");
+    expect(singleStrip).toHaveTextContent("Answer key: Seven");
+    expect(singleStrip).toHaveTextContent("2 students answered");
+    expect(
+      within(singleStrip).getByRole("button", { name: "Edit" }),
+    ).toBeInTheDocument();
+    expect(
+      within(singleStrip).getByRole("button", { name: /^Delete/ }),
+    ).toBeInTheDocument();
+    expect(singleStrip).toHaveTextContent(
+      "Explanation: Seven has two factors.",
+    );
+    expect(
+      within(cardOf("Pick the prime")).getByText("Single choice"),
+    ).toBeInTheDocument();
+
+    // And the options read as a list with no answer marks or teacher labels in the card body
+    const singleCard = cardOf("Pick the prime");
+    expect(within(singleCard).getAllByRole("listitem")).toHaveLength(2);
+    expect(singleCard).not.toHaveTextContent("(correct)");
+    expect(singleCard).not.toHaveTextContent("Type:");
+    expect(singleCard).not.toHaveTextContent("Grading:");
+
+    // And a multiple-choice card joins the correct options and names the grading rule
+    const multiStrip = stripOf("Pick the primes");
+    expect(multiStrip).toHaveTextContent("Answer key: Two, Three");
+    expect(multiStrip).toHaveTextContent("Partial credit");
+    expect(
+      within(cardOf("Pick the primes")).getByText("Multiple choice"),
+    ).toBeInTheDocument();
+
+    // And a choice question with no explanation shows the amber prompt with Add explanation
+    expect(multiStrip).toHaveTextContent("No explanation");
+    expect(multiStrip).toHaveTextContent(
+      "Students see why an answer is right only when there is one.",
+    );
+    expect(
+      within(multiStrip).getByRole("button", { name: "Add explanation" }),
+    ).toBeInTheDocument();
+    expect(multiStrip).not.toHaveTextContent("students answered");
+
+    // And a written card shows its model answer and explanation
+    const writtenStrip = stripOf("Explain gravity");
+    expect(writtenStrip).toHaveTextContent("Answer key: Masses attract.");
+    expect(writtenStrip).toHaveTextContent("Explanation: Think of apples.");
+    expect(
+      within(cardOf("Explain gravity")).getByText("Written answer"),
+    ).toBeInTheDocument();
+
+    // And a photo card has no key row and no explanation prompt
+    const photoStrip = stripOf("Show your work");
+    expect(photoStrip).not.toHaveTextContent("Answer key");
+    expect(photoStrip).not.toHaveTextContent("No explanation");
+    expect(
+      within(cardOf("Show your work")).getByText("Photo answer"),
+    ).toBeInTheDocument();
+
+    // And a choice question with no correct option has no key row
+    expect(stripOf("Unkeyed")).not.toHaveTextContent("Answer key");
+  });
+
+  it("names the All or nothing rule and shows no key row on a written question without a model answer", async () => {
+    // Given a multiple-choice question graded all or nothing and a written question with no model answer
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+    });
+    await services.questionService.addQuestion(test.id, {
+      type: "multi_select",
+      title: "Pick the primes",
+      content: "Choose all.",
+      options: [
+        { text: "Two", isCorrect: true },
+        { text: "Three", isCorrect: true },
+        { text: "Four", isCorrect: false },
+      ],
+      mcGradingStrategy: "all_or_nothing",
+      createdBy: "admin",
+    });
+    await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Explain gravity",
+      content: "In your words.",
+      createdBy: "admin",
+    });
+
+    // When the teacher opens the Questions tab
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+    const stripOf = (title: string) =>
+      within(
+        screen
+          .getByText(new RegExp(`^Question \\d+: ${title}$`))
+          .closest('[data-slot="card"]') as HTMLElement,
+      ).getByRole("complementary", { name: "Only you see this" });
+
+    // Then the multiple-choice strip names the rule in full
+    expect(stripOf("Pick the primes")).toHaveTextContent("All or nothing");
+    expect(stripOf("Pick the primes")).not.toHaveTextContent("Partial credit");
+
+    // And the written strip has no key row
+    expect(stripOf("Explain gravity")).not.toHaveTextContent("Answer key");
   });
 });

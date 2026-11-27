@@ -46,8 +46,8 @@ describe("Feature: Add Question Form", () => {
       });
       render(<AddQuestionForm testId="test-1" courseId="course-1" />);
 
-      // When the admin selects the Image Answer type
-      await user.click(screen.getByRole("button", { name: "Image Answer" }));
+      // When the admin selects the Photo answer type
+      await user.click(screen.getByRole("button", { name: "Photo answer" }));
 
       // Then no multiple-choice options builder is shown
       expect(
@@ -69,7 +69,7 @@ describe("Feature: Add Question Form", () => {
   });
 
   describe("Scenario: Admin chooses partial credit for a multi-select question", () => {
-    it("shows the grading control only for Multi Select, defaults to All-or-nothing, and submits the chosen strategy", async () => {
+    it("shows the grading control only for Multiple choice, defaults to All-or-nothing, and submits the chosen strategy", async () => {
       // Given the add-question form, still on its default free_text type
       const user = userEvent.setup();
       vi.mocked(addQuestionAction).mockClear();
@@ -79,17 +79,17 @@ describe("Feature: Add Question Form", () => {
       });
       render(<AddQuestionForm testId="test-1" courseId="course-1" />);
 
-      // Then no grading control exists yet, nor for Single Select
+      // Then no grading control exists yet, nor for Single choice
       expect(
         screen.queryByRole("radio", { name: "All-or-nothing" }),
       ).not.toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Single Select" }));
+      await user.click(screen.getByRole("button", { name: "Single choice" }));
       expect(
         screen.queryByRole("radio", { name: "All-or-nothing" }),
       ).not.toBeInTheDocument();
 
-      // When the admin switches to Multi Select
-      await user.click(screen.getByRole("button", { name: "Multi Select" }));
+      // When the admin switches to Multiple choice
+      await user.click(screen.getByRole("button", { name: "Multiple choice" }));
 
       // Then it appears, defaulting to All-or-nothing
       expect(
@@ -115,7 +115,7 @@ describe("Feature: Add Question Form", () => {
       });
       render(<AddQuestionForm testId="test-1" courseId="course-1" />);
 
-      await user.click(screen.getByRole("button", { name: "Multi Select" }));
+      await user.click(screen.getByRole("button", { name: "Multiple choice" }));
       await user.click(screen.getByRole("radio", { name: "Partial credit" }));
       await user.type(screen.getByLabelText("Question Title"), "Q1");
       await user.click(screen.getByRole("button", { name: "Add Question" }));
@@ -126,9 +126,9 @@ describe("Feature: Add Question Form", () => {
 
       // The type sidebar and the grading choice both survive the remount
       // that clears the rest of the form.
-      expect(screen.getByRole("button", { name: "Multi Select" })).toHaveClass(
-        "bg-background",
-      );
+      expect(
+        screen.getByRole("button", { name: "Multiple choice" }),
+      ).toHaveClass("bg-background");
       expect(
         screen.getByRole("radio", { name: "Partial credit" }),
       ).toBeChecked();
@@ -294,7 +294,7 @@ describe("Feature: Add Question Form", () => {
       });
       render(<AddQuestionForm testId="test-1" courseId="course-1" />);
 
-      await user.click(screen.getByRole("button", { name: "Multi Select" }));
+      await user.click(screen.getByRole("button", { name: "Multiple choice" }));
       await user.type(screen.getByLabelText("Question Title"), "Q1");
       await user.type(
         screen.getByLabelText("Content (Markdown)"),

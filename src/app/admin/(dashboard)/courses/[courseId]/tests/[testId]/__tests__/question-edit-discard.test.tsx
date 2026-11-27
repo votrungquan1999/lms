@@ -177,6 +177,30 @@ describe("Feature: closing the test question Edit modal with unsaved changes", (
     },
   );
 
+  it("asks to discard a change typed into the editor opened by Add explanation, the same as the Edit button", async () => {
+    // Given: the editor opened from the amber "Add explanation" prompt, with the title retyped
+    const user = userEvent.setup();
+    await renderPageWithQuestion();
+    await user.click(screen.getByRole("button", { name: "Add explanation" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: /edit question/i,
+    });
+    const title = within(dialog).getByLabelText("Title");
+    await user.clear(title);
+    await user.type(title, "A different title");
+
+    // When: the teacher presses Escape
+    await user.keyboard("{Escape}");
+
+    // Then: the discard prompt appears and the editor stays open
+    expect(
+      await screen.findByRole("alertdialog", { name: /discard your changes/i }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Title")).toHaveValue(
+      "A different title",
+    );
+  });
+
   it("closes straight away when nothing changed, and when a change was typed back to the original", async () => {
     const user = userEvent.setup();
     await renderPageWithQuestion();

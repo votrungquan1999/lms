@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { MongoClient } from "mongodb";
 import { E2E_MONGODB_URI } from "./mongodb-uri";
+import { insertQuestion, insertTest, withDb } from "./seed";
 
 // ─── Shared constants ────────────────────────────────────────────────────────
 
@@ -27,7 +28,7 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
 
   // ── Step 0: Admin creates test with delayed grade release ─────────────────
 
-  test("admin can create a test with delayed grade release", async ({
+  test("admin has a course with a test whose grades are held back", async ({
     page,
   }) => {
     // Given: admin creates a course for this scenario
@@ -43,24 +44,27 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
     });
     await page.keyboard.press("Escape");
 
-    // Navigate into the course
-    await page.goto("/admin/courses");
-    await page.getByText("EC Delayed Course").click();
-
-    // When: admin opens "New test" and unchecks "Show grades immediately"
-    await page.getByRole("button", { name: "New test" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Create Test" }),
-    ).toBeVisible();
-    await page.getByLabel("Test Title").fill("EC Delayed Test");
-
-    // The new "Show grades immediately" checkbox must exist and be unchecked
-    await page.getByLabel("Show grades immediately").uncheck();
-    await page.getByRole("button", { name: "Create Test" }).click();
-
-    // Then: test is created successfully
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10_000,
+    // And: a test whose grades are held back until the admin releases them
+    await withDb(async (db) => {
+      const course = await db
+        .collection("course")
+        .findOne({ title: "EC Delayed Course" });
+      if (!course) throw new Error("EC Delayed Course was not created");
+      const testId = await insertTest(db, course.id, {
+        title: "EC Delayed Test",
+        showGradeAfterSubmit: false,
+      });
+      await insertQuestion(db, testId, {
+        title: "EC Q1: Capital of France",
+        content: "What is the capital of France?",
+        type: "single_select",
+        order: 1,
+        options: [
+          { id: "ec-q1-berlin", text: "Berlin", isCorrect: false },
+          { id: "ec-q1-paris", text: "Paris", isCorrect: true },
+        ],
+        mcGradingStrategy: "all_or_nothing",
+      });
     });
   });
 
@@ -108,34 +112,6 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
     await page.getByText(`@${STUDENT_USERNAME}`).click();
     await page.getByRole("button", { name: "Confirm Enrollments" }).click();
     await expect(page.getByText("updated")).toBeVisible({ timeout: 10_000 });
-  });
-
-  test("admin adds a single-select MC question to EC Delayed Test", async ({
-    page,
-  }) => {
-    await page.goto("/admin/courses");
-    await page.getByText("EC Delayed Course").click();
-    await page
-      .getByRole("region", { name: "All tests" })
-      .getByText("EC Delayed Test")
-      .click();
-
-    // Add a single-select MC question
-    await page.getByRole("button", { name: "Single Select" }).click();
-    await page.getByLabel("Question Title").fill("EC Q1: Capital of France");
-    await page
-      .getByLabel("Content (Markdown)")
-      .fill("What is the capital of France?");
-    const optionInputs = page.getByPlaceholder(/Option \d/);
-    await optionInputs.nth(0).fill("Berlin");
-    await optionInputs.nth(1).fill("Paris");
-    // Named by aria-label, not index — the Test Settings answer-reveal
-    // radiogroup comes first in DOM order and would take .nth(1).
-    await page.getByRole("radio", { name: "Mark option 2 correct" }).check();
-    await page.getByRole("button", { name: "Add Question" }).click();
-    await expect(page.getByText("added successfully")).toBeVisible({
-      timeout: 10_000,
-    });
   });
 
   test("student answers and submits EC Delayed Test", async ({ browser }) => {

@@ -108,7 +108,7 @@ describe("Feature: Pool detail page — question preview formatting", () => {
     expect(card).not.toHaveTextContent("…");
     const header = heading.closest('[data-slot="card-header"]');
     if (!(header instanceof HTMLElement)) throw new Error("Expected a header");
-    expect(within(header).getByText("Multi Select")).toBeInTheDocument();
+    expect(within(header).getByText("Multiple choice")).toBeInTheDocument();
     expect(
       within(header).getByRole("button", { name: /delete question/i }),
     ).toBeInTheDocument();

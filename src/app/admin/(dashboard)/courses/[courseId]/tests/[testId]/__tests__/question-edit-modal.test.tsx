@@ -140,7 +140,7 @@ describe("Feature: Test question Edit modal", () => {
     const params = Promise.resolve({ courseId: course.id, testId: test.id });
     const { rerender } = render(await TestDetailPage({ params }));
 
-    // When: the teacher opens Edit, rewrites it and turns it into a Single Select
+    // When: the teacher opens Edit, rewrites it and turns it into a Single choice
     const dialog = await openEditModal();
     const title = within(dialog).getByLabelText("Title");
     await user.clear(title);
@@ -149,7 +149,7 @@ describe("Feature: Test question Edit modal", () => {
     await user.clear(content);
     await user.type(content, "Pick one.");
     await user.click(
-      within(dialog).getByRole("radio", { name: /^single select$/i }),
+      within(dialog).getByRole("radio", { name: /^single choice$/i }),
     );
     const options = within(dialog).getAllByPlaceholderText(/^Option \d$/);
     await user.type(options[0], "x + C");
@@ -181,7 +181,7 @@ describe("Feature: Test question Edit modal", () => {
       .getByText("Question 1: Which result is right?")
       .closest('[data-slot="card-header"]');
     if (!(header instanceof HTMLElement)) throw new Error("Expected a header");
-    expect(within(header).getByText("Single Select")).toBeInTheDocument();
+    expect(within(header).getByText("Single choice")).toBeInTheDocument();
   });
   it("removes one picture, adds another and retitles in a single save", async () => {
     // Given: a question with two pictures

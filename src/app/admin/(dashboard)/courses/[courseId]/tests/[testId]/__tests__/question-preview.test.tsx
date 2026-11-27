@@ -113,37 +113,31 @@ describe("Feature: Test question preview", () => {
       essayCard.getByText(/FINAL-SENTENCE-MARKER/, { selector: "p" }),
     ).toBeInTheDocument();
     expect(
-      essayCard.getByText(/plants convert light into chemical energy/i, {
-        selector: "p",
-      }),
+      essayCard.getByText(/plants convert light into chemical energy/i),
     ).toBeInTheDocument();
     expect(
       essayCard.getByText(/focus on chlorophyll/i, { selector: "p" }),
     ).toBeInTheDocument();
-    expect(
-      essayCard.getByText("1 student has answered this"),
-    ).toBeInTheDocument();
+    expect(essayCard.getByText("1 student answered")).toBeInTheDocument();
 
-    // And: the type label and Delete control sit in the card header beside the title
+    // And: the type label sits in the card header beside the title and Delete in the teacher strip
     const header = cardOf("Question 1: Essay on photosynthesis").querySelector(
       '[data-slot="card-header"]',
     );
     if (!(header instanceof HTMLElement)) throw new Error("Expected a header");
-    expect(within(header).getByText("Free Text")).toBeInTheDocument();
+    expect(within(header).getByText("Written answer")).toBeInTheDocument();
     expect(
-      within(header).getByRole("button", { name: /delete question/i }),
+      essayCard.getByRole("button", { name: /delete question/i }),
     ).toBeInTheDocument();
 
-    // And: the multi-select card shows its type, grading rule and keyed options
+    // And: the multi-select card shows its type, its key and grading rule, and the options
     const mcCard = within(cardOf("Question 2: Pick the primes"));
     expect(
-      mcCard.getByText("Multi Select", { selector: "span" }),
+      mcCard.getByText("Multiple choice", { selector: "span" }),
     ).toBeInTheDocument();
-    expect(mcCard.getByText(/^Grading:$/).closest("p")).toHaveTextContent(
+    expect(mcCard.getByText(/Answer key: 2, 3/)).toHaveTextContent(
       "Partial credit",
     );
-    expect(mcCard.getByText(/^2 \(correct\)$/)).toBeInTheDocument();
-    expect(mcCard.getByText(/^3 \(correct\)$/)).toBeInTheDocument();
     expect(mcCard.getByText("4")).toBeInTheDocument();
   });
 });

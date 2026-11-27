@@ -154,7 +154,7 @@ test("tests: a brand-new test with no questions", async ({ page }) => {
 test("tests: add-question filled for free text", async ({ page }) => {
   await gotoScratchTest(page);
 
-  await selectQuestionType(page, "Free Text");
+  await selectQuestionType(page, "Written answer");
   await page
     .locator("#question-title")
     .fill("Q1: Giải thích độ phức tạp thời gian của thuật toán sắp xếp nhanh");
@@ -182,7 +182,7 @@ test("tests: add-question filled for free text", async ({ page }) => {
 test("tests: add-question filled for single select", async ({ page }) => {
   await gotoScratchTest(page);
 
-  await selectQuestionType(page, "Single Select");
+  await selectQuestionType(page, "Single choice");
   await page
     .locator("#question-title")
     .fill("Q2: Which mailbox owns the course?");
@@ -212,7 +212,7 @@ test("tests: add-question filled for single select", async ({ page }) => {
 test("tests: add-question filled for multi select", async ({ page }) => {
   await gotoScratchTest(page);
 
-  await selectQuestionType(page, "Multi Select");
+  await selectQuestionType(page, "Multiple choice");
   await page
     .locator("#question-title")
     .fill(
@@ -241,7 +241,7 @@ test("tests: add-question filled for multi select", async ({ page }) => {
 test("tests: add-question with many options", async ({ page }) => {
   await gotoScratchTest(page);
 
-  await selectQuestionType(page, "Multi Select");
+  await selectQuestionType(page, "Multiple choice");
   await page
     .locator("#question-title")
     .fill("Q4: Select every valid contact address");

@@ -39,6 +39,12 @@ interface QuestionEditModalProps {
   title?: string;
   /** Disables the Edit button, e.g. while the screen is busy. */
   triggerDisabled?: boolean;
+  /** Controlled open state; leave out to let the modal manage itself. */
+  open?: boolean;
+  /** Called with the next open state in controlled mode, after any discard prompt. */
+  onOpenChange?: (open: boolean) => void;
+  /** Replaces the default Edit button; `null` renders no trigger at all. */
+  trigger?: React.ReactNode | null;
   /** Renders the form; it mounts only while the modal is open, so each open starts fresh. */
   children: (controls: QuestionEditModalControls) => React.ReactNode;
 }
@@ -49,14 +55,26 @@ interface QuestionEditModalProps {
  * unmounts it on close and every open starts from the saved question.
  * @param title - Dialog heading.
  * @param triggerDisabled - Whether the Edit button is disabled.
+ * @param open - Controlled open state, when the caller owns it.
+ * @param onOpenChange - Notified whenever the modal opens or closes.
+ * @param trigger - Custom trigger; `null` for none, omitted for the Edit button.
  * @param children - Render function receiving the modal's controls.
  */
 export function QuestionEditModal({
   title = "Edit question",
   triggerDisabled = false,
+  open: controlledOpen,
+  onOpenChange,
+  trigger,
   children,
 }: QuestionEditModalProps) {
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  /** Every open or close goes through here so a controlled caller hears about it. */
+  function setOpen(next: boolean): void {
+    setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  }
   const [isAskingToDiscard, setIsAskingToDiscard] = useState(false);
   const dirtyCheckRef = useRef<(() => boolean) | null>(null);
   const savingRef = useRef(false);
@@ -73,16 +91,20 @@ export function QuestionEditModal({
       open={open}
       onOpenChange={(next) => (next ? setOpen(true) : requestClose())}
     >
-      <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={triggerDisabled}
-        >
-          Edit
-        </Button>
-      </DialogTrigger>
+      {trigger === undefined ? (
+        <DialogTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={triggerDisabled}
+          >
+            Edit
+          </Button>
+        </DialogTrigger>
+      ) : (
+        trigger !== null && <DialogTrigger asChild>{trigger}</DialogTrigger>
+      )}
       <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

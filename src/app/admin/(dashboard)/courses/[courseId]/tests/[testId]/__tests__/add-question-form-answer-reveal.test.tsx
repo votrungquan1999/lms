@@ -117,7 +117,7 @@ describe("Feature: Add Question Form — per-question answer-reveal override", (
 
     render(<AddQuestionForm testId={test.id} courseId={course.id} />);
 
-    await user.click(screen.getByRole("button", { name: /single select/i }));
+    await user.click(screen.getByRole("button", { name: /single choice/i }));
 
     expect(
       screen.queryByRole("radio", {
