@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
+import {
+  getTestServices,
+  servicesSingletonMockFactory,
+  setupTestDb,
+  teardownTestDb,
+} from "src/tests/render-server-page";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import TestTabsLayout from "../(tabs)/layout";
+
+vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  notFound: vi.fn(() => {
+    throw new Error("notFound called");
+  }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("../grading/actions", () => ({
+  releaseGradesAction: vi.fn(),
+  releaseCorrectAnswersAction: vi.fn(),
+}));
+
+/**
+ * Feature: the test header
+ * As a teacher who opened a test with nothing to grade yet
+ * I want the header to say so plainly
+ * So that "Grade" never promises waiting work that is not there.
+ */
+describe("Feature: test header with nothing waiting", () => {
+  beforeEach(async () => {
+    await setupTestDb();
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  async function createEmptyTest() {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Quiz",
+      description: "",
+      createdBy: "admin",
+    });
+    return { services, course, test };
+  }
+
+  it("labels the Grade button plainly when no hand-in is waiting", async () => {
+    // Given a test with a question and an enrolled student who has not handed in
+    const { services, course, test } = await createEmptyTest();
+    await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Explain",
+      content: "Explain",
+      createdBy: "admin",
+    });
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-1",
+      username: "u1",
+      name: "Stu",
+      createdBy: "admin",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin",
+    );
+
+    // When the teacher opens the test
+    render(
+      await TestTabsLayout({
+        children: null,
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    // Then the button reads "Grade" with no waiting count
+    const grade = screen.getByRole("link", { name: /^Grade/ });
+    expect(grade).toHaveTextContent(/^Grade$/);
+    expect(screen.getByText(/1 question · 1 written/)).toHaveTextContent(
+      "1 question · 1 written · 0 of 1 submitted",
+    );
+  });
+
+  it("counts a test with no questions and no students as zeros", async () => {
+    // Given a brand-new test in a course nobody has joined
+    const { course, test } = await createEmptyTest();
+
+    // When the teacher opens the test
+    render(
+      await TestTabsLayout({
+        children: null,
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    // Then the counts line reads zeros and the button stays plain
+    expect(screen.getByText(/^0 questions/)).toHaveTextContent(
+      "0 questions · 0 of 0 submitted",
+    );
+    expect(screen.getByRole("link", { name: /^Grade/ })).toHaveTextContent(
+      /^Grade$/,
+    );
+  });
+});

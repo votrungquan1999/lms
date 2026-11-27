@@ -159,7 +159,10 @@ test.describe("Answer Reveal — plain mode", () => {
       .getByRole("region", { name: "All tests" })
       .getByText(TEST_TITLE)
       .click();
-    await page.getByRole("link", { name: "Grade Students" }).click();
+    await expect(
+      page.getByRole("navigation", { name: "Test sections" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /^Grade/ }).click();
     await expect(
       page.getByRole("heading", { name: `Grade: ${TEST_TITLE}` }),
     ).toBeVisible();
@@ -245,11 +248,14 @@ test.describe("Answer Reveal — diff mode", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByText(TEST_TITLE).click();
+    const tabs = page.getByRole("navigation", { name: "Test sections" });
+    await tabs.getByRole("link", { name: "Settings" }).click();
     await page.locator("#answer-reveal-diff").click();
     await page.getByRole("button", { name: "Save Settings" }).click();
     await expect(page.getByText("Settings saved")).toBeVisible({
       timeout: 10000,
     });
+    await tabs.getByRole("link", { name: "Questions" }).click();
 
     await page.getByLabel("Question Title").fill(QUESTION_TITLE);
     await page.getByLabel("Content (Markdown)").fill(QUESTION_CONTENT);
@@ -338,7 +344,10 @@ test.describe("Answer Reveal — diff mode", () => {
       .getByRole("region", { name: "All tests" })
       .getByText(TEST_TITLE)
       .click();
-    await page.getByRole("link", { name: "Grade Students" }).click();
+    await expect(
+      page.getByRole("navigation", { name: "Test sections" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /^Grade/ }).click();
     await expect(
       page.getByRole("heading", { name: `Grade: ${TEST_TITLE}` }),
     ).toBeVisible();

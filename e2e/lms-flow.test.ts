@@ -348,8 +348,8 @@ test.describe("LMS E2E Flow", () => {
     await optionInputs.nth(0).fill("Berlin");
     await optionInputs.nth(1).fill("Paris");
 
-    // Named by aria-label, not index — the Test Settings answer-reveal
-    // radiogroup comes first in DOM order and would take .nth(1).
+    // Named by aria-label, not index, so no other radio on the page can
+    // shift which option gets marked.
     await addQuestionForm(page)
       .getByRole("radio", { name: "Mark option 2 correct" })
       .check();
@@ -415,9 +415,8 @@ test.describe("LMS E2E Flow", () => {
     await optionInputs.nth(1).fill("Mars");
     await optionInputs.nth(2).fill("Sun");
 
-    // Mark Earth and Mars as correct via their checkboxes. Named by
-    // aria-label, not index — the page's own "Test Settings" checkboxes
-    // (Show grade / Show correct answer) come first in DOM order and would
+    // Mark Earth and Mars as correct via their checkboxes, named by
+    // aria-label rather than index so no other checkbox on the page can
     // shift a bare `getByRole("checkbox").nth(n)` onto the wrong controls.
     await addQuestionForm(page)
       .getByRole("checkbox", { name: "Mark option 1 correct" })
@@ -523,7 +522,7 @@ test.describe("LMS E2E Flow", () => {
   // ─── Step 13: Admin grades the submitted test ─────────────────────────────
 
   test("admin can grade the student's submitted test", async ({ page }) => {
-    // Given the admin navigates to the grading page: courses → course → test → Grade Students
+    // Given the admin navigates to the grading page: courses → course → test → Grade
     await page.goto("/admin/courses");
     await page.getByText("E2E Test Course").click();
     await page
@@ -534,7 +533,10 @@ test.describe("LMS E2E Flow", () => {
       page.getByRole("heading", { name: "E2E Midterm" }),
     ).toBeVisible();
 
-    await page.getByRole("link", { name: "Grade Students" }).click();
+    await expect(
+      page.getByRole("navigation", { name: "Test sections" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /^Grade/ }).click();
     await expect(
       page.getByRole("heading", { name: "Grade: E2E Midterm" }),
     ).toBeVisible();

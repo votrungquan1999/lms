@@ -7,17 +7,16 @@ import {
   teardownTestDb,
 } from "src/tests/render-server-page";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import TestDetailPage from "../page";
+import TestDetailPage from "../(tabs)/page";
 
 vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 
 /**
- * Feature: the test page's "Import Questions with AI" and "Grade Students"
- * links look like real buttons — both were hand-rolled `<Link>`s with
- * their own styling instead of the shared `Button`.
+ * Feature: the Questions tab's "Import Questions with AI" link looks like a
+ * real button, not a hand-rolled `<Link>` with its own styling.
  */
-describe("Feature: Import Questions with AI and Grade Students are real buttons", () => {
+describe("Feature: Import Questions with AI is a real button", () => {
   beforeEach(async () => {
     await setupTestDb();
   });
@@ -26,7 +25,7 @@ describe("Feature: Import Questions with AI and Grade Students are real buttons"
     await teardownTestDb();
   });
 
-  it("renders both links as Buttons, matching outline and default styling respectively", async () => {
+  it("renders the link as an outline Button", async () => {
     const services = getTestServices();
     const course = await services.courseService.createCourse({
       title: "Course",
@@ -47,11 +46,8 @@ describe("Feature: Import Questions with AI and Grade Students are real buttons"
     const importLink = screen.getByRole("link", {
       name: /import questions with ai/i,
     });
-    const gradeLink = screen.getByRole("link", { name: /grade students/i });
 
     expect(importLink).toHaveAttribute("data-slot", "button");
     expect(importLink).toHaveAttribute("data-variant", "outline");
-    expect(gradeLink).toHaveAttribute("data-slot", "button");
-    expect(gradeLink).toHaveAttribute("data-variant", "default");
   });
 });

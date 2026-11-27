@@ -1,0 +1,82 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Button } from "src/components/ui/button";
+import type { QuestionType } from "src/lib/question-service";
+import { questionTypeSummary } from "src/lib/question-type-words";
+import { getSchoolGradingCounts } from "src/lib/school-grading-counts";
+import { DeleteTestButton } from "../delete-test-button";
+import { buildTestGradingHref } from "../href";
+import { loadOwnedTestPage } from "../owned-test-page";
+import { TestTabs } from "./test-tabs";
+
+const NO_TYPE_COUNTS: Record<QuestionType, number> = {
+  free_text: 0,
+  single_select: 0,
+  multi_select: 0,
+  image_answer: 0,
+};
+
+/**
+ * The test page frame shared by the Questions, Submissions and Settings tabs:
+ * the title, a counts line, the Grade button, Delete Test and the tab strip.
+ */
+export default async function TestTabsLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Promise<{ courseId: string; testId: string }>;
+}) {
+  const { courseId, testId } = await params;
+  const { session, test } = await loadOwnedTestPage(params);
+
+  // Shares the request's cached school count with the sidebar badge.
+  const counts = await getSchoolGradingCounts(session.school.id);
+  const testCounts = counts.tests.find((t) => t.testId === testId);
+  const courseCounts = counts.courses.find((c) => c.courseId === courseId);
+  const questionCount = testCounts?.questionCount ?? 0;
+  const submitted = testCounts?.submitted ?? 0;
+  const waiting = testCounts?.waiting ?? 0;
+  const enrolled = courseCounts?.students ?? 0;
+
+  return (
+    <div className="flex flex-1 flex-col gap-4 p-6">
+      <header
+        id="top"
+        className="flex w-full max-w-5xl flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-x-4"
+      >
+        <div className="min-w-0 md:flex-1">
+          <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">
+            {test.title}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {questionTypeSummary(
+              questionCount,
+              testCounts?.typeCounts ?? NO_TYPE_COUNTS,
+            )}{" "}
+            · {submitted} of {enrolled} submitted
+          </p>
+          {test.description && (
+            <p className="mt-1 text-sm text-muted-foreground wrap-anywhere">
+              {test.description}
+            </p>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-2.5">
+          <Button asChild>
+            <Link href={buildTestGradingHref(courseId, testId)}>
+              {waiting > 0 ? `Grade · ${waiting} waiting` : "Grade"}
+            </Link>
+          </Button>
+          <DeleteTestButton testId={testId} courseId={courseId} />
+        </div>
+      </header>
+
+      <div className="w-full max-w-5xl">
+        <TestTabs courseId={courseId} testId={testId} />
+      </div>
+
+      <div className="flex w-full max-w-5xl flex-col gap-6">{children}</div>
+    </div>
+  );
+}

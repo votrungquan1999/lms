@@ -19,7 +19,7 @@ const FORM_SOURCES = [
 ];
 const COMPOSE_SOURCES = [
   "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/compose-from-pools-form.tsx",
-  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/page.tsx",
+  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/(tabs)/page.tsx",
 ];
 
 /** Marker on every row this tour creates, so cleanup can never touch seeded data. */

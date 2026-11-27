@@ -279,6 +279,10 @@ test.describe("student setup: scratch timed test", () => {
       timeout: 20000,
     });
 
+    await page
+      .getByRole("navigation", { name: "Test sections" })
+      .getByRole("link", { name: "Settings" })
+      .click();
     await page.getByLabel("Time limit (minutes)").fill(String(DRILL_MINUTES));
     await page.getByRole("button", { name: "Save Settings" }).click();
     await expect(page.getByText("Settings saved")).toBeVisible({

@@ -24,9 +24,12 @@ import CourseDetailPage from "../courses/[courseId]/(tabs)/page";
 import CourseStudentsPage from "../courses/[courseId]/(tabs)/students/page";
 import { GET as downloadResultsReport } from "../courses/[courseId]/results-report/download/route";
 import ResultsReportPage from "../courses/[courseId]/results-report/page";
+import TestTabsLayout from "../courses/[courseId]/tests/[testId]/(tabs)/layout";
+import TestDetailPage from "../courses/[courseId]/tests/[testId]/(tabs)/page";
+import TestSettingsPage from "../courses/[courseId]/tests/[testId]/(tabs)/settings/page";
+import TestSubmissionsPage from "../courses/[courseId]/tests/[testId]/(tabs)/submissions/page";
 import TestGradingPage from "../courses/[courseId]/tests/[testId]/grading/page";
 import ImportAiPage from "../courses/[courseId]/tests/[testId]/import-ai/page";
-import TestDetailPage from "../courses/[courseId]/tests/[testId]/page";
 import GradingVariantPage from "../grading/[testId]/page";
 import PoolDetailPage from "../pools/[poolId]/page";
 
@@ -188,11 +191,43 @@ describe("Feature: a school admin who opens another school's record by id gets n
       },
     ],
     [
-      "courses/[courseId]/tests/[testId]/page.tsx",
+      "courses/[courseId]/tests/[testId]/(tabs)/layout.tsx",
+      async () => {
+        const { courseId, testId } = await createForeignTest();
+        await expect(
+          TestTabsLayout({
+            children: null,
+            params: Promise.resolve({ courseId, testId }),
+          }),
+        ).rejects.toThrow("not found called");
+      },
+    ],
+    [
+      "courses/[courseId]/tests/[testId]/(tabs)/page.tsx",
       async () => {
         const { courseId, testId } = await createForeignTest();
         await expect(
           TestDetailPage({ params: Promise.resolve({ courseId, testId }) }),
+        ).rejects.toThrow("not found called");
+      },
+    ],
+    [
+      "courses/[courseId]/tests/[testId]/(tabs)/submissions/page.tsx",
+      async () => {
+        const { courseId, testId } = await createForeignTest();
+        await expect(
+          TestSubmissionsPage({
+            params: Promise.resolve({ courseId, testId }),
+          }),
+        ).rejects.toThrow("not found called");
+      },
+    ],
+    [
+      "courses/[courseId]/tests/[testId]/(tabs)/settings/page.tsx",
+      async () => {
+        const { courseId, testId } = await createForeignTest();
+        await expect(
+          TestSettingsPage({ params: Promise.resolve({ courseId, testId }) }),
         ).rejects.toThrow("not found called");
       },
     ],
@@ -263,7 +298,7 @@ describe("Feature: a school admin who opens another school's record by id gets n
 
   // Already covered by the pre-existing within-school `test.courseId !==
   // courseId` check — proven here as a guard row, not a real red.
-  it("courses/[courseId]/tests/[testId]/page.tsx still refuses a test from a different course in the SAME school", async () => {
+  it("courses/[courseId]/tests/[testId]/(tabs)/page.tsx still refuses a test from a different course in the SAME school", async () => {
     const school = await addTestSchool("School C");
     const own = getTestServices(school.id);
     signInAs(

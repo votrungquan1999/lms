@@ -9,7 +9,7 @@ import {
   teardownTestDb,
 } from "src/tests/render-server-page";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import TestDetailPage from "../page";
+import TestDetailPage from "../(tabs)/settings/page";
 
 const mockRequireAdminSession = vi.fn();
 

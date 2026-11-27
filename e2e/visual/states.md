@@ -188,6 +188,8 @@ identically, so the tour skips the answering steps when it is already there.
 ## tests (src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/page.tsx, .../import-ai/page.tsx)
 
 - [T1] tests/detail-empty: brand-new test created through the UI, zero questions — "No questions yet" plus the whole authoring column; its h1 is the long name with spaces
+- [T1] tests/header-seeded: a test with 4 questions (one per type), 5 enrolled students and 2 waiting hand-ins — h1 with the meta line "4 questions · 1 single choice · 1 multiple choice · 1 written · 1 photo · 2 of 5 submitted", the primary "Grade · 2 waiting" button linking to grading (plain "Grade" at 0 waiting), the release badge and Release… button beside it, and the Questions | Submissions | Settings tab strip with Questions current
+- [T2] tests/header-zero: a test with no questions or students — "0 questions · 0 of 0 submitted" and a plain "Grade" button
 - [T1] tests/add-free-text-filled: Add Question on Free Text, every field filled (title, 15-row markdown body, model answer, explanation, per-question reveal radio)
 - [T1] tests/add-single-select-filled: Add Question on Single Select, 3 option rows (one an unbroken email-like string, one long with spaces), radio marking the correct one, explanation filled
 - [T1] tests/add-multi-select-filled: Add Question on Multi Select, 3 option rows, two checkboxes ticked, explanation filled

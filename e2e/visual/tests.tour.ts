@@ -20,7 +20,7 @@ import { createElement } from "react";
 import { prepareVisualPage, snap } from "./snap";
 
 const DETAIL_SOURCES = [
-  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/page.tsx",
+  "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/(tabs)/page.tsx",
   "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/test-settings-panel.tsx",
   "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/add-question-form.tsx",
   "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/import-questions-form.tsx",
@@ -319,6 +319,10 @@ test("tests: a question pasted as one unbroken string", async ({ page }) => {
 
 test("tests: settings saved with practice on", async ({ page }) => {
   await gotoScratchTest(page);
+  await page
+    .getByRole("navigation", { name: "Test sections" })
+    .getByRole("link", { name: "Settings" })
+    .click();
 
   await page.getByLabel("Practice test (no grades, reveal-on-answer)").click();
   await expect(page.locator("#time-limit-minutes")).toBeDisabled();
@@ -330,7 +334,7 @@ test("tests: settings saved with practice on", async ({ page }) => {
   await snap(page, "tests/settings-practice-saved", {
     sources: [
       "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/test-settings-panel.tsx",
-      "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/page.tsx",
+      "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/(tabs)/settings/page.tsx",
     ],
   });
 });

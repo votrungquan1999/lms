@@ -204,7 +204,10 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
       .getByRole("region", { name: "All tests" })
       .getByText("EC Delayed Test")
       .click();
-    await page.getByRole("link", { name: "Grade Students" }).click();
+    await expect(
+      page.getByRole("navigation", { name: "Test sections" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /^Grade/ }).click();
     await expect(
       page.getByRole("heading", { name: "Grade: EC Delayed Test" }),
     ).toBeVisible();

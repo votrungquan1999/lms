@@ -22,8 +22,8 @@ import {
   teardownTestDb,
 } from "src/tests/render-server-page";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import TestDetailPage from "../(tabs)/page";
 import { updateQuestionAction } from "../actions";
-import TestDetailPage from "../page";
 
 const mockRequireAdminSession = vi.fn();
 

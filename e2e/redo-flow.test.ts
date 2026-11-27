@@ -181,7 +181,10 @@ test.describe("Redo Flow", () => {
       .getByRole("region", { name: "All tests" })
       .getByRole("link", { name: TEST_TITLE_RE })
       .click();
-    await page.getByRole("link", { name: "Grade Students" }).click();
+    await expect(
+      page.getByRole("navigation", { name: "Test sections" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /^Grade/ }).click();
     await expect(
       page.getByRole("heading", { name: `Grade: ${TEST_TITLE}` }),
     ).toBeVisible({ timeout: 10000 });
@@ -205,7 +208,10 @@ test.describe("Redo Flow", () => {
       .getByRole("region", { name: "All tests" })
       .getByRole("link", { name: TEST_TITLE_RE })
       .click();
-    await page.getByRole("link", { name: "Grade Students" }).click();
+    await expect(
+      page.getByRole("navigation", { name: "Test sections" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /^Grade/ }).click();
     await expect(
       page.getByRole("heading", { name: `Grade: ${TEST_TITLE}` }),
     ).toBeVisible({ timeout: 10000 });
@@ -268,7 +274,10 @@ test.describe("Redo Flow", () => {
       .getByRole("region", { name: "All tests" })
       .getByRole("link", { name: TEST_TITLE_RE })
       .click();
-    await page.getByRole("link", { name: "Grade Students" }).click();
+    await expect(
+      page.getByRole("navigation", { name: "Test sections" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /^Grade/ }).click();
     await expect(
       page.getByRole("heading", { name: `Grade: ${TEST_TITLE}` }),
     ).toBeVisible({ timeout: 10000 });
