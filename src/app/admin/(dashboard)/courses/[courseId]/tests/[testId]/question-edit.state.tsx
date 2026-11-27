@@ -5,6 +5,7 @@ import {
   type RefObject,
   useActionState,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -23,6 +24,7 @@ import {
   AlertDialogTrigger,
 } from "src/components/ui/alert-dialog";
 import { Button } from "src/components/ui/button";
+import { Checkbox } from "src/components/ui/checkbox";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "src/components/ui/radio-group";
@@ -102,6 +104,8 @@ interface QuestionEditButtonProps {
   courseId: string;
   /** Distinct answered-student count for this question (Step 23) — gates the D50 confirmation. */
   answeredCount: number;
+  /** Practice tests are never graded at hand-in, so saving a key change offers no re-mark there. */
+  isPractice?: boolean;
   /** Controlled open state of the Edit modal; omitted lets the button manage it. */
   open?: boolean;
   /** Notified when the modal opens or closes. */
@@ -113,7 +117,7 @@ interface QuestionEditButtonProps {
 interface QuestionEditPanelProps
   extends Pick<
     QuestionEditButtonProps,
-    "question" | "courseId" | "answeredCount"
+    "question" | "courseId" | "answeredCount" | "isPractice"
   > {
   /** Called after a successful save (the Edit modal closes itself here). */
   onSaved?: () => void;
@@ -137,7 +141,7 @@ interface QuestionEditFormProps extends QuestionEditPanelProps {
 }
 
 /** One row of the options editor. `id` absent means a genuinely new option (Step 27 / D53). */
-interface OptionDraft {
+export interface OptionDraft {
   id?: string;
   text: string;
   isCorrect: boolean;
@@ -313,6 +317,42 @@ function deriveChangedFieldLabels(
 }
 
 /**
+ * True when saving would change which options are correct or how a multiple
+ * choice question is scored, so already-given scores may no longer match.
+ * Text edits, reorders and new incorrect options leave scores valid.
+ * @param question - The question as stored.
+ * @param selectedType - The type chosen in the editor.
+ * @param currentOptions - The editor's option rows.
+ * @param formData - The form's current values, for the grading rule.
+ * @returns Whether the answer key or its grading rule changed.
+ */
+export function choiceKeyChanged(
+  question: Question,
+  selectedType: QuestionType,
+  currentOptions: OptionDraft[],
+  formData: FormData,
+): boolean {
+  if (!isMcQuestion(question) || !isMcQuestionType(selectedType)) return false;
+  if (selectedType !== question.type) return true;
+
+  // A new option has no id yet, so a correct one never matches a stored id
+  const correctNow = currentOptions
+    .map((o, i) => (o.isCorrect ? (o.id ?? `new-${i}`) : null))
+    .filter((id) => id !== null)
+    .sort();
+  const correctBefore = question.options
+    .filter((o) => o.isCorrect)
+    .map((o) => o.id)
+    .sort();
+  if (JSON.stringify(correctNow) !== JSON.stringify(correctBefore)) return true;
+
+  return (
+    selectedType === "multi_select" &&
+    formData.get("mcGradingStrategy")?.toString() !== question.mcGradingStrategy
+  );
+}
+
+/**
  * Edit form for one question, hosted in the Edit modal (`QuestionEditButton`).
  * Title/content are always editable (Step 26 — no question type is
  * exempt). The reveal-mode override and model answer render only for
@@ -332,6 +372,7 @@ function QuestionEditForm({
   question,
   courseId,
   answeredCount,
+  isPractice = false,
   onSaved,
   requestClose,
   dirtyCheckRef,
@@ -518,6 +559,10 @@ function QuestionEditForm({
   const [pendingChangeLabels, setPendingChangeLabels] = useState<
     string[] | null
   >(null);
+  // Whether the pending change moves the answer key; only then is a re-mark offered
+  const [pendingKeyChanged, setPendingKeyChanged] = useState(false);
+  const [remarkTicked, setRemarkTicked] = useState(false);
+  const remarkId = useId();
   // Confirming re-submits the same form; this ref tells handleSubmit to let
   // that resubmission through instead of re-opening the dialog.
   const bypassGateRef = useRef(false);
@@ -588,6 +633,17 @@ function QuestionEditForm({
     if (answeredCount > 0 && changed.length > 0) {
       event.preventDefault();
       setPendingChangeLabels(changed);
+      setPendingKeyChanged(
+        !isPractice &&
+          choiceKeyChanged(
+            question,
+            selectedType,
+            options,
+            new FormData(event.currentTarget),
+          ),
+      );
+      // Each confirm starts unticked, so a re-mark is always a fresh decision
+      setRemarkTicked(false);
       return;
     }
 
@@ -617,6 +673,10 @@ function QuestionEditForm({
       <input type="hidden" name="questionId" value={question.id} />
       <input type="hidden" name="testId" value={question.testId} />
       <input type="hidden" name="courseId" value={courseId} />
+      {/* The confirm dialog is portaled, so its checkbox is not one of the form's controls */}
+      {remarkTicked && (
+        <input type="hidden" name="remarkChoiceAnswers" value="1" />
+      )}
 
       {answeredCount > 0 && (
         <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
@@ -884,7 +944,11 @@ function QuestionEditForm({
       <AlertDialog
         open={pendingChangeLabels !== null}
         onOpenChange={(open) => {
-          if (!open) setPendingChangeLabels(null);
+          if (!open) {
+            setPendingChangeLabels(null);
+            // A tick the teacher walked away from must not ride a later save
+            setRemarkTicked(false);
+          }
         }}
       >
         <AlertDialogContent>
@@ -899,6 +963,28 @@ function QuestionEditForm({
               already answered.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {pendingKeyChanged && (
+            <div className="flex items-start gap-2">
+              <Checkbox
+                id={remarkId}
+                checked={remarkTicked}
+                onCheckedChange={(checked) => setRemarkTicked(checked === true)}
+                aria-describedby={`${remarkId}-hint`}
+                className="mt-0.5"
+              />
+              <div>
+                <Label htmlFor={remarkId}>
+                  Re-mark students' answers with the new key
+                </Label>
+                <p
+                  id={`${remarkId}-hint`}
+                  className="text-xs text-muted-foreground"
+                >
+                  This replaces every student's score on this question.
+                </p>
+              </div>
+            </div>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction disabled={isPending} onClick={handleConfirm}>
@@ -1045,6 +1131,7 @@ export function QuestionEditButton({
   question,
   courseId,
   answeredCount,
+  isPractice,
   open,
   onOpenChange,
   trigger,
@@ -1060,6 +1147,7 @@ export function QuestionEditButton({
           question={question}
           courseId={courseId}
           answeredCount={answeredCount}
+          isPractice={isPractice}
           onSaved={onSaved}
           requestClose={requestClose}
           dirtyCheckRef={dirtyCheckRef}
@@ -1079,7 +1167,11 @@ export function AddExplanationButton({
   question,
   courseId,
   answeredCount,
-}: Pick<QuestionEditButtonProps, "question" | "courseId" | "answeredCount">) {
+  isPractice,
+}: Pick<
+  QuestionEditButtonProps,
+  "question" | "courseId" | "answeredCount" | "isPractice"
+>) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -1097,6 +1189,7 @@ export function AddExplanationButton({
         question={question}
         courseId={courseId}
         answeredCount={answeredCount}
+        isPractice={isPractice}
         open={open}
         onOpenChange={setOpen}
         trigger={null}

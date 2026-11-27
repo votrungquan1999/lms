@@ -1,4 +1,5 @@
 import type { Db } from "mongodb";
+import { revalidatePath } from "next/cache";
 import type { CourseDocument } from "src/lib/course-service";
 import {
   type FreeTextQuestion,
@@ -10,6 +11,7 @@ import {
 import type { TestDocument } from "src/lib/test-service";
 import { TEST_SCHOOL, TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
+  addTestSchool,
   getTestServices,
   servicesSingletonMockFactory,
   setupTestDb,
@@ -1000,5 +1002,209 @@ describe("Feature: a teacher imports questions from a JSON file", () => {
 
     expect(result.message).toBe("Successfully imported 1 question");
     expect(result.message).not.toContain("question(s)");
+  });
+});
+
+describe("Feature: a teacher re-marks students' answers after changing a choice question's key", () => {
+  /** A handed-in student who picked option A (the key), scored 100 at hand-in. */
+  async function seedHandedInPick(
+    studentId: string,
+    testId = "test-1",
+    schoolId = TEST_SCHOOL_ID,
+  ) {
+    const services = getTestServices(schoolId);
+    const question = (await services.questionService.addQuestion(testId, {
+      title: "Pick one",
+      content: "Which?",
+      type: "single_select",
+      options: [
+        { text: "A", isCorrect: true },
+        { text: "B", isCorrect: false },
+      ],
+      createdBy: "admin-1",
+    })) as SingleSelectQuestion;
+    await services.answerService.submitAnswer({
+      testId,
+      questionId: question.id,
+      studentId,
+      answer: { type: "mc", selectedIds: [question.options[0].id] },
+    });
+    await services.testSubmissionService.submitTest(testId, studentId);
+    return question;
+  }
+
+  /** A test row of the given school, under the given course. */
+  async function insertTest(id: string, courseId: string, schoolId: string) {
+    await db.collection<TestDocument>("test").insertOne({
+      id,
+      courseId,
+      title: id,
+      description: "",
+      showCorrectAnswerAfterSubmit: true,
+      showGradeAfterSubmit: true,
+      answerRevealMode: "plain",
+      timeLimitMinutes: null,
+      isPractice: false,
+      correctAnswersReleasedAt: null,
+      gradesReleasedAt: null,
+      createdAt: new Date(),
+      createdBy: "admin-1",
+      updatedAt: null,
+      updatedBy: null,
+      deletedAt: null,
+      deletedBy: null,
+      schoolId,
+    });
+  }
+
+  /** The form a key change to option B submits, ticked or not. */
+  function buildKeyChangeFormData(
+    question: SingleSelectQuestion,
+    remark: boolean,
+    ids: { testId: string; courseId: string } = {
+      testId: "test-1",
+      courseId: "course-1",
+    },
+  ): FormData {
+    const formData = new FormData();
+    formData.set("questionId", question.id);
+    formData.set("testId", ids.testId);
+    formData.set("courseId", ids.courseId);
+    formData.set(
+      "options",
+      JSON.stringify([
+        { id: question.options[0].id, text: "A", isCorrect: false },
+        { id: question.options[1].id, text: "B", isCorrect: true },
+      ]),
+    );
+    if (remark) formData.set("remarkChoiceAnswers", "1");
+    return formData;
+  }
+
+  it("re-scores the handed-in answer from the new key and refreshes the grade and student pages when ticked", async () => {
+    const services = getTestServices();
+    const question = await seedHandedInPick("student-1");
+
+    // When the key moves to B with the re-mark flag set
+    const result = await updateQuestionAction(
+      null,
+      buildKeyChangeFormData(question, true),
+    );
+
+    // Then the student's A is now wrong, and every page that shows the score refreshes
+    expect(result.success).toBe(true);
+    const [grade] = await services.gradeService.getGrades(
+      "test-1",
+      "student-1",
+    );
+    expect(grade.score).toBe(0);
+    const refreshed = vi
+      .mocked(revalidatePath)
+      .mock.calls.map(([path]) => path);
+    expect(refreshed).toEqual(
+      expect.arrayContaining([
+        "/admin/courses/course-1/tests/test-1",
+        "/admin/courses/course-1/tests/test-1/submissions",
+        "/admin/courses/course-1/tests/test-1/grading",
+        "/admin/courses/course-1",
+        "/admin/grading",
+        "/admin/grading/test-1",
+        "/student/courses/course-1/tests/test-1",
+        "/student/courses/course-1",
+      ]),
+    );
+  });
+
+  it("leaves the saved score alone when the flag is absent", async () => {
+    const services = getTestServices();
+    const question = await seedHandedInPick("student-1");
+
+    // When the key moves to B without the re-mark flag
+    const result = await updateQuestionAction(
+      null,
+      buildKeyChangeFormData(question, false),
+    );
+
+    // Then the old score stays and only the test page refreshes
+    expect(result.success).toBe(true);
+    const [grade] = await services.gradeService.getGrades(
+      "test-1",
+      "student-1",
+    );
+    expect(grade.score).toBe(100);
+    const refreshed = vi
+      .mocked(revalidatePath)
+      .mock.calls.map(([path]) => path);
+    expect(refreshed).toContain("/admin/courses/course-1/tests/test-1");
+    expect(refreshed).not.toContain(
+      "/admin/courses/course-1/tests/test-1/submissions",
+    );
+    expect(refreshed).not.toContain("/admin/grading");
+  });
+
+  it("re-marks nothing when the test belongs to another school", async () => {
+    const otherSchool = await addTestSchool("School B");
+    await insertTest("test-foreign", "course-foreign", otherSchool.id);
+    const question = await seedHandedInPick(
+      "student-b",
+      "test-foreign",
+      otherSchool.id,
+    );
+
+    // When the flag arrives naming the other school's test
+    const result = await updateQuestionAction(
+      null,
+      buildKeyChangeFormData(question, true, {
+        testId: "test-foreign",
+        courseId: "course-foreign",
+      }),
+    );
+
+    // Then the action refuses and the other school's grade keeps its score
+    expect(result.success).toBe(false);
+    const [grade] = await getTestServices(
+      otherSchool.id,
+    ).gradeService.getGrades("test-foreign", "student-b");
+    expect(grade.score).toBe(100);
+  });
+
+  it("re-marks nothing when the test sits under a different course than the one named", async () => {
+    const question = await seedHandedInPick("student-1");
+
+    // When the flag arrives with the test's id but another course's id
+    const result = await updateQuestionAction(
+      null,
+      buildKeyChangeFormData(question, true, {
+        testId: "test-1",
+        courseId: "course-2",
+      }),
+    );
+
+    // Then the action refuses and the saved score stays
+    expect(result.success).toBe(false);
+    const [grade] = await getTestServices().gradeService.getGrades(
+      "test-1",
+      "student-1",
+    );
+    expect(grade.score).toBe(100);
+  });
+
+  it("re-marks nothing when the question belongs to another test of the same school", async () => {
+    await insertTest("test-2", "course-1", TEST_SCHOOL_ID);
+    const otherTestQuestion = await seedHandedInPick("student-2", "test-2");
+
+    // When the flag names this test with the other test's question
+    const result = await updateQuestionAction(
+      null,
+      buildKeyChangeFormData(otherTestQuestion, true),
+    );
+
+    // Then the action refuses and the other test's grade keeps its score
+    expect(result.success).toBe(false);
+    const [grade] = await getTestServices().gradeService.getGrades(
+      "test-2",
+      "student-2",
+    );
+    expect(grade.score).toBe(100);
   });
 });

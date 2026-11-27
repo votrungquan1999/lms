@@ -121,6 +121,7 @@ export default async function TestDetailPage({
       questions={questions}
       courseId={courseId}
       answeredCounts={answeredCounts}
+      isPractice={test.isPractice}
     />
   );
 

@@ -172,7 +172,7 @@ export class GradeService {
   /**
    * Calculates the score (0-100) for a single MC question.
    */
-  private calculateMcScore(
+  calculateMcScore(
     question: SingleSelectQuestion | MultiSelectQuestion,
     selectedIds: string[],
   ): number {

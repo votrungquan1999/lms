@@ -96,6 +96,8 @@ export const editQuestionSchema = z.object({
     .optional(),
   // multi_select-only; absent means "leave unchanged".
   mcGradingStrategy: z.enum(["all_or_nothing", "partial"]).optional(),
+  // Present only when the teacher ticked "Re-mark students' answers with the new key".
+  remarkChoiceAnswers: z.literal("1").optional(),
 });
 
 /** Schema validating the JSON file body for bulk question import. */

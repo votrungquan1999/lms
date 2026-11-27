@@ -1716,3 +1716,283 @@ describe("Feature: Question edit panel — a refused save keeps what's on screen
     expect(unchanged.title).toBe("Pick the prime numbers");
   });
 });
+
+describe("Feature: Question edit panel — re-mark after a changed answer key", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await setupTestDb();
+    mockRequireAdminSession.mockResolvedValue({
+      userId: "admin-1",
+      school: TEST_SCHOOL,
+    });
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  /** A single choice question (key A) that one student answered A and handed in. */
+  async function seedAnsweredChoice(
+    testOptions: { isPractice?: boolean } = {},
+  ) {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+      ...testOptions,
+    });
+    const question = (await services.questionService.addQuestion(test.id, {
+      title: "Pick one",
+      content: "Which?",
+      type: "single_select",
+      options: [
+        { text: "A", isCorrect: true },
+        { text: "B", isCorrect: false },
+      ],
+      createdBy: "admin",
+    })) as SingleSelectQuestion;
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: "student-1",
+      answer: { type: "mc", selectedIds: [question.options[0].id] },
+    });
+    await services.testSubmissionService.submitTest(test.id, "student-1");
+    return { services, course, test, question };
+  }
+
+  const REMARK_LABEL = "Re-mark students' answers with the new key";
+
+  it("offers an unticked box in the confirm when the correct option changed", async () => {
+    const user = userEvent.setup();
+    const { course, test } = await seedAnsweredChoice();
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+    const dialog = await openEditModal();
+
+    // When the teacher marks option 2 correct and saves
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Mark option 2 correct" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+
+    // Then the confirm offers the re-mark box, unticked, with its warning
+    const confirm = await screen.findByRole("alertdialog");
+    expect(
+      within(confirm).getByRole("checkbox", { name: REMARK_LABEL }),
+    ).not.toBeChecked();
+    expect(confirm).toHaveTextContent(
+      "This replaces every student's score on this question.",
+    );
+  });
+
+  it("re-scores the answer when the box is ticked, and leaves the score when it is not", async () => {
+    const user = userEvent.setup();
+    const { services, course, test } = await seedAnsweredChoice();
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    // When the key moves to B and the teacher saves without ticking the box
+    let dialog = await openEditModal();
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Mark option 2 correct" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+    let confirm = await screen.findByRole("alertdialog");
+    await user.click(
+      within(confirm).getByRole("button", { name: /save anyway/i }),
+    );
+    await expectSavedAndClosed();
+
+    // Then the student's A keeps its old score
+    expect(
+      (await services.gradeService.getGrades(test.id, "student-1"))[0].score,
+    ).toBe(100);
+
+    // When the teacher saves the key B again, this time with the box ticked
+    dialog = await openEditModal();
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Mark option 2 correct" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+    confirm = await screen.findByRole("alertdialog");
+    await user.click(
+      within(confirm).getByRole("checkbox", { name: REMARK_LABEL }),
+    );
+    await user.click(
+      within(confirm).getByRole("button", { name: /save anyway/i }),
+    );
+    await expectSavedAndClosed();
+
+    // Then the student's A is scored again against the saved key B
+    expect(
+      (await services.gradeService.getGrades(test.id, "student-1"))[0].score,
+    ).toBe(0);
+  });
+
+  it("starts unticked on every confirm, even after the teacher ticked it and cancelled", async () => {
+    const user = userEvent.setup();
+    const { course, test } = await seedAnsweredChoice();
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+    const dialog = await openEditModal();
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Mark option 2 correct" }),
+    );
+
+    // Given a confirm where the box was ticked and then cancelled
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+    let confirm = await screen.findByRole("alertdialog");
+    await user.click(
+      within(confirm).getByRole("checkbox", { name: REMARK_LABEL }),
+    );
+    await user.click(within(confirm).getByRole("button", { name: /cancel/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    // When the teacher saves again
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+    confirm = await screen.findByRole("alertdialog");
+
+    // Then the box is unticked again
+    expect(
+      within(confirm).getByRole("checkbox", { name: REMARK_LABEL }),
+    ).not.toBeChecked();
+  });
+
+  it("shows no box when only the title changes", async () => {
+    const user = userEvent.setup();
+    const { course, test } = await seedAnsweredChoice();
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+    const dialog = await openEditModal();
+
+    await user.type(within(dialog).getByLabelText("Title"), " (revised)");
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+
+    const confirm = await screen.findByRole("alertdialog");
+    expect(within(confirm).queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("shows no box on a practice test", async () => {
+    const user = userEvent.setup();
+    const { course, test } = await seedAnsweredChoice({ isPractice: true });
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+    const dialog = await openEditModal();
+
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Mark option 2 correct" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+
+    const confirm = await screen.findByRole("alertdialog");
+    expect(within(confirm).queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("shows no box when a written question's model answer changes", async () => {
+    const user = userEvent.setup();
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+    });
+    const question = await services.questionService.addQuestion(test.id, {
+      title: "Explain",
+      content: "Why?",
+      createdBy: "admin",
+    });
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: "student-1",
+      answer: { type: "free_text", text: "Because" },
+    });
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+    const dialog = await openEditModal();
+
+    await user.type(within(dialog).getByLabelText(/model answer/i), "New key");
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+
+    const confirm = await screen.findByRole("alertdialog");
+    expect(within(confirm).queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("drops a tick the teacher cancelled, so putting the key back and saving without a confirm re-marks nothing", async () => {
+    const user = userEvent.setup();
+    const { services, course, test, question } = await seedAnsweredChoice();
+    // Given a teacher hand-set the student's score, which a re-mark would overwrite with 100
+    await services.gradeService.gradeQuestion({
+      testId: test.id,
+      questionId: question.id,
+      studentId: "student-1",
+      score: 40,
+      feedback: "Half right",
+      gradedBy: "admin-1",
+    });
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+    const dialog = await openEditModal();
+
+    // When the teacher moves the key to B, ticks the box in the confirm and cancels
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Mark option 2 correct" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+    const confirm = await screen.findByRole("alertdialog");
+    await user.click(
+      within(confirm).getByRole("checkbox", { name: REMARK_LABEL }),
+    );
+    await user.click(within(confirm).getByRole("button", { name: /cancel/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    // And puts the key back on A and saves, which changes nothing and so asks no confirm
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Mark option 1 correct" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+    await expectSavedAndClosed();
+
+    // Then the hand-set score is untouched
+    expect(
+      (await services.gradeService.getGrades(test.id, "student-1"))[0],
+    ).toMatchObject({ score: 40, feedback: "Half right" });
+  });
+});

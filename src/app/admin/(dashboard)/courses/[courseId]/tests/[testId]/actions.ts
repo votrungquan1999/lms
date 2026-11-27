@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidateGradingPaths } from "src/app/admin/(dashboard)/grading/page-body/revalidate-grading-paths";
 import { getAuthService } from "src/lib/auth-singleton";
 import { withSpan } from "src/lib/observability/with-span";
 import { pluralize } from "src/lib/pluralize";
@@ -10,10 +11,12 @@ import { deleteUnreferencedMedia } from "src/lib/question-media-cleanup";
 import type { MediaChange } from "src/lib/question-media-merge";
 import type { UpdateQuestionInput } from "src/lib/question-service";
 import {
+  getChoiceRemarkService,
   getQuestionService,
   getS3StorageService,
   getTestService,
 } from "src/lib/services-singleton";
+import { buildTestSubmissionsHref } from "./href";
 import {
   mediaChangeSchemaFor,
   type SubmittedMedia,
@@ -98,6 +101,7 @@ export async function updateQuestionAction(
     ...(options !== undefined && { options }),
     type: formData.get("type") ?? undefined,
     mcGradingStrategy: formData.get("mcGradingStrategy") ?? undefined,
+    remarkChoiceAnswers: formData.get("remarkChoiceAnswers") ?? undefined,
   });
 
   if (!parsed.success) {
@@ -187,6 +191,21 @@ export async function updateQuestionAction(
         }
 
         revalidatePath(`/admin/courses/${data.courseId}/tests/${data.testId}`);
+
+        if (data.remarkChoiceAnswers) {
+          // Runs after the save so students are scored against the saved key
+          await (await getChoiceRemarkService(schoolId)).remarkQuestion(
+            data.testId,
+            data.questionId,
+          );
+          // Every page that shows a score, so a new score is never served stale
+          revalidateGradingPaths(data.courseId, data.testId, [
+            buildTestSubmissionsHref(data.courseId, data.testId),
+            `/admin/courses/${data.courseId}`,
+            `/student/courses/${data.courseId}/tests/${data.testId}`,
+            `/student/courses/${data.courseId}`,
+          ]);
+        }
 
         return { success: true, message: "Question updated" };
       },

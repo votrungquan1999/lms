@@ -35,17 +35,20 @@ function answerKeyText(question: Question): string | null {
  * @param storedQuestion - The question as stored, which the Edit form works on.
  * @param courseId - The course the test belongs to.
  * @param answeredCount - Distinct students who have answered this question.
+ * @param isPractice - Whether the test is a practice test.
  */
 export function TeacherStrip({
   question,
   storedQuestion,
   courseId,
   answeredCount,
+  isPractice,
 }: {
   question: Question;
   storedQuestion: Question;
   courseId: string;
   answeredCount: number;
+  isPractice: boolean;
 }) {
   const keyText = answerKeyText(question);
 
@@ -78,6 +81,7 @@ export function TeacherStrip({
             question={storedQuestion}
             courseId={courseId}
             answeredCount={answeredCount}
+            isPractice={isPractice}
           />
           <DeleteQuestionButton
             questionId={question.id}
@@ -111,6 +115,7 @@ export function TeacherStrip({
               question={storedQuestion}
               courseId={courseId}
               answeredCount={answeredCount}
+              isPractice={isPractice}
             />
           </div>
         ))}

@@ -14,6 +14,7 @@ import { AiGradeService } from "./ai-grade-service";
 import { AnnotationService } from "./annotation-service";
 import { AnswerService } from "./answer-service";
 import { getAuthService } from "./auth-singleton";
+import { ChoiceRemarkService } from "./choice-remark";
 import { loadConfig } from "./config";
 import { CourseJoinRequestService } from "./course-join-request-service";
 import { CourseService } from "./course-service";
@@ -55,6 +56,7 @@ const courseJoinRequestServices = new Map<string, CourseJoinRequestService>();
 const courseServices = new Map<string, CourseService>();
 const enrollmentServices = new Map<string, EnrollmentService>();
 const gradeServices = new Map<string, GradeService>();
+const choiceRemarkServices = new Map<string, ChoiceRemarkService>();
 const gradeVisibilityServices = new Map<string, GradeVisibilityService>();
 const gradingCountServices = new Map<string, GradingCountService>();
 const poolQuestionServices = new Map<string, PoolQuestionService>();
@@ -284,6 +286,27 @@ export async function getGradeService(schoolId: string): Promise<GradeService> {
         testService,
       ),
       "grade",
+    );
+  });
+}
+
+/**
+ * Returns the school's `ChoiceRemarkService`, which re-scores choice answers after a key change.
+ * @param schoolId - The verified session's school.
+ */
+export async function getChoiceRemarkService(
+  schoolId: string,
+): Promise<ChoiceRemarkService> {
+  return forSchool(choiceRemarkServices, schoolId, async () => {
+    const db = await getDatabase();
+    return tracedService(
+      new ChoiceRemarkService(
+        db,
+        await getQuestionService(schoolId),
+        await getGradeService(schoolId),
+        await getTestService(schoolId),
+      ),
+      "choiceRemark",
     );
   });
 }

@@ -11,6 +11,7 @@ import { AiGradeJobService } from "src/lib/ai-grade-job-service";
 import { AiGradeService } from "src/lib/ai-grade-service";
 import { AnnotationService } from "src/lib/annotation-service";
 import { AnswerService } from "src/lib/answer-service";
+import { ChoiceRemarkService } from "src/lib/choice-remark";
 import { CourseJoinRequestService } from "src/lib/course-join-request-service";
 import { CourseService } from "src/lib/course-service";
 import { EnrollmentService } from "src/lib/enrollment-service";
@@ -45,6 +46,7 @@ export interface TestServices {
   aiGradeService: AiGradeService;
   annotationService: AnnotationService;
   answerService: AnswerService;
+  choiceRemarkService: ChoiceRemarkService;
   courseJoinRequestService: CourseJoinRequestService;
   courseService: CourseService;
   enrollmentService: EnrollmentService;
@@ -75,6 +77,7 @@ interface SchoolBoundServices {
   aiGradeService: AiGradeService;
   annotationService: AnnotationService;
   answerService: AnswerService;
+  choiceRemarkService: ChoiceRemarkService;
   courseJoinRequestService: CourseJoinRequestService;
   courseService: CourseService;
   enrollmentService: EnrollmentService;
@@ -302,6 +305,12 @@ function makeSchoolServices(
     aiGradeJobService,
   );
   const annotationService = new AnnotationService(db, testService);
+  const choiceRemarkService = new ChoiceRemarkService(
+    db,
+    questionService,
+    gradeService,
+    testService,
+  );
   const gradingCountService = new GradingCountService(db, schoolId);
   const testFeedbackService = new TestFeedbackService(db, testService);
 
@@ -310,6 +319,7 @@ function makeSchoolServices(
     aiGradeService,
     annotationService,
     answerService,
+    choiceRemarkService,
     courseJoinRequestService,
     courseService,
     enrollmentService,
@@ -463,6 +473,8 @@ export function servicesSingletonMockFactory() {
       servicesForSchool(schoolId).annotationService,
     getAnswerService: async (schoolId: string) =>
       servicesForSchool(schoolId).answerService,
+    getChoiceRemarkService: async (schoolId: string) =>
+      servicesForSchool(schoolId).choiceRemarkService,
     getCourseJoinRequestService: async (schoolId: string) =>
       servicesForSchool(schoolId).courseJoinRequestService,
     getCourseService: async (schoolId: string) =>
