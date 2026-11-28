@@ -23,20 +23,41 @@ vi.mock(
  * So that I can build a reusable question bank.
  */
 
+/** Renders the form for pool "pool-1", named Python loops, whose next question is number 4. */
+function renderForm() {
+  return render(
+    <AddPoolQuestionForm
+      poolId="pool-1"
+      poolName="Python loops"
+      nextNumber={4}
+    />,
+  );
+}
+
 describe("Feature: Add Pool Question Form", () => {
   it("displays title field, content textarea, and submit button", () => {
-    render(<AddPoolQuestionForm poolId="pool-1" />);
+    renderForm();
 
-    expect(screen.getByLabelText("Question Title")).toBeInTheDocument();
-    expect(screen.getByLabelText("Content (Markdown)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Question title")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Add Question" }),
+      screen.getByLabelText("Content · Markdown, code blocks allowed"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add question" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says which question number the new question becomes and in which pool", () => {
+    renderForm();
+
+    expect(
+      screen.getByText("It becomes Question 4 in Python loops."),
     ).toBeInTheDocument();
   });
 
   it("reveals the MC options builder when a select type is chosen", async () => {
     const user = userEvent.setup();
-    render(<AddPoolQuestionForm poolId="pool-1" />);
+    renderForm();
 
     await user.click(screen.getByRole("button", { name: /single choice/i }));
 
@@ -51,27 +72,27 @@ describe("Feature: Add Pool Question Form", () => {
       success: false,
       message: "Refused",
     });
-    render(<AddPoolQuestionForm poolId="pool-1" />);
+    renderForm();
 
     await user.click(screen.getByRole("button", { name: /multiple choice/i }));
-    await user.type(screen.getByLabelText("Question Title"), "Closures");
+    await user.type(screen.getByLabelText("Question title"), "Closures");
     await user.type(
-      screen.getByLabelText("Content (Markdown)"),
+      screen.getByLabelText("Content · Markdown, code blocks allowed"),
       "Choose all that apply.",
     );
     await user.click(
       screen.getByRole("checkbox", { name: /mark option 1 correct/i }),
     );
-    await user.click(screen.getByRole("button", { name: "Add Question" }));
+    await user.click(screen.getByRole("button", { name: "Add question" }));
 
     await screen.findByRole("alert");
 
     // Read immediately after the refusal — retyping would append to
     // whatever a reset left behind, masking the bug this pins.
-    expect(screen.getByLabelText("Question Title")).toHaveValue("Closures");
-    expect(screen.getByLabelText("Content (Markdown)")).toHaveValue(
-      "Choose all that apply.",
-    );
+    expect(screen.getByLabelText("Question title")).toHaveValue("Closures");
+    expect(
+      screen.getByLabelText("Content · Markdown, code blocks allowed"),
+    ).toHaveValue("Choose all that apply.");
     expect(
       screen.getByRole("checkbox", { name: /mark option 1 correct/i }),
     ).toBeChecked();
@@ -80,9 +101,9 @@ describe("Feature: Add Pool Question Form", () => {
   it("does not invoke the add action when the title is empty", async () => {
     const user = userEvent.setup();
     vi.mocked(addPoolQuestionAction).mockClear();
-    render(<AddPoolQuestionForm poolId="pool-1" />);
+    renderForm();
 
-    await user.click(screen.getByRole("button", { name: "Add Question" }));
+    await user.click(screen.getByRole("button", { name: "Add question" }));
 
     expect(addPoolQuestionAction).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -94,10 +115,10 @@ describe("Feature: Add Pool Question Form", () => {
       success: true,
       message: "Question added to pool",
     });
-    render(<AddPoolQuestionForm poolId="pool-1" />);
+    renderForm();
 
-    await user.type(screen.getByLabelText("Question Title"), "Closures");
-    await user.click(screen.getByRole("button", { name: "Add Question" }));
+    await user.type(screen.getByLabelText("Question title"), "Closures");
+    await user.click(screen.getByRole("button", { name: "Add question" }));
 
     expect(
       await screen.findByText("Question added to pool"),
@@ -111,15 +132,15 @@ describe("Feature: Add Pool Question Form", () => {
       success: true,
       message: "Question added to pool",
     });
-    render(<AddPoolQuestionForm poolId="pool-1" />);
+    renderForm();
 
-    await user.type(screen.getByLabelText("Question Title"), "Closures");
+    await user.type(screen.getByLabelText("Question title"), "Closures");
     await user.click(
       screen.getByRole("radio", {
         name: /correct answer written out plainly/i,
       }),
     );
-    await user.click(screen.getByRole("button", { name: "Add Question" }));
+    await user.click(screen.getByRole("button", { name: "Add question" }));
 
     expect(
       await screen.findByText("Question added to pool"),
@@ -136,10 +157,10 @@ describe("Feature: Add Pool Question Form", () => {
       success: true,
       message: "Question added to pool",
     });
-    render(<AddPoolQuestionForm poolId="pool-1" />);
+    renderForm();
 
-    await user.type(screen.getByLabelText("Question Title"), "Closures");
-    await user.click(screen.getByRole("button", { name: "Add Question" }));
+    await user.type(screen.getByLabelText("Question title"), "Closures");
+    await user.click(screen.getByRole("button", { name: "Add question" }));
 
     expect(
       await screen.findByText("Question added to pool"),
@@ -151,7 +172,7 @@ describe("Feature: Add Pool Question Form", () => {
 
   it("hides the answer-reveal control once the question type is no longer free_text", async () => {
     const user = userEvent.setup();
-    render(<AddPoolQuestionForm poolId="pool-1" />);
+    renderForm();
 
     await user.click(screen.getByRole("button", { name: /single choice/i }));
 
@@ -169,7 +190,7 @@ describe("Feature: Add Pool Question Form", () => {
       success: true,
       message: "Question added to pool",
     });
-    render(<AddPoolQuestionForm poolId="pool-1" />);
+    renderForm();
 
     expect(
       screen.queryByRole("radio", { name: "All or nothing" }),
@@ -184,8 +205,8 @@ describe("Feature: Add Pool Question Form", () => {
     expect(screen.getByRole("radio", { name: "All or nothing" })).toBeChecked();
 
     await user.click(screen.getByRole("radio", { name: "Partial credit" }));
-    await user.type(screen.getByLabelText("Question Title"), "Closures");
-    await user.click(screen.getByRole("button", { name: "Add Question" }));
+    await user.type(screen.getByLabelText("Question title"), "Closures");
+    await user.click(screen.getByRole("button", { name: "Add question" }));
 
     expect(
       await screen.findByText("Question added to pool"),
@@ -202,15 +223,15 @@ describe("Feature: Add Pool Question Form", () => {
       success: true,
       message: "Question added to pool",
     });
-    render(<AddPoolQuestionForm poolId="pool-1" />);
+    renderForm();
 
     await user.click(screen.getByRole("button", { name: /multiple choice/i }));
     await user.click(screen.getByRole("radio", { name: "Partial credit" }));
-    await user.type(screen.getByLabelText("Question Title"), "Closures");
-    await user.click(screen.getByRole("button", { name: "Add Question" }));
+    await user.type(screen.getByLabelText("Question title"), "Closures");
+    await user.click(screen.getByRole("button", { name: "Add question" }));
 
     await waitFor(() =>
-      expect(screen.getByLabelText("Question Title")).toHaveValue(""),
+      expect(screen.getByLabelText("Question title")).toHaveValue(""),
     );
 
     expect(

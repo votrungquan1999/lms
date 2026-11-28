@@ -59,7 +59,7 @@ test.describe("Question pool → compose test flow", () => {
     await expect(page.getByRole("heading", { name: POOL_NAME })).toBeVisible();
 
     await page.getByLabel("Question Title").fill(POOL_QUESTION_TITLE);
-    await page.getByLabel("Content (Markdown)").fill("Explain Big-O notation.");
+    await page.getByLabel("Content · Markdown").fill("Explain Big-O notation.");
     await page.getByRole("button", { name: "Add Question" }).click();
     await expect(page.getByText("Question added to pool")).toBeVisible({
       timeout: 10000,

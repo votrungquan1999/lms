@@ -12,18 +12,18 @@ Every row this tour creates is prefixed `[pools] `, and `resetOwnFixtures()` del
 
 ### Pool detail — /admin/pools/[poolId]
 
-- [T1] pools/detail-empty: pool created seconds ago, "0 questions", only the blank Written answer add form ([poolId]/page.tsx:50-86)
-- [T1] pools/detail-many-questions: one question of each type, each previewed like the student card with its key strip, with an Edit button that opens its edit modal ([poolId]/page.tsx, pool-question-edit.state.tsx)
-- [T1] pools/detail-long-name: pool name is a long Vietnamese phrase with spaces — wraps in the h1 and in the breadcrumb ([poolId]/page.tsx:44, @breadcrumb/pools/[poolId]/page.tsx:35)
+- [T1] pools/detail-empty: pool created seconds ago, subtitle ends "· 0 questions", the "No questions yet" line, and the blank Written answer "Add question" card reading "It becomes Question 1 in <pool>." ([poolId]/page.tsx:56-72, 128-136)
+- [T1] pools/detail-many-questions: one question of each type, the sticky strip with one numbered box per question and the legend (No answer key, No explanation, Ready), then each question previewed like the student card with its "Answer key · only teachers see this" strip and Edit and Delete buttons ([poolId]/page.tsx:76-122, pool-teacher-strip.ui.tsx, pool-question-edit.state.tsx)
+- [T1] pools/detail-long-name: pool name is a long Vietnamese phrase with spaces — wraps in the h1 and in the breadcrumb ([poolId]/page.tsx:60-62, @breadcrumb/pools/[poolId]/page.tsx:40)
 - [T1] pools/detail-unbroken-name: pool name is one unbroken email-like string — page scroll width exceeds the viewport here
 
 ### Add-question form — /admin/pools/[poolId]
 
-- [T1] pools/add-free-text-filled: Written answer filled, model answer + explanation + an answer-display radio picked (add-pool-question-form.tsx:257-304)
-- [T1] pools/add-single-select-filled: Single choice with 3 options, one radio marked correct, remove ✕ buttons showing (add-pool-question-form.tsx:189-243)
+- [T1] pools/add-free-text-filled: Written answer filled, model answer + explanation + the "Side-by-side comparison" radio picked (add-pool-question-form.tsx:339-380)
+- [T1] pools/add-single-select-filled: Single choice with 3 options, one radio marked correct, remove ✕ buttons showing (add-pool-question-form.tsx:227-296)
 - [T1] pools/add-multi-select-filled: Multiple choice with 3 options, two checkboxes marked correct
-- [T1] pools/add-question-success: immediately after a successful submit — "Question added to pool" banner on screen, form reset, question list revalidated (add-pool-question-form.tsx:317-321)
-- [T2] pools/add-question-error: title submitted as whitespace, server validation alert on screen (add-pool-question-form.tsx:323-330, pool-question.schema.ts:20)
+- [T1] pools/add-question-success: immediately after a successful submit — "Question added to pool" banner on screen, form reset, question list revalidated (add-pool-question-form.tsx:404-408)
+- [T2] pools/add-question-error: title submitted as whitespace, server validation alert on screen (add-pool-question-form.tsx:410-417, pool-question.schema.ts:20)
 
 ### Compose into a test — /admin/courses/[courseId]/tests/[testId]
 
@@ -34,5 +34,5 @@ Every row this tour creates is prefixed `[pools] `, and `resetOwnFixtures()` del
 
 - [skip] pools/delete-pool: no UI reaches it — `deletePoolAction` (pools/actions.ts:135) is imported by no component, so a pool cannot be removed from the app at all
 - [skip] pools/unauthorized: the error branch needs a non-admin session (actions.ts:44, pool-question-actions.ts:39); the whole admin area is admin-gated, so an admin tour cannot render it
-- [skip] pools/creating-pending: the "Creating…"/"Adding…" disabled button (create-pool-form.tsx:65, add-pool-question-form.tsx:312) lasts only as long as the server action; holding it needs request interception, which cannot fake a server action reliably
+- [skip] pools/creating-pending: the "Creating…"/"Adding…" disabled button (create-pool-form.tsx:108, add-pool-question-form.tsx:395) lasts only as long as the server action; holding it needs request interception, which cannot fake a server action reliably
 - [T3] pools/not-found: an unknown poolId renders the generic 404 ([poolId]/page.tsx:34-36) — reachable by editing the URL, but it is the app-wide 404, not a pools screen

@@ -1,6 +1,8 @@
+import { Plus } from "lucide-react";
 import { notFound } from "next/navigation";
 import { StudentQuestionCard } from "src/components/student-question-card.ui";
 import { Badge } from "src/components/ui/badge";
+import { Button } from "src/components/ui/button";
 import { resolveQuestionLinks } from "src/lib/picture-links";
 import { pluralize } from "src/lib/pluralize";
 import { questionAnchorId } from "src/lib/question-anchor";
@@ -17,12 +19,13 @@ import {
   getQuestionPoolService,
 } from "src/lib/services-singleton";
 import { QuestionReadinessStrip } from "../../courses/[courseId]/tests/[testId]/(tabs)/question-readiness-strip.state";
+import { ReadOnlyOptions } from "../../courses/[courseId]/tests/[testId]/read-only-options.ui";
 import { AddPoolQuestionForm } from "./add-pool-question-form";
 import {
   DeletePoolQuestionButton,
   PoolQuestionEditButton,
 } from "./pool-question-edit.state";
-import { PoolQuestionKey } from "./pool-question-key.ui";
+import { PoolTeacherStrip } from "./pool-teacher-strip.ui";
 
 // Presigned media URLs are short-lived, so render dynamically to mint fresh ones.
 export const dynamic = "force-dynamic";
@@ -49,14 +52,25 @@ export default async function PoolDetailPage({
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
-      <header id="top">
-        <h1 className="wrap-anywhere text-3xl font-bold tracking-tight">
-          {pool.name}
-        </h1>
-        <p className="wrap-anywhere mt-1 text-sm text-muted-foreground">
-          {pool.description && `${pool.description} · `}
-          {questions.length} {pluralize(questions.length, "question")}
-        </p>
+      <header
+        id="top"
+        className="flex flex-wrap items-start justify-between gap-3"
+      >
+        <div className="min-w-0">
+          <h1 className="wrap-anywhere text-3xl font-bold tracking-tight">
+            {pool.name}
+          </h1>
+          <p className="wrap-anywhere mt-1 text-sm text-muted-foreground">
+            {pool.description && `${pool.description} · `}
+            {questions.length} {pluralize(questions.length, "question")}
+          </p>
+        </div>
+        <Button asChild>
+          <a href="#add-q">
+            <Plus />
+            Add question
+          </a>
+        </Button>
       </header>
 
       {questions.length > 0 && (
@@ -97,14 +111,29 @@ export default async function PoolDetailPage({
                   </>
                 }
               >
-                <PoolQuestionKey question={question} />
+                {question.type !== "free_text" && (
+                  <ReadOnlyOptions
+                    options={question.options}
+                    multiple={question.type === "multi_select"}
+                    markCorrect
+                  />
+                )}
+                <PoolTeacherStrip question={question} />
               </StudentQuestionCard>
             );
           })}
         </div>
       )}
 
-      <AddPoolQuestionForm poolId={poolId} />
+      {questions.length === 0 && (
+        <p className="text-center text-muted-foreground">No questions yet</p>
+      )}
+
+      <AddPoolQuestionForm
+        poolId={poolId}
+        poolName={pool.name}
+        nextNumber={Math.max(0, ...questions.map((q) => q.order)) + 1}
+      />
     </div>
   );
 }

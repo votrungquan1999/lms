@@ -115,16 +115,32 @@ describe("Feature: Pool detail page — question preview formatting", () => {
     expect(
       within(header).getByRole("button", { name: /delete question/i }),
     ).toBeInTheDocument();
-    expect(within(card).getByText("2 (correct)")).toBeInTheDocument();
-    expect(within(card).getByText("4")).toBeInTheDocument();
-    expect(within(card).getByText("7 (correct)")).toBeInTheDocument();
     expect(
-      within(card)
+      within(header).getByRole("button", { name: /^edit/i }),
+    ).toBeInTheDocument();
+    // Each option shows a Correct mark only when it is a right answer
+    const optionRow = (text: string) => {
+      const row = within(card)
+        .getByText(text, { selector: "li span" })
+        .closest("li");
+      if (!row) throw new Error(`Expected an option row for ${text}`);
+      return row;
+    };
+    expect(within(optionRow("2")).getByText("Correct")).toBeInTheDocument();
+    expect(within(optionRow("4")).queryByText("Correct")).toBeNull();
+    expect(within(optionRow("7")).getByText("Correct")).toBeInTheDocument();
+    // The teacher strip says who sees it and lists the key and settings
+    const strip = within(card).getByRole("complementary", {
+      name: "Answer key · only teachers see this",
+    });
+    expect(within(strip).getByText("Correct: 2, 7")).toBeInTheDocument();
+    expect(
+      within(strip)
         .getByText(/^Grading:$/)
         .closest("p"),
     ).toHaveTextContent("Partial credit");
     expect(
-      within(card)
+      within(strip)
         .getByText(/^Explanation:$/)
         .closest("p"),
     ).toHaveTextContent("Primes have exactly two divisors.");
@@ -258,6 +274,22 @@ describe("Feature: Pool detail page — question preview formatting", () => {
     for (const order of [1, 2, 3, 4, 5]) {
       expect(document.getElementById(`question-${order}`)).not.toBeNull();
     }
+    // And: every question's card header carries its Edit and Delete buttons
+    for (const order of [1, 2, 3, 4, 5]) {
+      const header = document
+        .getElementById(`question-${order}`)
+        ?.querySelector('[data-slot="card-header"]');
+      if (!(header instanceof HTMLElement)) {
+        throw new Error(`Expected a header on question ${order}`);
+      }
+      expect(
+        within(header).getByRole("button", { name: /^edit/i }),
+      ).toBeInTheDocument();
+      expect(
+        within(header).getByRole("button", { name: /delete question/i }),
+      ).toBeInTheDocument();
+    }
+    expect(document.getElementById("top")).not.toBeNull();
   });
 
   it("shows no strip for a pool with no questions", async () => {
@@ -314,5 +346,154 @@ describe("Feature: Pool detail page — question preview formatting", () => {
       await PoolDetailPage({ params: Promise.resolve({ poolId: plain.id }) }),
     );
     expect(screen.getByText("0 questions")).toBeInTheDocument();
+  });
+
+  it("says 'None yet' for a blank model answer or explanation and 'Use the test's setting' for an unset reveal mode", async () => {
+    // Given: a written question with a spaces-only model answer and nothing else set
+    const services = getTestServices();
+    const pool = await services.questionPoolService.createPool({
+      name: "Pool",
+      description: "",
+      createdBy: "admin-1",
+    });
+    await services.poolQuestionService.addPoolQuestion(pool.id, {
+      title: "Explain gravity",
+      content: "In your own words.",
+      createdBy: "admin-1",
+      referenceAnswer: "   ",
+    });
+
+    // When: the teacher opens the pool page
+    render(
+      await PoolDetailPage({ params: Promise.resolve({ poolId: pool.id }) }),
+    );
+
+    // Then: each blank line says so in the strip's words
+    const strip = screen.getByRole("complementary", {
+      name: "Answer key · only teachers see this",
+    });
+    const line = (label: RegExp) => {
+      const paragraph = within(strip).getByText(label).closest("p");
+      if (!paragraph) throw new Error(`Expected a line for ${label}`);
+      return paragraph;
+    };
+    expect(line(/^Model answer:$/)).toHaveTextContent("None yet");
+    expect(line(/^Explanation:$/)).toHaveTextContent("None yet");
+    expect(line(/^How students see their answer:$/)).toHaveTextContent(
+      "Use the test's setting",
+    );
+  });
+
+  it("lists a single-choice question's key without a grading line, and shows no key line when no option is marked", async () => {
+    // Given: a single-choice question with a key and one whose key was cleared by hand
+    const services = getTestServices();
+    const pool = await services.questionPoolService.createPool({
+      name: "Pool",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const options = [
+      { text: "Paris", isCorrect: true },
+      { text: "Berlin", isCorrect: false },
+    ];
+    await services.poolQuestionService.addPoolQuestion(pool.id, {
+      title: "Capital",
+      content: "Pick one",
+      createdBy: "admin-1",
+      type: "single_select",
+      options,
+    });
+    const keyless = await services.poolQuestionService.addPoolQuestion(
+      pool.id,
+      {
+        title: "Keyless",
+        content: "Pick one",
+        createdBy: "admin-1",
+        type: "single_select",
+        options,
+      },
+    );
+    await db
+      .collection("pool_question")
+      .updateOne(
+        { id: keyless.id },
+        { $set: { "options.$[].isCorrect": false } },
+      );
+
+    // When: the teacher opens the pool page
+    render(
+      await PoolDetailPage({ params: Promise.resolve({ poolId: pool.id }) }),
+    );
+
+    // Then: only the keyed question has a Correct line, and neither has a grading line
+    const strips = screen.getAllByRole("complementary", {
+      name: "Answer key · only teachers see this",
+    });
+    expect(within(strips[0]).getByText("Correct: Paris")).toBeInTheDocument();
+    expect(within(strips[1]).queryByText(/^Correct:/)).toBeNull();
+    expect(screen.queryByText(/^Grading:$/)).toBeNull();
+  });
+
+  it("offers a header link to the add form, which says the next question number after the highest live one", async () => {
+    // Given: a pool whose questions 1 to 3 were written, then question 3 and 1 deleted
+    const services = getTestServices();
+    const pool = await services.questionPoolService.createPool({
+      name: "Python loops",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const written = [];
+    for (const title of ["Q1", "Q2", "Q3"]) {
+      written.push(
+        await services.poolQuestionService.addPoolQuestion(pool.id, {
+          title,
+          content: "Body",
+          createdBy: "admin-1",
+        }),
+      );
+    }
+    await services.poolQuestionService.deletePoolQuestion(
+      written[2].id,
+      "admin-1",
+    );
+    await services.poolQuestionService.deletePoolQuestion(
+      written[0].id,
+      "admin-1",
+    );
+
+    // When: the teacher opens the pool page
+    render(
+      await PoolDetailPage({ params: Promise.resolve({ poolId: pool.id }) }),
+    );
+
+    // Then: the header link points at the form, and the form promises Question 3
+    expect(screen.getByRole("link", { name: "Add question" })).toHaveAttribute(
+      "href",
+      "#add-q",
+    );
+    expect(document.getElementById("add-q")).toHaveTextContent(
+      "It becomes Question 3 in Python loops.",
+    );
+  });
+
+  it("tells a teacher an empty pool has no questions yet, above a form that starts at Question 1", async () => {
+    // Given: an empty pool
+    const services = getTestServices();
+    const pool = await services.questionPoolService.createPool({
+      name: "Fresh pool",
+      description: "",
+      createdBy: "admin-1",
+    });
+
+    // When: the teacher opens the pool page
+    render(
+      await PoolDetailPage({ params: Promise.resolve({ poolId: pool.id }) }),
+    );
+
+    // Then: the empty line shows and the form starts the numbering
+    expect(screen.getByText("No questions yet")).toBeInTheDocument();
+    expect(document.getElementById("add-q")).toHaveTextContent(
+      "It becomes Question 1 in Fresh pool.",
+    );
   });
 });

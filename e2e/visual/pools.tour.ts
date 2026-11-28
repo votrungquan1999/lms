@@ -117,7 +117,7 @@ async function idOf(
   });
 }
 
-/** The "Add Question" form; every other form on a pool page lives in an Edit modal. */
+/** The "Add question" form; every other form on a pool page lives in an Edit modal. */
 function addQuestionForm(page: Page): Locator {
   return page.locator("form").filter({ has: page.locator("#question-title") });
 }
@@ -139,8 +139,10 @@ async function fillQuestion(page: Page, spec: QuestionSpec): Promise<void> {
       .click();
   }
   const form = addQuestionForm(page);
-  await form.getByLabel("Question Title").fill(spec.title);
-  await form.getByLabel("Content (Markdown)").fill(spec.content);
+  await form.getByLabel("Question title").fill(spec.title);
+  await form
+    .getByLabel("Content · Markdown, code blocks allowed")
+    .fill(spec.content);
 
   for (const [index, option] of (spec.options ?? []).entries()) {
     // The form starts with exactly two blank option rows.
@@ -164,7 +166,7 @@ async function fillQuestion(page: Page, spec: QuestionSpec): Promise<void> {
 /** Submits the add-question form and waits for the success banner. */
 async function submitQuestion(page: Page): Promise<void> {
   await addQuestionForm(page)
-    .getByRole("button", { name: "Add Question" })
+    .getByRole("button", { name: "Add question" })
     .click();
   await expect(page.getByText("Question added to pool")).toBeVisible({
     timeout: 20000,
@@ -179,9 +181,7 @@ async function createPool(
 ): Promise<void> {
   await page.goto("/admin/pools");
   await page.getByRole("button", { name: "New pool" }).click();
-  await expect(
-    page.getByRole("heading", { name: "New pool" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New pool" })).toBeVisible();
   await page.getByLabel("Name", { exact: true }).fill(name);
   if (description) await page.getByLabel("Description").fill(description);
   await page.getByRole("button", { name: "Create pool" }).click();
@@ -217,9 +217,7 @@ test("pools: question bank with no pools at all", async ({ page }) => {
 test("pools: create-pool dialog, blank and after success", async ({ page }) => {
   await page.goto("/admin/pools");
   await page.getByRole("button", { name: "New pool" }).click();
-  await expect(
-    page.getByRole("heading", { name: "New pool" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New pool" })).toBeVisible();
   await snap(page, "pools/create-dialog-blank", { sources: LIST_SOURCES });
 
   await page.getByLabel("Name", { exact: true }).fill(POOL_MAIN);
@@ -236,7 +234,9 @@ test("pools: create-pool dialog, blank and after success", async ({ page }) => {
 test("pools: list holding a single pool", async ({ page }) => {
   await page.goto("/admin/pools");
   await expect(page.getByText(/^1 pool · /)).toBeVisible();
-  await expect(page.getByRole("link", { name: POOL_MAIN, exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: POOL_MAIN, exact: true }),
+  ).toBeVisible();
   await snap(page, "pools/list-one", { sources: LIST_SOURCES });
 });
 
@@ -247,7 +247,7 @@ test("pools: freshly created pool has no questions", async ({ page }) => {
   await expect(page.getByText("0 questions")).toBeVisible();
   // The blank add form (free text, the default type) is part of this state.
   await expect(
-    addQuestionForm(page).getByRole("button", { name: "Add Question" }),
+    addQuestionForm(page).getByRole("button", { name: "Add question" }),
   ).toBeVisible();
   await snap(page, "pools/detail-empty", { sources: DETAIL_SOURCES });
 });
@@ -268,13 +268,15 @@ test("pools: free-text question filled, then the success banner", async ({
     explanation: "Look for growth-rate reasoning, not a memorised definition.",
   });
   await addQuestionForm(page)
-    .getByRole("radio", { name: "Compare side by side" })
+    .getByRole("radio", { name: "Side-by-side comparison" })
     .click();
   await snap(page, "pools/add-free-text-filled", { sources: FORM_SOURCES });
 
   await submitQuestion(page);
   // The action revalidates the page, so wait for the list to catch up too.
-  await expect(page.getByText(/^1 question$/)).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/ · 1 question$/)).toBeVisible({
+    timeout: 20000,
+  });
   await snap(page, "pools/add-question-success", {
     sources: [
       ...FORM_SOURCES,
@@ -328,7 +330,7 @@ test("pools: multi-select question filled", async ({ page }) => {
 test("pools: pool holding one question of every type", async ({ page }) => {
   const poolId = await idOf("question_pool", { name: POOL_MAIN });
   await page.goto(`/admin/pools/${poolId}`);
-  await expect(page.getByText(/^3 questions$/)).toBeVisible();
+  await expect(page.getByText(/ · 3 questions$/)).toBeVisible();
   await snap(page, "pools/detail-many-questions", { sources: DETAIL_SOURCES });
 });
 
@@ -337,9 +339,9 @@ test("pools: add-question submitted with a blank title", async ({ page }) => {
   await page.goto(`/admin/pools/${poolId}`);
 
   // Spaces satisfy the browser's `required` check and fail the server's trim().
-  await addQuestionForm(page).getByLabel("Question Title").fill("   ");
+  await addQuestionForm(page).getByLabel("Question title").fill("   ");
   await addQuestionForm(page)
-    .getByRole("button", { name: "Add Question" })
+    .getByRole("button", { name: "Add question" })
     .click();
   await expect(page.getByText("Question title is required")).toBeVisible({
     timeout: 20000,
@@ -380,7 +382,9 @@ test("pools: pool named with one unbroken string", async ({ page }) => {
 test("pools: list holding several pools", async ({ page }) => {
   await page.goto("/admin/pools");
   await expect(page.getByText(/^3 pools · /)).toBeVisible();
-  await expect(page.getByRole("link", { name: POOL_UNBROKEN, exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: POOL_UNBROKEN, exact: true }),
+  ).toBeVisible();
   await snap(page, "pools/list-many", { sources: LIST_SOURCES });
 });
 

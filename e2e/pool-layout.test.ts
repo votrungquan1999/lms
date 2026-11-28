@@ -44,6 +44,14 @@ test.describe("Pool layout", () => {
 
     const banner = page.getByRole("status");
     await expect(banner).toBeVisible();
+    // The saved question moves the add form's promised number, the count and the strip on by one
+    await expect(
+      page.getByText("It becomes Question 2 in [layout] Pool."),
+    ).toBeVisible();
+    await expect(page.getByText("1 question", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Question outline" }),
+    ).toContainText("No answer key 1");
     // Row and banner boxes are both read here, after the click's own
     // auto-scroll has settled — comparing a pre-scroll box against a
     // post-scroll one would compare two different coordinate systems.

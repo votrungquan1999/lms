@@ -67,11 +67,25 @@ const INITIAL_OPTIONS: OptionDraft[] = [
  * Admin form for authoring a question directly inside a pool. Wraps the body in
  * the shared media picker provider so the submit handler can upload media.
  * @param poolId - The pool the question is added to.
+ * @param poolName - The pool's name, shown in the line that says where the question lands.
+ * @param nextNumber - The number the new question gets, one past the pool's highest.
  */
-export function AddPoolQuestionForm({ poolId }: { poolId: string }) {
+export function AddPoolQuestionForm({
+  poolId,
+  poolName,
+  nextNumber,
+}: {
+  poolId: string;
+  poolName: string;
+  nextNumber: number;
+}) {
   return (
     <QuestionMediaPickerProvider>
-      <AddPoolQuestionFormInner poolId={poolId} />
+      <AddPoolQuestionFormInner
+        poolId={poolId}
+        poolName={poolName}
+        nextNumber={nextNumber}
+      />
     </QuestionMediaPickerProvider>
   );
 }
@@ -80,7 +94,15 @@ export function AddPoolQuestionForm({ poolId }: { poolId: string }) {
  * Form body for authoring a pool question. It posts to
  * `addPoolQuestionAction` with a single `poolId` scope.
  */
-function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
+function AddPoolQuestionFormInner({
+  poolId,
+  poolName,
+  nextNumber,
+}: {
+  poolId: string;
+  poolName: string;
+  nextNumber: number;
+}) {
   const { uploadSelectedFiles, reset: resetMedia } =
     useQuestionMediaPickerActions();
   const [questionType, setQuestionType] = useState<QuestionType>("free_text");
@@ -148,9 +170,13 @@ function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
   const isMC = questionType !== "free_text";
 
   return (
-    <Card className="w-full">
+    // scroll-mt-40 keeps the card's title clear of the pinned question strip when "Add question" jumps here.
+    <Card id="add-q" className="w-full scroll-mt-40">
       <CardHeader>
-        <CardTitle>Add Question</CardTitle>
+        <CardTitle>Add question</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          It becomes Question {nextNumber} in {poolName}.
+        </p>
       </CardHeader>
       <CardContent>
         <div className="flex gap-0 rounded-lg border overflow-hidden">
@@ -174,7 +200,7 @@ function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
               <input type="hidden" name="poolId" value={poolId} />
 
               <div className="space-y-2">
-                <Label htmlFor="question-title">Question Title</Label>
+                <Label htmlFor="question-title">Question title</Label>
                 <Input
                   id="question-title"
                   name="title"
@@ -186,7 +212,9 @@ function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="question-content">Content (Markdown)</Label>
+                <Label htmlFor="question-content">
+                  Content · Markdown, code blocks allowed
+                </Label>
                 <Textarea
                   id="question-content"
                   name="content"
@@ -359,12 +387,12 @@ function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
               )}
 
               <div className="space-y-2">
-                <QuestionMediaFileInput />
+                <QuestionMediaFileInput label="Pictures or video (optional)" />
                 <QuestionMediaFileList />
               </div>
 
               <Button type="submit" disabled={isPending} className="w-full">
-                {isPending ? "Adding…" : "Add Question"}
+                {isPending ? "Adding…" : "Add question"}
               </Button>
             </form>
           </div>
