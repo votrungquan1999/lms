@@ -1,3 +1,4 @@
+import type { PoolQuestion } from "src/lib/pool-question-service";
 import {
   QuestionReadiness,
   questionReadiness,
@@ -44,6 +45,28 @@ function writtenQuestion(overrides: Record<string, unknown> = {}): Question {
     explanation: "Because.",
     ...overrides,
   } as Question;
+}
+
+/** A pool question; it has a pool instead of a test and no photo type. */
+function poolQuestion(overrides: Record<string, unknown> = {}): PoolQuestion {
+  return {
+    id: "pq",
+    poolId: "p",
+    title: "Pick",
+    content: "",
+    order: 1,
+    createdAt: new Date(),
+    weight: 1,
+    media: [],
+    type: "single_select",
+    options: [
+      { id: "a", text: "Yes", isCorrect: true },
+      { id: "b", text: "No", isCorrect: false },
+    ],
+    mcGradingStrategy: "all_or_nothing",
+    explanation: "Because.",
+    ...overrides,
+  } as PoolQuestion;
 }
 
 describe("questionReadiness", () => {
@@ -122,6 +145,50 @@ describe("questionReadiness", () => {
     );
     expect(questionReadiness(photo)).toBe(QuestionReadiness.Ready);
     expect(questionReadiness(choiceQuestion())).toBe(QuestionReadiness.Ready);
+  });
+});
+
+describe("questionReadiness for a pool question", () => {
+  it("judges a pool question by the same rules as a test question", () => {
+    const oneOption = poolQuestion({
+      options: [{ id: "a", text: "Only", isCorrect: true }],
+    });
+    const noKey = poolQuestion({
+      options: [
+        { id: "a", text: "Yes", isCorrect: false },
+        { id: "b", text: "No", isCorrect: false },
+      ],
+    });
+    const blankModelAnswer = poolQuestion({
+      type: "free_text",
+      referenceAnswer: "  ",
+      explanation: "Because.",
+    });
+    const noExplanation = poolQuestion({ explanation: undefined });
+
+    expect(questionReadiness(oneOption)).toBe(QuestionReadiness.NeedsOptions);
+    expect(questionReadiness(noKey)).toBe(QuestionReadiness.NoAnswerKey);
+    expect(questionReadiness(blankModelAnswer)).toBe(
+      QuestionReadiness.NoAnswerKey,
+    );
+    expect(questionReadiness(noExplanation)).toBe(
+      QuestionReadiness.NoExplanation,
+    );
+    expect(questionReadiness(poolQuestion())).toBe(QuestionReadiness.Ready);
+  });
+
+  it("counts pool questions in the legend summary", () => {
+    const questions = [
+      poolQuestion({ options: [{ id: "a", text: "Only", isCorrect: true }] }),
+      poolQuestion({ explanation: undefined }),
+      poolQuestion(),
+    ];
+
+    expect(summarizeReadiness(questions)).toEqual({
+      noAnswerKey: 1,
+      noExplanation: 1,
+      ready: 1,
+    });
   });
 });
 

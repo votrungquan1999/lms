@@ -2,13 +2,21 @@ import { notFound } from "next/navigation";
 import { StudentQuestionCard } from "src/components/student-question-card.ui";
 import { Badge } from "src/components/ui/badge";
 import { resolveQuestionLinks } from "src/lib/picture-links";
+import { pluralize } from "src/lib/pluralize";
+import { questionAnchorId } from "src/lib/question-anchor";
 import { QUESTION_TYPE_LABELS } from "src/lib/question-labels";
 import { attachQuestionMediaUrls } from "src/lib/question-media-urls";
+import {
+  questionReadiness,
+  summarizeReadiness,
+} from "src/lib/question-readiness";
+import { questionTypeWord } from "src/lib/question-type-words";
 import {
   getPageGuard,
   getPoolQuestionService,
   getQuestionPoolService,
 } from "src/lib/services-singleton";
+import { QuestionReadinessStrip } from "../../courses/[courseId]/tests/[testId]/(tabs)/question-readiness-strip.state";
 import { AddPoolQuestionForm } from "./add-pool-question-form";
 import {
   DeletePoolQuestionButton,
@@ -41,19 +49,27 @@ export default async function PoolDetailPage({
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
-      <header>
+      <header id="top">
         <h1 className="wrap-anywhere text-3xl font-bold tracking-tight">
           {pool.name}
         </h1>
-        {pool.description && (
-          <p className="wrap-anywhere mt-1 text-sm text-muted-foreground">
-            {pool.description}
-          </p>
-        )}
-        <p className="mt-1 text-sm text-muted-foreground">
-          {questions.length} question{questions.length !== 1 ? "s" : ""}
+        <p className="wrap-anywhere mt-1 text-sm text-muted-foreground">
+          {pool.description && `${pool.description} · `}
+          {questions.length} {pluralize(questions.length, "question")}
         </p>
       </header>
+
+      {questions.length > 0 && (
+        <QuestionReadinessStrip
+          testTitle={pool.name}
+          questions={questions.map((question) => ({
+            order: question.order,
+            typeWord: questionTypeWord(question.type),
+            readiness: questionReadiness(question),
+          }))}
+          summary={summarizeReadiness(questions)}
+        />
+      )}
 
       {questions.length > 0 && (
         <div className="space-y-3">
@@ -64,6 +80,7 @@ export default async function PoolDetailPage({
               <StudentQuestionCard
                 key={question.id}
                 question={question}
+                anchorId={questionAnchorId(question.order)}
                 headerActions={
                   <>
                     <Badge variant="secondary">

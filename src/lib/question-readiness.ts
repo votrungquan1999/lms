@@ -1,4 +1,5 @@
-import { isMcQuestion, type Question } from "src/lib/question-service";
+import type { PoolQuestion } from "src/lib/pool-question-service";
+import type { Question } from "src/lib/question-service";
 
 export enum QuestionReadiness {
   NeedsOptions = "needsOptions",
@@ -18,8 +19,11 @@ export function isBlank(text: string | undefined): boolean {
  * "none marked correct" check would otherwise call it a missing key.
  * @param question - The question to judge.
  */
-export function needsAnswerOptions(question: Question): boolean {
-  return isMcQuestion(question) && question.options.length < 2;
+export function needsAnswerOptions(question: Question | PoolQuestion): boolean {
+  return (
+    (question.type === "single_select" || question.type === "multi_select") &&
+    question.options.length < 2
+  );
 }
 
 /**
@@ -27,9 +31,9 @@ export function needsAnswerOptions(question: Question): boolean {
  * correct, which the AI import allows rather than blocking the batch.
  * @param question - The question to judge.
  */
-export function needsAnswerKey(question: Question): boolean {
+export function needsAnswerKey(question: Question | PoolQuestion): boolean {
   return (
-    isMcQuestion(question) &&
+    (question.type === "single_select" || question.type === "multi_select") &&
     question.options.length >= 2 &&
     question.options.every((option) => !option.isCorrect)
   );
@@ -39,7 +43,7 @@ export function needsAnswerKey(question: Question): boolean {
  * True when a written question has no model answer to mark against.
  * @param question - The question to judge.
  */
-export function needsModelAnswer(question: Question): boolean {
+export function needsModelAnswer(question: Question | PoolQuestion): boolean {
   return question.type === "free_text" && isBlank(question.referenceAnswer);
 }
 
@@ -49,7 +53,9 @@ export function needsModelAnswer(question: Question): boolean {
  * then no explanation.
  * @param question - The question to judge.
  */
-export function questionReadiness(question: Question): QuestionReadiness {
+export function questionReadiness(
+  question: Question | PoolQuestion,
+): QuestionReadiness {
   if (needsAnswerOptions(question)) return QuestionReadiness.NeedsOptions;
   if (needsAnswerKey(question) || needsModelAnswer(question)) {
     return QuestionReadiness.NoAnswerKey;
@@ -71,9 +77,11 @@ export interface ReadinessSummary {
 /**
  * Counts questions for the outline legend. A choice question with too few
  * options cannot carry a key either, so it counts under "no answer key".
- * @param questions - The test's questions.
+ * @param questions - The test's or pool's questions.
  */
-export function summarizeReadiness(questions: Question[]): ReadinessSummary {
+export function summarizeReadiness(
+  questions: (Question | PoolQuestion)[],
+): ReadinessSummary {
   const summary: ReadinessSummary = {
     noAnswerKey: 0,
     noExplanation: 0,

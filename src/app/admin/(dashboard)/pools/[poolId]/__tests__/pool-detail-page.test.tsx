@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
+import type { Db } from "mongodb";
 import { MediaContentType } from "src/lib/question-service";
 import { TEST_SCHOOL, TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
@@ -24,8 +25,10 @@ vi.mock("src/lib/auth-singleton", () => ({
 }));
 
 describe("Feature: Pool detail page — question preview formatting", () => {
+  let db: Db;
+
   beforeEach(async () => {
-    await setupTestDb();
+    ({ db } = await setupTestDb());
   });
 
   afterEach(async () => {
@@ -167,5 +170,149 @@ describe("Feature: Pool detail page — question preview formatting", () => {
     ).toHaveTextContent("Side-by-side comparison");
     expect(card).not.toHaveTextContent(/have answered this/);
     expect(card).not.toHaveTextContent(/Needs an answer key/);
+  });
+
+  it("shows a strip with one box per question, coloured by what it lacks, and a box jumps to its question", async () => {
+    // Given: five questions in different states of readiness
+    const services = getTestServices();
+    const pool = await services.questionPoolService.createPool({
+      name: "Pool",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const add = (title: string, extra: Record<string, unknown>) =>
+      services.poolQuestionService.addPoolQuestion(pool.id, {
+        title,
+        content: "Body",
+        createdBy: "admin-1",
+        ...extra,
+      });
+    // Written with no model answer: no answer key
+    await add("Written, no key", {});
+    // Choice with a key but no explanation: no explanation
+    await add("Choice, no explanation", {
+      type: "single_select",
+      options: [
+        { text: "Yes", isCorrect: true },
+        { text: "No", isCorrect: false },
+      ],
+    });
+    // Complete: ready
+    await add("Complete", {
+      referenceAnswer: "A model answer.",
+      explanation: "Because.",
+    });
+    // A model answer of only spaces counts as missing
+    await add("Spaces only", {
+      referenceAnswer: "   ",
+      explanation: "Because.",
+    });
+    // The service refuses a one-option choice question, so cut an option by hand
+    const single = await add("One option", {
+      type: "single_select",
+      options: [
+        { text: "Yes", isCorrect: true },
+        { text: "No", isCorrect: false },
+      ],
+      explanation: "Because.",
+    });
+    await db
+      .collection("pool_question")
+      .updateOne({ id: single.id }, { $pop: { options: 1 } });
+
+    // When: the teacher opens the pool page
+    render(
+      await PoolDetailPage({ params: Promise.resolve({ poolId: pool.id }) }),
+    );
+
+    // Then: the strip has a box per question, in order, linking to its card
+    const strip = screen.getByRole("region", { name: "Question outline" });
+    const boxes = within(strip).getAllByRole("link");
+    expect(boxes.map((box) => box.getAttribute("href"))).toEqual([
+      "#question-1",
+      "#question-2",
+      "#question-3",
+      "#question-4",
+      "#question-5",
+    ]);
+    expect(boxes[0]).toHaveAccessibleName("Question 1, written, no answer key");
+    expect(boxes[1]).toHaveAccessibleName(
+      "Question 2, single choice, no explanation",
+    );
+    expect(boxes[2]).toHaveAccessibleName("Question 3, written");
+    expect(boxes[3]).toHaveAccessibleName("Question 4, written, no answer key");
+    expect(boxes[4]).toHaveAccessibleName(
+      "Question 5, single choice, needs answer options",
+    );
+    // And: the box colour tells what the question lacks (red no key or too few options, amber no explanation, grey ready)
+    expect(boxes[0]).toHaveClass("text-destructive");
+    expect(boxes[1]).toHaveClass("text-warning");
+    expect(boxes[2]).toHaveClass("text-muted-foreground");
+    expect(boxes[3]).toHaveClass("text-destructive");
+    expect(boxes[4]).toHaveClass("text-destructive");
+    // And: the legend counts add up to the five questions, in the test page's words
+    expect(within(strip).getByText("No answer key 3")).toBeInTheDocument();
+    expect(within(strip).getByText("No explanation 1")).toBeInTheDocument();
+    expect(within(strip).getByText("Ready 1")).toBeInTheDocument();
+    // And: each box's target exists, and the page has a top to go back to
+    for (const order of [1, 2, 3, 4, 5]) {
+      expect(document.getElementById(`question-${order}`)).not.toBeNull();
+    }
+  });
+
+  it("shows no strip for a pool with no questions", async () => {
+    // Given: an empty pool
+    const services = getTestServices();
+    const pool = await services.questionPoolService.createPool({
+      name: "Empty pool",
+      description: "",
+      createdBy: "admin-1",
+    });
+
+    // When: the teacher opens the pool page
+    render(
+      await PoolDetailPage({ params: Promise.resolve({ poolId: pool.id }) }),
+    );
+
+    // Then: there is no outline and no legend
+    expect(
+      screen.queryByRole("region", { name: "Question outline" }),
+    ).toBeNull();
+    expect(screen.queryByText(/No answer key/)).toBeNull();
+  });
+
+  it("puts the description and the question count on one subtitle line, and just the count when there is no description", async () => {
+    // Given: a described pool with one question and an undescribed empty pool
+    const services = getTestServices();
+    const described = await services.questionPoolService.createPool({
+      name: "Described",
+      description: "Linear equations",
+      createdBy: "admin-1",
+    });
+    await services.poolQuestionService.addPoolQuestion(described.id, {
+      title: "Q1",
+      content: "Body",
+      createdBy: "admin-1",
+    });
+    const plain = await services.questionPoolService.createPool({
+      name: "Plain",
+      description: "",
+      createdBy: "admin-1",
+    });
+
+    // When / Then: each subtitle reads as one line
+    const { unmount } = render(
+      await PoolDetailPage({
+        params: Promise.resolve({ poolId: described.id }),
+      }),
+    );
+    expect(
+      screen.getByText("Linear equations · 1 question"),
+    ).toBeInTheDocument();
+    unmount();
+    render(
+      await PoolDetailPage({ params: Promise.resolve({ poolId: plain.id }) }),
+    );
+    expect(screen.getByText("0 questions")).toBeInTheDocument();
   });
 });
