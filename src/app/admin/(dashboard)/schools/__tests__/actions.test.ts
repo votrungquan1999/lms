@@ -1,4 +1,5 @@
 import type { Db } from "mongodb";
+import { revalidatePath } from "next/cache";
 import { STUDENT_ACCOUNT_CANNOT_BE_ADMIN } from "src/lib/account-kind-refusals";
 import { OwnerRequiredError } from "src/lib/auth-service";
 import { ensureIndexes } from "src/lib/database";
@@ -71,6 +72,16 @@ describe("Feature: the platform owner creates a school", () => {
     expect(state.success).toBe(true);
     const schools = await createdSchools();
     expect(schools.map((s) => s.slug)).toEqual(["acme"]);
+  });
+
+  it("refreshes the schools page and every open school page", async () => {
+    await createSchoolAction(null, schoolForm("Acme", "acme"));
+
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/schools");
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/admin/(dashboard)/schools/[schoolId]",
+      "page",
+    );
   });
 
   it("gives nobody a membership on create, not even the owner", async () => {

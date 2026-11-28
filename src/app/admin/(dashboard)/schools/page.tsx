@@ -1,7 +1,5 @@
-import Link from "next/link";
-import { Card, CardDescription, CardTitle } from "src/components/ui/card";
 import { getPageGuard, getSchoolService } from "src/lib/services-singleton";
-import { CreateSchoolForm } from "./create-school-form";
+import { SchoolsColumns } from "./schools-columns.ui";
 
 export const metadata = {
   title: "Schools — LMS Admin",
@@ -21,28 +19,16 @@ export default async function SchoolsPage() {
   const schools = await schoolService.listSchools();
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-6">
+    <SchoolsColumns schools={schools}>
       <header>
         <h1 className="text-3xl font-bold tracking-tight">Schools</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Every school on the platform.
         </p>
       </header>
-
-      <CreateSchoolForm />
-
-      <div className="flex flex-col gap-3">
-        {schools.map((school) => (
-          <Link key={school.id} href={`/admin/schools/${school.id}`}>
-            <Card data-testid={`school-row-${school.id}`}>
-              <CardTitle className="px-6 text-base">{school.name}</CardTitle>
-              <CardDescription className="px-6 pb-6">
-                {school.slug}
-              </CardDescription>
-            </Card>
-          </Link>
-        ))}
-      </div>
-    </div>
+      <p className="mt-6 text-sm text-muted-foreground">
+        Pick a school to see its admins
+      </p>
+    </SchoolsColumns>
   );
 }

@@ -96,4 +96,134 @@ describe("Feature: the schools console is owner-only", () => {
     const link = screen.getByRole("link", { name: /Acme/ });
     expect(link.getAttribute("href")).toBe(`/admin/schools/${school.id}`);
   });
+  it("lists every school A to Z under an All schools count beside an empty right panel", async () => {
+    signInAs(
+      new AdminSession({
+        userId: "owner-1",
+        email: "owner@example.com",
+        school: null,
+      }),
+      { isAdminEmail: true },
+    );
+    const { schoolService } = getTestServices();
+    for (const [name, slug] of [
+      ["Beta", "beta"],
+      ["Alpha", "alpha"],
+    ]) {
+      await schoolService.createSchool({ name, slug, createdBy: "owner-1" });
+    }
+
+    const ui = await SchoolsPage();
+    render(ui);
+
+    // The harness's default "Test School" is part of the list.
+    expect(
+      screen.getByRole("heading", { name: "All schools (3)" }),
+    ).toBeInTheDocument();
+    const names = screen
+      .getAllByTestId(/^school-row-/)
+      .map((row) => row.textContent);
+    expect(names).toEqual([
+      expect.stringContaining("Alpha"),
+      expect.stringContaining("Beta"),
+      expect.stringContaining("Test School"),
+    ]);
+    expect(
+      screen.getByText("Pick a school to see its admins"),
+    ).toBeInTheDocument();
+  });
+
+  it("says there are no schools yet and still shows the empty right panel", async () => {
+    await db.collection("school").deleteMany({});
+    signInAs(
+      new AdminSession({
+        userId: "owner-1",
+        email: "owner@example.com",
+        school: null,
+      }),
+      { isAdminEmail: true },
+    );
+
+    const ui = await SchoolsPage();
+    render(ui);
+
+    expect(
+      screen.getByRole("heading", { name: "All schools (0)" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("No schools yet.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Pick a school to see its admins"),
+    ).toBeInTheDocument();
+  });
+
+  it("lists two schools with the same name in id order, each with its slug", async () => {
+    await db.collection("school").deleteMany({});
+    signInAs(
+      new AdminSession({
+        userId: "owner-1",
+        email: "owner@example.com",
+        school: null,
+      }),
+      { isAdminEmail: true },
+    );
+    const { schoolService } = getTestServices();
+    const first = await schoolService.createSchool({
+      name: "Twin",
+      slug: "twin-a",
+      createdBy: "owner-1",
+    });
+    const second = await schoolService.createSchool({
+      name: "Twin",
+      slug: "twin-b",
+      createdBy: "owner-1",
+    });
+    // Fixed ids in the reverse of insertion order, so only the id tie-break
+    // can put the second school first.
+    await db
+      .collection("school")
+      .updateOne({ id: first.id }, { $set: { id: "school-b" } });
+    await db
+      .collection("school")
+      .updateOne({ id: second.id }, { $set: { id: "school-a" } });
+    const idOrder = [
+      { ...second, id: "school-a" },
+      { ...first, id: "school-b" },
+    ];
+
+    const ui = await SchoolsPage();
+    render(ui);
+
+    const rows = screen.getAllByTestId(/^school-row-/);
+    expect(rows.map((row) => row.getAttribute("data-testid"))).toEqual(
+      idOrder.map((school) => `school-row-${school.id}`),
+    );
+    expect(rows[0]).toHaveTextContent(idOrder[0].slug);
+    expect(rows[1]).toHaveTextContent(idOrder[1].slug);
+  });
+
+  it("offers a Create school card with name and slug fields and says a new school has no admins", async () => {
+    signInAs(
+      new AdminSession({
+        userId: "owner-1",
+        email: "owner@example.com",
+        school: null,
+      }),
+      { isAdminEmail: true },
+    );
+
+    const ui = await SchoolsPage();
+    render(ui);
+
+    expect(
+      screen.getByRole("heading", { name: "Create school" }),
+    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("School name")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("acme-school")).toBeInTheDocument();
+    expect(
+      screen.getByText("A new school starts with no admins."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Create school" }),
+    ).toBeInTheDocument();
+  });
 });

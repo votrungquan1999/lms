@@ -76,6 +76,25 @@ describe("Feature: the platform owner creates a school and sees every school", (
       ]);
     },
   );
+
+  dbIt(
+    "lists schools A to Z by name whatever the letter case, not in creation order",
+    async ({ db }) => {
+      const schoolService = new SchoolService(db);
+      for (const [name, slug] of [
+        ["Charlie", "charlie"],
+        ["beta", "beta"],
+        ["Alpha", "alpha"],
+      ]) {
+        await schoolService.createSchool({ name, slug, createdBy: "owner-1" });
+      }
+
+      const schools = await schoolService.listSchools();
+
+      // Byte order would put the lowercase "beta" after every capitalized name.
+      expect(schools.map((s) => s.name)).toEqual(["Alpha", "beta", "Charlie"]);
+    },
+  );
 });
 
 /**

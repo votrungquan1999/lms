@@ -120,6 +120,9 @@ export async function createSchoolAction(
           createdBy: ownerUserId,
         });
         revalidatePath("/admin/schools");
+        // The school list also renders beside every open school; a page
+        // pattern is matched by its file path, route group included.
+        revalidatePath("/admin/(dashboard)/schools/[schoolId]", "page");
         return { success: true, message: "School created." };
       },
     );

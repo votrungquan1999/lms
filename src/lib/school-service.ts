@@ -89,9 +89,13 @@ export class SchoolService {
     return this.toSchool(doc);
   }
 
-  /** Lists every school on the platform. */
+  /** Lists every school on the platform, A to Z by name, ties by id. */
   async listSchools(): Promise<School[]> {
-    const docs = await this.schools.find({}).toArray();
+    const docs = await this.schools
+      .find({})
+      .collation({ locale: "en" })
+      .sort({ name: 1, id: 1 })
+      .toArray();
     return docs.map((doc) => this.toSchool(doc));
   }
 
