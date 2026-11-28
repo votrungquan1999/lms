@@ -202,6 +202,31 @@ describe("Feature: a teacher releases grades to chosen students", () => {
     expect(test?.correctAnswersReleasedAt).toBeInstanceOf(Date);
   });
 
+  it("keeps the first correct-answers release time when a later chosen release ticks Also show correct answers", async () => {
+    // Given the correct answers already released with Ann's grade
+    const seeded = await seedTest();
+    const ann = await addStudent(seeded, "Ann", true);
+    const bo = await addStudent(seeded, "Bo", true);
+    const first = chosenForm(seeded, [ann]);
+    first.set("alsoCorrectAnswers", "true");
+    await releaseTestAction(null, first);
+    const before = await seeded.services.testService.getTest(seeded.testId);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    // When the teacher releases to Bo with "Also show correct answers"
+    const second = chosenForm(seeded, [bo]);
+    second.set("alsoCorrectAnswers", "true");
+    const result = await releaseTestAction(null, second);
+
+    // Then the correct answers keep the date they were first released
+    expect(result.success).toBe(true);
+    const after = await seeded.services.testService.getTest(seeded.testId);
+    expect(before?.correctAnswersReleasedAt).toBeInstanceOf(Date);
+    expect(after?.correctAnswersReleasedAt).toEqual(
+      before?.correctAnswersReleasedAt,
+    );
+  });
+
   it("keeps the correct answers hidden when the release is refused", async () => {
     // Given Ann graded, Bo not graded, and correct answers hidden
     const seeded = await seedTest();

@@ -254,7 +254,7 @@ export class TestService {
   }
 
   /**
-   * Releases a test's correct answers to every student.
+   * Releases a test's correct answers to every student; a test whose answers are already out keeps its first release time.
    * @param testId - The test to release.
    * @param updatedBy - The admin releasing.
    * @throws "Test not found" when the test is missing or another school's.
@@ -263,13 +263,25 @@ export class TestService {
     testId: string,
     updatedBy: string,
   ): Promise<void> {
-    await this.updateOwnTest(testId, {
-      $set: {
-        correctAnswersReleasedAt: new Date(),
-        updatedBy,
-        updatedAt: new Date(),
-      },
-    });
+    const now = new Date();
+    const result = await this.tests.updateOne(
+      { id: testId, schoolId: this.schoolId },
+      [
+        {
+          $set: {
+            // Keeps the first release time when the answers are already out.
+            correctAnswersReleasedAt: {
+              $ifNull: ["$correctAnswersReleasedAt", now],
+            },
+            updatedBy,
+            updatedAt: now,
+          },
+        },
+      ],
+    );
+    if (result.matchedCount === 0) {
+      throw new Error("Test not found");
+    }
   }
 
   /**

@@ -1,14 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ReleaseFromList } from "src/app/admin/(dashboard)/grading/page-body/release-from-list";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import type { QuestionType } from "src/lib/question-service";
 import { questionTypeSummary } from "src/lib/question-type-words";
+import { gradeReleaseState, gradeReleaseText } from "src/lib/release-state";
 import { getSchoolGradingCounts } from "src/lib/school-grading-counts";
 import { buildTestGradingHref } from "../href";
 import { loadOwnedTestPage } from "../owned-test-page";
-import { HeaderReleaseButton } from "./header-release-button";
-import { gradesBadge, gradesState } from "./release-wording";
+import { ReleaseButton } from "./release-button";
+import { releaseControl } from "./release-wording";
 import { TestTabs } from "./test-tabs";
 
 const NO_TYPE_COUNTS: Record<QuestionType, number> = {
@@ -41,7 +43,12 @@ export default async function TestTabsLayout({
   const waiting = testCounts?.waiting ?? 0;
   const enrolled = courseCounts?.students ?? 0;
 
-  const grades = gradesState(test);
+  // A test missing from the counts has no graded students yet
+  const releaseCounts = {
+    releasedTo: testCounts?.releasedTo ?? 0,
+    fullyGraded: testCounts?.fullyGraded ?? 0,
+  };
+  const control = releaseControl(test, releaseCounts);
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-6">
@@ -58,7 +65,9 @@ export default async function TestTabsLayout({
               <Badge variant="outline">No questions yet</Badge>
             )}
             <Badge variant="secondary" data-testid="release-badge">
-              {gradesBadge(test)}
+              {test.isPractice
+                ? "Practice test"
+                : gradeReleaseText(gradeReleaseState(test, releaseCounts))}
             </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -80,8 +89,18 @@ export default async function TestTabsLayout({
               {waiting > 0 ? `Grade · ${waiting} waiting` : "Grade"}
             </Link>
           </Button>
-          {grades.canRelease && (
-            <HeaderReleaseButton courseId={courseId} testId={testId} />
+          {control === "grades" && (
+            <ReleaseFromList
+              testId={testId}
+              courseId={courseId}
+              testTitle={test.title}
+              variant="outline"
+            >
+              Release…
+            </ReleaseFromList>
+          )}
+          {control === "correctAnswers" && (
+            <ReleaseButton testId={testId} courseId={courseId} />
           )}
         </div>
       </header>

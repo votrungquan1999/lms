@@ -4,7 +4,7 @@
  * The Settings tab holds the test's settings in one form and a card that
  * deletes the test.
  */
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { hydrated } from "./hydrated";
 import { createOwnSchool, type OwnSchool } from "./own-school";
 import {
@@ -12,7 +12,9 @@ import {
   enroll,
   insertAnswer,
   insertCourse,
+  insertGrade,
   insertQuestion,
+  insertRedoRequest,
   insertStudent,
   insertSubmission,
   insertTest,
@@ -215,7 +217,7 @@ test.describe("Settings tab", () => {
     await page.close();
   });
 
-  test("releasing grades and correct answers asks first, writes nothing on Cancel, stamps each date once and hides each button when done", async () => {
+  test("the header and the card each open the same release dialog while grades can be released, Cancel writes nothing, a stale release keeps its date, and Release correct answers… asks first once only they are left", async () => {
     test.setTimeout(180_000);
 
     // Given a test that shows nothing on submit and has no hand-ins at all
@@ -249,87 +251,283 @@ test.describe("Settings tab", () => {
       `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/settings`,
     );
     const badge = page.getByTestId("release-badge");
-    const header = page.getByRole("banner").or(page.locator("header#top"));
+    const header = page.locator("header#top");
     const card = page.getByRole("region", { name: "What students can see" });
     const grades = card.getByRole("listitem", { name: "Grades" });
     const answers = card.getByRole("listitem", { name: "Correct answers" });
+    const button = (scope: Locator, name: string) =>
+      scope.getByRole("button", { name, exact: true });
+    const dialog = page.getByRole("dialog", { name: /Release grades · Quiz/ });
 
-    // Then the badge and both card rows say Not released and the card rows offer Release… although nobody submitted, while the header leaves Release… to the card
+    // Then the header and the card each have one Release… and the rows have none
     await expect(badge).toHaveText("Not released");
-    await expect(header.getByRole("button", { name: "Release…" })).toHaveCount(
-      0,
-    );
-    await expect(
-      grades.getByRole("button", { name: "Release…" }),
-    ).toBeVisible();
+    await expect(button(header, "Release…")).toHaveCount(1);
+    await expect(button(card, "Release…")).toHaveCount(1);
+    await expect(grades.getByRole("button")).toHaveCount(0);
+    await expect(answers.getByRole("button")).toHaveCount(0);
     await expect(grades).toContainText("Not released");
     await expect(answers).toContainText("Not released");
+    await expect(
+      card.getByText(
+        "Release the whole test or chosen students when grading is done.",
+      ),
+    ).toBeVisible();
 
-    // When they start releasing grades from the card
-    await hydrated(grades.getByRole("button", { name: "Release…" }));
-    await grades.getByRole("button", { name: "Release…" }).click();
-
-    // Then the confirm says who will see it, including students graded later
-    const dialog = page.getByRole("alertdialog");
-    await expect(dialog).toContainText("including students graded later?");
-
-    // When they cancel
+    // When they open the dialog from the header and cancel
+    await hydrated(button(header, "Release…"));
+    await button(header, "Release…").click();
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("radio", { name: /Whole test/ }),
+    ).toBeChecked();
     await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+
+    // And from the card and cancel
+    await button(card, "Release…").click();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
 
     // Then nothing is released
-    await expect(dialog).toHaveCount(0);
     expect(await readDates()).toEqual({
       gradesReleasedAt: null,
       correctAnswersReleasedAt: null,
     });
+    await expect(grades).toContainText("Not released");
 
-    // When they release grades and confirm
-    await grades.getByRole("button", { name: "Release…" }).click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Release" })
-      .click();
+    // When they open the card's dialog and another tab releases the grades meanwhile
+    const earlier = new Date("2026-03-04T10:00:00Z");
+    await button(card, "Release…").click();
+    await expect(dialog).toBeVisible();
+    await withDb((db) =>
+      db
+        .collection("test")
+        .updateOne(
+          { id: seeded.testId },
+          { $set: { gradesReleasedAt: earlier } },
+        ),
+    );
+    await dialog.getByRole("button", { name: "Release", exact: true }).click();
 
-    // Then the row shows the date with no button, and the header badge follows without a reload
-    await expect(grades).toContainText(/Released \d{1,2} [A-Z][a-z]{2} \d{4}/);
-    await expect(grades.getByRole("button")).toHaveCount(0);
+    // Then the earlier date is kept and the header and the Grades row follow without a reload
+    await expect(dialog).toBeHidden();
     await expect(badge).toHaveText("Released");
-    await expect(header.getByRole("button", { name: "Release…" })).toHaveCount(
-      0,
-    );
-
-    // And the grades date is stamped while the correct answers stay hidden
-    const afterGrades = await readDates();
-    expect(afterGrades?.gradesReleasedAt).toBeInstanceOf(Date);
-    expect(afterGrades?.correctAnswersReleasedAt).toBeNull();
+    await expect(grades).toContainText(/Released \d{1,2} [A-Z][a-z]{2} \d{4}/);
     await expect(answers).toContainText("Not released");
+    expect((await readDates())?.gradesReleasedAt).toEqual(earlier);
 
-    // When they release the correct answers
-    await answers.getByRole("button", { name: "Release…" }).click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Release" })
-      .click();
+    // And only the correct answers are left to release
+    await expect(button(header, "Release correct answers…")).toHaveCount(1);
+    await expect(button(card, "Release correct answers…")).toHaveCount(1);
+    await expect(button(page.locator("main"), "Release…")).toHaveCount(0);
+    await expect(
+      card.getByText(
+        "Grades are released. The correct answers go to every student in this course at once.",
+      ),
+    ).toBeVisible();
 
-    // Then that row shows its date with no button, and the grades date was not stamped again
+    // When they release the correct answers and confirm
+    await button(card, "Release correct answers…").click();
+    const confirm = page.getByRole("alertdialog", {
+      name: "Release the correct answers?",
+    });
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Release", exact: true }).click();
+
+    // Then that row shows its date, no release button or sentence is left, all without a reload
     await expect(answers).toContainText(/Released \d{1,2} [A-Z][a-z]{2} \d{4}/);
-    await expect(answers.getByRole("button")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Release…" })).toHaveCount(0);
-    const afterAnswers = await readDates();
-    expect(afterAnswers?.correctAnswersReleasedAt).toBeInstanceOf(Date);
-    expect(afterAnswers?.gradesReleasedAt).toEqual(
-      afterGrades?.gradesReleasedAt,
-    );
+    await expect(page.getByRole("button", { name: /^Release/ })).toHaveCount(0);
+    await expect(card.getByText(/go to every student/)).toHaveCount(0);
 
     // And a reload keeps both dates and still offers no button
     await page.reload();
     await expect(badge).toHaveText("Released");
-    await expect(page.getByRole("button", { name: "Release…" })).toHaveCount(0);
-    expect(await readDates()).toEqual(afterAnswers);
+    await expect(page.getByRole("button", { name: /^Release/ })).toHaveCount(0);
+    expect((await readDates())?.correctAnswersReleasedAt).toBeInstanceOf(Date);
     await page.close();
   });
 
-  test("a grade shown on submit reads Shown on submit with no Release… button even after a release date, while the correct answers keep theirs", async () => {
+  test("after releasing to chosen students the badge, the Grades row and the course Tests tab read Released to x of N, and the button follows Show grade after submit and a redo", async () => {
+    test.setTimeout(240_000);
+
+    // Given a test that shows nothing on submit: Ann graded with her grade hidden, Cy waiting on a grade, Eli not started
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Quiz",
+        schoolId,
+        showGradeAfterSubmit: false,
+        showCorrectAnswerAfterSubmit: false,
+      });
+      const questionId = await insertQuestion(db, testId, { order: 1 });
+      const student = async (name: string, username: string) => {
+        const studentId = await insertStudent(db, {
+          name,
+          username,
+          schoolIds: [schoolId],
+        });
+        await enroll(db, { courseId, studentId });
+        return studentId;
+      };
+      const handIn = async (studentId: string) => {
+        await insertAnswer(db, {
+          testId,
+          questionId,
+          studentId,
+          answer: { type: "free_text", text: "x" },
+        });
+        await insertSubmission(db, { testId, studentId });
+      };
+      const ann = await student("Ann Graded", "ann");
+      await handIn(ann);
+      await insertGrade(db, { testId, questionId, studentId: ann });
+      const cy = await student("Cy Waiting", "cy");
+      await handIn(cy);
+      await student("Eli Notstarted", "eli");
+      return { courseId, testId, questionId, ann, cy };
+    });
+    const base = `/admin/courses/${seeded.courseId}/tests/${seeded.testId}`;
+    const page = await own.context.newPage();
+    const badge = page.getByTestId("release-badge");
+    const header = page.locator("header#top");
+    const card = page.getByRole("region", { name: "What students can see" });
+    const button = (scope: Locator, name: string) =>
+      scope.getByRole("button", { name, exact: true });
+    const dialog = page.getByRole("dialog", { name: /Release grades · Quiz/ });
+    const pinned = page.getByTestId("submissions-pinned");
+
+    // Then the Questions tab's header offers Release…
+    await page.goto(base);
+    await expect(button(header, "Release…")).toHaveCount(1);
+
+    // When she ticks Ann and opens the header's Release…
+    await page.goto(`${base}/submissions`);
+    await hydrated(page.getByRole("checkbox", { name: "Select Ann Graded" }));
+    await page.getByRole("checkbox", { name: "Select Ann Graded" }).click();
+    await hydrated(button(header, "Release…"));
+    await button(header, "Release…").click();
+
+    // Then the dialog opens on Whole test and leaves the table's tick behind
+    await expect(
+      dialog.getByRole("radio", { name: /Whole test/ }),
+    ).toBeChecked();
+    await dialog.getByRole("radio", { name: /Only chosen students/ }).click();
+    await expect(
+      dialog.getByRole("checkbox", { name: /Ann Graded/ }),
+    ).not.toBeChecked();
+
+    // When she cancels
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+
+    // Then the table still has Ann ticked, and releasing to her opens only her grade
+    await expect(pinned.getByText("1 selected")).toBeVisible();
+    await page.getByRole("button", { name: "Release to selected" }).click();
+    await dialog.getByRole("button", { name: "Release to 1 student" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(badge).toHaveText("Released to 1 of 1");
+    await expect(page.getByText("2 of 3 submitted")).toBeVisible();
+    await expect(button(header, "Release…")).toBeVisible();
+
+    // And Settings and the Grades row say the same
+    await page.goto(`${base}/settings`);
+    await expect(card.getByRole("listitem", { name: "Grades" })).toContainText(
+      "Released to 1 of 1",
+    );
+
+    // When Cy's answer gets graded
+    await withDb((db) =>
+      insertGrade(db, {
+        testId: seeded.testId,
+        questionId: seeded.questionId,
+        studentId: seeded.cy,
+      }),
+    );
+    await page.reload();
+
+    // Then two students are graded and one can see her grade, and the course's Tests tab agrees
+    await expect(badge).toHaveText("Released to 1 of 2");
+    await page.goto(`/admin/courses/${seeded.courseId}`);
+    await expect(
+      page
+        .getByRole("region", { name: "All tests" })
+        .getByTestId(`test-row-${seeded.testId}`),
+    ).toContainText("Released to 1 of 2");
+
+    // When Show grade after submit is ticked and saved
+    await page.goto(`${base}/settings`);
+    const form = page.getByRole("form", { name: "Test settings" });
+    const showGrade = form.getByRole("checkbox", {
+      name: "Show grade after submit",
+    });
+    await hydrated(showGrade);
+    await showGrade.check();
+    await form.getByRole("button", { name: "Save settings" }).click();
+    await expect(form.getByText("Settings saved")).toBeVisible();
+
+    // Then grades read Shown on submit, only the correct answers are left to release and nobody can be ticked
+    await expect(badge).toHaveText("Shown on submit");
+    await expect(card.getByRole("listitem", { name: "Grades" })).toContainText(
+      "Shown on submit",
+    );
+    await expect(button(header, "Release correct answers…")).toBeVisible();
+    await expect(button(card, "Release correct answers…")).toBeVisible();
+    await page.goto(`${base}/submissions`);
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Release to selected" }),
+    ).toHaveCount(0);
+
+    // When the tick is removed and saved
+    await page.goto(`${base}/settings`);
+    await hydrated(showGrade);
+    await showGrade.uncheck();
+    await form.getByRole("button", { name: "Save settings" }).click();
+    await expect(form.getByText("Settings saved")).toBeVisible();
+
+    // Then the per-student state is back, Ann's box is disabled and Cy's can be ticked
+    await expect(badge).toHaveText("Released to 1 of 2");
+    await expect(button(header, "Release…")).toBeVisible();
+    await page.goto(`${base}/submissions`);
+    await expect(
+      page.getByRole("checkbox", { name: "Select Ann Graded" }),
+    ).toBeDisabled();
+    await expect(
+      page.getByRole("checkbox", { name: "Select Cy Waiting" }),
+    ).toBeEnabled();
+
+    // When a redo is requested from Ann
+    await withDb((db) =>
+      insertRedoRequest(db, { testId: seeded.testId, studentId: seeded.ann }),
+    );
+    await page.reload();
+
+    // Then nobody counts as released to and the header still offers Release…
+    await expect(badge).toHaveText("Not released");
+    await expect(button(header, "Release…")).toBeVisible();
+
+    // When she releases the whole test from the header
+    await hydrated(button(header, "Release…"));
+    await button(header, "Release…").click();
+    await dialog.getByRole("button", { name: "Release", exact: true }).click();
+    await expect(dialog).toBeHidden();
+
+    // Then the badge reads Released and the test carries a release date it did not have before
+    await expect(badge).toHaveText("Released");
+    const stampedAt = await withDb(async (db) => {
+      const test = await db.collection("test").findOne({ id: seeded.testId });
+      return test?.gradesReleasedAt ?? null;
+    });
+    expect(stampedAt).toBeInstanceOf(Date);
+    await page.close();
+  });
+
+  test("a grade shown on submit reads Shown on submit with one Release correct answers… in the header and the card, which asks first and releases only the answers", async () => {
+    test.setTimeout(120_000);
+
     // Given two tests that show grades on submit but not the correct answers: one never released, one with grades released earlier
     const schoolId = own.schoolId;
     const seeded = await withDb(async (db) => {
@@ -351,35 +549,67 @@ test.describe("Settings tab", () => {
       return { courseId, fresh, both };
     });
     const page = await own.context.newPage();
+    const header = page.locator("header#top");
+    const card = page.getByRole("region", { name: "What students can see" });
+    const grades = card.getByRole("listitem", { name: "Grades" });
+    const answers = card.getByRole("listitem", { name: "Correct answers" });
+    const button = (scope: Locator, name: string) =>
+      scope.getByRole("button", { name, exact: true });
 
     for (const testId of [seeded.fresh, seeded.both]) {
       // When the teacher opens the Settings tab
       await page.goto(
         `/admin/courses/${seeded.courseId}/tests/${testId}/settings`,
       );
-      const card = page.getByRole("region", { name: "What students can see" });
 
-      // Then Grades reads Shown on submit with no button, in the card and in the header
-      await expect(
-        card.getByRole("listitem", { name: "Grades" }),
-      ).toContainText("Shown on submit");
-      await expect(
-        card.getByRole("listitem", { name: "Grades" }).getByRole("button"),
-      ).toHaveCount(0);
+      // Then Grades reads Shown on submit in the badge and the row
+      await expect(grades).toContainText("Shown on submit");
       await expect(page.getByTestId("release-badge")).toHaveText(
         "Shown on submit",
       );
 
-      // And the correct answers keep their button, the only Release… on the page
+      // And the header and the card each offer only Release correct answers…, with the sentence that says so
+      await expect(button(header, "Release correct answers…")).toHaveCount(1);
+      await expect(button(card, "Release correct answers…")).toHaveCount(1);
+      await expect(button(page.locator("main"), "Release…")).toHaveCount(0);
       await expect(
-        card
-          .getByRole("listitem", { name: "Correct answers" })
-          .getByRole("button", { name: "Release…" }),
+        card.getByText(
+          "Students see their grade on submit. The correct answers go to every student in this course at once.",
+        ),
       ).toBeVisible();
-      await expect(page.getByRole("button", { name: "Release…" })).toHaveCount(
-        1,
-      );
     }
+
+    // When they open the confirm from the card and cancel
+    const readAnswersDate = () =>
+      withDb(async (db) => {
+        const doc = await db
+          .collection("test")
+          .findOne(
+            { id: seeded.both },
+            { projection: { correctAnswersReleasedAt: 1 } },
+          );
+        return doc?.correctAnswersReleasedAt ?? null;
+      });
+    await hydrated(button(card, "Release correct answers…"));
+    await button(card, "Release correct answers…").click();
+    const confirm = page.getByRole("alertdialog", {
+      name: "Release the correct answers?",
+    });
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+
+    // Then nothing is released
+    await expect(confirm).toHaveCount(0);
+    expect(await readAnswersDate()).toBeNull();
+
+    // When they confirm
+    await button(card, "Release correct answers…").click();
+    await confirm.getByRole("button", { name: "Release", exact: true }).click();
+
+    // Then the answers show their date and no release button or sentence is left
+    await expect(answers).toContainText(/Released \d{1,2} [A-Z][a-z]{2} \d{4}/);
+    await expect(page.getByRole("button", { name: /^Release/ })).toHaveCount(0);
+    await expect(card.getByText(/go to every student/)).toHaveCount(0);
+    expect(await readAnswersDate()).toBeInstanceOf(Date);
     await page.close();
   });
 
@@ -403,8 +633,19 @@ test.describe("Settings tab", () => {
     );
     const form = page.getByRole("form", { name: "Test settings" });
     const card = page.getByRole("region", { name: "What students can see" });
-    // The header leaves grades to the card, so only the two card rows offer one
-    await expect(page.getByRole("button", { name: "Release…" })).toHaveCount(2);
+    // The header and the card each offer one Release… under the grades sentence
+    const header = page.locator("header#top");
+    await expect(
+      header.getByRole("button", { name: "Release…", exact: true }),
+    ).toHaveCount(1);
+    await expect(
+      card.getByRole("button", { name: "Release…", exact: true }),
+    ).toHaveCount(1);
+    await expect(
+      card.getByText(
+        "Release the whole test or chosen students when grading is done.",
+      ),
+    ).toBeVisible();
 
     // When they tick Practice test and save
     await hydrated(form.getByRole("checkbox", { name: "Practice test" }));
@@ -420,14 +661,15 @@ test.describe("Settings tab", () => {
     await expect(
       card.getByRole("listitem", { name: "Correct answers" }),
     ).toContainText("Shown as the student answers");
-    await expect(page.getByRole("button", { name: "Release…" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Release/ })).toHaveCount(0);
+    await expect(card.getByText(/Release the whole test/)).toHaveCount(0);
     await page.close();
   });
 
   test("releasing the correct answers keeps unsaved form edits and the header badge, and saving settings leaves the release date alone", async () => {
     test.setTimeout(120_000);
 
-    // Given a test with nothing shown on submit and nothing released
+    // Given a test that shows grades on submit and has not released its correct answers
     const schoolId = own.schoolId;
     const seeded = await withDb(async (db) => {
       await clearSchoolData(db, schoolId);
@@ -435,7 +677,7 @@ test.describe("Settings tab", () => {
       const testId = await insertTest(db, courseId, {
         title: "Quiz",
         schoolId,
-        showGradeAfterSubmit: false,
+        showGradeAfterSubmit: true,
         showCorrectAnswerAfterSubmit: false,
       });
       return { courseId, testId };
@@ -445,32 +687,29 @@ test.describe("Settings tab", () => {
       `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/settings`,
     );
     const form = page.getByRole("form", { name: "Test settings" });
-    const answers = page
-      .getByRole("region", { name: "What students can see" })
-      .getByRole("listitem", { name: "Correct answers" });
+    const card = page.getByRole("region", { name: "What students can see" });
+    const answers = card.getByRole("listitem", { name: "Correct answers" });
     const showGrade = form.getByRole("checkbox", {
       name: "Show grade after submit",
     });
 
-    // When they tick Show grade after submit without saving and release the correct answers
+    // When they untick Show grade after submit without saving and release the correct answers from the card
     await hydrated(showGrade);
-    await showGrade.check();
-    await answers.getByRole("button", { name: "Release…" }).click();
+    await showGrade.uncheck();
+    await card
+      .getByRole("button", { name: "Release correct answers…", exact: true })
+      .click();
     await page
       .getByRole("alertdialog")
-      .getByRole("button", { name: "Release" })
+      .getByRole("button", { name: "Release", exact: true })
       .click();
     await expect(answers).toContainText(/Released \d{1,2} [A-Z][a-z]{2} \d{4}/);
 
-    // Then the unsaved tick is still there and the grades badge has not moved
-    await expect(showGrade).toBeChecked();
-    await expect(page.getByTestId("release-badge")).toHaveText("Not released");
-    await expect(
-      page
-        .getByRole("region", { name: "What students can see" })
-        .getByRole("listitem", { name: "Grades" })
-        .getByRole("button", { name: "Release…" }),
-    ).toBeVisible();
+    // Then the unsaved edit is still there and the grades badge has not moved
+    await expect(showGrade).not.toBeChecked();
+    await expect(page.getByTestId("release-badge")).toHaveText(
+      "Shown on submit",
+    );
 
     // When they save the settings
     const readAnswersDate = () =>
@@ -488,10 +727,8 @@ test.describe("Settings tab", () => {
     await form.getByRole("button", { name: "Save settings" }).click();
     await expect(form.getByText("Settings saved")).toBeVisible();
 
-    // Then the grades now read Shown on submit and the correct answers keep their date
-    await expect(page.getByTestId("release-badge")).toHaveText(
-      "Shown on submit",
-    );
+    // Then the grades read Not released and the correct answers keep their date
+    await expect(page.getByTestId("release-badge")).toHaveText("Not released");
     await expect(answers).toContainText(/Released \d{1,2} [A-Z][a-z]{2} \d{4}/);
     expect(await readAnswersDate()).toEqual(stamped);
     await page.close();

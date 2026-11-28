@@ -1,4 +1,9 @@
 import { formatVietnamDate } from "src/lib/format-date";
+import {
+  GradeReleaseKind,
+  gradeReleaseState,
+  gradeReleaseText,
+} from "src/lib/release-state";
 import type { Test } from "src/lib/test-service";
 
 /** What students can see of one thing (grades or correct answers) and whether the teacher can still release it. */
@@ -14,19 +19,25 @@ function releasedText(date: Date): string {
 
 /**
  * The release state of a test's grades. "Shown on submit" wins over a stored
- * release date, matching the course page's Tests tab.
+ * release date, matching the course page's Tests tab; a per-student release
+ * reads "Released to x of N" and leaves the rest releasable.
+ * @param counts - Graded students who can see their grade, and all graded students.
  */
-export function gradesState(test: Test): ReleaseState {
+export function gradesState(
+  test: Test,
+  counts: { releasedTo: number; fullyGraded: number },
+): ReleaseState {
   if (test.isPractice) {
     return { text: "None on a practice test", canRelease: false };
   }
-  if (test.showGradeAfterSubmit) {
-    return { text: "Shown on submit", canRelease: false };
-  }
-  if (test.gradesReleasedAt) {
+  const state = gradeReleaseState(test, counts);
+  if (state.kind === GradeReleaseKind.Released && test.gradesReleasedAt) {
     return { text: releasedText(test.gradesReleasedAt), canRelease: false };
   }
-  return { text: "Not released", canRelease: true };
+  return {
+    text: gradeReleaseText(state),
+    canRelease: state.kind !== GradeReleaseKind.ShownOnSubmit,
+  };
 }
 
 /** The release state of a test's correct answers; same precedence as the grades. */
@@ -46,9 +57,16 @@ export function correctAnswersState(test: Test): ReleaseState {
   return { text: "Not released", canRelease: true };
 }
 
-/** The header badge: the grades state without the date. */
-export function gradesBadge(test: Test): string {
-  if (test.isPractice) return "Practice test";
-  if (test.showGradeAfterSubmit) return "Shown on submit";
-  return test.gradesReleasedAt ? "Released" : "Not released";
+/**
+ * Which release button a place shows: the grades dialog while grades can be
+ * released, the correct-answers confirm once only the answers are left,
+ * nothing once everything is out.
+ */
+export function releaseControl(
+  test: Test,
+  counts: { releasedTo: number; fullyGraded: number },
+): "grades" | "correctAnswers" | null {
+  if (gradesState(test, counts).canRelease) return "grades";
+  if (correctAnswersState(test).canRelease) return "correctAnswers";
+  return null;
 }

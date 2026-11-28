@@ -308,9 +308,51 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
     expect(
       within(card).queryByRole("button", { name: /release/i }),
     ).not.toBeInTheDocument();
+    expect(
+      within(card).queryByText(/go to every student in this course at once/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(card).queryByText(/Release the whole test or chosen students/),
+    ).not.toBeInTheDocument();
   });
 
-  it("shows Not released with a Release… button on each card row while nothing is released", async () => {
+  it("offers only Release correct answers… and its sentence once grades are released and the answers are not", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+      showGradeAfterSubmit: false,
+      showCorrectAnswerAfterSubmit: false,
+    });
+    await services.testService.releaseGrades(test.id, "admin");
+
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    const card = screen.getByRole("region", { name: "What students can see" });
+    expect(
+      within(card).getByRole("button", { name: "Release correct answers…" }),
+    ).toBeInTheDocument();
+    expect(
+      within(card).queryByRole("button", { name: "Release…" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(card).getByText(
+        "Grades are released. The correct answers go to every student in this course at once.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows Not released on both rows with one Release… under them and the grades sentence while nothing is released", async () => {
     const services = getTestServices();
     const course = await services.courseService.createCourse({
       title: "Course",
@@ -335,9 +377,125 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
     for (const row of ["Grades", "Correct answers"]) {
       const item = within(card).getByRole("listitem", { name: row });
       expect(item).toHaveTextContent("Not released");
-      expect(
-        within(item).getByRole("button", { name: "Release…" }),
-      ).toBeInTheDocument();
+      expect(within(item).queryByRole("button")).not.toBeInTheDocument();
     }
+    expect(
+      within(card).getByRole("button", { name: "Release…" }),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByText(
+        "Release the whole test or chosen students when grading is done.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("reads Released to 1 of 2 on the Grades row after one of two graded students was released", async () => {
+    // Given two graded students and a release to the first
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+      showGradeAfterSubmit: false,
+      showCorrectAnswerAfterSubmit: false,
+    });
+    const question = await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Q1",
+      content: "c",
+      createdBy: "admin",
+    });
+    const gradedStudent = async (name: string) => {
+      const student = await services.studentService.createStudentDocument({
+        authUserId: `auth-${name}`,
+        username: name.toLowerCase(),
+        name,
+        createdBy: "admin",
+      });
+      await services.enrollmentService.enrollStudent(
+        course.id,
+        student.id,
+        "admin",
+      );
+      await services.answerService.submitAnswer({
+        testId: test.id,
+        questionId: question.id,
+        studentId: student.id,
+        answer: { type: "free_text", text: "an answer" },
+      });
+      await services.testSubmissionService.submitTest(test.id, student.id);
+      await services.gradeService.gradeQuestion({
+        testId: test.id,
+        questionId: question.id,
+        studentId: student.id,
+        score: 80,
+        feedback: "",
+        gradedBy: "admin",
+      });
+      return student.id;
+    };
+    const ann = await gradedStudent("Ann");
+    await gradedStudent("Bo");
+    await services.testSubmissionService.releaseGradesToStudents(
+      test.id,
+      [ann],
+      "admin",
+    );
+
+    // When the Settings page renders
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    // Then the Grades row says so and the grades can still be released
+    const card = screen.getByRole("region", { name: "What students can see" });
+    expect(
+      within(card).getByRole("listitem", { name: "Grades" }),
+    ).toHaveTextContent("Released to 1 of 2");
+    expect(
+      within(card).getByRole("button", { name: "Release…" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers only Release correct answers… and its sentence once grades are shown on submit", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+      showGradeAfterSubmit: true,
+      showCorrectAnswerAfterSubmit: false,
+    });
+
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    const card = screen.getByRole("region", { name: "What students can see" });
+    expect(
+      within(card).getByRole("button", { name: "Release correct answers…" }),
+    ).toBeInTheDocument();
+    expect(
+      within(card).queryByRole("button", { name: "Release…" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(card).getByText(
+        "Students see their grade on submit. The correct answers go to every student in this course at once.",
+      ),
+    ).toBeInTheDocument();
   });
 });

@@ -582,6 +582,36 @@ describe("Feature: releasing a test's grades and correct answers in one write", 
   );
 
   dbIt(
+    "keeps the first release time when the correct answers are released again",
+    async ({ db }) => {
+      const courseService = new CourseService(db, TEST_SCHOOL_ID);
+      const testService = buildTestService(db);
+      const course = await courseService.createCourse({
+        title: "Course",
+        description: "",
+        createdBy: "admin",
+      });
+      const test = await testService.createTest(course.id, {
+        title: "Answers released twice",
+        description: "",
+        createdBy: "admin",
+        showCorrectAnswerAfterSubmit: false,
+      });
+      await testService.releaseCorrectAnswers(test.id, "admin");
+      const first = await testService.getTest(test.id);
+
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await testService.releaseCorrectAnswers(test.id, "admin");
+
+      const after = await testService.getTest(test.id);
+      expect(first?.correctAnswersReleasedAt).toBeInstanceOf(Date);
+      expect(after?.correctAnswersReleasedAt).toEqual(
+        first?.correctAnswersReleasedAt,
+      );
+    },
+  );
+
+  dbIt(
     "stamps no time for a part that students already see on submit",
     async ({ db }) => {
       const courseService = new CourseService(db, TEST_SCHOOL_ID);
