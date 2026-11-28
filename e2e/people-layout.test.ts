@@ -20,7 +20,7 @@ async function renameAdmin(name: string): Promise<string> {
 }
 
 test.describe("People layout", () => {
-  test("an unbroken student name and username never overflow their card", async ({
+  test("an unbroken student name and username never overflow their row", async ({
     page,
   }) => {
     // No hyphens: browsers treat "-" as a soft break point even without a
@@ -33,14 +33,14 @@ test.describe("People layout", () => {
     );
 
     await page.goto("/admin/students");
-    const card = page
-      .locator('[data-slot="card"]')
+    const row = page
+      .locator('[data-testid^="student-row-"]')
       .filter({ hasText: unbrokenName });
-    await expect(card.getByText(unbrokenName, { exact: true })).toBeVisible();
+    await expect(row.getByText(unbrokenName, { exact: true })).toBeVisible();
     await expect(
-      card.getByText(`@${unbrokenUsername}`, { exact: true }),
+      row.getByText(`@${unbrokenUsername}`, { exact: true }),
     ).toBeVisible();
-    await expectNotClipped(card);
+    await expectNotClipped(row);
   });
 
   test("the admin's own role badge does not shift when a self-revoke is refused, and a long name never overflows the row", async ({

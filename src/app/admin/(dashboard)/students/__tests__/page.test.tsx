@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { render, screen, within } from "@testing-library/react";
+import type { Db } from "mongodb";
+import { insertRawEnrollment } from "src/tests/raw-enrollment-seeds";
+import {
+  addTestSchool,
+  getTestServices,
+  servicesSingletonMockFactory,
+  setupTestDb,
+  teardownTestDb,
+} from "src/tests/render-server-page";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import StudentsPage from "../page";
+
+vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
+
+async function createStudent(username: string, name: string) {
+  return getTestServices().studentService.createStudentDocument({
+    authUserId: `auth-${username}`,
+    username,
+    name,
+    createdBy: "admin",
+  });
+}
+
+/**
+ * Feature: Admin Students page
+ * As a teacher
+ * I want my school's students listed A to Z with how many courses each is in
+ * So that I can find a student and see their workload at a glance
+ */
+describe("Feature: Admin Students page", () => {
+  let db: Db;
+
+  beforeEach(async () => {
+    ({ db } = await setupTestDb());
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  it("lists students A to Z as rows with initials, name, @username and the courses enrolled in this school", async () => {
+    const services = getTestServices();
+    const zed = await createStudent("zed", "Zed Zimmer");
+    const amy = await createStudent("amy.lee", "Amy Lee");
+    const mia = await createStudent("mia", "Mia Mora");
+    const algebra = await services.courseService.createCourse({
+      title: "Algebra",
+      description: "",
+      createdBy: "admin",
+    });
+    const biology = await services.courseService.createCourse({
+      title: "Biology",
+      description: "",
+      createdBy: "admin",
+    });
+    await services.enrollmentService.enrollStudent(algebra.id, amy.id, "admin");
+    await services.enrollmentService.enrollStudent(biology.id, amy.id, "admin");
+    await services.enrollmentService.enrollStudent(algebra.id, mia.id, "admin");
+
+    // A course of another school never counts toward this school's number.
+    const other = await addTestSchool("Other School");
+    const foreignCourse = await getTestServices(
+      other.id,
+    ).courseService.createCourse({
+      title: "Foreign",
+      description: "",
+      createdBy: "admin",
+    });
+    await insertRawEnrollment(db, foreignCourse.id, zed.id);
+
+    const ui = await StudentsPage();
+    render(ui);
+
+    expect(
+      screen.getByText("3 students registered in Test School"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("All students (3)")).toBeInTheDocument();
+
+    const rows = screen.getAllByTestId(/^student-row-/);
+    expect(
+      rows.map((row) => within(row).getByTestId("student-name").textContent),
+    ).toEqual(["Amy Lee", "Mia Mora", "Zed Zimmer"]);
+    expect(within(rows[0]).getByText("@amy.lee")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("AL")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("2 courses enrolled")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("1 course enrolled")).toBeInTheDocument();
+    expect(within(rows[2]).getByText("0 courses enrolled")).toBeInTheDocument();
+  });
+});

@@ -77,7 +77,7 @@ export function AdminSchoolHeader({
     const formData = new FormData();
     formData.set("schoolId", schoolId);
     requestLeave(() => {
-      // The switch lands on the page already open, so nothing else would close the phone sheet
+      // The switch redirects to /admin/grading inside this same layout, so nothing else would close the phone sheet
       setOpenMobile(false);
       startTransition(() => switchSchoolAction(formData));
     });

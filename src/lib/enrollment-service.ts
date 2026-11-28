@@ -161,6 +161,46 @@ export class EnrollmentService {
   }
 
   /**
+   * Counts, per student, the enrolments in this school's courses, in one
+   * read for a whole list. A student of another school gets no entry; a
+   * student with no enrolments gets 0.
+   * @param studentIds - The students to count for.
+   */
+  async countEnrollmentsByStudents(
+    studentIds: string[],
+  ): Promise<Map<string, number>> {
+    if (studentIds.length === 0) {
+      return new Map();
+    }
+
+    // Filtering by this school's course ids lets the {courseId, studentId}
+    // index serve the read instead of scanning every school's enrolments.
+    const [ownStudentIds, ownCourseDocs] = await Promise.all([
+      this.ownStudentIds(studentIds),
+      this.courses
+        .find({ schoolId: this.schoolId }, { projection: { id: 1 } })
+        .toArray(),
+    ]);
+    const docs = await this.enrollments
+      .find({
+        courseId: { $in: ownCourseDocs.map((course) => course.id) },
+        studentId: { $in: studentIds },
+      })
+      .toArray();
+
+    const counts = new Map<string, number>();
+    for (const id of ownStudentIds) {
+      counts.set(id, 0);
+    }
+    for (const doc of docs) {
+      if (ownStudentIds.has(doc.studentId)) {
+        counts.set(doc.studentId, (counts.get(doc.studentId) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }
+
+  /**
    * Lists the IDs of this school's students enrolled in one of this school's
    * courses, newest enrolment first; another school's course lists nobody.
    * Enrolments carry no school, so a row naming another school's student is

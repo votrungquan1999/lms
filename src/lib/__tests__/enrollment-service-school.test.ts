@@ -48,6 +48,32 @@ describe("Feature: enrolments are read only within the service's school", () => 
   );
 
   dbIt(
+    "countEnrollmentsByStudents counts only my courses for my students and gives another school's student no entry",
+    async ({ db }) => {
+      await insertRawCourses(db, ["own-a", "own-b"]);
+      await insertRawCourses(db, ["foreign-course"], OTHER_SCHOOL_ID);
+      await insertRawStudents(db, ["busy", "idle"]);
+      await insertRawStudents(db, ["foreign-student"], OTHER_SCHOOL_ID);
+      await insertRawEnrollment(db, "own-a", "busy");
+      await insertRawEnrollment(db, "own-b", "busy");
+      await insertRawEnrollment(db, "foreign-course", "busy");
+      await insertRawEnrollment(db, "own-a", "foreign-student");
+      const service = new EnrollmentService(db, TEST_SCHOOL_ID);
+
+      const counts = await service.countEnrollmentsByStudents([
+        "busy",
+        "idle",
+        "foreign-student",
+      ]);
+
+      expect([...counts.entries()].sort()).toEqual([
+        ["busy", 2],
+        ["idle", 0],
+      ]);
+    },
+  );
+
+  dbIt(
     "isEnrolled is false for one of my students enrolled in another school's course",
     async ({ db }) => {
       await insertRawCourses(db, ["foreign-course"], OTHER_SCHOOL_ID);

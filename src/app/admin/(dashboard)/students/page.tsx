@@ -1,11 +1,5 @@
 import { Users } from "lucide-react";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "src/components/ui/card";
-import {
   getCourseService,
   getEnrollmentService,
   getPageGuard,
@@ -14,6 +8,7 @@ import {
 import { AddExistingStudentDialog } from "./add-existing-student-dialog";
 import { BulkImportDialog } from "./bulk-import-dialog";
 import { CreateStudentDialog } from "./create-student-dialog";
+import { StudentsTable } from "./students-table.ui";
 
 export const metadata = {
   title: "Students — LMS Admin",
@@ -34,18 +29,18 @@ export default async function StudentsPage() {
     title: course.title,
   }));
 
-  // Get enrolled course count per student
-  const studentsWithCourses = await Promise.all(
-    students.map(async (student) => {
-      const enrollments = await enrollmentService.listEnrollmentsByStudent(
-        student.id,
-      );
-      return {
-        ...student,
-        courseCount: enrollments.length,
-      };
-    }),
+  const sorted = [...students].sort(
+    (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
   );
+  const counts = await enrollmentService.countEnrollmentsByStudents(
+    sorted.map((student) => student.id),
+  );
+  const rows = sorted.map((student) => ({
+    id: student.id,
+    name: student.name,
+    username: student.username,
+    courseCount: counts.get(student.id) ?? 0,
+  }));
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
@@ -54,7 +49,7 @@ export default async function StudentsPage() {
           <h1 className="text-3xl font-bold tracking-tight">Students</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {students.length} student{students.length !== 1 ? "s" : ""}{" "}
-            registered
+            registered in {session.school.name}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -67,28 +62,8 @@ export default async function StudentsPage() {
         </div>
       </header>
 
-      {studentsWithCourses.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {studentsWithCourses.map((student) => (
-            <Card key={student.id}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">{student.name}</CardTitle>
-                <p className="min-w-0 wrap-anywhere text-sm text-muted-foreground">
-                  @{student.username}
-                </p>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <Users className="size-3.5" />
-                  <span>
-                    {student.courseCount} course
-                    {student.courseCount !== 1 ? "s" : ""} enrolled
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+      {rows.length > 0 ? (
+        <StudentsTable title={`All students (${rows.length})`} rows={rows} />
       ) : (
         <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-12 text-center">
           <Users className="size-10 text-muted-foreground" />
