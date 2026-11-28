@@ -48,8 +48,8 @@ function ownerRefusalAttributes(error: unknown): Record<string, string> {
 }
 
 /**
- * Server action: grants administrator access to the given user (D22).
- * Re-checks Tier 2 itself — never trusts the page guard alone (D26).
+ * Server action: grants administrator access to the given user.
+ * Re-checks Tier 2 itself — never trusts the page guard alone.
  */
 export async function grantAdminAction(
   _prevState: SetRoleState | null,
@@ -110,8 +110,8 @@ export async function grantAdminAction(
 }
 
 /**
- * Server action: revokes administrator access from the given user (D22).
- * Re-checks Tier 2 itself — never trusts the page guard alone (D26). Shares
+ * Server action: revokes administrator access from the given user.
+ * Re-checks Tier 2 itself — never trusts the page guard alone. Shares
  * `requireOwnerSession` with grantAdminAction, one check exercised by every
  * owner-only action.
  */
@@ -140,7 +140,7 @@ export async function revokeAdminAction(
     return { success: false, message: parsed.error.issues[0].message };
   }
 
-  // D25: an owner can correct someone else's wrong grant, but never their
+  // An owner can correct someone else's wrong grant, but never their
   // own — that would risk locking the whole school out of the app.
   if (parsed.data.userId === ownerUserId) {
     logRefusal("action.revokeAdminAction", {

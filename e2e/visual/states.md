@@ -87,7 +87,7 @@ Routes: `src/app/admin/(dashboard)/courses/page.tsx`,
 - [T1] people/students-long-name: list containing a 71-char full name with spaces (`people-longname`)
 - [T1] people/students-unbroken-name: list containing an unbroken email-like name and a 48-char unbroken username (`people-khoahoccoban2026.student.university.edu.vn`)
 
-## people — user roles (src/app/admin/(dashboard)/user-roles/page.tsx, role-action-buttons.tsx)
+## people — user roles (src/app/admin/(dashboard)/user-roles/page.tsx, role-row.tsx)
 
 - [T1] people/user-roles-list: every account that can sign in, with role badge and the grant/revoke control; includes both stress names and their derived `@lms.internal` emails
 - [T2] people/user-roles-self-revoke-error: owner clicks "Revoke admin" on their own row — refused inline by the self-demotion guard (actions.ts:142)

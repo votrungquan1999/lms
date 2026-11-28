@@ -14,7 +14,9 @@ import UserRolesPage from "../page";
 vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
-  forbidden: vi.fn(),
+  forbidden: vi.fn(() => {
+    throw new Error("forbidden called");
+  }),
 }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
 
@@ -48,7 +50,7 @@ describe("Feature: an owner sees everyone who can sign in and their current acce
 
   it("lists every account by email with its current role, defaulting a roleless account to student", async () => {
     // Given: one recorded admin and one pre-role-model account with no
-    // `role` key at all (D21 — must read as student, not crash or admin).
+    // `role` key at all (must read as student, not crash or admin).
     // Inserted student-then-admin (reverse of alphabetical) so the sort
     // assertion below can't pass by coincidence of insertion order.
     await db.collection("user").insertOne({
@@ -88,5 +90,70 @@ describe("Feature: an owner sees everyone who can sign in and their current acce
     expect(
       within(studentRow as HTMLElement).getByText("Student"),
     ).toBeInTheDocument();
+  });
+  it('titles the list "Accounts (n)" with the sorted-by-email subtitle and shows each account\'s initials', async () => {
+    // Given: three accounts
+    await db.collection("user").insertMany([
+      { email: "c@example.com", name: "Cara Nguyen", role: "admin" },
+      { email: "a@example.com", name: "Ann Lee" },
+      { email: "b@example.com", name: "Bo" },
+    ]);
+
+    // When: the owner opens the page
+    render(await UserRolesPage());
+
+    // Then: the list says how many accounts it shows, and how they are ordered
+    expect(
+      screen.getByRole("heading", { name: "Accounts (3)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Everyone who can sign in, and their current access. Sorted by email.",
+      ),
+    ).toBeInTheDocument();
+
+    // And: each row starts with the person's initials
+    const rows = screen.getAllByTestId(/^user-role-row-/);
+    expect(
+      rows.map((row) => within(row).getByText(/^[A-Z]{1,2}$/).textContent),
+    ).toEqual(["AL", "B", "CN"]);
+  });
+
+  it("says how many accounts exist when more than 100 are listed, and counts only the rows shown", async () => {
+    // Given: 101 accounts
+    const pad = (n: number) => String(n).padStart(3, "0");
+    await db.collection("user").insertMany(
+      Array.from({ length: 101 }, (_, n) => ({
+        email: `person${pad(n)}@example.com`,
+        name: `Person ${pad(n)}`,
+      })),
+    );
+
+    // When: the owner opens the page
+    render(await UserRolesPage());
+
+    // Then: the list stops at 100 and the sentence gives the total
+    expect(
+      screen.getByRole("heading", { name: "Accounts (100)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Showing first 100 of 101 accounts."),
+    ).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^user-role-row-/)).toHaveLength(100);
+  });
+
+  it("refuses an administrator who is not an owner", async () => {
+    // Given: a signed-in admin whose email is not an owner email
+    signInAs(
+      new AdminSession({
+        userId: "admin-1",
+        email: "admin@example.com",
+        school: null,
+      }),
+      { isAdminEmail: false },
+    );
+
+    // When / Then: the page forbids instead of listing accounts
+    await expect(UserRolesPage()).rejects.toThrow("forbidden called");
   });
 });

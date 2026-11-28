@@ -148,7 +148,7 @@ describe("Feature: an owner grants administrator access", () => {
  * As an owner (Tier 2)
  * I want to revoke someone else's admin access
  * But be refused if I try to revoke my own
- * So that the last person with the keys can never lock the school out (D25)
+ * So that the last person with the keys can never lock the school out
  */
 describe("Feature: an owner cannot take away their own administrator access", () => {
   let db: Db;

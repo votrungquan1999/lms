@@ -3,7 +3,6 @@
 import { useActionState } from "react";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
-import { CardContent, CardHeader } from "src/components/ui/card";
 import { Role } from "src/lib/session";
 import { grantAdminAction, revokeAdminAction } from "./actions";
 
@@ -38,9 +37,9 @@ export function RoleRow({
 
   return (
     <>
-      <CardHeader className="flex flex-row items-center justify-between">
+      <div className="flex min-h-[72px] items-center gap-3 px-4 py-3">
         {children}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <Badge variant={isAdmin ? "default" : "secondary"}>
             {isAdmin ? "Admin" : "Student"}
           </Badge>
@@ -58,13 +57,14 @@ export function RoleRow({
             </Button>
           </form>
         </div>
-      </CardHeader>
+      </div>
+      {/* The line starts under the name: px-4 + avatar (size-10) + gap-3. */}
       {state && !state.success && (
-        <CardContent>
+        <div className="pr-4 pb-3 pl-[68px]">
           <p role="alert" className="text-sm text-destructive">
             {state.message}
           </p>
-        </CardContent>
+        </div>
       )}
     </>
   );

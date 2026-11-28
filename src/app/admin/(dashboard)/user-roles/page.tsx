@@ -1,4 +1,4 @@
-import { Card, CardDescription, CardTitle } from "src/components/ui/card";
+import { Initials } from "src/components/initials";
 import { getPageGuard, getUserRoleService } from "src/lib/services-singleton";
 import { RoleRow } from "./role-row";
 import type { UserRoleRow } from "./user-roles-page.type";
@@ -10,8 +10,8 @@ export const metadata = {
 
 /**
  * Role management — an owner's view of everyone who can sign in and what
- * access each of them currently has (D22). Gated by its own Tier-2 guard,
- * not just the layout's Tier-1 admin guard (D24).
+ * access each of them currently has. Gated by its own Tier-2 guard,
+ * not just the layout's Tier-1 admin guard.
  */
 export default async function UserRolesPage() {
   const guard = await getPageGuard();
@@ -32,7 +32,7 @@ export default async function UserRolesPage() {
       <header>
         <h1 className="text-3xl font-bold tracking-tight">User Roles</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Everyone who can sign in, and their current access.
+          Everyone who can sign in, and their current access. Sorted by email.
         </p>
         {totalCount > limit && (
           <p className="mt-1 text-sm text-muted-foreground">
@@ -41,18 +41,33 @@ export default async function UserRolesPage() {
         )}
       </header>
 
-      <div className="flex flex-col gap-3">
+      <section className="overflow-hidden rounded-xl border bg-card">
+        <h2 className="border-b px-4 py-3 text-base font-semibold">
+          Accounts ({rows.length})
+        </h2>
+        <div className="flex items-center justify-between gap-3 border-b bg-muted/50 px-4 py-2 text-xs font-medium text-muted-foreground">
+          <span>Account</span>
+          <span className="flex items-center gap-3">
+            <span>Access</span>
+            <span className="w-32 shrink-0" aria-hidden="true" />
+          </span>
+        </div>
         {rows.map((row) => (
-          <Card key={row.id} data-testid={`user-role-row-${row.id}`}>
+          <div
+            key={row.id}
+            data-testid={`user-role-row-${row.id}`}
+            className="border-b last:border-b-0"
+          >
             <RoleRow userId={row.id} role={row.role}>
-              <div className="min-w-0 wrap-anywhere">
-                <CardTitle className="text-base">{row.name}</CardTitle>
-                <CardDescription>{row.email}</CardDescription>
+              <Initials name={row.name} />
+              <div className="min-w-0 flex-1 wrap-anywhere">
+                <p className="text-[15px] font-semibold">{row.name}</p>
+                <p className="text-[13px] text-muted-foreground">{row.email}</p>
               </div>
             </RoleRow>
-          </Card>
+          </div>
         ))}
-      </div>
+      </section>
     </div>
   );
 }

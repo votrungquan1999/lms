@@ -12,7 +12,7 @@ const DIALOG_SOURCES = [
 ];
 const USER_ROLES_SOURCES = [
   "src/app/admin/(dashboard)/user-roles/page.tsx",
-  "src/app/admin/(dashboard)/user-roles/role-action-buttons.tsx",
+  "src/app/admin/(dashboard)/user-roles/role-row.tsx",
 ];
 const JOIN_REQUESTS_SOURCES = [
   "src/app/admin/(dashboard)/join-requests/page.tsx",
