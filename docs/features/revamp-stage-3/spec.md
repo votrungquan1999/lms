@@ -1,16 +1,17 @@
 # Revamp stage 3: test page tabs and question authoring
 
-Living spec for stage 3 of the LMS revamp. It describes the code on branch `feat/revamp-stage-3` (16 behavior commits plus this spec commit, 17 in all, on base `54c77f85`; not pushed, no PR yet).
+Living spec for stage 3 of the LMS revamp. It describes the code on branch `feat/revamp-stage-3` (19 behavior commits plus two spec commits, 21 in all, on base `e511c042`, which is `origin/main` with stage 2 merged; not pushed, no PR yet).
 
-- Decision numbers (D1-D59) come from the stage decision log (workspace `tmp/revamp-stage-3/DECISIONS.md`, not committed). The behaviors below restate what the code does, so this file stands alone.
+- Decision numbers (D1-D72) come from the stage decision log (workspace `tmp/revamp-stage-3/DECISIONS.md`, not committed). The behaviors below restate what the code does, so this file stands alone.
 - "Teacher" in the UI is the admin role in code.
-- Stage 3 changes the teacher's test page (Questions, Submissions and Settings tabs), the question editor, the four ways of adding questions, the New test dialog, and the question-type words shown across the app. Student pages, the grading pages and the release rules in the services are unchanged, except where a behavior below says otherwise.
-- The branch was cut from `origin/main` in parallel with stage 2 (D1). The files stage 2 edits were read, not edited; the one exception is a single keyword in `grade-service.ts` (D34). Stage 2's release dialog replaces the stage-3 release buttons after the merge (D9).
+- Stage 3 changes the teacher's test page (Questions, Submissions and Settings tabs), the question editor, the four ways of adding questions, the New test dialog, the question-type words shown across the app, and how the test page releases grades and correct answers. Student pages and the grading pages are unchanged, except where a behavior below says otherwise.
+- The branch sits on `origin/main` after the stage 2 merge (D64). Of stage 2's files, stage 3 edits one keyword in `grade-service.ts` (D34), the release dialog and its list button (new optional props, D60), the grading release actions (two refreshed paths, D60) and the correct-answers release in `test-service.ts` (keeps the first date, D72). The test page releases through stage 2's dialog (D61).
 
 ## Status
 
-- All 16 behaviors done, one commit each (see [Commits](#commits)).
-- Final check after the last fix round: see [Verification](#verification).
+- All 19 behaviors done, one commit each (see [Commits](#commits)).
+- Behaviors 17-19 are built on stage 2's release dialog, release API and redo state (D60-D62).
+- Final check at the tip: see [Verification](#verification).
 - Open items are listed at the end under [Open items](#open-items).
 
 ## Behaviors
@@ -20,7 +21,7 @@ Living spec for stage 3 of the LMS revamp. It describes the code on branch `feat
 - A test opens at `/admin/courses/<courseId>/tests/<testId>` and has three tabs under one header: Questions (that URL), Submissions (`/submissions`) and Settings (`/settings`). The tab nav is named "Test sections"; the open tab carries `aria-current="page"`. All three tabs share the breadcrumb "Courses / <course> / <test>" (D5).
 - The header shows the test title, the description when there is one, and a meta line "N questions · n single choice · n multiple choice · n written · n photo · x of N submitted". A type is listed only when its count is above 0, in that fixed order. "x" is the number of enrolled students who handed in; "N" is the course's enrolled count, both from the per-request cached school counts (D18). With no questions it reads "0 questions · 0 of N submitted"; with no students "… 0 of 0 submitted" (D33).
 - Two badges can sit beside the title: "No questions yet" when the test has no questions, and the release badge described in behavior 15.
-- "Grade · n waiting" links to the grading page. It reads plain "Grade" at 0. Waiting means handed in, not fully graded, and not a practice test.
+- "Grade · n waiting" links to the grading page. It reads plain "Grade" at 0. Waiting means handed in, not fully graded, and not a practice test. Beside it sits the release button of behavior 18, on every tab.
 - The layout and every tab page check for themselves that the test exists, belongs to the course in the URL and to the session's school; otherwise they show not-found. The grading, Import with AI and From question bank pages sit beside the tab group, so no old URL changes.
 - Delete test no longer sits in the header; it lives on the Settings tab (D5, behavior 14).
 
@@ -102,8 +103,8 @@ Living spec for stage 3 of the LMS revamp. It describes the code on branch `feat
 ### 11. Submissions tab
 
 - "Students (n)" lists every enrolled student: name over @username, a status badge, Choice, "Written & photo", Total, "Students see", and one action (D5).
-- Status words: Waiting (handed in, some answer still ungraded), Graded, Still writing (with "x of y answered"), Not started. On a practice test a hand-in reads "Submitted" (D17). Handed-in rows add "Submitted today", "Submitted yesterday" or "Submitted n days ago".
-- Order: Waiting, then Graded, then Still writing, then Not started. Waiting and Graded run oldest hand-in first, rows without a hand-in time last; the other groups by name; ties by student id (D12, D36, D58).
+- Status words: Waiting (handed in, some answer still ungraded), Graded, Still writing (with "x of y answered"), Redo requested (behavior 19), Not started. On a practice test a hand-in reads "Submitted" (D17). Handed-in rows add "Submitted today", "Submitted yesterday" or "Submitted n days ago".
+- Order: Waiting, then Graded, then Still writing, then Redo requested, then Not started. Waiting and Graded run oldest hand-in first, rows without a hand-in time last; the other groups by name; ties by student id (D12, D36, D58, D70).
 - Choice reads "earned / number of choice questions" (each choice score counted as score/100, one decimal when not whole). It reads "—" when the student has not handed in, on a practice test, when the test has no choice question, or when the hand-in was assumed from an expired timed attempt (D17, D54).
 - "Written & photo" reads "x of y graded" over the written and photo questions the student answered, where an answer saved after its grade counts as waiting (the rule behind the Waiting status); "—" when none were answered, on a practice test or before a hand-in (D27).
 - Total is the weighted mean over the live questions, rounded, shown only on a Graded row with a real hand-in; "—" otherwise (D15, D59). A blank hand-in reads Choice "0 / n", "Written & photo" "—", Total "0" (D36).
@@ -111,8 +112,8 @@ Living spec for stage 3 of the LMS revamp. It describes the code on branch `feat
 - Waiting rows get "Grade" and Graded rows "Review"; both open that student on the grading page. Other rows have no button (D15).
 - The footnote reads "Single and multiple choice are graded on submit. Total shows once every written and photo answer has a grade. Students see = what the student can open right now." (D36).
 - With no enrolled students the tab shows "No students enrolled." and nothing else (D29).
-- No row checkboxes, "n selected" or "Release to selected" (D2). A student with an open redo request gets no marker until stage 2 merges (D12).
-- The read is batch and flat: two database reads (grades, and which questions each student answered) whatever the number of students; status, hand-in time and visibility come from the cached school counts (D27, D54).
+- A tick box column and "Release to selected" sit on the table while grades can still be released one by one (behavior 17); a student with an open redo reads Redo requested (behavior 19).
+- The read is batch and flat: two database reads (grades, and which questions each student answered) whatever the number of students, plus one read of the stored hand-ins only while a student of a non-practice test has an open redo (D69); status, hand-in time and visibility come from the cached school counts (D27, D54).
 - On a phone the cells stack under the name, each with its own label.
 
 ### 12. By question strip
@@ -124,27 +125,26 @@ Living spec for stage 3 of the LMS revamp. It describes the code on branch `feat
 
 ### 13. Submissions chips, search and pinned header
 
-- Chips ("Filter by status") with counts: All, Waiting, Graded, Still writing, Not started; on a practice test All, Submitted, Still writing, Not started (D55). One chip at a time. Counts cover the whole list and do not follow the search.
+- Chips ("Filter by status") with counts: All, Waiting, Graded, Still writing, Redo requested (only while at least one student has an open redo, behavior 19), Not started; on a practice test All, Submitted, Still writing, Not started (D55, D66). One chip at a time. Counts cover the whole list and do not follow the search.
 - The search box ("Search students", placeholder "Search n students") drops one leading "@" and matches the name or the username separately, ignoring case and accents (D17, D29). Chip and search apply together. No match shows "No students match" (D29).
 - Group bars ("Waiting · n", "Graded · n", …) appear when more than 10 students are enrolled; they count the visible rows and a group with no visible row has no bar. Waiting and Graded bars say "oldest submission first" (D12, D17, D36).
-- The heading, chips, search box and column titles stay pinned while the rows scroll (under the phone top bar). The column-title strip is hidden on phones (D58).
+- The heading, chips, search box, the selection row (behavior 17) and column titles stay pinned while the rows scroll (under the phone top bar). The column-title strip is hidden on phones (D58).
 
 ### 14. Settings tab
 
 - The form "Test settings" holds: "After a student submits" with "Show grade after submit" (the score appears as soon as the test is graded, without waiting for a release) and "Show correct answer after submit"; "Practice" with "Practice test" ("No grades. Each answer is checked as soon as the student answers, with the explanation."); "How students see their answer" as a two-way switch, "Side-by-side comparison" or "Correct answer written out plainly" (D56); "Time limit" in minutes (placeholder "Untimed") with "Leave blank for an untimed test. Practice tests can't be timed."
 - While Practice test is ticked the time field is disabled and shows blank; unticking brings the typed value back (D58). A ticked Practice saves no time limit.
 - "Save settings" shows "Settings saved"; the message hides on the next edit. The settings action and schema are unchanged (D5). Tests with no stored answer mode read as side-by-side; new tests start plain.
-- The two release lines left the form and live in the "What students can see" card (D30, D56; behavior 15).
+- The form has no release rows; what students can see and the release button live in the "What students can see" card (D30, D56; behaviors 15 and 18).
 - The "Delete test" card reads "Students can no longer see or submit it. Its records are kept." with "Delete test…", which asks "Are you absolutely sure?" (Cancel / Continue). The delete is a soft delete and lands on the course page; a failure shows under the button and stays on the page.
 
-### 15. Release badge, card and Release…
+### 15. Release badge and the What students can see card
 
-- The header badge reads, checked in this order: "Practice test", "Shown on submit", "Released", "Not released" (D31, D57). It follows grades only.
-- The Settings card "What students can see" has two rows. Grades: "None on a practice test", "Shown on submit", "Released 4 Mar 2026" or "Not released". Correct answers: "Shown as the student answers", "Shown on submit", "Released 4 Mar 2026" or "Not released" (D31). The date is the Vietnam calendar day (`formatVietnamDate`), whatever the server's or browser's time zone. A "Release…" button sits on a row only while it reads "Not released" (D15, D33).
-- The header "Release…" (grades) shows whenever the test is not a practice test, grades are not shown on submit and are not released, whatever the submissions (D33). It is hidden on the Settings tab, where the card's button is the only one (D58).
-- Release… asks first: "Release grades?" with "This cannot be undone. Release grades to every student in this course, including students graded later?", or "Release the correct answers?" with "This cannot be undone. Release the correct answers to every student in this course?"; Cancel / Release (D57). One button posts one of today's release actions (D9). The button reads "Releasing…" while pending; an error shows beside it.
-- After a release the badge and the row update from the action's response, and the button disappears, so a second click on this page cannot stamp the date again (D15, D57). Practice tests show no Release… anywhere (D17, D31).
-- Release to selected students is not built (D2; see [Open items](#open-items)).
+- The header badge reads, checked in this order: "Practice test", "Shown on submit", "Released", "Released to x of N", "Not released" (D31, D57, D61). It follows grades only. "x" is the number of graded students who can open their grade and "N" the number of graded students, both from the per-request cached school counts; a student with an open redo is in neither (D61, D69).
+- The Settings card "What students can see" has two read-only rows. Grades: "None on a practice test", "Shown on submit", "Released 4 Mar 2026" (a whole-test release), "Released to x of N" or "Not released". Correct answers: "Shown as the student answers", "Shown on submit", "Released 4 Mar 2026" or "Not released" (D31, D61). "Shown on submit" wins over a stored release date, as on the course page's Tests tab. The date is the Vietnam calendar day (`formatVietnamDate`), so it depends on neither the server's nor the browser's time zone.
+- Under the rows a sentence says what the one release button below it does; that button, and the header's, are behavior 18's. The rows carry no button of their own (D61, D66).
+- Practice tests show "Practice test", "None on a practice test" and "Shown as the student answers", with no sentence and no release button anywhere (D17, D31).
+- The badge, the card and the Submissions tab refresh after a release because the release actions refresh the test's `/submissions` and `/settings` paths along with the grading pages (D60).
 
 ### 16. Re-mark students' answers after a changed answer key
 
@@ -154,79 +154,129 @@ Living spec for stage 3 of the LMS revamp. It describes the code on branch `feat
 - Students who can already see grades see the new score at once: the action refreshes the Submissions and grading pages, the course page, To grade and the student's course and test pages (D35).
 - The server does not re-check that the key changed; the box shows only when it did, and the tick is the teacher's decision (D35). The success message is "Question updated" either way.
 
+### 17. Release to selected on the Submissions tab
+
+- While grades can still be released one by one (the test is not a practice test, grades are not shown on submit and not released for the whole test) the Submissions table has a tick box column before the name on every width, "Select all graded students" in the column header (on phones it sits at the left of the selection row), and a selection row under the chips and search with "n selected" and "Release to selected" (D60, D66, D67). Otherwise none of these render.
+- A row's box ("Select <name>") is enabled only for a graded student whose grade is still hidden and who has no open redo; every other row's box is disabled (D60). A Redo requested row is never tickable (D70).
+- "Select all graded students" ticks every tickable row of the whole list, not only the rows the chip and search leave; it is disabled when no row is tickable, shows a dash while only some are ticked, and a press while all are ticked clears them (D60, D65). The shared Checkbox draws a dash for that part-ticked state (D70).
+- Ticks survive chip and search changes, and "n selected" counts the whole list. Only ticked students who are still releasable in the current rows count, so a tick on a student a refresh made unreleasable is ignored (D65, D67). Ticks are not kept across tabs or reloads (D65).
+- "Release to selected" is disabled at 0. It opens the grading screen's release dialog "Release grades · <test>" with "Only chosen students" selected and the ticked students pre-ticked; the dialog reads the test's students from the release-roster route when it opens ("Loading students…", or "Could not load this test's students. Close this and try again."). A pre-ticked student the roster no longer lists as Graded arrives unticked under her current status, with no extra message (D60, D65). The button inside reads "Release to n students" ("Release to 1 student") and is disabled at 0; "Also show correct answers" is offered while the answers are neither shown on submit nor released; the teacher can switch to "Whole test" (D60).
+- One Release posts one of stage 2's release actions. In chosen mode the server refuses the whole release if any chosen student is not graded or has an open redo: "Nothing was released. Not graded: <names>; Open redo: <names>"; the dialog stays open with that message and nothing is stamped (the status read it makes hands in an expired timed attempt). On success every chosen student's hand-in is stamped as released to her; "Also show correct answers" releases the answers for the whole test (D60).
+- After a chosen release the ticks clear and "Released to n students." ("Released to 1 student.") stands where "n selected" stood; the next tick, select-all, chip or search change clears it. A whole-test release made from inside the dialog clears the ticks, shows no line, and the column and the button are gone after the refresh (D66, D67).
+- Cancel writes nothing and the dialog goes back to its opening mode and ticks (D60). The header's "Release…" ignores the table's ticks (behavior 18, D65).
+- An expired timed attempt (Choice "—") and a blank hand-in (Total "0") can be ticked and released; the release hands the attempt in and both rows then read "Grade" (D65).
+- A practice test shows no boxes and no "Release to selected" (D60).
+
+### 18. One release flow: the header and the Settings card
+
+- The header (every tab) and the Settings card each show one release button whose job follows the state (D61, D66, D68): "Release…" while grades can be released; "Release correct answers…" once only the correct answers are left; nothing once everything is out. Grades can be released while the test is not a practice test, grades are not shown on submit and not released for the whole test, including after per-student releases. Correct answers can be released while they are neither shown on submit nor released.
+- "Release…" opens the grading screen's dialog "Release grades · <test>" in "Whole test" mode with nothing ticked, whichever rows the Submissions tab has ticked; the teacher can switch to "Only chosen students" and tick "Also show correct answers" there (D61, D65).
+- "Release correct answers…" asks first: "Release the correct answers?" with "This cannot be undone. Release the correct answers to every student in this course?", Cancel / Release. The button reads "Releasing…" while pending; an error shows beside it (D66, D68).
+- The card's sentence follows the same state: "Release the whole test or chosen students when grading is done." while grades can be released; "Students see their grade on submit. The correct answers go to every student in this course at once." when grades are shown on submit and only the answers are left; "Grades are released. The correct answers go to every student in this course at once." when the whole test was released and only the answers are left; no sentence when nothing is left (D68).
+- After per-student releases the badge and the Grades row read "Released to x of N" and "Release…" stays, because the whole-test release also covers students graded later; the course page's Tests tab reads the same (D61, D68, D72). A later grade raises N; an open redo takes the student out of both numbers, so a test whose only released student has an open redo reads "Not released" again (D69).
+- Ticking "Show grade after submit" and saving turns the badge and the row to "Shown on submit", swaps the button to "Release correct answers…" and removes the Submissions tab's tick column; unticking brings "Released to x of N", "Release…" and the tick boxes back, since the per-student stamps stay on the hand-ins (D61).
+- A whole-test release keeps a release date already set, and a correct-answers release keeps its first date, so a confirm from a stale page or a second tab moves neither date (D72).
+- After a release the badge, the card and the Submissions tab refresh without a reload (D60).
+- Practice tests show no button and no sentence anywhere (D31).
+
+### 19. Redo requested on the Submissions tab
+
+- A student of a non-practice test reads "Redo requested" (grey badge) when she has an open redo request and the cached counts hold her hand-in as In progress with its hand-in time (D62, D69). Her row notes "Grades kept until the redo is handed in", reads "—" under Choice, "Written & photo" and Total, has no Grade or Review button and a disabled tick box (D62, D66, D70).
+- "Students see" on her row says what she can really open now: "Grade" or "Grade + answers" when every live question she answered has a grade and grades are shown on submit, released for the whole test or released to her alone; otherwise "Answers only" or "Nothing yet" by the correct-answer flags (D65, D69). Her own release comes from one extra read of the stored hand-ins, made only while a student of the test has an open redo (D69).
+- The chip "Redo requested" sits after Still writing and is rendered only while at least one student has an open redo; a pressed chip whose count falls to 0 after a refresh behaves as All (D66, D69). The group sits between Still writing and Not started, sorted by name then student id; its bar reads "Redo requested · n" with no hint (D62, D70).
+- She counts nowhere else: not in the header's "x of N submitted", not as waiting, not in the By question strip, and not in the release badge's numbers (D62).
+- An expired timed attempt over an open redo is handed in and reads Waiting or Graded, agreeing with the header and the strip; her box stays disabled because the release status puts the redo first (D65). A flagged student who never handed in reads her plain status ("n of m answered" or Not started) and is not tickable (D69).
+- On a practice test the flag is ignored: she reads "Still writing" with "n of m answered", the practice chips are unchanged, and no "Redo requested" chip shows (D62, D65).
+
 ## Access
 
 - Every tab page, the layout and the From question bank page require a school-admin session and check that the test belongs to the course in the URL and to the session's school; otherwise not-found.
 - The posted names of every form and every zod schema stay as before (D5). `editQuestionSchema` gains the optional flag `remarkChoiceAnswers` ("1"), `AddQuestionState` gains `questionId` and `order`, `CreateTestState` gains `testId` (D14, D35).
+- Releases post stage 2's `releaseTestAction` (`mode`, `testId`, `courseId`, `alsoCorrectAnswers`, a `studentId` list in chosen mode) and `releaseCorrectAnswersAction` (`courseId`, `testId`); the release-roster route supplies the dialog's students (D60, D61). `ReleaseDialog` gains the optional `initialMode`, `initialChosenIds` and `onReleased({ mode, count })`; `ReleaseFromList` passes them through and takes its label, `variant`, `size` and `disabled` (D60, D64).
 
 ## Data rules
 
 - No new collections or indexes.
 - The re-mark writes grade rows through the existing `gradeQuestion` with `gradedBy: "system"`, so a re-marked row has the same shape as a first-marked row (D34, D35). It skips soft-deleted hand-ins (D59).
-- Release stamps `gradesReleasedAt` / `correctAnswersReleasedAt` through the existing release actions; the test service has no "already released" guard (stage 2 owns it, D57).
+- Correct answers keep their first release date: `TestService.releaseCorrectAnswers` sets `correctAnswersReleasedAt` only while unset, so every entry (the confirm button, the chosen-mode "Also show correct answers" tick) leaves a stored date alone (D72). A whole-test release likewise stamps `gradesReleasedAt` (and `correctAnswersReleasedAt` when asked) only while unset, and never a field its "show on submit" setting already covers (stage 2's write).
+- Release to selected is one chosen-mode release: one action call stamps `releasedAt` / `releasedBy` on every chosen student's active hand-in, after the server has checked that each is graded with no open redo; a refusal stamps nobody (D60). A retry after a failed release stamps `releasedAt` again.
+- "Redo requested" is a row status computed from the cached pair, never stored: an open redo, the pair In progress, a hand-in time present, and a test that is not a practice test (D62, D69). The reader forces `releasable` false on such a row (D70).
+- The Submissions reader's `test` input carries `showGradeAfterSubmit` and `gradesReleasedAt`, and `releasableStudentIds` is a required input the page computes with `releaseStatusOfPair` (D67, D69).
 - Delete test is a soft delete; the test's records stay.
 
 ## Key files
 
-Path short forms: `TP/` = `src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/`; `CP/` = `src/app/admin/(dashboard)/courses/[courseId]/`; `BC/` = `src/app/admin/(dashboard)/@breadcrumb/courses/[courseId]/tests/[testId]/`.
+Path short forms: `TP/` = `src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/`; `CP/` = `src/app/admin/(dashboard)/courses/[courseId]/`; `BC/` = `src/app/admin/(dashboard)/@breadcrumb/courses/[courseId]/tests/[testId]/`; `GP/` = `src/app/admin/(dashboard)/grading/page-body/`.
 
-- Test page shell: `TP/(tabs)/layout.tsx`, `test-tabs.tsx`, `page.tsx`; `TP/href.ts`; crumbs `BC/submissions/`, `BC/settings/`, `BC/from-bank/`.
+- Test page shell: `TP/(tabs)/layout.tsx` (header, badge and the state-following release button), `test-tabs.tsx`, `page.tsx`; `TP/href.ts`; crumbs `BC/submissions/`, `BC/settings/`, `BC/from-bank/`.
 - Readiness: `src/lib/question-readiness.ts`, `src/lib/question-anchor.ts` (the student `question-anchor.ts` re-exports it), `TP/(tabs)/question-readiness-strip.ui.tsx` and `.state.tsx`, `status-line-link.state.tsx`.
 - Cards: `TP/question-list.tsx`, `teacher-strip.ui.tsx`, `read-only-options.ui.tsx`; words in `src/lib/question-labels.ts`, `src/lib/question-type-words.ts`.
 - Editor: `TP/question-edit.state.tsx`, `src/components/question-edit-modal.state.tsx` (controlled `open` and `trigger`), `TP/question-media-picker.ui.tsx`, `TP/test-question.schema.ts`, `TP/actions.ts`.
 - Re-mark: `src/lib/choice-remark.ts`, `src/lib/grade-service.ts` (`calculateMcScore` public), `src/lib/services-singleton.ts` (`getChoiceRemarkService`).
 - Adding questions: `TP/(tabs)/questions-page.state.tsx`, `questions-toolbar.tsx`, `add-question-menu.tsx`, `empty-test.ui.tsx`, `import-json-dialog.tsx`, `TP/import-questions-form.tsx`; `TP/from-bank/page.tsx`, `TP/compose-from-pools-form.tsx`, `compose-from-pools-actions.ts`; `TP/import-ai/page.tsx`, `TP/import-ai/question-preview.ui.tsx`, `TP/import-ai/unused-pictures.ui.tsx`, `TP/import-ai/import-ai-form.state.tsx`. `TP/add-question-form.tsx` is deleted.
 - New test: `CP/create-test-form.tsx`, `CP/actions.ts`.
-- Submissions: `src/lib/test-submissions-read.ts`; `TP/(tabs)/submissions/` (`page.tsx`, `submissions-list.ui.tsx`, `submissions-list.state.tsx`, `submissions-table.ui.tsx`, `by-question-strip.ui.tsx`).
-- Settings and release: `TP/(tabs)/settings/` (`page.tsx`, `students-see-card.ui.tsx`, `delete-test-card.ui.tsx`), `TP/test-settings-panel.tsx`, `TP/delete-test-button.tsx`, `TP/(tabs)/release-wording.ts`, `release-button.tsx`, `header-release-button.tsx`.
-- E2E: `e2e/test-page-tabs.test.ts`, `question-readiness-strip.test.ts`, `question-editor.test.ts`, `question-remark.test.ts`, `from-bank.test.ts`, `add-question-menu.test.ts`, `test-submissions.test.ts`, `test-settings.test.ts`; New test in `e2e/course-page.test.ts`; the shell in `e2e/import-ai-flow.test.ts`. Helper `e2e/add-question-dialog.ts` (specs that need a question as setup add it through the dialog, D47); fixture `e2e/fixtures/questions.json`. Specs that clicked the old type sidebar seed their questions instead (D7).
+- Submissions: `src/lib/test-submissions-read.ts` (rows, Redo requested, `releasable`); `TP/(tabs)/submissions/` (`page.tsx` computes the releasable set, `submissions-list.ui.tsx` chips, selection row and "Release to selected", `submissions-list.state.tsx` ticks and the result line, `submissions-table.ui.tsx` tick boxes and badges, `by-question-strip.ui.tsx`).
+- Settings and release: `TP/(tabs)/settings/` (`page.tsx`, `students-see-card.ui.tsx`, `delete-test-card.ui.tsx`), `TP/test-settings-panel.tsx`, `TP/delete-test-button.tsx`, `TP/(tabs)/release-wording.ts` (`gradesState`, `correctAnswersState`, `releaseControl`), `TP/(tabs)/release-button.tsx` (the correct-answers confirm); stage 2's `src/lib/release-state.ts` gives the badge words.
+- Release dialog, stage 2's files edited by stage 3: `GP/release-dialog.tsx`, `GP/release-from-list.tsx` (the new props), `GP/release-students.ts` (`releaseStatusOfPair`, read only); `TP/grading/actions.ts` (`releaseTestAction` and `releaseCorrectAnswersAction` refresh `/submissions` and `/settings`); `src/lib/test-service.ts` (`releaseCorrectAnswers` keeps the first date); `src/components/ui/checkbox.tsx` (the dash for a part-ticked box).
+- E2E: `e2e/test-page-tabs.test.ts`, `question-readiness-strip.test.ts`, `question-editor.test.ts`, `question-remark.test.ts`, `from-bank.test.ts`, `add-question-menu.test.ts`, `test-submissions.test.ts` (describes "Submissions tab", "Release to selected", "Redo requested"), `test-settings.test.ts` (the release flows from the header and the card); New test in `e2e/course-page.test.ts`; the shell in `e2e/import-ai-flow.test.ts`. Helper `e2e/add-question-dialog.ts` (specs that need a question as setup add it through the dialog, D47); fixture `e2e/fixtures/questions.json`. Specs that clicked the old type sidebar seed their questions instead (D7). Visual state inventory: `e2e/visual/states/tests.md`, `e2e/visual/states.md`.
+- Unit tests for behaviors 17-19: `TP/__tests__/submissions-list.state.test.tsx`, `release-wording.test.ts`, `release-button.test.tsx`, `test-settings-panel.test.tsx`; `GP/__tests__/release-dialog-initial.test.tsx`, `release-from-list.test.tsx`; `TP/grading/__tests__/grading-page-release.test.tsx`, `release-chosen-students.test.ts`, `release-correct-answers.test.ts`; `src/lib/__tests__/test-service.test.ts`, `test-submissions-read.test.ts`.
 
 ## Commits
 
-One commit per behavior, subjects as written in `COMMIT_PLAN.md`, no co-author trailers. Build order:
+One commit per behavior, subjects as written in `COMMIT_PLAN.md`, no co-author trailers. Base `e511c042` (`origin/main` with stage 2 merged). Build order:
 
-- 1 `f39cfb81` tabs and header
-- 2 `5e2fa611` number row and status line
-- 3 `5050141c` question cards with the teacher strip
-- 4 `500cfea0` editing in the restyled dialog
-- 16 `f0939c79` re-mark after a changed answer key
-- 5 `9686c40b` writing a new question
-- 6 `a69ea692` From question bank page
-- 7 `85968f63` one Add question menu and the JSON dialog
-- 8 `57097489` empty test
-- 9 `20c9d530` Import with AI in the new shell
-- 10 `44e763e7` New test dialog
-- 11 `3884dda1` Submissions table
-- 12 `d5518df5` By question strip
-- 13 `ed975534` chips, search and pinned header
-- 14 `8377e945` Settings form and Delete test card
-- 15 `c572a8e7` release badge, card and Release…
+- 1 `9c5775c9` tabs and header
+- 2 `2d28bbb5` number row and status line
+- 3 `fe94f698` question cards with the teacher strip
+- 4 `648cd994` editing in the restyled dialog
+- 16 `8597de8d` re-mark after a changed answer key
+- 5 `aa88abc0` writing a new question
+- 6 `3c6cbf55` From question bank page
+- 7 `b3befe30` one Add question menu and the JSON dialog
+- 8 `0b028766` empty test
+- 9 `1508f9a7` Import with AI in the new shell
+- 10 `9f86cb08` New test dialog
+- 11 `1db29d01` Submissions table
+- 12 `70484345` By question strip
+- 13 `d12970fe` chips, search and pinned header
+- 14 `b4f870e4` Settings form and Delete test card
+- 15 `b953232d` release badge and What students can see card
+- spec `77420e6d` living spec for behaviors 1-16
+- 17 `285cf5df` Release to selected
+- 18 `41441eec` one release flow with a state-following button
+- 19 `3a5cb892` Redo requested
 
-The per-behavior count matches: 16 behavior commits on top of base `54c77f85`, 16 behaviors done. This spec is the 17th commit, on top of them.
+The per-behavior count matches: 19 behavior commits plus the first spec commit on top of base `e511c042`, 19 behaviors done. This spec update is the 21st commit, on top of them.
 
 ## Verification
 
 - Test level: Playwright e2e against a real Next dev server and MongoDB for the flows, vitest with real services on a per-test database for the server pages (D4). The e2e runs used port 3026 with their own dist folder and database, because port 3016 was held by a process this run did not start (D40).
-- Quality checkpoints: six, after behaviors 1-3, 4 and 16, 5-6, 7-9, 10-12 and 13-15 (build order). Findings were fixed and folded into their behavior commits; re-checks followed.
-- Conformance: a validation note exists for each behavior (`VALIDATION_STEP_1.md` to `VALIDATION_STEP_16.md`); all 16 were judged to match the plan.
-- Adversarial revalidation: risks R1-R47 plus one extra finding were checked by code reading at tip `cec9ae51` (`ADVERSARIAL_REVALIDATION.md`). Fixed and folded (D58): status-line links in Student view, the stale JSON import line, the second grades Release… on the Settings tab, the row order when rows lack a hand-in time, the empty header strip on phones, the time field under Practice. Accepted, not fixed: see [Open items](#open-items).
+- Quality checkpoints: seven, after behaviors 1-3, 4 and 16, 5-6, 7-9, 10-12, 13-15 and 17-19 (build order). Findings were fixed and folded into their behavior commits; re-checks followed.
+- Conformance: a validation note exists for each behavior (`VALIDATION_STEP_1.md` to `VALIDATION_STEP_19.md`); all 19 were judged to match the plan.
+- Adversarial revalidation, behaviors 1-16: risks R1-R47 plus one extra finding, by code reading (`ADVERSARIAL_REVALIDATION.md`, groups 1-3). Fixed and folded (D58): status-line links in Student view, the stale JSON import line, the row order when rows lack a hand-in time, the empty header strip on phones, the time field under Practice. Accepted, not fixed: see [Open items](#open-items).
+- Adversarial revalidation, behaviors 17-19: risks R60-R79, by code reading plus the reader and dialog vitest files (`ADVERSARIAL_REVALIDATION.md`, group 4). Two low findings: a second confirm moved the correct-answers date (fixed, D72: the service keeps the first date, pinned by `test-service.test.ts` and `release-chosen-students.test.ts`); a database error between the two writes of a chosen release with "Also show correct answers" (accepted, D72; see Open items).
 - The question-remark e2e found that the traced grade service returns a Promise, which was being stored as the score; fixed with an await and pinned by a vitest (D45).
-- Mutation pass (D39): 30 mutants, 24 killed, 6 survived at first (D59). Three survivors got tests and were killed: the re-mark skipping soft-deleted hand-ins, the header button releasing grades rather than correct answers, and Total "—" for an assumed hand-in. Three were equivalent mutants (the saved solution on re-mark, the confirm disabled while pending, `needsAnswerKey` at >= 2 vs >= 1); no change.
-- Earlier check at tip `cec9ae51`, before the fix rounds: `pnpm test` 308 files / 2184 tests passed; `pnpm test:e2e` 202 of 202 passed; `tsc --noEmit` clean; `pnpm lint` clean in `src/` and `e2e/`. Overlap check: none of the stage-2 files is touched except the one keyword in `grade-service.ts`.
-- After the fix rounds (tips `4617f778`, `5c55a030`, `c572a8e7`): each fix was folded through a detached worktree and `git diff <pre-fold tip> HEAD` was empty after every fold.
-- Full run on the finished tip `e22f93cd`, done by a test agent: `pnpm test` 314 files / 2205 tests passed; full e2e 202 passed, 0 failed, 0 flaky; `tsc --noEmit` clean; `pnpm lint` reports 5 format errors, all in uncommitted `.claude/` and `.ai-rules.json` files, none in stage-3 files.
+- Mutation pass, behaviors 1-16 (D39): 30 mutants, 24 killed, 6 survived at first (D59). Three survivors got tests and were killed: the re-mark skipping soft-deleted hand-ins, the header button's release kind, and Total "—" for an assumed hand-in. Three were equivalent mutants (the saved solution on re-mark, the confirm disabled while pending, `needsAnswerKey` at >= 2 vs >= 1); no change.
+- Mutation pass, behaviors 17-19 (`MUTATION_RESULTS_17_19.json`): 9 mutants, 9 killed: the effective selection ignoring `releasable`, the dialog keeping pre-ticked ids that are not Graded, the page marking every pair releasable, "Release…" gone after a per-student release, a whole release shown without its date, the correct-answers release overwriting its first date, the redo status without the In progress gate, the redo status on a practice test, and "Students see" ignoring her own release.
+- Hydration: the dev-only hydration mismatch on the Questions tab was traced to the React canary Next 16.1.6 ships, present on `origin/main` before stage 3 and fixed upstream in Next 16.4.6 (D71, `HYDRATION_FIX.md`; see Open items). No stage-3 change.
+- Before the rebase onto stage 2, full runs on the 16-behavior branch: `pnpm test` 314 files / 2205 tests passed; full e2e 202 passed, 0 failed, 0 flaky; `tsc --noEmit` clean; `pnpm lint` clean in stage-3 files. After every fix fold, `git diff <pre-fold tip> HEAD` was empty.
+- Behaviors 17-19 fix fold (D72): `tsc --noEmit` clean; the release vitest files (63 tests) green; e2e `test-settings.test.ts` and `grading-release.test.ts` 14 passed; `git diff <pre-fold tip> HEAD` empty.
+- Full suite on `3a5cb892`, whose code is identical to the tip (the tip only changes this spec): `pnpm test` 2442 of 2443 passed, the one failure a 5 s timeout in the untouched student course page test, which passed 2/2 alone. Full e2e 305 passed, 6 failed, 36 not run; all six failures are the shared "Create Student → created successfully" setup step timing out under load (the same flake stage 2's spec records), and every affected spec passed alone: lms-flow 15/15, mc-edge-cases 10/10, question-navigator 6/6, question-remark 5/5, redo-flow 12/12. `tsc --noEmit` clean. Lint reports 5 format errors, all in `.claude/` and `.ai-rules.json`, none in `src` or `e2e`. Every AI request in the e2e log came from the in-process mock; none reached a provider.
 - The visual tours (`e2e/visual/`) were not re-run in full after the last fixes. See the tour failures under [Open items](#open-items).
 
 ## Open items
 
-- **Release to selected students (stage item 14) is held until stage 2 merges (D2).** Stage 2's release dialog and release API are unmerged and still changing; after the rebase onto main, item 14 is built on them. Until then a per-student release made from the grading page opens that student's grade while the test's badge still reads "Not released".
-- **Release re-stamp from a second tab or a second dialog.** The test service's `releaseGrades` has no "already released" guard, so a confirm from a stale page stamps the release date again. Stage 3 removes the triggers it owns: the button disappears once released, and the Settings tab shows one grades Release… (D15, D57, D58). The guard itself is stage 2's `test-service.ts` change and closes the remaining two-tab case after the merge.
 - **A re-mark cut off by a database error cannot be redone from the screen (accepted, D58).** The question is saved before the re-mark runs student by student; if the loop dies midway, some students keep old scores, and on retry the stored key equals the form so the box never shows again. Needs a database failure mid-loop; a proper fix redesigns save-plus-re-mark storage.
 - **Stale pool sizes on From question bank (accepted, D58).** After a refused or partial draw the page refreshes with smaller pool sizes while the ticks and counts stay, so the summary can read "5 of 2". The server adds only what exists and the result line is right. Needs another teacher emptying a pool between page load and submit.
 - **Zero pools show a note and a link, not a disabled Add (accepted, D58).** D33 said "Add disabled"; the page shows "No question pools exist yet." with "Open question bank" and no Add or Cancel. The breadcrumb leads back.
 - **A written question switched to a choice type after students answered leaves them Waiting (accepted, D58).** The ungraded written answers still count as waiting (existing rule), so the row reads Waiting with Grade and the header counts them, while the By question strip shows the question as auto-graded with 0 waiting. Stage 3 only shows the mismatch; needs a type switch after answers.
+- **A database error between the two writes of a chosen release leaves the table stale (accepted, D72).** With "Also show correct answers" ticked, the chosen students' grades are stamped first and the correct answers second; if the second write fails the dialog says "Failed to release", the rows still read "Nothing yet" and the ticks stay, while those students can already open their grades. A reload shows the real state; a retry works and stamps `releasedAt` again. Needs a database failure between two writes; the write order is stage 2's.
+- **Questions-tab hydration mismatch in dev (D71).** The React canary in Next 16.1.6 drops a `useId` fork when it replays a fragment whose server-component row is still loading, so under load the dev console reports mismatched radix ids on the Questions tab (0 of 36 idle loads, 3 of 6 with the HTML tail held back). Present on `origin/main`; dev-only; fixed upstream in Next 16.4.6 (React #35518). No change in stage 3; a Next upgrade is separate work. Repro specs: `tmp/revamp-stage-3/hydration/`.
+- **Redo flag on a practice test: the picker and the Submissions tab disagree (D65).** A redo requested before a test was switched to practice stays flagged; the Submissions tab reads her "Still writing" with "n of m answered", while stage 2's grading-screen picker lists her under Redo requested. Stage 3 pins its own word only.
+- **"Release…" stays after every graded student was released one by one (intended, D72).** With "Released to 3 of 3" the header and the card still offer "Release…" until the whole test is released, because that release also covers students graded later (D68).
 - **Visual tours, pre-existing failures outside stage 3.** `e2e/visual/student.tour.ts` "test on first open, nothing answered" (around line 201) and "countdown running after Start" (line 307); `e2e/visual/pools.tour.ts:272` clicks a radio "Compare side by side" that the UI names "Side-by-side comparison"; `e2e/visual/grading.tour.ts:204` "submitted student with a blank free-text answer". The verification round reported these as pre-existing and outside stage 3's changes; the tours were not re-run in full after the last fixes.
 - **"Answers only" is true for choice answers only (accepted, D36).** A Waiting row reads "Answers only" when correct answers are open, but the student page shows a written question's model answer only once it is graded.
 - **The test breadcrumb does not check the course id.** A same-school test opened under the wrong course shows the test title in the crumb next to the not-found page.
 - **Focus after "Add explanation".** Saving an explanation from that link removes the link, which unmounts the dialog host, so focus is not handed back.
 - **Behaviors 2-4 alone keep the dead status-line link in Student view.** The fix lives in behavior 5's commit, because the page provider it needs does not exist before then; HEAD is correct.
+- **Student-creation setup step times out under load (pre-existing, not stage 3).** In the full e2e run the shared "Create Student → created successfully" step timed out six times across five specs (lms-flow, mc-edge-cases, question-navigator, question-remark, redo-flow); each passed alone. Stage 2's spec records the same flake.
