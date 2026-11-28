@@ -26,8 +26,6 @@ function renderPanel() {
       timeLimitMinutes={null}
       isPractice={false}
       answerRevealMode="diff"
-      gradesReleasedAt={null}
-      correctAnswersReleasedAt={null}
     />,
   );
 }

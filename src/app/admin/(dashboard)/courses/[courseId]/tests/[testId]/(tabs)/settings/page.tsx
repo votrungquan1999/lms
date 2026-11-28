@@ -1,5 +1,6 @@
 import { loadOwnedTestPage } from "../../owned-test-page";
 import { TestSettingsPanel } from "../../test-settings-panel";
+import { DeleteTestCard } from "./delete-test-card.ui";
 
 export const metadata = {
   title: "Test Settings — LMS Admin",
@@ -19,16 +20,19 @@ export default async function TestSettingsPage({
   const { test } = await loadOwnedTestPage(params);
 
   return (
-    <TestSettingsPanel
-      courseId={courseId}
-      testId={testId}
-      showGradeAfterSubmit={test.showGradeAfterSubmit}
-      showCorrectAnswerAfterSubmit={test.showCorrectAnswerAfterSubmit}
-      timeLimitMinutes={test.timeLimitMinutes}
-      isPractice={test.isPractice}
-      answerRevealMode={test.answerRevealMode}
-      gradesReleasedAt={test.gradesReleasedAt}
-      correctAnswersReleasedAt={test.correctAnswersReleasedAt}
-    />
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <TestSettingsPanel
+        courseId={courseId}
+        testId={testId}
+        showGradeAfterSubmit={test.showGradeAfterSubmit}
+        showCorrectAnswerAfterSubmit={test.showCorrectAnswerAfterSubmit}
+        timeLimitMinutes={test.timeLimitMinutes}
+        isPractice={test.isPractice}
+        answerRevealMode={test.answerRevealMode}
+      />
+      <div className="space-y-6">
+        <DeleteTestCard courseId={courseId} testId={testId} />
+      </div>
+    </div>
   );
 }

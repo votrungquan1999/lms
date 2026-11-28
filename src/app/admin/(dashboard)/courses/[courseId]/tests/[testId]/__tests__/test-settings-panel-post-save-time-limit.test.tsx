@@ -26,8 +26,6 @@ function renderPanel(
       timeLimitMinutes={30}
       isPractice={false}
       answerRevealMode="diff"
-      gradesReleasedAt={null}
-      correctAnswersReleasedAt={null}
       {...props}
     />,
   );
@@ -59,8 +57,6 @@ describe("Feature: Test Settings Panel — time-limit box after a Practice save"
         timeLimitMinutes={null}
         isPractice={true}
         answerRevealMode="diff"
-        gradesReleasedAt={null}
-        correctAnswersReleasedAt={null}
       />,
     );
 

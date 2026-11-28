@@ -5,7 +5,6 @@ import { Button } from "src/components/ui/button";
 import type { QuestionType } from "src/lib/question-service";
 import { questionTypeSummary } from "src/lib/question-type-words";
 import { getSchoolGradingCounts } from "src/lib/school-grading-counts";
-import { DeleteTestButton } from "../delete-test-button";
 import { buildTestGradingHref } from "../href";
 import { loadOwnedTestPage } from "../owned-test-page";
 import { TestTabs } from "./test-tabs";
@@ -19,7 +18,7 @@ const NO_TYPE_COUNTS: Record<QuestionType, number> = {
 
 /**
  * The test page frame shared by the Questions, Submissions and Settings tabs:
- * the title, a counts line, the Grade button, Delete Test and the tab strip.
+ * the title, a counts line, the Grade button and the tab strip.
  */
 export default async function TestTabsLayout({
   children,
@@ -74,7 +73,6 @@ export default async function TestTabsLayout({
               {waiting > 0 ? `Grade · ${waiting} waiting` : "Grade"}
             </Link>
           </Button>
-          <DeleteTestButton testId={testId} courseId={courseId} />
         </div>
       </header>
 

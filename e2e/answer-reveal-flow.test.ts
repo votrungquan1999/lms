@@ -199,7 +199,7 @@ test.describe("Answer Reveal — plain mode", () => {
 });
 
 // ─── Scenario B: Diff mode — side-by-side comparison ─────────────────────────
-// The test is explicitly switched to "diff" via the Test Settings panel, and
+// The test is explicitly switched to "diff" via the Test settings form, and
 // the admin DOES enter a per-student solution that differs from the
 // student's answer, so the diff has something real to show.
 
@@ -237,15 +237,14 @@ test.describe("Answer Reveal — diff mode", () => {
     await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
 
     // Switch this test's reveal mode to side-by-side comparison ("diff") via
-    // the Test Settings panel — the setting the product exposes for this.
-    // By id: the New question dialog's per-question override radio shares this wording.
+    // the Test settings form — the setting the product exposes for this.
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByText(TEST_TITLE).click();
     const tabs = page.getByRole("navigation", { name: "Test sections" });
     await tabs.getByRole("link", { name: "Settings" }).click();
-    await page.locator("#answer-reveal-diff").click();
-    await page.getByRole("button", { name: "Save Settings" }).click();
+    await page.getByRole("radio", { name: "Side-by-side comparison" }).click();
+    await page.getByRole("button", { name: "Save settings" }).click();
     await expect(page.getByText("Settings saved")).toBeVisible({
       timeout: 10000,
     });

@@ -148,8 +148,8 @@ async function recreateSandboxTest(
   await page.goto(`/admin/courses/${courseId}`);
 
   if ((await testLink().count()) > 0) {
-    await page.goto(await hrefOf(testLink().first()));
-    await page.getByRole("button", { name: "Delete Test" }).click();
+    await page.goto(`${await hrefOf(testLink().first())}/settings`);
+    await page.getByRole("button", { name: "Delete test…" }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(async () => {
       await page.goto(`/admin/courses/${courseId}`);

@@ -66,7 +66,7 @@ describe("Feature: Test Settings Panel — admin sets a time limit", () => {
     });
     render(ui);
 
-    const input = screen.getByLabelText(/time limit \(minutes\)/i);
+    const input = screen.getByLabelText(/time limit in minutes/i);
     expect(input).toBeInTheDocument();
     expect((input as HTMLInputElement).value).toBe("");
   });
@@ -90,7 +90,7 @@ describe("Feature: Test Settings Panel — admin sets a time limit", () => {
     });
     render(ui);
 
-    await user.type(screen.getByLabelText(/time limit \(minutes\)/i), "45");
+    await user.type(screen.getByLabelText(/time limit in minutes/i), "45");
     await user.click(screen.getByRole("button", { name: /save settings/i }));
 
     await waitFor(async () => {
@@ -126,7 +126,7 @@ describe("Feature: Test Settings Panel — admin sets a time limit", () => {
     });
     render(ui);
 
-    const input = screen.getByLabelText(/time limit \(minutes\)/i);
+    const input = screen.getByLabelText(/time limit in minutes/i);
     expect((input as HTMLInputElement).value).toBe("30");
     await user.clear(input);
     await user.click(screen.getByRole("button", { name: /save settings/i }));

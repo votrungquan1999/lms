@@ -30,7 +30,7 @@ export function DeleteTestButton({ courseId, testId }: DeleteTestButtonProps) {
         <AlertDialogTrigger asChild>
           <Button variant="destructive" className="gap-2">
             <Trash2 className="w-4 h-4" />
-            Delete Test
+            Delete test…
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>

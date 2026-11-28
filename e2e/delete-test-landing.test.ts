@@ -16,8 +16,8 @@ test.describe("Deleting a test from its own page", () => {
       return { courseId, testId };
     });
 
-    await page.goto(`/admin/courses/${courseId}/tests/${testId}`);
-    const deleteButton = page.getByRole("button", { name: "Delete Test" });
+    await page.goto(`/admin/courses/${courseId}/tests/${testId}/settings`);
+    const deleteButton = page.getByRole("button", { name: "Delete test…" });
     await expect(deleteButton).toBeVisible();
     await hydrated(deleteButton);
     await deleteButton.click();

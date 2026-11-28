@@ -137,7 +137,11 @@ test("tests: a brand-new test with no questions", async ({ page }) => {
     await expect(
       page.getByRole("heading", { name: SCRATCH_TITLE, level: 1 }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Delete Test" }).click();
+    await page
+      .getByRole("navigation", { name: "Test sections" })
+      .getByRole("link", { name: "Settings" })
+      .click();
+    await page.getByRole("button", { name: "Delete test…" }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(async () => {
       await page.goto(COURSE_URL);
@@ -349,9 +353,9 @@ test("tests: settings saved with practice on", async ({ page }) => {
     .getByRole("link", { name: "Settings" })
     .click();
 
-  await page.getByLabel("Practice test (no grades, reveal-on-answer)").click();
+  await page.getByLabel("Practice test").click();
   await expect(page.locator("#time-limit-minutes")).toBeDisabled();
-  await page.getByRole("button", { name: "Save Settings" }).click();
+  await page.getByRole("button", { name: "Save settings" }).click();
 
   await expect(page.getByText("Settings saved")).toBeVisible({
     timeout: 20000,

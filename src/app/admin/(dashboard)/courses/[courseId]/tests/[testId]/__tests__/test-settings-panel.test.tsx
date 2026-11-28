@@ -178,72 +178,7 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
     // The box (and the time limit it disables) must still reflect the
     // saved choice, not revert to its pre-submit value.
     expect(practiceCheckbox).toBeChecked();
-    expect(screen.getByLabelText(/time limit \(minutes\)/i)).toBeDisabled();
-  });
-
-  it("renders the formatted release dates in muted text when both are set", async () => {
-    const services = getTestServices();
-    const course = await services.courseService.createCourse({
-      title: "Course",
-      description: "",
-      createdBy: "admin",
-    });
-    const test = await services.testService.createTest(course.id, {
-      title: "Test",
-      description: "",
-      createdBy: "admin",
-    });
-    // Set both release timestamps via the existing release mutators.
-    await services.testService.releaseGrades(test.id, "admin");
-    await services.testService.releaseCorrectAnswers(test.id, "admin");
-
-    const fresh = await services.testService.getTest(test.id);
-    if (!fresh) throw new Error("seeded test missing after release mutators");
-    const expectedGrades = (fresh.gradesReleasedAt as Date).toLocaleDateString(
-      "en-US",
-    );
-    const expectedCorrect = (
-      fresh.correctAnswersReleasedAt as Date
-    ).toLocaleDateString("en-US");
-
-    const ui = await TestDetailPage({
-      params: Promise.resolve({ courseId: course.id, testId: test.id }),
-    });
-    render(ui);
-
-    expect(
-      screen.getByText(new RegExp(`grades released at ${expectedGrades}`, "i")),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        new RegExp(`correct answers released at ${expectedCorrect}`, "i"),
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("renders 'Not released' muted text when each release timestamp is null", async () => {
-    const services = getTestServices();
-    const course = await services.courseService.createCourse({
-      title: "Course",
-      description: "",
-      createdBy: "admin",
-    });
-    const test = await services.testService.createTest(course.id, {
-      title: "Test",
-      description: "",
-      createdBy: "admin",
-    });
-    // Both release timestamps remain null after createTest's defaults.
-
-    const ui = await TestDetailPage({
-      params: Promise.resolve({ courseId: course.id, testId: test.id }),
-    });
-    render(ui);
-
-    expect(screen.getByText(/grades: not released/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/correct answers: not released/i),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/time limit in minutes/i)).toBeDisabled();
   });
 
   it("hides the saved confirmation once a control changes again without saving", async () => {

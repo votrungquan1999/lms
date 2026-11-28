@@ -64,12 +64,9 @@ describe("Feature: Test Settings Panel — answer-reveal display choice", () => 
     });
     const { unmount } = render(firstVisit);
 
-    // Scoped to the settings panel — the Add Question form on this same
-    // page now shares the exact "Side-by-side comparison"/"Correct answer
-    // written out plainly" wording for its own per-question override.
     const settingsPanel = screen
-      .getByRole("heading", { name: "Test Settings" })
-      .closest("div");
+      .getByRole("heading", { name: "Test settings" })
+      .closest("form");
     if (!settingsPanel) throw new Error("Expected the settings panel to exist");
 
     // Given: the test starts on side-by-side comparison
@@ -98,8 +95,8 @@ describe("Feature: Test Settings Panel — answer-reveal display choice", () => 
     render(secondVisit);
 
     const settingsPanelAgain = screen
-      .getByRole("heading", { name: "Test Settings" })
-      .closest("div");
+      .getByRole("heading", { name: "Test settings" })
+      .closest("form");
     if (!settingsPanelAgain) {
       throw new Error("Expected the settings panel to exist");
     }

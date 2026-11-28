@@ -10,28 +10,6 @@ import {
 } from "./seed";
 
 test.describe("Test page layout", () => {
-  test("an unbroken test title never pushes the Delete Test button off the test page", async ({
-    page,
-  }) => {
-    // No hyphens: browsers treat "-" as a soft break point even without a
-    // wrap utility, so a hyphenated string would not reproduce the overflow.
-    const unbrokenTitle =
-      "[layout] averylongunbrokentesttitlethatshouldwrapinsteadofoverflowing1234567890";
-    const { courseId, testId } = await withDb(async (db) => {
-      const courseId = await insertCourse(db);
-      const testId = await insertTest(db, courseId, { title: unbrokenTitle });
-      return { courseId, testId };
-    });
-
-    await page.goto(`/admin/courses/${courseId}/tests/${testId}`);
-    await expect(
-      page.getByRole("heading", { name: unbrokenTitle }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Delete Test" }),
-    ).toBeInViewport({ ratio: 1 });
-  });
-
   test("the pool grid and summary fill the full available width of the From question bank page", async ({
     page,
   }) => {

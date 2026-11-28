@@ -23,8 +23,6 @@ function renderPanel(overrides?: {
       timeLimitMinutes={overrides?.timeLimitMinutes ?? 30}
       isPractice={overrides?.isPractice ?? false}
       answerRevealMode="diff"
-      gradesReleasedAt={null}
-      correctAnswersReleasedAt={null}
     />,
   );
 }
@@ -40,5 +38,20 @@ describe("Feature: Test Settings Panel — R10 practice/time-limit coupling", ()
     await user.click(screen.getByRole("checkbox", { name: /practice test/i }));
 
     expect(timeLimit).toBeDisabled();
+  });
+
+  it("shows the time field blank while Practice test is ticked and the saved minutes again once it is unticked", async () => {
+    const user = userEvent.setup();
+    renderPanel({ timeLimitMinutes: 30, isPractice: false });
+    const timeLimit = screen.getByLabelText(/time limit/i);
+    expect(timeLimit).toHaveValue(30);
+
+    await user.click(screen.getByRole("checkbox", { name: /practice test/i }));
+
+    expect(screen.getByLabelText(/time limit/i)).toHaveValue(null);
+
+    await user.click(screen.getByRole("checkbox", { name: /practice test/i }));
+
+    expect(screen.getByLabelText(/time limit/i)).toHaveValue(30);
   });
 });

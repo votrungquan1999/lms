@@ -137,8 +137,12 @@ async function deleteDrillTests(page: Page): Promise<void> {
     await expect(
       page.getByRole("heading", { name: DRILL_TITLE, level: 1 }),
     ).toBeVisible();
-    await hydrated(page.getByRole("button", { name: "Delete Test" }));
-    await page.getByRole("button", { name: "Delete Test" }).click();
+    await page
+      .getByRole("navigation", { name: "Test sections" })
+      .getByRole("link", { name: "Settings" })
+      .click();
+    await hydrated(page.getByRole("button", { name: "Delete test…" }));
+    await page.getByRole("button", { name: "Delete test…" }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(async () => {
       await page.goto(ADMIN_COURSE_URL);
@@ -286,8 +290,8 @@ test.describe("student setup: scratch timed test", () => {
       .getByRole("navigation", { name: "Test sections" })
       .getByRole("link", { name: "Settings" })
       .click();
-    await page.getByLabel("Time limit (minutes)").fill(String(DRILL_MINUTES));
-    await page.getByRole("button", { name: "Save Settings" }).click();
+    await page.getByLabel("Time limit in minutes").fill(String(DRILL_MINUTES));
+    await page.getByRole("button", { name: "Save settings" }).click();
     await expect(page.getByText("Settings saved")).toBeVisible({
       timeout: 20000,
     });

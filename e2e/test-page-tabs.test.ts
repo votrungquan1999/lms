@@ -113,7 +113,7 @@ test.describe("Test page tabs", () => {
       main.getByRole("link", { name: "Grade · 2 waiting" }),
     ).toHaveAttribute("href", `${base}/grading`);
 
-    // And Questions is the current tab, with Delete Test still in the header
+    // And Questions is the current tab, and the header has no Delete button
     await expect(tabs.getByRole("link", { name: "Questions" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -122,8 +122,8 @@ test.describe("Test page tabs", () => {
       tabs.getByRole("link", { name: "Submissions" }),
     ).not.toHaveAttribute("aria-current", "page");
     await expect(
-      main.getByRole("button", { name: "Delete Test" }),
-    ).toBeVisible();
+      main.getByRole("button", { name: /delete test/i }),
+    ).toHaveCount(0);
     await expect(main.getByText("Time limit")).toHaveCount(0);
 
     // When they open Submissions
