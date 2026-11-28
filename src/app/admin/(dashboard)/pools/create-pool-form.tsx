@@ -48,13 +48,13 @@ export function CreatePoolDialog({ schoolId }: { schoolId: string }) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button>Add Pool</Button>
+        <Button>New pool</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create Pool</DialogTitle>
+          <DialogTitle>New pool</DialogTitle>
           <DialogDescription>
-            Add a question pool to author reusable questions for any test.
+            A pool holds questions you write once and reuse in any test.
           </DialogDescription>
         </DialogHeader>
 
@@ -67,7 +67,7 @@ export function CreatePoolDialog({ schoolId }: { schoolId: string }) {
           <ExpectedSchoolField schoolId={schoolId} />
 
           <div className="space-y-2">
-            <Label htmlFor="name">Pool Name</Label>
+            <Label htmlFor="name">Name</Label>
             <Input
               id="name"
               name="name"
@@ -92,18 +92,22 @@ export function CreatePoolDialog({ schoolId }: { schoolId: string }) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              name="description"
-              placeholder="Optional pool description"
-              rows={3}
-            />
+            <Label htmlFor="description">Description (optional)</Label>
+            <Textarea id="description" name="description" rows={3} />
           </div>
 
-          <Button type="submit" disabled={isPending} className="w-full">
-            {isPending ? "Creating…" : "Create Pool"}
-          </Button>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? "Creating…" : "Create pool"}
+            </Button>
+          </div>
         </form>
 
         {!dismissed && state?.success && (

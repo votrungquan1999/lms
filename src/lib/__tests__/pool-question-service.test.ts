@@ -735,3 +735,49 @@ describe("pool→test isolation (Step 30 — regression pin)", () => {
     },
   );
 });
+
+describe("countByPoolIds — one read counts the live questions of many pools", () => {
+  dbIt(
+    "counts each pool's questions, skipping deleted ones and other schools' rows",
+    async ({ db }) => {
+      await insertRawPool(db, "pool-1");
+      await insertRawPool(db, "pool-2");
+      await insertRawPool(db, "pool-3");
+      const service = new PoolQuestionService(
+        db,
+        TEST_SCHOOL_ID,
+        new QuestionPoolService(db, TEST_SCHOOL_ID),
+      );
+      const input = { content: "Body", createdBy: "admin-1" };
+      const doomed = await service.addPoolQuestion("pool-1", {
+        ...input,
+        title: "Q1",
+      });
+      await service.addPoolQuestion("pool-1", { ...input, title: "Q2" });
+      await service.addPoolQuestion("pool-1", { ...input, title: "Q3" });
+      await service.addPoolQuestion("pool-2", { ...input, title: "Q4" });
+      await service.deletePoolQuestion(doomed.id, "admin-2");
+      // A row of another school under the same pool id must not be counted.
+      const stray = await db
+        .collection<PoolQuestionDocument>("pool_question")
+        .findOne({ title: "Q4" });
+      await db.collection("pool_question").insertOne({
+        ...stray,
+        _id: undefined,
+        id: "other-school-question",
+        schoolId: "00000000-0000-4000-8000-0000000000ff",
+        poolId: "pool-2",
+      });
+
+      const counts = await service.countByPoolIds([
+        "pool-1",
+        "pool-2",
+        "pool-3",
+      ]);
+
+      expect(counts.get("pool-1")).toBe(2);
+      expect(counts.get("pool-2")).toBe(1);
+      expect(counts.get("pool-3")).toBeUndefined();
+    },
+  );
+});

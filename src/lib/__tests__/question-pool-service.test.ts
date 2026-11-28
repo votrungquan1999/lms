@@ -54,6 +54,33 @@ describe("QuestionPoolService", () => {
     },
   );
 
+  dbIt(
+    "lists pools created at the same instant in id order, newest id first",
+    async ({ db }) => {
+      const service = new QuestionPoolService(db, TEST_SCHOOL_ID);
+      const sameInstant = new Date("2026-01-01T00:00:00.000Z");
+      const poolDoc = (id: string): QuestionPoolDocument => ({
+        id,
+        name: id,
+        description: "",
+        createdAt: sameInstant,
+        createdBy: "admin-1",
+        updatedAt: null,
+        updatedBy: null,
+        deletedAt: null,
+        deletedBy: null,
+        schoolId: TEST_SCHOOL_ID,
+      });
+      await db
+        .collection<QuestionPoolDocument>("question_pool")
+        .insertMany([poolDoc("pool-a"), poolDoc("pool-c"), poolDoc("pool-b")]);
+
+      const pools = await service.listPools();
+
+      expect(pools.map((p) => p.id)).toEqual(["pool-c", "pool-b", "pool-a"]);
+    },
+  );
+
   dbIt("renames a pool, leaving its description intact", async ({ db }) => {
     const service = new QuestionPoolService(db, TEST_SCHOOL_ID);
 

@@ -37,15 +37,13 @@ test.describe("Question pool → compose test flow", () => {
   test("admin creates a pool from the Question Bank", async ({ page }) => {
     await page.goto("/admin/pools");
     await expect(
-      page.getByRole("heading", { name: "Question Bank" }),
+      page.getByRole("heading", { name: "Question bank" }),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: "Add Pool" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Create Pool" }),
-    ).toBeVisible();
-    await page.getByLabel("Pool Name").fill(POOL_NAME);
-    await page.getByRole("button", { name: "Create Pool" }).click();
+    await page.getByRole("button", { name: "New pool" }).click();
+    await expect(page.getByRole("heading", { name: "New pool" })).toBeVisible();
+    await page.getByLabel("Name").fill(POOL_NAME);
+    await page.getByRole("button", { name: "Create pool" }).click();
     await expect(page.getByText("created successfully")).toBeVisible({
       timeout: 10000,
     });

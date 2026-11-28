@@ -4,11 +4,11 @@ Every row this tour creates is prefixed `[pools] `, and `resetOwnFixtures()` del
 
 ### Pools list — /admin/pools
 
-- [T1] pools/list-empty: no pools at all, the "No pools yet" placeholder (page.tsx:74-78)
-- [T1] pools/list-one: one pool, "1 pool" / "0 questions" singular counts (page.tsx:39, 58-60)
-- [T1] pools/list-many: three pools — a normal name, a long spaced name, an unbroken email-like name — with 3 / 1 / 0 question counts, and one pool with no description (page.tsx:45-72)
-- [T1] pools/create-dialog-blank: Create Pool dialog just opened, both fields empty (create-pool-form.tsx:41-67)
-- [T2] pools/create-dialog-success: green success banner inside the still-open dialog after a pool is created (create-pool-form.tsx:69-73)
+- [T1] pools/list-empty: no pools at all, the "No pools yet" placeholder (page.tsx:54-58)
+- [T1] pools/list-one: one pool: the subtitle reads "1 pool · reusable questions you can draw into any test", the table title "Pools (1)", and the row shows the "No questions yet" badge (page.tsx:30-33, 40-48, pools-table.ui.tsx:63-67)
+- [T1] pools/list-many: three pools — a normal name, a long spaced name, an unbroken email-like name — with "3 questions" / "1 question" / "No questions yet", an Open button on each row, and one pool with no description (page.tsx:40-48, pools-table.ui.tsx:57-95)
+- [T1] pools/create-dialog-blank: "New pool" dialog just opened, Name and Description (optional) empty (create-pool-form.tsx:48-111)
+- [T2] pools/create-dialog-success: green success banner inside the still-open dialog after a pool is created (create-pool-form.tsx:113-117)
 
 ### Pool detail — /admin/pools/[poolId]
 

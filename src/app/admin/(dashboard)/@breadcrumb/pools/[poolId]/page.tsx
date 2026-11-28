@@ -32,7 +32,7 @@ export default async function PoolDetailBreadcrumb({
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
-            <Link href="/admin/pools">Question Bank</Link>
+            <Link href="/admin/pools">Question bank</Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator />

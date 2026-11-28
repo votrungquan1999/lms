@@ -71,11 +71,11 @@ describe("Feature: a create dialog carries the school its page was opened in", (
     expect(postedSchoolId()).toBe(school.id);
   });
 
-  it("the pools page's Add Pool dialog posts the page's school", async () => {
+  it("the pools page's New pool dialog posts the page's school", async () => {
     const user = userEvent.setup();
     render(await PoolsPage());
 
-    await user.click(screen.getByRole("button", { name: "Add Pool" }));
+    await user.click(screen.getByRole("button", { name: "New pool" }));
 
     expect(postedSchoolId()).toBe(school.id);
   });

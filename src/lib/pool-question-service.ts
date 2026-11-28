@@ -313,6 +313,32 @@ export class PoolQuestionService {
   }
 
   /**
+   * Counts the live questions of many pools in one read.
+   * @param poolIds - The pools to count.
+   * @returns Pool id to count; a pool with no live question is absent.
+   */
+  async countByPoolIds(poolIds: string[]): Promise<Map<string, number>> {
+    if (poolIds.length === 0) {
+      return new Map();
+    }
+
+    const results = await this.questions
+      .aggregate<{ _id: string; count: number }>([
+        {
+          $match: {
+            poolId: { $in: poolIds },
+            deletedAt: null,
+            schoolId: this.schoolId,
+          },
+        },
+        { $group: { _id: "$poolId", count: { $sum: 1 } } },
+      ])
+      .toArray();
+
+    return new Map(results.map((r) => [r._id, r.count]));
+  }
+
+  /**
    * Returns a pool's questions projected as compose snapshot inputs — the full
    * field set (including media `size`/`fileName`, which the client `PoolQuestion`
    * type omits) that `QuestionService.composeFromPools` consumes to snapshot

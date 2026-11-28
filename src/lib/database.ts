@@ -100,6 +100,11 @@ export async function ensureIndexes(db: Db): Promise<void> {
     db.collection("student").createIndex({ schoolIds: 1 }),
     db.collection("question_pool").createIndex({ schoolId: 1 }),
 
+    // Pool counts group a school's live questions by pool.
+    db
+      .collection("pool_question")
+      .createIndex({ schoolId: 1, poolId: 1 }),
+
     // One student profile per Better Auth sign-in account, across every
     // school — a raced or repeated Google provisioning attempt must fail at
     // the database, not just at an app-level check.

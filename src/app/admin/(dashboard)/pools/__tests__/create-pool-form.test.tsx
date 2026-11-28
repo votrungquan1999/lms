@@ -25,10 +25,10 @@ describe("Feature: Pool Creation Dialog", () => {
         message: 'Pool "Algebra basics" created successfully',
       });
       render(<CreatePoolDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Pool" }));
+      await user.click(screen.getByRole("button", { name: "New pool" }));
 
-      await user.type(screen.getByLabelText("Pool Name"), "Algebra basics");
-      await user.click(screen.getByRole("button", { name: "Create Pool" }));
+      await user.type(screen.getByLabelText("Name"), "Algebra basics");
+      await user.click(screen.getByRole("button", { name: "Create pool" }));
 
       expect(
         await screen.findByText('Pool "Algebra basics" created successfully'),
@@ -44,13 +44,13 @@ describe("Feature: Pool Creation Dialog", () => {
         message: "Unauthorized: admin access required",
       });
       render(<CreatePoolDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Pool" }));
+      await user.click(screen.getByRole("button", { name: "New pool" }));
 
-      await user.type(screen.getByLabelText("Pool Name"), "Algebra basics");
-      await user.click(screen.getByRole("button", { name: "Create Pool" }));
+      await user.type(screen.getByLabelText("Name"), "Algebra basics");
+      await user.click(screen.getByRole("button", { name: "Create pool" }));
       await screen.findByText("Unauthorized: admin access required");
 
-      expect(screen.getByLabelText("Pool Name")).toHaveValue("Algebra basics");
+      expect(screen.getByLabelText("Name")).toHaveValue("Algebra basics");
     });
   });
 
@@ -63,12 +63,12 @@ describe("Feature: Pool Creation Dialog", () => {
         fieldErrors: { name: "Pool name is required" },
       });
       render(<CreatePoolDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Pool" }));
+      await user.click(screen.getByRole("button", { name: "New pool" }));
 
-      await user.type(screen.getByLabelText("Pool Name"), "   ");
-      await user.click(screen.getByRole("button", { name: "Create Pool" }));
+      await user.type(screen.getByLabelText("Name"), "   ");
+      await user.click(screen.getByRole("button", { name: "Create pool" }));
 
-      const nameInput = await screen.findByLabelText("Pool Name");
+      const nameInput = await screen.findByLabelText("Name");
       expect(nameInput).toHaveAttribute("aria-invalid", "true");
       expect(nameInput).toHaveAccessibleDescription("Pool name is required");
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -83,13 +83,13 @@ describe("Feature: Pool Creation Dialog", () => {
         message: 'Pool "Algebra basics" created successfully',
       });
       render(<CreatePoolDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Pool" }));
+      await user.click(screen.getByRole("button", { name: "New pool" }));
 
-      await user.type(screen.getByLabelText("Pool Name"), "Algebra basics");
-      await user.click(screen.getByRole("button", { name: "Create Pool" }));
+      await user.type(screen.getByLabelText("Name"), "Algebra basics");
+      await user.click(screen.getByRole("button", { name: "Create pool" }));
       await screen.findByText('Pool "Algebra basics" created successfully');
 
-      expect(screen.getByLabelText("Pool Name")).toHaveValue("");
+      expect(screen.getByLabelText("Name")).toHaveValue("");
     });
   });
 
@@ -101,13 +101,13 @@ describe("Feature: Pool Creation Dialog", () => {
         message: 'Pool "Algebra basics" created successfully',
       });
       render(<CreatePoolDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Pool" }));
-      await user.type(screen.getByLabelText("Pool Name"), "Algebra basics");
-      await user.click(screen.getByRole("button", { name: "Create Pool" }));
+      await user.click(screen.getByRole("button", { name: "New pool" }));
+      await user.type(screen.getByLabelText("Name"), "Algebra basics");
+      await user.click(screen.getByRole("button", { name: "Create pool" }));
       await screen.findByText('Pool "Algebra basics" created successfully');
       await user.keyboard("{Escape}");
 
-      await user.click(screen.getByRole("button", { name: "Add Pool" }));
+      await user.click(screen.getByRole("button", { name: "New pool" }));
 
       expect(
         screen.queryByText('Pool "Algebra basics" created successfully'),
@@ -120,12 +120,30 @@ describe("Feature: Pool Creation Dialog", () => {
       const user = userEvent.setup();
       vi.mocked(createPoolAction).mockClear();
       render(<CreatePoolDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Pool" }));
+      await user.click(screen.getByRole("button", { name: "New pool" }));
 
-      await user.click(screen.getByRole("button", { name: "Create Pool" }));
+      await user.click(screen.getByRole("button", { name: "Create pool" }));
 
       expect(createPoolAction).not.toHaveBeenCalled();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Scenario: Admin backs out of the dialog", () => {
+    it("closes the dialog on Cancel without creating a pool", async () => {
+      const user = userEvent.setup();
+      vi.mocked(createPoolAction).mockClear();
+      render(<CreatePoolDialog schoolId="school-1" />);
+      await user.click(screen.getByRole("button", { name: "New pool" }));
+      expect(
+        screen.getByLabelText("Description (optional)"),
+      ).toBeInTheDocument();
+      await user.type(screen.getByLabelText("Name"), "Algebra basics");
+
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+      expect(createPoolAction).not.toHaveBeenCalled();
     });
   });
 });

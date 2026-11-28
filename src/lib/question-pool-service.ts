@@ -90,12 +90,12 @@ export class QuestionPoolService {
   }
 
   /**
-   * Returns every non-deleted pool of the bound school, newest-first.
+   * Returns every non-deleted pool of the bound school, newest-first; `id` breaks ties so equal timestamps keep a fixed order.
    */
   async listPools(): Promise<QuestionPool[]> {
     const docs = await this.pools
       .find({ deletedAt: null, schoolId: this.schoolId })
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, id: -1 })
       .toArray();
 
     return docs.map((doc) => this.toPool(doc));

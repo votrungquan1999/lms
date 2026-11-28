@@ -178,13 +178,13 @@ async function createPool(
   description?: string,
 ): Promise<void> {
   await page.goto("/admin/pools");
-  await page.getByRole("button", { name: "Add Pool" }).click();
+  await page.getByRole("button", { name: "New pool" }).click();
   await expect(
-    page.getByRole("heading", { name: "Create Pool" }),
+    page.getByRole("heading", { name: "New pool" }),
   ).toBeVisible();
-  await page.getByLabel("Pool Name").fill(name);
+  await page.getByLabel("Name", { exact: true }).fill(name);
   if (description) await page.getByLabel("Description").fill(description);
-  await page.getByRole("button", { name: "Create Pool" }).click();
+  await page.getByRole("button", { name: "Create pool" }).click();
   await expect(page.getByText("created successfully")).toBeVisible({
     timeout: 20000,
   });
@@ -208,7 +208,7 @@ test.beforeEach(async ({ page }) => {
 test("pools: question bank with no pools at all", async ({ page }) => {
   await page.goto("/admin/pools");
   await expect(
-    page.getByRole("heading", { name: "Question Bank" }),
+    page.getByRole("heading", { name: "Question bank" }),
   ).toBeVisible();
   await expect(page.getByText("No pools yet.")).toBeVisible();
   await snap(page, "pools/list-empty", { sources: LIST_SOURCES });
@@ -216,17 +216,17 @@ test("pools: question bank with no pools at all", async ({ page }) => {
 
 test("pools: create-pool dialog, blank and after success", async ({ page }) => {
   await page.goto("/admin/pools");
-  await page.getByRole("button", { name: "Add Pool" }).click();
+  await page.getByRole("button", { name: "New pool" }).click();
   await expect(
-    page.getByRole("heading", { name: "Create Pool" }),
+    page.getByRole("heading", { name: "New pool" }),
   ).toBeVisible();
   await snap(page, "pools/create-dialog-blank", { sources: LIST_SOURCES });
 
-  await page.getByLabel("Pool Name").fill(POOL_MAIN);
+  await page.getByLabel("Name", { exact: true }).fill(POOL_MAIN);
   await page
     .getByLabel("Description")
     .fill("Reusable drills on arrays, linked lists and trees.");
-  await page.getByRole("button", { name: "Create Pool" }).click();
+  await page.getByRole("button", { name: "Create pool" }).click();
   await expect(page.getByText("created successfully")).toBeVisible({
     timeout: 20000,
   });
@@ -235,8 +235,8 @@ test("pools: create-pool dialog, blank and after success", async ({ page }) => {
 
 test("pools: list holding a single pool", async ({ page }) => {
   await page.goto("/admin/pools");
-  await expect(page.getByText("1 pool", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: POOL_MAIN })).toBeVisible();
+  await expect(page.getByText(/^1 pool · /)).toBeVisible();
+  await expect(page.getByRole("link", { name: POOL_MAIN, exact: true })).toBeVisible();
   await snap(page, "pools/list-one", { sources: LIST_SOURCES });
 });
 
@@ -379,8 +379,8 @@ test("pools: pool named with one unbroken string", async ({ page }) => {
 
 test("pools: list holding several pools", async ({ page }) => {
   await page.goto("/admin/pools");
-  await expect(page.getByText("3 pools", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: POOL_UNBROKEN })).toBeVisible();
+  await expect(page.getByText(/^3 pools · /)).toBeVisible();
+  await expect(page.getByRole("link", { name: POOL_UNBROKEN, exact: true })).toBeVisible();
   await snap(page, "pools/list-many", { sources: LIST_SOURCES });
 });
 
