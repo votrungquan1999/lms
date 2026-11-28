@@ -52,27 +52,38 @@ describe("AdminLoginPage", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/admin/grading");
   });
 
-  it("shows Account Not Set Up with a Sign Out button and no Google button when unclassified", async () => {
+  it("shows Account not set up with a Sign out button and no Google button when unclassified", async () => {
     mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.Unclassified);
 
     const ui = await AdminLoginPage();
     render(ui);
 
-    expect(screen.getByText("Account Not Set Up")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Sign Out" }),
+      screen.getByRole("heading", { name: "Account not set up" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sign out" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /sign in with google/i }),
     ).not.toBeInTheDocument();
   });
 
-  it("shows the Google sign-in button when signed out", async () => {
+  it("shows the Admin login heading, kicker, subtitle and Google sign-in button when signed out", async () => {
     mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.SignedOut);
 
     const ui = await AdminLoginPage();
     render(ui);
 
+    expect(
+      screen.getByRole("heading", { name: "Admin login" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("LMS Admin")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Sign in with your Google account to manage students and courses.",
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /sign in with google/i }),
     ).toBeInTheDocument();

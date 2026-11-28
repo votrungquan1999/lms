@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GoogleGlyph } from "src/components/sign-in-card";
 import { Button } from "src/components/ui/button";
 import { authClient } from "src/lib/auth-client";
 
@@ -32,11 +33,11 @@ export function GoogleSignInButton() {
       <Button
         type="button"
         variant="outline"
-        size="lg"
         onClick={handleSignIn}
         disabled={isLoading}
-        className="w-full"
+        className="h-11 w-full"
       >
+        <GoogleGlyph />
         {isLoading ? "Redirecting to Google…" : "Sign in with Google"}
       </Button>
 

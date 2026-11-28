@@ -1,13 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "src/app/logout-button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "src/components/ui/card";
+import { SignInCard, SignInShell } from "src/components/sign-in-card";
 import { LoginEntryState } from "src/lib/auth-service";
 import { getAuthService } from "src/lib/auth-singleton";
 import { GoogleSignInButton } from "./google-sign-in-button";
@@ -47,29 +41,22 @@ export default async function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          {isUnclassified ? (
-            <>
-              <CardTitle className="text-2xl">Account Not Set Up</CardTitle>
-              <CardDescription>
-                This account isn&apos;t set up for this school yet.
-              </CardDescription>
-            </>
-          ) : (
-            <>
-              <CardTitle className="text-2xl">Admin Login</CardTitle>
-              <CardDescription>
-                Sign in with your Google account to manage students and courses.
-              </CardDescription>
-            </>
-          )}
-        </CardHeader>
-        <CardContent>
-          {isUnclassified ? <LogoutButton /> : <GoogleSignInButton />}
-        </CardContent>
-      </Card>
-    </main>
+    <SignInShell kicker="LMS Admin">
+      {isUnclassified ? (
+        <SignInCard
+          title="Account not set up"
+          subtitle="This account isn't set up for this school yet."
+        >
+          <LogoutButton label="Sign out" />
+        </SignInCard>
+      ) : (
+        <SignInCard
+          title="Admin login"
+          subtitle="Sign in with your Google account to manage students and courses."
+        >
+          <GoogleSignInButton />
+        </SignInCard>
+      )}
+    </SignInShell>
   );
 }
