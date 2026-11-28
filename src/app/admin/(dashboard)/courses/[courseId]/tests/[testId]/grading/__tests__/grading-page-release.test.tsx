@@ -140,6 +140,12 @@ describe("Feature: Admin per-student grade release", () => {
       `/admin/courses/${course.id}/tests/${test.id}/grading`,
     );
     expect(revalidated).toContain(`/admin/grading/${test.id}`);
+    expect(revalidated).toContain(
+      `/admin/courses/${course.id}/tests/${test.id}/submissions`,
+    );
+    expect(revalidated).toContain(
+      `/admin/courses/${course.id}/tests/${test.id}/settings`,
+    );
   });
 
   it("offers no Release to item for Submitted / NotStarted / open-redo students or when the global flag is on, and shows it disabled as Released to for an already-released student", async () => {

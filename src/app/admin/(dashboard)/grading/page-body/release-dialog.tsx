@@ -7,7 +7,7 @@ import {
   ReleaseDialogView,
   type ReleaseStudentCounts,
 } from "./release-dialog.ui";
-import type { ReleaseStudent } from "./release-students";
+import { type ReleaseStudent, ReleaseStudentStatus } from "./release-students";
 
 interface ReleaseDialogProps {
   testId: string;
@@ -19,6 +19,25 @@ interface ReleaseDialogProps {
   choiceQuestionCount: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The mode the dialog opens in and returns to after closing. */
+  initialMode?: ReleaseMode;
+  /** Students ticked on opening; ones the roster does not list as Graded are dropped. */
+  initialChosenIds?: ReadonlySet<string>;
+  /** Called once a release went through, with the mode used and the students ticked in chosen mode. */
+  onReleased?: (result: { mode: ReleaseMode; count: number }) => void;
+}
+
+/** The pre-ticked students who can still be released: the roster lists them as Graded. */
+function releasableIds(
+  ids: ReadonlySet<string>,
+  students: ReleaseStudent[],
+): Set<string> {
+  const graded = new Set(
+    students
+      .filter((student) => student.status === ReleaseStudentStatus.Graded)
+      .map((student) => student.id),
+  );
+  return new Set([...ids].filter((id) => graded.has(id)));
 }
 
 /** The release dialog: opened from wherever a test's grades can be released, owning nothing but its own form. */
@@ -32,18 +51,23 @@ export function ReleaseDialog({
   choiceQuestionCount,
   open,
   onOpenChange,
+  initialMode = ReleaseMode.Whole,
+  initialChosenIds = new Set<string>(),
+  onReleased,
 }: ReleaseDialogProps) {
-  const [mode, setMode] = useState<ReleaseMode>(ReleaseMode.Whole);
-  const [chosenIds, setChosenIds] = useState<ReadonlySet<string>>(new Set());
+  const [mode, setMode] = useState<ReleaseMode>(initialMode);
+  const [chosenIds, setChosenIds] = useState<ReadonlySet<string>>(() =>
+    releasableIds(initialChosenIds, students),
+  );
   const [alsoCorrectAnswers, setAlsoCorrectAnswers] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  // The dialog stays mounted, so closing clears the tick and the last failure for the next opening.
+  // The dialog stays mounted, so closing puts the mode and ticks back to their opening values and drops the last failure.
   function changeOpen(next: boolean) {
     if (!next) {
-      setMode(ReleaseMode.Whole);
-      setChosenIds(new Set());
+      setMode(initialMode);
+      setChosenIds(releasableIds(initialChosenIds, students));
       setAlsoCorrectAnswers(false);
       setError(null);
     }
@@ -73,8 +97,10 @@ export function ReleaseDialog({
     setError(null);
     startTransition(async () => {
       const result = await releaseTestAction(null, form);
-      if (result.success) changeOpen(false);
-      else setError(result.message);
+      if (result.success) {
+        onReleased?.({ mode, count: chosenIds.size });
+        changeOpen(false);
+      } else setError(result.message);
     });
   }
 

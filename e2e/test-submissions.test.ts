@@ -12,10 +12,13 @@ import {
   clearSchoolData,
   enroll,
   expectNoPageOverflow,
+  expectNotClipped,
+  expectSingleLine,
   insertAnswer,
   insertCourse,
   insertGrade,
   insertQuestion,
+  insertRedoRequest,
   insertStudent,
   insertSubmission,
   insertTest,
@@ -740,6 +743,511 @@ test.describe("Submissions tab", () => {
     await page.goto(`${base}/submissions`);
     await expect(strip).toBeVisible();
     await expectNoPageOverflow(page);
+    await page.close();
+  });
+});
+
+test.describe("Release to selected", () => {
+  test.describe.configure({ mode: "serial" });
+
+  let own: OwnSchool;
+  test.beforeAll(async ({ browser }) => {
+    own = await createOwnSchool(browser, "test-submissions-release");
+  });
+  test.afterAll(async () => {
+    await own?.remove();
+  });
+
+  const rowOf = (page: Page, studentId: string): Locator =>
+    page.getByTestId(`submission-row-${studentId}`);
+
+  /** When the grade was opened to one student, null while it is still hidden. */
+  const releasedAtOf = (testId: string, studentId: string) =>
+    withDb(async (db) => {
+      const doc = await db
+        .collection("test_submission")
+        .findOne({ testId, studentId, deletedAt: null });
+      return doc?.releasedAt ?? null;
+    });
+
+  test("the teacher ticks graded students, Release to selected opens the dialog with them ticked, and one Release opens their grades while Cancel and a refusal write nothing", async () => {
+    test.setTimeout(240_000);
+
+    // Given a test whose grades and answers are hidden, with seven students in different states
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Midterm",
+        schoolId,
+        showGradeAfterSubmit: false,
+        showCorrectAnswerAfterSubmit: false,
+      });
+      const choice = await insertQuestion(db, testId, {
+        order: 1,
+        type: "single_select",
+        options: [
+          { id: crypto.randomUUID(), text: "Right", isCorrect: true },
+          { id: crypto.randomUUID(), text: "Wrong", isCorrect: false },
+        ],
+      });
+      const written = await insertQuestion(db, testId, { order: 2 });
+      const student = async (name: string, username: string) => {
+        const id = await insertStudent(db, {
+          name,
+          username,
+          schoolIds: [schoolId],
+        });
+        await enroll(db, { courseId, studentId: id });
+        return id;
+      };
+      const answerBoth = async (studentId: string) => {
+        await insertAnswer(db, {
+          testId,
+          questionId: choice,
+          studentId,
+          answer: { type: "mc", selectedIds: [] },
+        });
+        await insertAnswer(db, {
+          testId,
+          questionId: written,
+          studentId,
+          answer: { type: "free_text", text: "x" },
+        });
+      };
+      const graded = async (name: string, username: string) => {
+        const id = await student(name, username);
+        await answerBoth(id);
+        await insertSubmission(db, { testId, studentId: id });
+        for (const questionId of [choice, written]) {
+          await insertGrade(db, { testId, questionId, studentId: id });
+        }
+        return id;
+      };
+      const alice = await graded("Alice Graded", "alice");
+      const bob = await graded("Bob Graded", "bob");
+      const gus = await graded("Gus Graded", "gus");
+      const cara = await student("Cara Waiting", "cara");
+      await answerBoth(cara);
+      await insertSubmission(db, { testId, studentId: cara });
+      const dan = await student("Dan Writing", "dan");
+      await insertTestStart(db, {
+        testId,
+        studentId: dan,
+        startedAt: new Date(),
+      });
+      await insertAnswer(db, {
+        testId,
+        questionId: written,
+        studentId: dan,
+        answer: { type: "free_text", text: "x" },
+      });
+      const eve = await student("Eve Notstarted", "eve");
+      const fay = await graded("Fay Redo", "fay");
+      await insertRedoRequest(db, { testId, studentId: fay });
+      return { courseId, testId, alice, bob, gus, cara, dan, eve, fay };
+    });
+    const { courseId, testId } = seeded;
+    const submissionsUrl = `/admin/courses/${courseId}/tests/${testId}/submissions`;
+
+    // When the teacher opens the Submissions tab
+    const page = await own.context.newPage();
+    await page.goto(submissionsUrl);
+    const pinned = page.getByTestId("submissions-pinned");
+    const tick = (name: string) =>
+      page.getByRole("checkbox", { name: `Select ${name}`, exact: true });
+    const selectAll = page.getByRole("checkbox", {
+      name: "Select all graded students",
+    });
+    const releaseToSelected = page.getByRole("button", {
+      name: "Release to selected",
+    });
+    const dialog = page.getByRole("dialog", { name: /Release grades · / });
+
+    // Then the narrow column titles hold one line beside the tick-box column
+    const strip = page.getByTestId("submissions-header-strip");
+    for (const title of ["Written & photo", "Total"]) {
+      await expectSingleLine(strip.getByText(title, { exact: true }));
+      await expectNotClipped(strip.getByText(title, { exact: true }));
+    }
+
+    // And only the graded students whose grade is hidden can be ticked
+    await expect(selectAll).toBeEnabled();
+    await expect(selectAll).not.toBeChecked();
+    await expect(tick("Alice Graded")).toBeEnabled();
+    await expect(tick("Bob Graded")).toBeEnabled();
+    await expect(tick("Gus Graded")).toBeEnabled();
+    for (const name of [
+      "Cara Waiting",
+      "Dan Writing",
+      "Eve Notstarted",
+      "Fay Redo",
+    ]) {
+      await expect(tick(name)).toBeDisabled();
+    }
+    await expect(releaseToSelected).toBeDisabled();
+    await expect(pinned.getByText(/\d+ selected/)).toHaveCount(0);
+
+    // When she ticks Alice
+    await tick("Alice Graded").click();
+
+    // Then the pinned block counts her and the header box is part-ticked
+    await expect(pinned.getByText("1 selected")).toBeVisible();
+    await expect(selectAll).toHaveAttribute("aria-checked", "mixed");
+    await expect(selectAll.locator("svg")).toHaveClass(/lucide-minus/);
+
+    // When a chip hides Alice's row
+    const chips = page.getByRole("group", { name: "Filter by status" });
+    await chips.getByRole("button", { name: /^Waiting \d+$/ }).click();
+
+    // Then her tick still counts
+    await expect(rowOf(page, seeded.alice)).toHaveCount(0);
+    await expect(pinned.getByText("1 selected")).toBeVisible();
+    await chips.getByRole("button", { name: /^All \d+$/ }).click();
+
+    // And a reload forgets every tick
+    await page.reload();
+    await expect(tick("Alice Graded")).not.toBeChecked();
+    await expect(pinned.getByText(/\d+ selected/)).toHaveCount(0);
+
+    // When she ticks Alice and opens Release to selected
+    await tick("Alice Graded").click();
+    await releaseToSelected.click();
+
+    // Then the dialog is in chosen mode with Alice ticked
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("radio", { name: /Only chosen students/ }),
+    ).toBeChecked();
+    await expect(
+      dialog.getByRole("checkbox", { name: /Alice Graded/ }),
+    ).toBeChecked();
+    await expect(
+      dialog.getByRole("button", { name: "Release to 1 student" }),
+    ).toBeVisible();
+
+    // When she cancels
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+
+    // Then her tick stays and nothing was released
+    await expect(tick("Alice Graded")).toBeChecked();
+    await expect(pinned.getByText("1 selected")).toBeVisible();
+    await expect(rowOf(page, seeded.alice).getByTestId("cell-see")).toHaveText(
+      "Nothing yet",
+    );
+    expect(await releasedAtOf(testId, seeded.alice)).toBeNull();
+
+    // When she also ticks Bob and a redo is requested for Bob before she presses Release
+    await tick("Bob Graded").click();
+    await expect(pinned.getByText("2 selected")).toBeVisible();
+    await releaseToSelected.click();
+    await expect(
+      dialog.getByRole("button", { name: "Release to 2 students" }),
+    ).toBeVisible();
+    await withDb((db) =>
+      insertRedoRequest(db, { testId, studentId: seeded.bob }),
+    );
+    await dialog.getByRole("button", { name: "Release to 2 students" }).click();
+
+    // Then the dialog stays open and the refusal names Bob under Open redo
+    await expect(dialog.getByText(/Open redo: Bob Graded/)).toBeVisible();
+    expect(await releasedAtOf(testId, seeded.alice)).toBeNull();
+    expect(await releasedAtOf(testId, seeded.bob)).toBeNull();
+
+    // When she cancels and opens Release to selected again
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await releaseToSelected.click();
+
+    // Then Bob is not ticked, is listed under his status and only Alice counts
+    await expect(
+      dialog.getByRole("checkbox", { name: /Bob Graded/ }),
+    ).not.toBeChecked();
+    await expect(
+      dialog.locator("label", { hasText: "Bob Graded" }),
+    ).toContainText("Redo requested");
+    await expect(
+      dialog.getByRole("button", { name: "Release to 1 student" }),
+    ).toBeVisible();
+
+    // When she releases
+    await dialog.getByRole("button", { name: "Release to 1 student" }).click();
+
+    // Then the dialog closes, the pinned block reports the release and the ticks are gone
+    await expect(dialog).toBeHidden();
+    await expect(pinned.getByText("Released to 1 student.")).toBeVisible();
+    await expect(pinned.getByText(/\d selected/)).toHaveCount(0);
+    await expect(rowOf(page, seeded.alice).getByTestId("cell-see")).toHaveText(
+      "Grade",
+    );
+    await expect(tick("Alice Graded")).toBeDisabled();
+    await expect(tick("Bob Graded")).toBeDisabled();
+    expect(await releasedAtOf(testId, seeded.alice)).not.toBeNull();
+    expect(await releasedAtOf(testId, seeded.bob)).toBeNull();
+    expect(await releasedAtOf(testId, seeded.gus)).toBeNull();
+
+    // When she uses the header box
+    await selectAll.click();
+
+    // Then only Gus is ticked and the result line is gone
+    await expect(tick("Gus Graded")).toBeChecked();
+    await expect(pinned.getByText("1 selected")).toBeVisible();
+    await expect(pinned.getByText("Released to 1 student.")).toHaveCount(0);
+    await expect(selectAll).toHaveAttribute("aria-checked", "true");
+
+    // When she clicks it again
+    await selectAll.click();
+
+    // Then nothing is ticked
+    await expect(tick("Gus Graded")).not.toBeChecked();
+    await expect(releaseToSelected).toBeDisabled();
+
+    // When she ticks everyone with the header box and releases with the correct answers
+    await selectAll.click();
+    await releaseToSelected.click();
+    await dialog
+      .getByRole("checkbox", { name: /Also show correct answers/ })
+      .click();
+    await dialog.getByRole("button", { name: "Release to 1 student" }).click();
+    await expect(dialog).toBeHidden();
+
+    // Then Alice and Gus read Grade + answers and the waiting student Answers only
+    await expect(rowOf(page, seeded.alice).getByTestId("cell-see")).toHaveText(
+      "Grade + answers",
+    );
+    await expect(rowOf(page, seeded.gus).getByTestId("cell-see")).toHaveText(
+      "Grade + answers",
+    );
+    await expect(rowOf(page, seeded.cara).getByTestId("cell-see")).toHaveText(
+      "Answers only",
+    );
+
+    // And no box can be ticked and Release to selected is disabled
+    await expect(page.getByRole("checkbox")).toHaveCount(8);
+    for (const box of await page.getByRole("checkbox").all()) {
+      await expect(box).toBeDisabled();
+    }
+    await expect(releaseToSelected).toBeDisabled();
+
+    // And Settings says when the correct answers were released
+    await page.goto(`/admin/courses/${courseId}/tests/${testId}/settings`);
+    await expect(
+      page.locator('li[aria-label="Correct answers"]'),
+    ).toContainText(/Released \d{1,2} [A-Z][a-z]{2} \d{4}/);
+    await page.close();
+  });
+
+  test("choosing Whole test inside the dialog releases every grade and removes the tick boxes and Release to selected without a reload", async () => {
+    test.setTimeout(120_000);
+
+    // Given a test whose grades are hidden, with two graded students
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Quiz",
+        schoolId,
+        showGradeAfterSubmit: false,
+        showCorrectAnswerAfterSubmit: false,
+      });
+      const questionId = await insertQuestion(db, testId, { order: 1 });
+      const graded = async (name: string, username: string) => {
+        const studentId = await insertStudent(db, {
+          name,
+          username,
+          schoolIds: [schoolId],
+        });
+        await enroll(db, { courseId, studentId });
+        await insertAnswer(db, {
+          testId,
+          questionId,
+          studentId,
+          answer: { type: "free_text", text: "x" },
+        });
+        await insertSubmission(db, { testId, studentId });
+        await insertGrade(db, { testId, questionId, studentId });
+        return studentId;
+      };
+      const ann = await graded("Ann Graded", "ann");
+      const ben = await graded("Ben Graded", "ben");
+      return { courseId, testId, ann, ben };
+    });
+
+    // When she ticks one student, opens Release to selected and switches to Whole test
+    const page = await own.context.newPage();
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/submissions`,
+    );
+    await page.getByRole("checkbox", { name: "Select Ann Graded" }).click();
+    await page.getByRole("button", { name: "Release to selected" }).click();
+    const dialog = page.getByRole("dialog", { name: /Release grades · / });
+    await dialog.getByRole("radio", { name: /Whole test/ }).click();
+    await dialog.getByRole("button", { name: "Release", exact: true }).click();
+
+    // Then both rows read Grade and no tick box or Release to selected is left
+    await expect(dialog).toBeHidden();
+    await expect(rowOf(page, seeded.ann).getByTestId("cell-see")).toHaveText(
+      "Grade",
+    );
+    await expect(rowOf(page, seeded.ben).getByTestId("cell-see")).toHaveText(
+      "Grade",
+    );
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Release to selected" }),
+    ).toHaveCount(0);
+
+    // And the grades are released for the whole test
+    const releasedAt = await withDb(async (db) => {
+      const test = await db.collection("test").findOne({ id: seeded.testId });
+      return test?.gradesReleasedAt ?? null;
+    });
+    expect(releasedAt).not.toBeNull();
+    await page.close();
+  });
+
+  test("an expired timed attempt and a blank hand-in can be ticked and released, which hands the attempt in and opens both grades", async () => {
+    test.setTimeout(120_000);
+
+    // Given a one-minute test of one choice question, a student whose attempt ran out 10 minutes ago and one who handed in nothing
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Timed",
+        schoolId,
+        timeLimitMinutes: 1,
+        showGradeAfterSubmit: false,
+        showCorrectAnswerAfterSubmit: false,
+      });
+      const rightId = crypto.randomUUID();
+      const questionId = await insertQuestion(db, testId, {
+        order: 1,
+        type: "single_select",
+        options: [
+          { id: rightId, text: "Right", isCorrect: true },
+          { id: crypto.randomUUID(), text: "Wrong", isCorrect: false },
+        ],
+      });
+      const student = async (name: string, username: string) => {
+        const studentId = await insertStudent(db, {
+          name,
+          username,
+          schoolIds: [schoolId],
+        });
+        await enroll(db, { courseId, studentId });
+        return studentId;
+      };
+      const hana = await student("Hana Expired", "hana");
+      await insertTestStart(db, {
+        testId,
+        studentId: hana,
+        startedAt: new Date(Date.now() - 10 * MINUTE_MS),
+      });
+      await insertAnswer(db, {
+        testId,
+        questionId,
+        studentId: hana,
+        answer: { type: "mc", selectedIds: [rightId] },
+      });
+      const ivan = await student("Ivan Blank", "ivan");
+      await insertSubmission(db, { testId, studentId: ivan });
+      return { courseId, testId, hana, ivan };
+    });
+
+    // When the teacher opens the tab
+    const page = await own.context.newPage();
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/submissions`,
+    );
+
+    // Then the expired attempt reads dashes with its box enabled, and the blank hand-in totals 0
+    const hana = rowOf(page, seeded.hana);
+    await expect(hana.getByTestId("cell-choice")).toHaveText("—");
+    await expect(hana.getByTestId("cell-total")).toHaveText("—");
+    await expect(
+      page.getByRole("checkbox", { name: "Select Hana Expired" }),
+    ).toBeEnabled();
+    await expect(rowOf(page, seeded.ivan).getByTestId("cell-total")).toHaveText(
+      "0",
+    );
+
+    // When she ticks both and releases
+    await page.getByRole("checkbox", { name: "Select Hana Expired" }).click();
+    await page.getByRole("checkbox", { name: "Select Ivan Blank" }).click();
+    await page.getByRole("button", { name: "Release to selected" }).click();
+    const dialog = page.getByRole("dialog", { name: /Release grades · / });
+    await dialog.getByRole("button", { name: "Release to 2 students" }).click();
+    await expect(dialog).toBeHidden();
+
+    // Then both read Grade, the expired attempt shows its score after the hand-in and nobody can be ticked
+    await expect(hana.getByTestId("cell-see")).toHaveText("Grade");
+    await expect(rowOf(page, seeded.ivan).getByTestId("cell-see")).toHaveText(
+      "Grade",
+    );
+    await expect(hana.getByTestId("cell-choice")).toHaveText("1 / 1");
+    await expect(hana.getByTestId("cell-total")).not.toHaveText("—");
+    await expect(
+      page.getByRole("checkbox", { name: "Select Hana Expired" }),
+    ).toBeDisabled();
+    await expect(
+      page.getByRole("checkbox", { name: "Select Ivan Blank" }),
+    ).toBeDisabled();
+
+    // And each has a stored hand-in with the grade opened
+    expect(await releasedAtOf(seeded.testId, seeded.hana)).not.toBeNull();
+    expect(await releasedAtOf(seeded.testId, seeded.ivan)).not.toBeNull();
+    await page.close();
+  });
+
+  test("a practice test offers no tick boxes and no Release to selected", async () => {
+    // Given a practice test with a hand-in, where only the practice flag keeps grades from being released
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Drill",
+        schoolId,
+        isPractice: true,
+        showGradeAfterSubmit: false,
+        showCorrectAnswerAfterSubmit: false,
+      });
+      const questionId = await insertQuestion(db, testId, { order: 1 });
+      const studentId = await insertStudent(db, {
+        name: "Pia Practice",
+        username: "pia",
+        schoolIds: [schoolId],
+      });
+      await enroll(db, { courseId, studentId });
+      await insertAnswer(db, {
+        testId,
+        questionId,
+        studentId,
+        answer: { type: "free_text", text: "x" },
+      });
+      await insertSubmission(db, { testId, studentId });
+      return { courseId, testId };
+    });
+
+    // When the teacher opens the Submissions tab
+    const page = await own.context.newPage();
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/submissions`,
+    );
+    await expect(
+      page.getByRole("heading", { name: "Students (1)" }),
+    ).toBeVisible();
+
+    // Then there is nothing to tick
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Release to selected" }),
+    ).toHaveCount(0);
     await page.close();
   });
 });

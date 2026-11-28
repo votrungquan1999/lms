@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useRef, useState } from "react";
 import { Button } from "src/components/ui/button";
 import {
   Dialog,
@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "src/components/ui/dialog";
 import { z } from "zod";
+import type { ReleaseMode } from "./grading-page-body.type";
 import { ReleaseDialog } from "./release-dialog";
 import { ReleaseStudentStatus } from "./release-students";
 
@@ -39,13 +40,28 @@ interface ReleaseFromListProps {
   testId: string;
   courseId: string;
   testTitle: string;
+  /** The button's label. */
+  children?: ReactNode;
+  variant?: ComponentProps<typeof Button>["variant"];
+  size?: ComponentProps<typeof Button>["size"];
+  disabled?: boolean;
+  initialMode?: ReleaseMode;
+  initialChosenIds?: ReadonlySet<string>;
+  onReleased?: (result: { mode: ReleaseMode; count: number }) => void;
 }
 
-/** A list row's Release button: opens the release dialog on the facts the server reads when it opens. */
+/** A button that opens the release dialog on the facts the server reads when it opens: a list row's Release, or Release to selected with the table's ticks pre-set. */
 export function ReleaseFromList({
   testId,
   courseId,
   testTitle,
+  children = "Release",
+  variant,
+  size = "sm",
+  disabled,
+  initialMode,
+  initialChosenIds,
+  onReleased,
 }: ReleaseFromListProps) {
   const [open, setOpen] = useState(false);
   const [roster, setRoster] = useState<Roster | null>(null);
@@ -78,8 +94,14 @@ export function ReleaseFromList({
 
   return (
     <>
-      <Button type="button" size="sm" onClick={openDialog}>
-        Release
+      <Button
+        type="button"
+        variant={variant}
+        size={size}
+        disabled={disabled}
+        onClick={openDialog}
+      >
+        {children}
       </Button>
       {roster ? (
         <ReleaseDialog
@@ -92,6 +114,9 @@ export function ReleaseFromList({
           choiceQuestionCount={roster.choiceQuestionCount}
           open={open}
           onOpenChange={changeOpen}
+          initialMode={initialMode}
+          initialChosenIds={initialChosenIds}
+          onReleased={onReleased}
         />
       ) : (
         <Dialog open={open} onOpenChange={changeOpen}>

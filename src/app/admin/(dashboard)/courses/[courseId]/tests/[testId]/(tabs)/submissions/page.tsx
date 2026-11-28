@@ -1,3 +1,7 @@
+import {
+  ReleaseStudentStatus,
+  releaseStatusOfPair,
+} from "src/app/admin/(dashboard)/grading/page-body/release-students";
 import { getDatabase } from "src/lib/database";
 import { getSchoolGradingCounts } from "src/lib/school-grading-counts";
 import {
@@ -38,12 +42,22 @@ export default async function TestSubmissionsPage({
     getDatabase(),
   ]);
 
+  // Only a graded student whose grade is still hidden and who has no open redo can be released one by one
+  const releasableStudentIds = new Set(
+    pairs
+      .filter(
+        (pair) => releaseStatusOfPair(pair) === ReleaseStudentStatus.Graded,
+      )
+      .map((pair) => pair.studentId),
+  );
+
   const { rows, byQuestion } = await readTestSubmissions({
     db,
     test,
     questions,
     students,
     pairs,
+    releasableStudentIds,
     now: new Date(),
   });
 
@@ -62,8 +76,14 @@ export default async function TestSubmissionsPage({
         )}
         <SubmissionsList
           isPractice={test.isPractice}
+          offerSelection={
+            !test.isPractice &&
+            !test.showGradeAfterSubmit &&
+            !test.gradesReleasedAt
+          }
           courseId={courseId}
           testId={testId}
+          testTitle={test.title}
         />
       </div>
     </SubmissionsListProvider>

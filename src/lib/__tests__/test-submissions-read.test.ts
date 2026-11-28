@@ -204,6 +204,7 @@ async function read(
   db: Db,
   test: TestDocument,
   studentDocs: StudentDocument[],
+  releasableStudentIds: ReadonlySet<string> = new Set(),
 ) {
   const now = new Date();
   const { pairs } = await new GradingCountService(db, TEST_SCHOOL_ID).getCounts(
@@ -220,6 +221,7 @@ async function read(
     questions,
     students: studentDocs,
     pairs,
+    releasableStudentIds,
     now,
   });
 }
@@ -564,6 +566,7 @@ describe("readTestSubmissions", () => {
         questions,
         students: cls.students,
         pairs,
+        releasableStudentIds: new Set(),
         now: new Date(),
       });
       monitored.removeAllListeners("commandStarted");
@@ -852,6 +855,7 @@ describe("readTestSubmissions", () => {
         questions,
         students: [wanda, gina, stella],
         pairs,
+        releasableStudentIds: new Set(),
         now,
       });
 
@@ -879,6 +883,33 @@ describe("readTestSubmissions", () => {
         .filter((p) => p.testId === test.id && p.status === "submitted")
         .reduce((sum, p) => sum + p.answersLeft, 0);
       expect(byQuestion.waitingTotal).toBe(answersLeft);
+    },
+  );
+
+  dbIt(
+    "marks a row releasable when its student is in the releasable set",
+    async ({ db }) => {
+      // Given two graded students
+      const seed = seeds(db);
+      const courseId = await seed.course();
+      const test = await seed.test(courseId);
+      const question = await seed.question(test.id, 1, "free_text");
+      const ann = await seed.student(courseId, "Ann");
+      const bob = await seed.student(courseId, "Bob");
+      for (const student of [ann, bob]) {
+        await seed.answer(test.id, question, student.id);
+        await seed.handIn(test.id, student.id, 5);
+        await seed.grade(test.id, question.id, student.id, 80);
+      }
+
+      // When only Ann is in the releasable set
+      const { rows } = await read(db, test, [ann, bob], new Set([ann.id]));
+
+      // Then only her row is releasable
+      expect(rows.map((row) => [row.name, row.releasable]).sort()).toEqual([
+        ["Ann", true],
+        ["Bob", false],
+      ]);
     },
   );
 });

@@ -297,6 +297,8 @@ export async function releaseTestAction(
         revalidateGradingPaths(courseId, testId, [
           `/admin/courses/${courseId}/tests/${testId}`,
           `/admin/courses/${courseId}`,
+          `/admin/courses/${courseId}/tests/${testId}/submissions`,
+          `/admin/courses/${courseId}/tests/${testId}/settings`,
           `/student/courses/${courseId}/tests/${testId}`,
         ]);
 
@@ -691,6 +693,8 @@ export async function releaseCorrectAnswersAction(
 
         revalidateGradingPaths(parsed.data.courseId, parsed.data.testId, [
           `/admin/courses/${parsed.data.courseId}/tests/${parsed.data.testId}`,
+          `/admin/courses/${parsed.data.courseId}/tests/${parsed.data.testId}/submissions`,
+          `/admin/courses/${parsed.data.courseId}/tests/${parsed.data.testId}/settings`,
           // The student is the audience for this release — without this they
           // keep seeing the withheld view on their next visit.
           `/student/courses/${parsed.data.courseId}/tests/${parsed.data.testId}`,

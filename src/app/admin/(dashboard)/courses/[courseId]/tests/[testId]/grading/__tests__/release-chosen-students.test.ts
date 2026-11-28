@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import {
   getTestServices,
@@ -128,6 +129,21 @@ describe("Feature: a teacher releases grades to chosen students", () => {
     expect(await releasedAt(seeded, ann)).toBeInstanceOf(Date);
     expect(await releasedAt(seeded, bo)).toBeInstanceOf(Date);
     expect(await releasedAt(seeded, cy)).toBeNull();
+  });
+
+  it("refreshes the Submissions and Settings tabs, which show who was released", async () => {
+    // Given one graded student
+    const seeded = await seedTest();
+    const ann = await addStudent(seeded, "Ann", true);
+
+    // When the teacher releases to her
+    await releaseTestAction(null, chosenForm(seeded, [ann]));
+
+    // Then both tabs that display release state are refreshed
+    const paths = vi.mocked(revalidatePath).mock.calls.map((c) => c[0]);
+    const testPath = `/admin/courses/${seeded.courseId}/tests/${seeded.testId}`;
+    expect(paths).toContain(`${testPath}/submissions`);
+    expect(paths).toContain(`${testPath}/settings`);
   });
 
   it("releases nobody and names the student when one chosen student is not graded", async () => {

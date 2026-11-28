@@ -1,6 +1,9 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { ReleaseMode } from "src/app/admin/(dashboard)/grading/page-body/grading-page-body.type";
+import { ReleaseFromList } from "src/app/admin/(dashboard)/grading/page-body/release-from-list";
+import { Checkbox } from "src/components/ui/checkbox";
 import { Input } from "src/components/ui/input";
 import { pluralize } from "src/lib/pluralize";
 import {
@@ -10,6 +13,7 @@ import {
 } from "./submissions-list.state";
 import {
   GROUP_BAR_THRESHOLD,
+  type RowSelection,
   SubmissionsColumnHeader,
   SubmissionsRows,
 } from "./submissions-table.ui";
@@ -37,15 +41,47 @@ const PRACTICE_CHIPS: { chip: SubmissionsChip; label: string }[] = [
  */
 export function SubmissionsList({
   isPractice,
+  offerSelection,
   courseId,
   testId,
+  testTitle,
 }: {
   isPractice: boolean;
+  /** Whether students can still be released one by one: grades are neither released nor shown on submit. */
+  offerSelection: boolean;
   courseId: string;
   testId: string;
+  testTitle: string;
 }) {
-  const { query, chip, total, counts, visible } = useSubmissionsList();
-  const { setQuery, setChip } = useSubmissionsListActions();
+  const {
+    query,
+    chip,
+    total,
+    counts,
+    visible,
+    effectiveSelected,
+    releasableCount,
+    selectAllState,
+    releasedCount,
+  } = useSubmissionsList();
+  const {
+    setQuery,
+    setChip,
+    toggleSelected,
+    selectAllReleasable,
+    clearSelected,
+    markReleased,
+  } = useSubmissionsListActions();
+  const selection: RowSelection | undefined = offerSelection
+    ? {
+        selected: effectiveSelected,
+        onToggle: toggleSelected,
+        allSelected: selectAllState,
+        onToggleAll: selectAllReleasable,
+        releasableCount,
+      }
+    : undefined;
+  const selectedCount = effectiveSelected.size;
   const chips = isPractice ? PRACTICE_CHIPS : NORMAL_CHIPS;
 
   if (total === 0) {
@@ -109,11 +145,50 @@ export function SubmissionsList({
             />
           </div>
         </div>
+        {selection && (
+          <div
+            data-testid="submissions-selection"
+            className="flex items-center gap-3"
+          >
+            <Checkbox
+              aria-label="Select all graded students"
+              className="md:hidden"
+              disabled={releasableCount === 0}
+              checked={selectAllState}
+              onCheckedChange={selectAllReleasable}
+            />
+            {releasedCount !== null ? (
+              <p className="text-sm">
+                Released to {releasedCount}{" "}
+                {pluralize(releasedCount, "student")}.
+              </p>
+            ) : (
+              selectedCount > 0 && (
+                <p className="text-sm">{selectedCount} selected</p>
+              )
+            )}
+            <ReleaseFromList
+              testId={testId}
+              courseId={courseId}
+              testTitle={testTitle}
+              variant="outline"
+              disabled={selectedCount === 0}
+              initialMode={ReleaseMode.Chosen}
+              initialChosenIds={effectiveSelected}
+              onReleased={({ mode, count }) => {
+                if (mode === ReleaseMode.Chosen) markReleased(count);
+                else clearSelected();
+              }}
+            >
+              Release to selected
+            </ReleaseFromList>
+          </div>
+        )}
         <div
           data-testid="submissions-header-strip"
           className="hidden rounded-t-xl border border-b-0 bg-background md:block"
         >
-          <SubmissionsColumnHeader />
+          <SubmissionsColumnHeader selection={selection} />
         </div>
       </div>
       <div className="rounded-xl border bg-card md:rounded-t-none md:border-t-0">
@@ -122,6 +197,7 @@ export function SubmissionsList({
           showBars={total > GROUP_BAR_THRESHOLD}
           courseId={courseId}
           testId={testId}
+          selection={selection}
         />
         {visible.length === 0 && (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">

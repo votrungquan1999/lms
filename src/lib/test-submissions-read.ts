@@ -22,6 +22,8 @@ export interface SubmissionRow {
   total: string;
   studentsSee: string;
   action: "grade" | "review" | null;
+  /** Whether the teacher can tick this student to release her grade. */
+  releasable: boolean;
 }
 
 /** How one question stands among the students who handed in. */
@@ -64,6 +66,8 @@ export interface ReadTestSubmissionsInput {
   students: Pick<StudentDocument, "id" | "name" | "username">[];
   /** The school's grading pairs; the ones of other tests are ignored. */
   pairs: PairGradingResult[];
+  /** Students whose grade the teacher may release one by one; the caller decides who, since that rule lives in the page layer. */
+  releasableStudentIds: ReadonlySet<string>;
   now: Date;
 }
 
@@ -101,6 +105,7 @@ export async function readTestSubmissions({
   questions,
   students,
   pairs,
+  releasableStudentIds,
   now,
 }: ReadTestSubmissionsInput): Promise<TestSubmissionsRead> {
   const testId = test.id;
@@ -266,6 +271,7 @@ export async function readTestSubmissions({
             : status === "graded"
               ? "review"
               : null,
+        releasable: releasableStudentIds.has(student.id),
       },
     });
   }

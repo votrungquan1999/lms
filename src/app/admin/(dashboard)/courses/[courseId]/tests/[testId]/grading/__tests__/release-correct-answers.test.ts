@@ -89,6 +89,12 @@ describe("Feature: a teacher releases correct answers they had withheld", () => 
       `/admin/courses/${course.id}/tests/${test.id}/grading`,
     );
     expect(paths).toContain(`/admin/courses/${course.id}/tests/${test.id}`);
+    expect(paths).toContain(
+      `/admin/courses/${course.id}/tests/${test.id}/submissions`,
+    );
+    expect(paths).toContain(
+      `/admin/courses/${course.id}/tests/${test.id}/settings`,
+    );
   });
 
   it("writes nothing when the caller is not an admin", async () => {

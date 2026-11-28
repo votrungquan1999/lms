@@ -1,12 +1,26 @@
 import Link from "next/link";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
+import { Checkbox } from "src/components/ui/checkbox";
 import type { SubmissionRow } from "src/lib/test-submissions-read";
 import { buildStudentGradingHref } from "../../href";
 
-/** Student | Status | Choice | Written & photo | Total | Students see | action; on a phone the columns stack under the name. */
-const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-2 px-4 md:grid-cols-[minmax(0,1.4fr)_130px_90px_120px_70px_130px_104px] md:items-center";
+/** The tick boxes of the rows and the header; absent when no student can be released one by one. */
+export interface RowSelection {
+  selected: ReadonlySet<string>;
+  onToggle: (studentId: string) => void;
+  allSelected: boolean | "indeterminate";
+  onToggleAll: () => void;
+  releasableCount: number;
+}
+
+/** [box] | Student | Status | Choice | Written & photo | Total | Students see | action; on a phone the columns stack under the name. Written & photo is wide enough for its title to hold one line at 1280 px beside the tick box. */
+function rowGrid(withBox: boolean): string {
+  const base = "grid gap-x-6 gap-y-2 px-4 md:items-center";
+  return withBox
+    ? `${base} grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[auto_minmax(0,1.4fr)_130px_76px_140px_60px_130px_104px]`
+    : `${base} grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.4fr)_130px_76px_140px_60px_130px_104px]`;
+}
 
 /** Groups with more than this many enrolled students get a bar above their rows. */
 export const GROUP_BAR_THRESHOLD = 10;
@@ -50,24 +64,34 @@ function SubmissionRowView({
   row,
   courseId,
   testId,
+  selection,
 }: {
   row: SubmissionRow;
   courseId: string;
   testId: string;
+  selection?: RowSelection;
 }) {
   const badge = BADGE[row.status];
   return (
     <div
       data-testid={`submission-row-${row.studentId}`}
-      className={`${ROW_GRID} min-h-[64px] border-b py-3 last:border-b-0 hover:bg-muted/30`}
+      className={`${rowGrid(Boolean(selection))} min-h-[64px] border-b py-3 last:border-b-0 hover:bg-muted/30`}
     >
+      {selection && (
+        <Checkbox
+          aria-label={`Select ${row.name}`}
+          disabled={!row.releasable}
+          checked={selection.selected.has(row.studentId)}
+          onCheckedChange={() => selection.onToggle(row.studentId)}
+        />
+      )}
       <div className="min-w-0">
         <p className="font-semibold wrap-anywhere">{row.name}</p>
         <p className="text-[13px] text-muted-foreground wrap-anywhere">
           @{row.username}
         </p>
       </div>
-      <div className="col-span-2 md:contents">
+      <div className={`${selection ? "col-span-3" : "col-span-2"} md:contents`}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 md:block">
           <Badge variant={badge.variant}>{badge.label}</Badge>
           {row.note && (
@@ -89,7 +113,9 @@ function SubmissionRowView({
           {row.studentsSee}
         </Cell>
       </div>
-      <div className="col-start-2 row-start-1 justify-self-end md:col-auto md:row-auto">
+      <div
+        className={`${selection ? "col-start-3" : "col-start-2"} row-start-1 justify-self-end md:col-auto md:row-auto`}
+      >
         {row.action && (
           <Button
             asChild
@@ -109,19 +135,30 @@ function SubmissionRowView({
   );
 }
 
-/** The column titles; hidden on a phone, where each cell carries its own label. */
-export function SubmissionsColumnHeader() {
+/** The column titles; hidden on a phone, where each cell carries its own label. The tick box stays in the accessibility tree, the titles do not. */
+export function SubmissionsColumnHeader({
+  selection,
+}: {
+  selection?: RowSelection;
+}) {
   return (
     <div
-      aria-hidden="true"
-      className={`${ROW_GRID} hidden h-10 rounded-t-xl border-b bg-muted/40 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:grid`}
+      className={`${rowGrid(Boolean(selection))} hidden h-10 rounded-t-xl border-b bg-muted/40 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:grid`}
     >
-      <span>Student</span>
-      <span>Status</span>
-      <span>Choice</span>
-      <span>Written &amp; photo</span>
-      <span>Total</span>
-      <span>Students see</span>
+      {selection && (
+        <Checkbox
+          aria-label="Select all graded students"
+          disabled={selection.releasableCount === 0}
+          checked={selection.allSelected}
+          onCheckedChange={selection.onToggleAll}
+        />
+      )}
+      <span aria-hidden="true">Student</span>
+      <span aria-hidden="true">Status</span>
+      <span aria-hidden="true">Choice</span>
+      <span aria-hidden="true">Written &amp; photo</span>
+      <span aria-hidden="true">Total</span>
+      <span aria-hidden="true">Students see</span>
       <span />
     </div>
   );
@@ -132,17 +169,20 @@ export function SubmissionsColumnHeader() {
  * arrive as preformatted strings, so this never formats a date.
  * @param rows - The rows to show.
  * @param showBars - Whether each status group gets a bar above its rows.
+ * @param selection - The tick boxes, absent when no row can be ticked.
  */
 export function SubmissionsRows({
   rows,
   showBars,
   courseId,
   testId,
+  selection,
 }: {
   rows: SubmissionRow[];
   showBars: boolean;
   courseId: string;
   testId: string;
+  selection?: RowSelection;
 }) {
   const groups: { status: SubmissionRow["status"]; rows: SubmissionRow[] }[] =
     [];
@@ -172,6 +212,7 @@ export function SubmissionsRows({
           row={row}
           courseId={courseId}
           testId={testId}
+          selection={selection}
         />
       ))}
     </div>
