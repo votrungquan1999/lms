@@ -1,4 +1,5 @@
 import { Users } from "lucide-react";
+import { matchesSearch } from "src/lib/search-text";
 import {
   getCourseService,
   getEnrollmentService,
@@ -9,6 +10,7 @@ import { AddExistingStudentDialog } from "./add-existing-student-dialog";
 import { BulkImportDialog } from "./bulk-import-dialog";
 import { CreateStudentDialog } from "./create-student-dialog";
 import { StudentsAddWays } from "./students-add-ways.ui";
+import { StudentsSearch } from "./students-search.ui";
 import { StudentsTable } from "./students-table.ui";
 
 export const metadata = {
@@ -16,7 +18,11 @@ export const metadata = {
   description: "Manage student accounts",
 };
 
-export default async function StudentsPage() {
+export default async function StudentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const guard = await getPageGuard();
   const session = await guard.requireSchoolAdmin();
   const studentService = await getStudentService(session.school.id);
@@ -30,13 +36,22 @@ export default async function StudentsPage() {
     title: course.title,
   }));
 
-  const sorted = [...students].sort(
-    (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
-  );
+  const params = await searchParams;
+  const rawQ = Array.isArray(params.q) ? params.q[0] : params.q;
+  const q = rawQ?.trim() ?? "";
+
+  const matching = students
+    // The raw query is tried against "@username" too, so a typed "@" narrows to usernames.
+    .filter(
+      (student) =>
+        matchesSearch(student.name, q) ||
+        matchesSearch(`@${student.username}`, q),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   const counts = await enrollmentService.countEnrollmentsByStudents(
-    sorted.map((student) => student.id),
+    matching.map((student) => student.id),
   );
-  const rows = sorted.map((student) => ({
+  const rows = matching.map((student) => ({
     id: student.id,
     name: student.name,
     username: student.username,
@@ -65,8 +80,14 @@ export default async function StudentsPage() {
 
       <StudentsAddWays />
 
+      <StudentsSearch q={q} />
+
       {rows.length > 0 ? (
         <StudentsTable title={`All students (${rows.length})`} rows={rows} />
+      ) : students.length > 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          No students match
+        </p>
       ) : (
         <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-12 text-center">
           <Users className="size-10 text-muted-foreground" />

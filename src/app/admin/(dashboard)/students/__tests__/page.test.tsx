@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { Db } from "mongodb";
 import { insertRawEnrollment } from "src/tests/raw-enrollment-seeds";
 import {
@@ -70,7 +70,7 @@ describe("Feature: Admin Students page", () => {
     });
     await insertRawEnrollment(db, foreignCourse.id, zed.id);
 
-    const ui = await StudentsPage();
+    const ui = await StudentsPage({ searchParams: Promise.resolve({}) });
     render(ui);
 
     expect(
@@ -96,7 +96,7 @@ describe("Feature: Admin Students page", () => {
       "A .csv or .xlsx roster: check the preview, optionally enroll into courses.",
     ];
 
-    const emptyUi = await StudentsPage();
+    const emptyUi = await StudentsPage({ searchParams: Promise.resolve({}) });
     const empty = render(emptyUi);
     expect(screen.getByText("Ways to add students")).toBeInTheDocument();
     for (const text of waysText) {
@@ -106,11 +106,74 @@ describe("Feature: Admin Students page", () => {
     empty.unmount();
 
     await createStudent("amy", "Amy Lee");
-    const filledUi = await StudentsPage();
+    const filledUi = await StudentsPage({ searchParams: Promise.resolve({}) });
     render(filledUi);
     expect(screen.getByText("Ways to add students")).toBeInTheDocument();
     for (const text of waysText) {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
+  });
+
+  describe("search", () => {
+    async function seedSearchable() {
+      await createStudent("vana", "Nguyễn Văn An");
+      await createStudent("an.binh", "Bình Trần");
+      await createStudent("cuong", "Cường Võ");
+      await createStudent("dle", "Dũng Lê");
+    }
+
+    async function renderSearch(q: string | string[]) {
+      render(await StudentsPage({ searchParams: Promise.resolve({ q }) }));
+      return screen
+        .queryAllByTestId("student-name")
+        .map((el) => el.textContent);
+    }
+
+    it("matches the typed text against the name or the @username, ignoring accents", async () => {
+      await seedSearchable();
+
+      expect(await renderSearch("an")).toEqual(["Bình Trần", "Nguyễn Văn An"]);
+      cleanup();
+      expect(await renderSearch("dung")).toEqual(["Dũng Lê"]);
+      cleanup();
+      expect(await renderSearch("@an")).toEqual(["Bình Trần"]);
+      cleanup();
+      expect(await renderSearch("van an")).toEqual(["Nguyễn Văn An"]);
+      cleanup();
+      expect(await renderSearch("an nguyen")).toEqual([]);
+      cleanup();
+      expect(await renderSearch(["dung", "an"])).toEqual(["Dũng Lê"]);
+      cleanup();
+      expect(await renderSearch("   ")).toHaveLength(4);
+    });
+
+    it("keeps the typed text in a labelled search box, counts the matches in the list title and the school in the subtitle, and says No students match when nothing does", async () => {
+      await seedSearchable();
+
+      expect(await renderSearch("an")).toHaveLength(2);
+      expect(screen.getByText("All students (2)")).toBeInTheDocument();
+      expect(
+        screen.getByText("4 students registered in Test School"),
+      ).toBeInTheDocument();
+      const box = screen.getByRole("searchbox", { name: "Search students" });
+      expect(box).toHaveValue("an");
+      expect(box).toHaveAttribute("placeholder", "Search by name or @username");
+      expect(screen.getByText("A to Z by name")).toBeInTheDocument();
+      cleanup();
+
+      expect(await renderSearch("zzz")).toEqual([]);
+      expect(screen.getByText("No students match")).toBeInTheDocument();
+      expect(screen.queryByText("No students yet")).not.toBeInTheDocument();
+      expect(screen.getByText("Ways to add students")).toBeInTheDocument();
+    });
+
+    it("shows the search box in an empty school too, above the No students yet state", async () => {
+      render(await StudentsPage({ searchParams: Promise.resolve({}) }));
+
+      expect(
+        screen.getByRole("searchbox", { name: "Search students" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("No students yet")).toBeInTheDocument();
+    });
   });
 });

@@ -113,7 +113,7 @@ describe("Feature: a school admin's lists show only their current school's cours
   });
 
   it("the students page's bulk-import course picker offers only the current school's courses", async () => {
-    const page = await StudentsPage();
+    const page = await StudentsPage({ searchParams: Promise.resolve({}) });
 
     const picker = propsPassedTo<{ courses: { title: string }[] }>(
       page,
@@ -236,7 +236,7 @@ describe("Feature: a school admin's lists show only their current school's stude
   });
 
   it("the students page lists only the current school's students", async () => {
-    render(await StudentsPage());
+    render(await StudentsPage({ searchParams: Promise.resolve({}) }));
 
     expect(screen.getByText("Own Student")).toBeInTheDocument();
     expect(screen.queryByText("Foreign Student")).not.toBeInTheDocument();
@@ -250,7 +250,7 @@ describe("Feature: a school admin's lists show only their current school's stude
     });
     await insertRawEnrollment(db, foreignCourse.id, ownStudentId);
 
-    render(await StudentsPage());
+    render(await StudentsPage({ searchParams: Promise.resolve({}) }));
 
     expect(screen.getByText("1 course enrolled")).toBeInTheDocument();
   });
