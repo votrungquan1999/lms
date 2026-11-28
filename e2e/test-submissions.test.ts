@@ -273,6 +273,7 @@ test.describe("Submissions tab", () => {
     await expect(row.getByTestId("cell-total")).toHaveText("—");
     await expect(row.getByTestId("cell-see")).toHaveText("Answers as they go");
     await expect(row.getByRole("link")).toHaveCount(0);
+    await expect(page.getByText("By question")).toHaveCount(0);
     await expectNoPageOverflow(page);
     await page.close();
   });
@@ -322,6 +323,149 @@ test.describe("Submissions tab", () => {
     await expect(page.getByText("oldest submission first")).toBeVisible();
     await expect(page.getByText("Not started · 10")).toBeVisible();
     await expect(page.getByText(/^Graded · /)).toHaveCount(0);
+    await page.close();
+  });
+
+  test("the By question strip marks each question as auto-graded, all answers graded or answers waiting, counts the waiting answers and links to Grade by question", async () => {
+    test.setTimeout(120_000);
+
+    // Given a choice question, 4 written questions (one nobody answers) and a photo question
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Quiz",
+        schoolId,
+      });
+      const emptyTestId = await insertTest(db, courseId, {
+        title: "Untouched",
+        schoolId,
+      });
+      await insertQuestion(db, emptyTestId, { order: 1 });
+      const choice = await insertQuestion(db, testId, {
+        order: 1,
+        type: "single_select",
+        options: [
+          { id: crypto.randomUUID(), text: "Right", isCorrect: true },
+          { id: crypto.randomUUID(), text: "Wrong", isCorrect: false },
+        ],
+      });
+      const writtenA = await insertQuestion(db, testId, { order: 2 });
+      const writtenB = await insertQuestion(db, testId, { order: 3 });
+      const photo = await insertQuestion(db, testId, {
+        order: 4,
+        type: "image_answer",
+      });
+      const nobody = await insertQuestion(db, testId, { order: 5 });
+      const writtenC = await insertQuestion(db, testId, { order: 6 });
+
+      const student = async (name: string) => {
+        const id = await insertStudent(db, {
+          name,
+          username: name.toLowerCase(),
+          schoolIds: [schoolId],
+        });
+        await enroll(db, { courseId, studentId: id });
+        await insertSubmission(db, { testId, studentId: id });
+        return id;
+      };
+      const answer = (studentId: string, questionId: string, type: string) =>
+        insertAnswer(db, {
+          testId,
+          questionId,
+          studentId,
+          answer:
+            type === "image"
+              ? { type: "image", mediaKeys: [] }
+              : type === "mc"
+                ? { type: "mc", selectedIds: [] }
+                : { type: "free_text", text: "x" },
+        });
+      const grade = (studentId: string, questionId: string) =>
+        insertGrade(db, { testId, questionId, studentId, score: 80 });
+
+      // And Wanda waits on written B and the photo, Gina has everything graded, Zoe waits on written C
+      const wanda = await student("Wanda");
+      const gina = await student("Gina");
+      const zoe = await student("Zoe");
+      await answer(wanda, choice, "mc");
+      await grade(wanda, choice);
+      await answer(wanda, writtenA, "text");
+      await grade(wanda, writtenA);
+      await answer(wanda, writtenB, "text");
+      await answer(wanda, photo, "image");
+      for (const [questionId, type] of [
+        [choice, "mc"],
+        [writtenA, "text"],
+        [writtenB, "text"],
+        [photo, "image"],
+      ] as const) {
+        await answer(gina, questionId, type);
+        await grade(gina, questionId);
+      }
+      await answer(zoe, writtenC, "text");
+      return { courseId, testId, emptyTestId, nobody };
+    });
+    const base = `/admin/courses/${seeded.courseId}/tests/${seeded.testId}`;
+
+    // When the teacher opens the Submissions tab
+    const page = await own.context.newPage();
+    await page.goto(`${base}/submissions`);
+
+    // Then the strip counts the submitted students and the waiting answers
+    const strip = page.getByRole("region", { name: "By question" });
+    await expect(
+      strip.getByText("Across the 3 submitted students · 3 answers waiting"),
+    ).toBeVisible();
+
+    // And each question's box says what it is
+    const boxes = strip.getByRole("navigation", {
+      name: "Questions by grading progress",
+    });
+    await expect(
+      boxes.getByRole("link", { name: "Q1, single choice, auto-graded" }),
+    ).toHaveAttribute("href", `${base}#question-1`);
+    await expect(
+      boxes.getByRole("link", { name: "Q2, 2 of 2 answers graded" }),
+    ).toBeVisible();
+    await expect(
+      boxes.getByRole("link", { name: "Q3, 1 answer waiting, 1 graded" }),
+    ).toBeVisible();
+    await expect(
+      boxes.getByRole("link", { name: "Q4, 1 answer waiting, 1 graded" }),
+    ).toBeVisible();
+    await expect(
+      boxes.getByRole("link", { name: "Q5, no answers yet" }),
+    ).toBeVisible();
+    await expect(
+      boxes.getByRole("link", { name: "Q6, 1 answer waiting" }),
+    ).toBeVisible();
+
+    // And the legend counts questions per state
+    await expect(strip.getByText("Auto-graded 1")).toBeVisible();
+    await expect(strip.getByText("All answers graded 2")).toBeVisible();
+    await expect(strip.getByText("Answers waiting 3")).toBeVisible();
+
+    // And Grade by question opens the grading page by question
+    await expect(
+      strip.getByRole("link", { name: "Grade by question" }),
+    ).toHaveAttribute("href", `${base}/grading?mode=question`);
+
+    // And a test nobody handed in shows no strip
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.emptyTestId}/submissions`,
+    );
+    await expect(
+      page.getByRole("heading", { name: "Students (3)" }),
+    ).toBeVisible();
+    await expect(page.getByText("By question")).toHaveCount(0);
+
+    // And on a phone the page does not scroll sideways
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(`${base}/submissions`);
+    await expect(strip).toBeVisible();
+    await expectNoPageOverflow(page);
     await page.close();
   });
 });

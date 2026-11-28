@@ -18,6 +18,9 @@
 - [T1] tests/submissions-many-students: the same tab with more than 10 enrolled students — group bars "Waiting · n / Graded · n / Still writing · n / Not started · n" with "oldest submission first" on the first two; also a 390 px phone view where each row stacks under the name
 - [T2] tests/submissions-practice: a practice test's hand-in reads "Submitted", dashes in the score columns, "Answers as they go", no button
 - [T3] tests/submissions-long-name: a student with a long or unbroken name and username wrapping in the Student column
+- [T1] tests/submissions-by-question: the "By question" card above the Submissions table — "Across the n submitted students · n answers waiting", a "Grade by question" link, wrapping number boxes (green auto-graded, green all graded or no answers yet, amber waiting or mixed) and the legend "Auto-graded n / All answers graded n / Answers waiting n"
+- [T2] tests/submissions-by-question-hidden: a test nobody has handed in, and a practice test, show the table with no strip
+- [T3] tests/submissions-by-question-many-questions: a test with 40+ questions wrapping onto several box rows, and the strip at 390 px
 - [T1] tests/import-ai-initial: the AI import page before any file is chosen (header, intro and the Document card with "No file chosen"; the review list renders nothing)
 - [T2] tests/import-ai-review: after a real PDF upload — the Document card with its "Read · 1 question" badge, the mocked provider's canned single free-response draft, and the Import card pinned beside it (When importing selector, Import questions button)
 

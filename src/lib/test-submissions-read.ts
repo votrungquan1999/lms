@@ -24,8 +24,30 @@ export interface SubmissionRow {
   action: "grade" | "review" | null;
 }
 
+/** How one question stands among the students who handed in. */
+export interface QuestionProgress {
+  questionId: string;
+  order: number;
+  type: QuestionDocument["type"];
+  /** autoGraded: choice. graded: every answer graded or none answered. waiting: no answer graded. mixed: some of each. */
+  state: "autoGraded" | "graded" | "waiting" | "mixed";
+  /** Handed-in answers still without a grade. */
+  waiting: number;
+  /** Handed-in answers with a grade. */
+  graded: number;
+}
+
+export interface ByQuestionSummary {
+  questions: QuestionProgress[];
+  /** Students who handed in, assumed hand-ins included. */
+  submittedCount: number;
+  /** Answers waiting, summed over the hand-graded questions. */
+  waitingTotal: number;
+}
+
 export interface TestSubmissionsRead {
   rows: SubmissionRow[];
+  byQuestion: ByQuestionSummary;
 }
 
 export interface ReadTestSubmissionsInput {
@@ -38,7 +60,7 @@ export interface ReadTestSubmissionsInput {
     | "correctAnswersReleasedAt"
   >;
   /** The test's live questions. */
-  questions: Pick<QuestionDocument, "id" | "type" | "weight">[];
+  questions: Pick<QuestionDocument, "id" | "type" | "weight" | "order">[];
   students: Pick<StudentDocument, "id" | "name" | "username">[];
   /** The school's grading pairs; the ones of other tests are ignored. */
   pairs: PairGradingResult[];
@@ -263,5 +285,52 @@ export async function readTestSubmissions({
     return a.row.studentId.localeCompare(b.row.studentId);
   });
 
-  return { rows: entries.map((e) => e.row) };
+  // Per question, over the students who handed in (assumed hand-ins too)
+  const handedIn = pairs.filter(
+    (pair) =>
+      pair.testId === testId &&
+      (pair.status === TestStatus.Submitted ||
+        pair.status === TestStatus.Graded),
+  );
+  let waitingTotal = 0;
+  const progress: QuestionProgress[] = questions.map((q) => {
+    if (q.type === "single_select" || q.type === "multi_select") {
+      return {
+        questionId: q.id,
+        order: q.order,
+        type: q.type,
+        state: "autoGraded",
+        waiting: 0,
+        graded: 0,
+      };
+    }
+    let waiting = 0;
+    let graded = 0;
+    for (const pair of handedIn) {
+      if (!answeredByStudent.get(pair.studentId)?.has(q.id)) continue;
+      if (stillWaits(pair.studentId, q.id)) waiting++;
+      else graded++;
+    }
+    waitingTotal += waiting;
+    // A question nobody answered has nothing waiting, so it counts as graded
+    let state: QuestionProgress["state"] = "graded";
+    if (waiting > 0) state = graded > 0 ? "mixed" : "waiting";
+    return {
+      questionId: q.id,
+      order: q.order,
+      type: q.type,
+      state,
+      waiting,
+      graded,
+    };
+  });
+
+  return {
+    rows: entries.map((e) => e.row),
+    byQuestion: {
+      questions: progress,
+      submittedCount: handedIn.length,
+      waitingTotal,
+    },
+  };
 }

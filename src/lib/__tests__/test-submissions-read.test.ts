@@ -477,6 +477,43 @@ describe("readTestSubmissions", () => {
     },
   );
 
+  dbIt(
+    "reads a written answer saved after its grade as waiting in the row, the Written & photo cell and the By question strip alike",
+    async ({ db }) => {
+      // Given a handed-in student whose written answer was graded, then changed and handed in again
+      const seed = seeds(db);
+      const courseId = await seed.course();
+      const test = await seed.test(courseId);
+      const written = await seed.question(test.id, 1, "free_text");
+      const ann = await seed.student(courseId, "Ann");
+      await seed.grade(
+        test.id,
+        written.id,
+        ann.id,
+        80,
+        new Date(Date.now() - 30 * MINUTE),
+      );
+      await seed.answer(test.id, written, ann.id);
+      await seed.handIn(test.id, ann.id, 5);
+
+      // When the table is read
+      const { rows, byQuestion } = await read(db, test, [ann]);
+
+      // Then every place agrees the answer still waits
+      expect(rows[0]).toMatchObject({
+        status: "waiting",
+        handGraded: "0 of 1 graded",
+        action: "grade",
+      });
+      expect(byQuestion.questions[0]).toMatchObject({
+        state: "waiting",
+        waiting: 1,
+        graded: 0,
+      });
+      expect(byQuestion.waitingTotal).toBe(1);
+    },
+  );
+
   dbIt("sends the same few reads for 5 students as for 35", async ({ db }) => {
     // Given two classes of different size on a test with one question of each kind
     const seed = seeds(db);
@@ -758,6 +795,90 @@ describe("readTestSubmissions", () => {
         "waiting:Answers only | graded:Grade + answers",
         "waiting:Answers only | graded:Answers only",
       ]);
+    },
+  );
+
+  dbIt(
+    "summarises each question over the students who handed in: choice auto-graded, written and photo all graded, waiting or mixed, and the waiting total matches the answers left",
+    async ({ db }) => {
+      // Given 2 choice, 3 written and 1 photo question, the last written one nobody answers
+      const seed = seeds(db);
+      const courseId = await seed.course();
+      const test = await seed.test(courseId);
+      const choice1 = await seed.question(test.id, 1, "single_select");
+      const choice2 = await seed.question(test.id, 2, "multi_select");
+      const writtenA = await seed.question(test.id, 3, "free_text");
+      const writtenB = await seed.question(test.id, 4, "free_text");
+      const photo = await seed.question(test.id, 5, "image_answer");
+      const unanswered = await seed.question(test.id, 6, "free_text");
+      const wanda = await seed.student(courseId, "Wanda");
+      const gina = await seed.student(courseId, "Gina");
+      const stella = await seed.student(courseId, "Stella");
+      const answered = [choice1, choice2, writtenA, writtenB, photo];
+
+      // And Wanda waits on written B and the photo, Gina has everything graded
+      for (const q of answered) await seed.answer(test.id, q, wanda.id);
+      await seed.handIn(test.id, wanda.id, 5);
+      for (const q of [choice1, choice2, writtenA]) {
+        await seed.grade(test.id, q.id, wanda.id, 100);
+      }
+      for (const q of answered) {
+        await seed.answer(test.id, q, gina.id);
+        await seed.grade(test.id, q.id, gina.id, 100);
+      }
+      await seed.handIn(test.id, gina.id, 10);
+
+      // And Stella is still writing, so she is not counted
+      await seed.start(test.id, stella.id);
+      await seed.answer(test.id, writtenA, stella.id);
+
+      // When the table is read
+      const now = new Date();
+      const { pairs } = await new GradingCountService(
+        db,
+        TEST_SCHOOL_ID,
+      ).getCounts(now);
+      const questions = [
+        choice1,
+        choice2,
+        writtenA,
+        writtenB,
+        photo,
+        unanswered,
+      ];
+      const { byQuestion } = await readTestSubmissions({
+        db,
+        test,
+        questions,
+        students: [wanda, gina, stella],
+        pairs,
+        now,
+      });
+
+      // Then each question has its state and counts
+      expect(
+        byQuestion.questions.map((q) => [
+          q.order,
+          q.state,
+          q.waiting,
+          q.graded,
+        ]),
+      ).toEqual([
+        [1, "autoGraded", 0, 0],
+        [2, "autoGraded", 0, 0],
+        [3, "graded", 0, 2],
+        [4, "mixed", 1, 1],
+        [5, "mixed", 1, 1],
+        [6, "graded", 0, 0],
+      ]);
+      expect(byQuestion.submittedCount).toBe(2);
+      expect(byQuestion.waitingTotal).toBe(2);
+
+      // And the waiting total equals the answers the grading counts say are left
+      const answersLeft = pairs
+        .filter((p) => p.testId === test.id && p.status === "submitted")
+        .reduce((sum, p) => sum + p.answersLeft, 0);
+      expect(byQuestion.waitingTotal).toBe(answersLeft);
     },
   );
 });

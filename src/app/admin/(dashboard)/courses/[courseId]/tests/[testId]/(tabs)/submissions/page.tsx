@@ -6,6 +6,7 @@ import {
 } from "src/lib/services-singleton";
 import { readTestSubmissions } from "src/lib/test-submissions-read";
 import { loadOwnedTestPage } from "../../owned-test-page";
+import { ByQuestionStrip } from "./by-question-strip.ui";
 import { SubmissionsTable } from "./submissions-table.ui";
 
 export const metadata = {
@@ -36,7 +37,7 @@ export default async function TestSubmissionsPage({
     getDatabase(),
   ]);
 
-  const { rows } = await readTestSubmissions({
+  const { rows, byQuestion } = await readTestSubmissions({
     db,
     test,
     questions,
@@ -45,12 +46,24 @@ export default async function TestSubmissionsPage({
     now: new Date(),
   });
 
+  // A practice hand-in is never graded, so nothing is in progress to show
+  const showStrip = !test.isPractice && byQuestion.submittedCount > 0;
+
   return (
-    <SubmissionsTable
-      rows={rows}
-      enrolled={rows.length}
-      courseId={courseId}
-      testId={testId}
-    />
+    <div className="space-y-6">
+      {showStrip && (
+        <ByQuestionStrip
+          summary={byQuestion}
+          courseId={courseId}
+          testId={testId}
+        />
+      )}
+      <SubmissionsTable
+        rows={rows}
+        enrolled={rows.length}
+        courseId={courseId}
+        testId={testId}
+      />
+    </div>
   );
 }
