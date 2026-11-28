@@ -33,7 +33,13 @@ export function JoinRequestRow({
           </Link>
         </p>
       </div>
-      {canAct && <ApproveRejectButtons requestId={row.id} />}
+      {canAct && (
+        <ApproveRejectButtons
+          requestId={row.id}
+          studentName={row.studentName}
+          studentUsername={row.studentUsername}
+        />
+      )}
     </div>
   );
 }

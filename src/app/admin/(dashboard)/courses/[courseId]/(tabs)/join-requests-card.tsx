@@ -43,7 +43,11 @@ export function JoinRequestsCard({
                 {relativeTimeAgo(request.requestedAt, now)}
               </p>
             </div>
-            <ApproveRejectButtons requestId={request.id} />
+            <ApproveRejectButtons
+              requestId={request.id}
+              studentName={request.studentName}
+              studentUsername={request.studentUsername}
+            />
           </li>
         ))}
       </ul>

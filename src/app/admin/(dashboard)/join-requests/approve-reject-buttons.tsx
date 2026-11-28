@@ -10,7 +10,18 @@ import { approveJoinRequestAction, rejectJoinRequestAction } from "./actions";
  * tab always. The server guard is the real boundary, so this surfaces its
  * refusal rather than predicting it.
  */
-export function ApproveRejectButtons({ requestId }: { requestId: string }) {
+export function ApproveRejectButtons({
+  requestId,
+  studentName,
+  studentUsername,
+}: {
+  requestId: string;
+  studentName: string;
+  studentUsername: string;
+}) {
+  // Each button is named after its student, with the @username so namesakes
+  // differ; the aria-label keeps that name while the visible text is pending.
+  const who = `${studentName} (@${studentUsername})`;
   const [approveState, approveAction, isApproving] = useActionState(
     approveJoinRequestAction,
     null,
@@ -25,7 +36,13 @@ export function ApproveRejectButtons({ requestId }: { requestId: string }) {
       <div className="flex gap-2">
         <form action={approveAction}>
           <input type="hidden" name="requestId" value={requestId} />
-          <Button type="submit" size="sm" disabled={isApproving}>
+          <Button
+            type="submit"
+            size="sm"
+            className="w-24"
+            aria-label={`Approve ${who}`}
+            disabled={isApproving}
+          >
             {isApproving ? "Approving..." : "Approve"}
           </Button>
         </form>
@@ -35,6 +52,8 @@ export function ApproveRejectButtons({ requestId }: { requestId: string }) {
             type="submit"
             size="sm"
             variant="outline"
+            className="w-24"
+            aria-label={`Reject ${who}`}
             disabled={isRejecting}
           >
             {isRejecting ? "Rejecting..." : "Reject"}

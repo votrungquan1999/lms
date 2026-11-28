@@ -263,7 +263,7 @@ describe("Feature: Admin Join Request Queue", () => {
     expect(screen.getByText("AS")).toBeInTheDocument();
   });
 
-  it("gives each waiting row an Approve action (Step 30)", async () => {
+  it("gives each waiting row an Approve button named after the student", async () => {
     const services = getTestServices();
 
     const course = await services.courseService.createCourse({
@@ -285,10 +285,12 @@ describe("Feature: Admin Join Request Queue", () => {
     const ui = await JoinRequestsPage({ searchParams: Promise.resolve({}) });
     render(ui);
 
-    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Approve Alice Smith (@alice)" }),
+    ).toBeInTheDocument();
   });
 
-  it("gives each waiting row a Reject action (Step 31)", async () => {
+  it("gives each waiting row a Reject button named after the student", async () => {
     const services = getTestServices();
 
     const course = await services.courseService.createCourse({
@@ -310,7 +312,9 @@ describe("Feature: Admin Join Request Queue", () => {
     const ui = await JoinRequestsPage({ searchParams: Promise.resolve({}) });
     render(ui);
 
-    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reject Alice Smith (@alice)" }),
+    ).toBeInTheDocument();
   });
 
   it("switches the queue between waiting, approved and rejected via the filter search param, with a distinct empty state for each", async () => {
