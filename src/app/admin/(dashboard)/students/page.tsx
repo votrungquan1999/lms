@@ -10,8 +10,22 @@ import { AddExistingStudentDialog } from "./add-existing-student-dialog";
 import { BulkImportDialog } from "./bulk-import-dialog";
 import { CreateStudentDialog } from "./create-student-dialog";
 import { StudentsAddWays } from "./students-add-ways.ui";
+import { StudentsPager } from "./students-pager.ui";
 import { StudentsSearch } from "./students-search.ui";
 import { StudentsTable } from "./students-table.ui";
+
+const PAGE_SIZE = 50;
+
+// Vietnamese alphabet order: Đ sorts as its own letter after D.
+const nameCollator = new Intl.Collator("vi");
+
+/** The page the URL asks for: its leading digits, or page 1 when missing, unparsable or below 1. */
+function resolvePage(raw: string | string[] | undefined): number {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const parsed = value ? Number.parseInt(value, 10) : 1;
+  if (!Number.isFinite(parsed) || parsed < 1) return 1;
+  return parsed;
+}
 
 export const metadata = {
   title: "Students — LMS Admin",
@@ -47,11 +61,19 @@ export default async function StudentsPage({
         matchesSearch(student.name, q) ||
         matchesSearch(`@${student.username}`, q),
     )
-    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    .sort(
+      (a, b) =>
+        nameCollator.compare(a.name, b.name) || a.id.localeCompare(b.id),
+    );
+  // The requested page is clamped to the last page of the matches.
+  const totalPages = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
+  const page = Math.min(resolvePage(params.page), totalPages);
+  const shown = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   const counts = await enrollmentService.countEnrollmentsByStudents(
-    matching.map((student) => student.id),
+    shown.map((student) => student.id),
   );
-  const rows = matching.map((student) => ({
+  const rows = shown.map((student) => ({
     id: student.id,
     name: student.name,
     username: student.username,
@@ -83,7 +105,18 @@ export default async function StudentsPage({
       <StudentsSearch q={q} />
 
       {rows.length > 0 ? (
-        <StudentsTable title={`All students (${rows.length})`} rows={rows} />
+        <>
+          <StudentsTable
+            title={`All students (${matching.length})`}
+            rows={rows}
+          />
+          <StudentsPager
+            q={q}
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={matching.length}
+          />
+        </>
       ) : students.length > 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
           No students match

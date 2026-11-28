@@ -21,11 +21,12 @@ export function StudentsTable({
   rows: StudentRow[];
 }) {
   return (
+    // overflow-clip, not overflow-hidden: hidden makes the card a scroll container and the header could never stick to the page
     <Card className="gap-0 overflow-clip py-0">
       <CardHeader className="border-b py-4">
         <CardTitle>{title}</CardTitle>
       </CardHeader>
-      <div className="hidden border-b bg-muted/50 px-4 py-2 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[1fr_auto]">
+      <div className="hidden border-b bg-muted px-4 py-2 md:sticky md:top-0 md:z-10 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[1fr_auto]">
         <span>Student</span>
         <span>Courses</span>
       </div>

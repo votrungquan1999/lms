@@ -89,6 +89,69 @@ describe("Feature: Admin Students page", () => {
     expect(within(rows[2]).getByText("0 courses enrolled")).toBeInTheDocument();
   });
 
+  it("orders names by the Vietnamese alphabet, ignoring case, with Đ after D", async () => {
+    for (const [index, name] of [
+      "Đức",
+      "Dung",
+      "Cường",
+      "bảo",
+      "Ánh",
+    ].entries()) {
+      await createStudent(`student-${index}`, name);
+    }
+
+    render(await StudentsPage({ searchParams: Promise.resolve({}) }));
+
+    const names = screen
+      .getAllByTestId("student-name")
+      .map((name) => name.textContent);
+    expect(names).toEqual(["Ánh", "bảo", "Cường", "Dung", "Đức"]);
+  });
+
+  it("says '1 student' for one student and '0 students' for none in the subtitle", async () => {
+    const empty = render(
+      await StudentsPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(
+      screen.getByText("0 students registered in Test School"),
+    ).toBeInTheDocument();
+    empty.unmount();
+
+    await createStudent("amy", "Amy Lee");
+    render(await StudentsPage({ searchParams: Promise.resolve({}) }));
+    expect(
+      screen.getByText("1 student registered in Test School"),
+    ).toBeInTheDocument();
+  });
+
+  it("orders students with the same name by id, so their order never changes between visits", async () => {
+    // Fixed ids in the reverse of the list's newest-first order, so only the
+    // id tie-break can produce id order.
+    const fixedIds = ["student-1", "student-2", "student-3", "student-4"];
+    const students = [];
+    for (const [index, username] of [
+      "twin-a",
+      "twin-b",
+      "twin-c",
+      "twin-d",
+    ].entries()) {
+      const created = await createStudent(username, "Twin Student");
+      await db
+        .collection("student")
+        .updateOne({ id: created.id }, { $set: { id: fixedIds[index] } });
+      students.push({ ...created, id: fixedIds[index] });
+    }
+
+    render(await StudentsPage({ searchParams: Promise.resolve({}) }));
+
+    const shownIds = screen
+      .getAllByTestId(/^student-row-/)
+      .map((row) =>
+        row.getAttribute("data-testid")?.replace("student-row-", ""),
+      );
+    expect(shownIds).toEqual(students.map((student) => student.id).sort());
+  });
+
   it("always shows the Ways to add students card, in an empty school and in one with students", async () => {
     const waysText = [
       "New account: full name, username and a password (8+ characters).",
@@ -174,6 +237,108 @@ describe("Feature: Admin Students page", () => {
         screen.getByRole("searchbox", { name: "Search students" }),
       ).toBeInTheDocument();
       expect(screen.getByText("No students yet")).toBeInTheDocument();
+    });
+  });
+
+  describe("paging", () => {
+    async function seedStudents(count: number, prefix = "Pupil") {
+      for (let i = 0; i < count; i++) {
+        const n = String(i).padStart(3, "0");
+        await createStudent(`pupil${n}`, `${prefix} ${n}`);
+      }
+    }
+
+    async function renderPage(
+      params: Record<string, string | string[] | undefined>,
+    ) {
+      render(await StudentsPage({ searchParams: Promise.resolve(params) }));
+      return screen
+        .queryAllByTestId("student-name")
+        .map((el) => el.textContent);
+    }
+
+    it("shows 50 students a page with the range, numbered page links and Previous/Next that are plain text at the ends", async () => {
+      await seedStudents(51);
+
+      const first = await renderPage({});
+      expect(first).toHaveLength(50);
+      expect(first[0]).toBe("Pupil 000");
+      expect(first[49]).toBe("Pupil 049");
+      expect(screen.getByText("1–50 of 51")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Page 2" })).toHaveAttribute(
+        "href",
+        "/admin/students?page=2",
+      );
+      expect(screen.getByRole("link", { name: "Page 1" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
+        "href",
+        "/admin/students?page=2",
+      );
+      expect(screen.queryByRole("link", { name: "Previous" })).toBeNull();
+      expect(screen.getByText("Previous")).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      cleanup();
+
+      const second = await renderPage({ page: "2" });
+      expect(second).toEqual(["Pupil 050"]);
+      expect(screen.getByText("51–51 of 51")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Page 2" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
+        "href",
+        "/admin/students",
+      );
+      expect(screen.queryByRole("link", { name: "Next" })).toBeNull();
+      expect(screen.getByText("Next")).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("clamps or ignores a bad page, keeps the search in every link and counts the matches, and hides the pager when one page is enough", async () => {
+      await seedStudents(51);
+
+      expect(await renderPage({ page: "999" })).toEqual(["Pupil 050"]);
+      cleanup();
+      expect(await renderPage({ page: "99999999999999999999" })).toEqual([
+        "Pupil 050",
+      ]);
+      cleanup();
+      for (const bad of ["0", "-1", "abc"]) {
+        expect(await renderPage({ page: bad })).toHaveLength(50);
+        cleanup();
+      }
+
+      expect(await renderPage({ q: "pupil", page: "2" })).toEqual([
+        "Pupil 050",
+      ]);
+      expect(screen.getByText("51–51 of 51")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
+        "href",
+        "/admin/students?q=pupil",
+      );
+      expect(screen.getByRole("link", { name: "Page 2" })).toHaveAttribute(
+        "href",
+        "/admin/students?q=pupil&page=2",
+      );
+      cleanup();
+
+      // 10 matches fit on one page: the whole pager row, range line included, is gone.
+      expect(await renderPage({ q: "pupil04" })).toHaveLength(10);
+      expect(screen.getByText("All students (10)")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("navigation", { name: "Pagination" }),
+      ).toBeNull();
+      cleanup();
+
+      expect(await renderPage({ q: "zzz" })).toEqual([]);
+      expect(
+        screen.queryByRole("navigation", { name: "Pagination" }),
+      ).toBeNull();
     });
   });
 });
