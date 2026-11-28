@@ -22,7 +22,7 @@ describe("Feature: Create Student dialog", () => {
         message: "Username already exists",
       });
       render(<CreateStudentDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Student" }));
+      await user.click(screen.getByRole("button", { name: "Add student" }));
 
       // Action — fill every field and submit, and it gets refused.
       await user.type(screen.getByLabelText("Full Name"), "Alice Nguyen");
@@ -48,7 +48,7 @@ describe("Feature: Create Student dialog", () => {
         fieldErrors: { username: "Username already exists" },
       });
       render(<CreateStudentDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Student" }));
+      await user.click(screen.getByRole("button", { name: "Add student" }));
 
       await user.type(screen.getByLabelText("Full Name"), "Alice Nguyen");
       await user.type(screen.getByLabelText("Username"), "alice");
@@ -73,7 +73,7 @@ describe("Feature: Create Student dialog", () => {
         fieldErrors: { password: "Password must be at least 8 characters" },
       });
       render(<CreateStudentDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Student" }));
+      await user.click(screen.getByRole("button", { name: "Add student" }));
 
       await user.type(screen.getByLabelText("Full Name"), "Alice Nguyen");
       await user.type(screen.getByLabelText("Username"), "alice");
@@ -98,7 +98,7 @@ describe("Feature: Create Student dialog", () => {
         message: 'Student "Alice Nguyen" created successfully',
       });
       render(<CreateStudentDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Student" }));
+      await user.click(screen.getByRole("button", { name: "Add student" }));
 
       // Action — fill every field and submit.
       await user.type(screen.getByLabelText("Full Name"), "Alice Nguyen");
@@ -125,7 +125,7 @@ describe("Feature: Create Student dialog", () => {
         message: 'Student "Alice Nguyen" created successfully',
       });
       render(<CreateStudentDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Student" }));
+      await user.click(screen.getByRole("button", { name: "Add student" }));
       await user.type(screen.getByLabelText("Full Name"), "Alice Nguyen");
       await user.type(screen.getByLabelText("Username"), "alice");
       await user.type(screen.getByLabelText("Password"), "password123");
@@ -135,7 +135,7 @@ describe("Feature: Create Student dialog", () => {
       });
       await user.keyboard("{Escape}");
 
-      await user.click(screen.getByRole("button", { name: "Add Student" }));
+      await user.click(screen.getByRole("button", { name: "Add student" }));
 
       expect(
         screen.queryByText(/created successfully/i),
@@ -149,7 +149,7 @@ describe("Feature: Create Student dialog", () => {
         message: "Username already exists",
       });
       render(<CreateStudentDialog schoolId="school-1" />);
-      await user.click(screen.getByRole("button", { name: "Add Student" }));
+      await user.click(screen.getByRole("button", { name: "Add student" }));
       await user.type(screen.getByLabelText("Full Name"), "Alice Nguyen");
       await user.type(screen.getByLabelText("Username"), "alice");
       await user.type(screen.getByLabelText("Password"), "password123");
@@ -157,7 +157,7 @@ describe("Feature: Create Student dialog", () => {
       await screen.findByText("Username already exists");
       await user.keyboard("{Escape}");
 
-      await user.click(screen.getByRole("button", { name: "Add Student" }));
+      await user.click(screen.getByRole("button", { name: "Add student" }));
 
       expect(
         screen.queryByText("Username already exists"),

@@ -164,7 +164,10 @@ test("people: create submitted with a username that already exists", async ({
   await page.getByLabel("Username").fill("alice");
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create Student" }).click();
-  await expect(dialogAlert(page)).toContainText("Username already exists");
+  // A duplicate username is a field-level error under the Username input, not the dialog alert.
+  await expect(page.locator("#student-username-error")).toContainText(
+    "Username already exists",
+  );
   await snap(page, "people/create-duplicate-username", {
     sources: DIALOG_SOURCES,
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
 import { Button } from "src/components/ui/button";
@@ -73,7 +74,10 @@ export function CreateStudentDialog({ schoolId }: { schoolId: string }) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button>Add Student</Button>
+        <Button>
+          <Plus />
+          Add student
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

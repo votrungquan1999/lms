@@ -83,7 +83,7 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
     render(<BulkImportDialog courses={courses} schoolId="school-1" />);
 
     // Open the dialog
-    await user.click(screen.getByRole("button", { name: /import from file/i }));
+    await user.click(screen.getByRole("button", { name: "Import from file" }));
 
     // Upload a file → parse + preview run
     await user.upload(screen.getByLabelText(/roster file/i), makeFile());
@@ -126,7 +126,7 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
     });
 
     render(<BulkImportDialog courses={courses} schoolId="school-1" />);
-    await user.click(screen.getByRole("button", { name: /import from file/i }));
+    await user.click(screen.getByRole("button", { name: "Import from file" }));
     await user.upload(screen.getByLabelText(/roster file/i), makeFile());
 
     // A format error is shown and the preview action is never called
@@ -154,7 +154,7 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
     });
 
     render(<BulkImportDialog courses={courses} schoolId="school-1" />);
-    await user.click(screen.getByRole("button", { name: /import from file/i }));
+    await user.click(screen.getByRole("button", { name: "Import from file" }));
     await user.upload(screen.getByLabelText(/roster file/i), makeFile());
 
     await screen.findByText("@taken");

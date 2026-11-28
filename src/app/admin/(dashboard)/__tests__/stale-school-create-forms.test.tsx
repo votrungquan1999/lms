@@ -84,12 +84,12 @@ describe("Feature: a create dialog carries the school its page was opened in", (
     ["header", 0],
     ["empty-state", 1],
   ])(
-    "the students page's %s Add Student dialog posts the page's school",
+    "the students page's %s Add student dialog posts the page's school",
     async (_label, index) => {
       const user = userEvent.setup();
       render(await StudentsPage({ searchParams: Promise.resolve({}) }));
       // With no students yet, the page shows the dialog in its header and its empty state.
-      const triggers = screen.getAllByRole("button", { name: "Add Student" });
+      const triggers = screen.getAllByRole("button", { name: "Add student" });
       expect(triggers).toHaveLength(2);
 
       await user.click(triggers[index]);
