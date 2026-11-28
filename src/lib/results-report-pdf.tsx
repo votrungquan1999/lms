@@ -14,6 +14,7 @@ import type {
   StudentTestReportEntry,
 } from "./results-report-assembler";
 import { QuestionGradeStatus } from "./results-report-assembler";
+import { TestStatus } from "./test-status-service";
 
 const styles = StyleSheet.create({
   page: { padding: 32, fontSize: 11, fontFamily: "Helvetica" },
@@ -30,6 +31,14 @@ const styles = StyleSheet.create({
   },
   questionTitle: { fontFamily: "Helvetica-Bold" },
 });
+
+/** Words printed after "Status:"; the Record makes a new TestStatus a compile error here. */
+const STATUS_WORDS: Record<TestStatus, string> = {
+  [TestStatus.NotStarted]: "Not started",
+  [TestStatus.InProgress]: "In progress",
+  [TestStatus.Submitted]: "Submitted — waiting for grades",
+  [TestStatus.Graded]: "Graded",
+};
 
 /**
  * Presentation-only label for a score that may be pending manual grading.
@@ -84,7 +93,7 @@ function TestSection(test: StudentTestReportEntry): ReactElement {
       <Text style={styles.meta}>
         Overall score: {scoreLabel(test.score, test.gradeStatus)}
       </Text>
-      <Text style={styles.meta}>Status: {test.status}</Text>
+      <Text style={styles.meta}>Status: {STATUS_WORDS[test.status]}</Text>
       {test.overallFeedback ? (
         <Text style={styles.feedback}>Feedback: {test.overallFeedback}</Text>
       ) : null}

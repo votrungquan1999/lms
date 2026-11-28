@@ -112,6 +112,56 @@ describe("renderResultsReportToBuffer", () => {
     expect(text).toContain("Capital of France?");
   });
 
+  it("prints each test's own plain status word next to its title instead of the stored code name", () => {
+    // Given one test per status, each with a distinct title.
+    const base = makeModel().tests[0];
+    const expectedWords: Array<[TestStatus, string]> = [
+      [TestStatus.NotStarted, "Not started"],
+      [TestStatus.InProgress, "In progress"],
+      [TestStatus.Submitted, "Submitted — waiting for grades"],
+      [TestStatus.Graded, "Graded"],
+    ];
+    const model = makeModel();
+    model.tests = expectedWords.map(([status]) => ({
+      ...base,
+      testId: status,
+      title: `Title for ${status}`,
+      status,
+    }));
+
+    // When the document element tree is built.
+    const text = collectText(ResultsReportDocument(model));
+
+    // Then the word right after each test's own "Status: " label is that status's phrase.
+    for (const [status, word] of expectedWords) {
+      const sectionStart = text.indexOf(`Title for ${status}`);
+      const statusLabel = text.indexOf("Status: ", sectionStart);
+      expect(text[statusLabel + 1]).toBe(word);
+    }
+    for (const code of Object.values(TestStatus)) {
+      expect(text).not.toContain(code);
+    }
+  });
+
+  it("shows 'Overall score: Pending' for a test that is not started", () => {
+    // Given a not-started test with no score yet.
+    const model = makeModel();
+    model.tests = [
+      {
+        ...makeModel().tests[1],
+        status: TestStatus.NotStarted,
+        questions: [],
+      },
+    ];
+
+    // When the document element tree is built.
+    const text = collectText(ResultsReportDocument(model));
+
+    // Then the overall score reads Pending.
+    const label = text.indexOf("Overall score: ");
+    expect(text[label + 1]).toBe("Pending");
+  });
+
   it("labels a counted-blank question's score '0 (no answer)' but a genuinely graded question's score plainly", () => {
     // Given a submitted, graded test with a blank question (counted 0) next
     // to an answered, scored question.
