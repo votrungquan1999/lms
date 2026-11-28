@@ -299,6 +299,7 @@ test.describe("Submissions tab", () => {
 
     // Then the chips count the whole list, with All pressed
     await expect(chip(/^All 5$/)).toHaveAttribute("aria-pressed", "true");
+    await expect(chip(/^Redo requested/)).toHaveCount(0);
     await expect(chip(/^Waiting 1$/)).toBeVisible();
     await expect(chip(/^Graded 1$/)).toBeVisible();
     await expect(chip(/^Still writing 1$/)).toBeVisible();
@@ -1248,6 +1249,305 @@ test.describe("Release to selected", () => {
     await expect(
       page.getByRole("button", { name: "Release to selected" }),
     ).toHaveCount(0);
+    await page.close();
+  });
+});
+
+test.describe("Redo requested", () => {
+  test.describe.configure({ mode: "serial" });
+
+  let own: OwnSchool;
+  test.beforeAll(async ({ browser }) => {
+    own = await createOwnSchool(browser, "test-submissions-redo");
+  });
+  test.afterAll(async () => {
+    await own?.remove();
+  });
+
+  const rowOf = (page: Page, studentId: string): Locator =>
+    page.getByTestId(`submission-row-${studentId}`);
+
+  test("a student with an open redo reads Redo requested with dashes, a note, no button and no tick box, in her own chip and group, and counts nowhere else", async () => {
+    test.setTimeout(180_000);
+
+    // Given a test that shows nothing, with Fay graded and her redo open, Wanda waiting, Stella writing and Nora not started
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Midterm",
+        schoolId,
+        showGradeAfterSubmit: false,
+        showCorrectAnswerAfterSubmit: false,
+      });
+      const choice = await insertQuestion(db, testId, {
+        order: 1,
+        type: "single_select",
+        options: [
+          { id: crypto.randomUUID(), text: "Right", isCorrect: true },
+          { id: crypto.randomUUID(), text: "Wrong", isCorrect: false },
+        ],
+      });
+      const written = await insertQuestion(db, testId, { order: 2 });
+      const student = async (name: string, username: string) => {
+        const id = await insertStudent(db, {
+          name,
+          username,
+          schoolIds: [schoolId],
+        });
+        await enroll(db, { courseId, studentId: id });
+        return id;
+      };
+      const answerBoth = async (studentId: string) => {
+        await insertAnswer(db, {
+          testId,
+          questionId: choice,
+          studentId,
+          answer: { type: "mc", selectedIds: [] },
+        });
+        await insertAnswer(db, {
+          testId,
+          questionId: written,
+          studentId,
+          answer: { type: "free_text", text: "x" },
+        });
+      };
+      const fay = await student("Fay Redo", "redofay");
+      await answerBoth(fay);
+      await insertSubmission(db, { testId, studentId: fay });
+      for (const questionId of [choice, written]) {
+        await insertGrade(db, { testId, questionId, studentId: fay });
+      }
+      await insertRedoRequest(db, { testId, studentId: fay });
+      const wanda = await student("Wanda Waiting", "redowanda");
+      await answerBoth(wanda);
+      await insertSubmission(db, { testId, studentId: wanda });
+      const stella = await student("Stella Writing", "redostella");
+      await insertTestStart(db, {
+        testId,
+        studentId: stella,
+        startedAt: new Date(),
+      });
+      await insertAnswer(db, {
+        testId,
+        questionId: written,
+        studentId: stella,
+        answer: { type: "free_text", text: "x" },
+      });
+      const nora = await student("Nora Notstarted", "redonora");
+      return { courseId, testId, fay, wanda, stella, nora };
+    });
+    const url = `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/submissions`;
+
+    // When the teacher opens the Submissions tab
+    const page = await own.context.newPage();
+    await page.goto(url);
+    const chips = page.getByRole("group", { name: "Filter by status" });
+    const fay = rowOf(page, seeded.fay);
+
+    // Then Fay reads Redo requested with dashes, the note and no button, and her tick box is disabled
+    await expect(
+      fay.getByText("Redo requested", { exact: true }),
+    ).toBeVisible();
+    await expect(fay).toContainText("Grades kept until the redo is handed in");
+    for (const cell of ["cell-choice", "cell-written", "cell-total"]) {
+      await expect(fay.getByTestId(cell)).toHaveText("—");
+    }
+    await expect(fay.getByTestId("cell-see")).toHaveText("Nothing yet");
+    await expect(fay.getByRole("link")).toHaveCount(0);
+    await expect(
+      page.getByRole("checkbox", { name: "Select Fay Redo" }),
+    ).toBeDisabled();
+
+    // And her chip sits between Still writing and Not started
+    await expect(chips.getByRole("button")).toHaveText([
+      "All4",
+      "Waiting1",
+      "Graded0",
+      "Still writing1",
+      "Redo requested1",
+      "Not started1",
+    ]);
+
+    // And she counts nowhere else: one of four submitted, and the By question line counts one student
+    await expect(page.getByText("Across the 1 submitted")).toBeVisible();
+    await page.goto(`/admin/courses/${seeded.courseId}/tests/${seeded.testId}`);
+    await expect(page.getByText("1 of 4 submitted")).toBeVisible();
+    await page.goto(url);
+
+    // When the teacher presses her chip
+    await chips.getByRole("button", { name: /^Redo requested 1$/ }).click();
+
+    // Then her row shows alone
+    await expect(page.locator('[data-testid^="submission-row-"]')).toHaveCount(
+      1,
+    );
+    await expect(fay).toBeVisible();
+
+    // When her old hand-in was released to her alone
+    await withDb((db) =>
+      db
+        .collection("test_submission")
+        .updateOne(
+          { testId: seeded.testId, studentId: seeded.fay, deletedAt: null },
+          { $set: { releasedAt: new Date(), releasedBy: "seed" } },
+        ),
+    );
+    await page.goto(url);
+
+    // Then she still reads Redo requested and Students see says Grade
+    await expect(
+      fay.getByText("Redo requested", { exact: true }),
+    ).toBeVisible();
+    await expect(fay.getByTestId("cell-see")).toHaveText("Grade");
+
+    // When the correct answers are released too
+    await withDb((db) =>
+      db
+        .collection("test")
+        .updateOne(
+          { id: seeded.testId },
+          { $set: { correctAnswersReleasedAt: new Date() } },
+        ),
+    );
+    await page.reload();
+
+    // Then Students see says Grade + answers
+    await expect(fay.getByTestId("cell-see")).toHaveText("Grade + answers");
+    await page.close();
+  });
+
+  test("with no open redo there is no Redo requested chip, and a practice test ignores the flag", async () => {
+    // Given a test with a writing student and a practice test whose student has a redo flag
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const normal = await insertTest(db, courseId, {
+        title: "Normal",
+        schoolId,
+      });
+      const practice = await insertTest(db, courseId, {
+        title: "Drill",
+        schoolId,
+        isPractice: true,
+      });
+      const normalQuestion = await insertQuestion(db, normal, { order: 1 });
+      const practiceQuestion = await insertQuestion(db, practice, { order: 1 });
+      const studentId = await insertStudent(db, {
+        name: "Pia Practice",
+        username: "redopia",
+        schoolIds: [schoolId],
+      });
+      await enroll(db, { courseId, studentId });
+      for (const [testId, questionId] of [
+        [normal, normalQuestion],
+        [practice, practiceQuestion],
+      ]) {
+        await insertTestStart(db, {
+          testId,
+          studentId,
+          startedAt: new Date(),
+        });
+        await insertAnswer(db, {
+          testId,
+          questionId,
+          studentId,
+          answer: { type: "free_text", text: "x" },
+        });
+      }
+      await insertSubmission(db, { testId: practice, studentId });
+      await insertRedoRequest(db, { testId: practice, studentId });
+      return { courseId, normal, practice, studentId };
+    });
+    const page = await own.context.newPage();
+
+    // When the teacher opens the test without a redo
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.normal}/submissions`,
+    );
+
+    // Then no Redo requested chip is shown
+    await expect(
+      page
+        .getByRole("group", { name: "Filter by status" })
+        .getByRole("button", { name: /^Still writing 1$/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^Redo requested/ }),
+    ).toHaveCount(0);
+
+    // When the teacher opens the practice test
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.practice}/submissions`,
+    );
+
+    // Then she reads Still writing and there is no Redo requested chip
+    const row = rowOf(page, seeded.studentId);
+    await expect(row.getByText("Still writing", { exact: true })).toBeVisible();
+    await expect(row).toContainText("1 of 1 answered");
+    await expect(
+      page.getByRole("button", { name: /^Redo requested/ }),
+    ).toHaveCount(0);
+    await page.close();
+  });
+
+  test("with more than 10 students the Redo requested group gets a bar between Still writing and Not started", async () => {
+    // Given eleven students: one writing, one with an open redo, nine not started
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, { title: "Big", schoolId });
+      const questionId = await insertQuestion(db, testId, { order: 1 });
+      const ids: string[] = [];
+      for (let i = 0; i < 11; i++) {
+        const studentId = await insertStudent(db, {
+          name: `Student ${String(i).padStart(2, "0")}`,
+          username: `redobar${i}`,
+          schoolIds: [schoolId],
+        });
+        await enroll(db, { courseId, studentId });
+        ids.push(studentId);
+      }
+      await insertTestStart(db, {
+        testId,
+        studentId: ids[0] ?? "",
+        startedAt: new Date(),
+      });
+      await insertAnswer(db, {
+        testId,
+        questionId,
+        studentId: ids[0] ?? "",
+        answer: { type: "free_text", text: "x" },
+      });
+      await insertAnswer(db, {
+        testId,
+        questionId,
+        studentId: ids[1] ?? "",
+        answer: { type: "free_text", text: "x" },
+      });
+      await insertSubmission(db, { testId, studentId: ids[1] ?? "" });
+      await insertGrade(db, { testId, questionId, studentId: ids[1] ?? "" });
+      await insertRedoRequest(db, { testId, studentId: ids[1] ?? "" });
+      return { courseId, testId };
+    });
+
+    // When the teacher opens the Submissions tab
+    const page = await own.context.newPage();
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/submissions`,
+    );
+
+    // Then the bars read Still writing, Redo requested, Not started in that order
+    await expect(
+      page.getByText(/^(Still writing|Redo requested|Not started) · \d+/),
+    ).toHaveText([
+      "Still writing · 1",
+      "Redo requested · 1",
+      "Not started · 9",
+    ]);
     await page.close();
   });
 });

@@ -23,6 +23,7 @@ const NORMAL_CHIPS: { chip: SubmissionsChip; label: string }[] = [
   { chip: "waiting", label: "Waiting" },
   { chip: "graded", label: "Graded" },
   { chip: "writing", label: "Still writing" },
+  { chip: "redoRequested", label: "Redo requested" },
   { chip: "notStarted", label: "Not started" },
 ];
 
@@ -82,7 +83,12 @@ export function SubmissionsList({
       }
     : undefined;
   const selectedCount = effectiveSelected.size;
-  const chips = isPractice ? PRACTICE_CHIPS : NORMAL_CHIPS;
+  // A Redo requested chip at 0 could only filter to an empty table, so it shows while someone has an open redo
+  const chips = isPractice
+    ? PRACTICE_CHIPS
+    : NORMAL_CHIPS.filter(
+        (item) => item.chip !== "redoRequested" || counts.redoRequested > 0,
+      );
 
   if (total === 0) {
     return (

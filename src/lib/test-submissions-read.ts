@@ -8,13 +8,20 @@ import { relativeDay } from "src/lib/relative-time";
 import type { StudentDocument } from "src/lib/student-service";
 import type { TestDocument } from "src/lib/test-service";
 import { TestStatus } from "src/lib/test-status-service";
+import type { TestSubmissionDocument } from "src/lib/test-submission-service";
 
 /** What the Submissions table shows for one enrolled student; every cell is preformatted. */
 export interface SubmissionRow {
   studentId: string;
   name: string;
   username: string;
-  status: "waiting" | "graded" | "writing" | "notStarted" | "submitted";
+  status:
+    | "waiting"
+    | "graded"
+    | "writing"
+    | "redoRequested"
+    | "notStarted"
+    | "submitted";
   /** "Submitted today", "2 of 5 answered", or empty. */
   note: string;
   choice: string;
@@ -60,6 +67,8 @@ export interface ReadTestSubmissionsInput {
     | "isPractice"
     | "showCorrectAnswerAfterSubmit"
     | "correctAnswersReleasedAt"
+    | "showGradeAfterSubmit"
+    | "gradesReleasedAt"
   >;
   /** The test's live questions. */
   questions: Pick<QuestionDocument, "id" | "type" | "weight" | "order">[];
@@ -92,12 +101,14 @@ const GROUP_ORDER: Record<SubmissionRow["status"], number> = {
   submitted: 0,
   graded: 1,
   writing: 2,
-  notStarted: 3,
+  redoRequested: 3,
+  notStarted: 4,
 };
 
 /**
  * Reads the Submissions table for one test: two batch reads whatever the
- * number of students, pivoted in memory with the school's grading pairs.
+ * number of students, plus the stored hand-ins only while a redo is open,
+ * pivoted in memory with the school's grading pairs.
  */
 export async function readTestSubmissions({
   db,
@@ -153,6 +164,26 @@ export async function readTestSubmissions({
       .toArray(),
   ]);
 
+  // A redo keeps her old grade visible to her when her hand-in was released to her alone, which only her stored hand-in says
+  const releasedToHer = new Set<string>();
+  const anyRedo =
+    !test.isPractice &&
+    pairs.some((pair) => pair.testId === testId && pair.redoRequested);
+  if (anyRedo) {
+    const handIns = await db
+      .collection<TestSubmissionDocument>("test_submission")
+      .find({ testId, deletedAt: null })
+      .project<Pick<TestSubmissionDocument, "studentId" | "releasedAt">>({
+        _id: 0,
+        studentId: 1,
+        releasedAt: 1,
+      })
+      .toArray();
+    for (const handIn of handIns) {
+      if (handIn.releasedAt) releasedToHer.add(handIn.studentId);
+    }
+  }
+
   // Newest grade first, so the first one seen per question wins
   const gradeByPair = new Map<string, (typeof grades)[number]>();
   for (const g of grades) {
@@ -200,16 +231,27 @@ export async function readTestSubmissions({
     const submitted =
       pair.status === TestStatus.Submitted || pair.status === TestStatus.Graded;
 
+    // The counts hold her old hand-in while the redo is open, so she reads In progress with her hand-in time kept
+    const redoOpen =
+      !test.isPractice &&
+      pair.redoRequested &&
+      pair.status === TestStatus.InProgress &&
+      pair.submittedAt !== null;
+
     let status: SubmissionRow["status"];
-    // A practice hand-in is never graded, so nothing waits
-    if (pair.status === TestStatus.Submitted) {
+    if (redoOpen) {
+      status = "redoRequested";
+    } else if (pair.status === TestStatus.Submitted) {
+      // A practice hand-in is never graded, so nothing waits
       status = test.isPractice ? "submitted" : "waiting";
     } else if (pair.status === TestStatus.Graded) status = "graded";
     else if (pair.status === TestStatus.InProgress) status = "writing";
     else status = "notStarted";
 
     let note = "";
-    if (submitted && pair.submittedAt) {
+    if (redoOpen) {
+      note = "Grades kept until the redo is handed in";
+    } else if (submitted && pair.submittedAt) {
       note = `Submitted ${relativeDay(pair.submittedAt, now)}`;
     } else if (status === "writing") {
       note = `${answered.size} of ${questions.length} answered`;
@@ -221,6 +263,20 @@ export async function readTestSubmissions({
     let studentsSee = NONE;
     if (test.isPractice) {
       if (submitted) studentsSee = "Answers as they go";
+    } else if (redoOpen) {
+      // The student page keeps showing her old grade while the redo is open, under the same gate as any grade
+      const everyAnswerGraded = [...answered].every((questionId) =>
+        scoreByPair.has(`${student.id}|${questionId}`),
+      );
+      const gradeOpen =
+        everyAnswerGraded &&
+        Boolean(
+          test.showGradeAfterSubmit ||
+            test.gradesReleasedAt ||
+            releasedToHer.has(student.id),
+        );
+      if (gradeOpen) studentsSee = answersOpen ? "Grade + answers" : "Grade";
+      else studentsSee = answersOpen ? "Answers only" : "Nothing yet";
     } else if (submitted) {
       const earned = choiceIds.reduce(
         (sum, id) => sum + (scoreByPair.get(`${student.id}|${id}`) ?? 0) / 100,
@@ -271,7 +327,7 @@ export async function readTestSubmissions({
             : status === "graded"
               ? "review"
               : null,
-        releasable: releasableStudentIds.has(student.id),
+        releasable: !redoOpen && releasableStudentIds.has(student.id),
       },
     });
   }

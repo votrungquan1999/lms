@@ -3,11 +3,16 @@ import type { AnswerDocument } from "src/lib/answer-service";
 import type { CourseDocument } from "src/lib/course-service";
 import type { EnrollmentDocument } from "src/lib/enrollment-service";
 import type { GradeDocument } from "src/lib/grade-service";
-import { GradingCountService } from "src/lib/grading-count-service";
+import {
+  GradingCountService,
+  type PairGradingResult,
+} from "src/lib/grading-count-service";
 import type { QuestionDocument } from "src/lib/question-service";
+import type { RedoRequestDocument } from "src/lib/redo-request-service";
 import type { StudentDocument } from "src/lib/student-service";
 import type { TestDocument } from "src/lib/test-service";
 import type { TestStartDocument } from "src/lib/test-start-service";
+import { TestStatus } from "src/lib/test-status-service";
 import type { TestSubmissionDocument } from "src/lib/test-submission-service";
 import { readTestSubmissions } from "src/lib/test-submissions-read";
 import { buildCoreServices } from "src/tests/build-core-services";
@@ -181,6 +186,16 @@ function seeds(db: Db) {
         gradedBy: "seed",
         updatedAt: null,
         updatedBy: null,
+      });
+    },
+    async redo(testId: string, studentId: string) {
+      await db.collection<RedoRequestDocument>("redo_request").insertOne({
+        id: id(),
+        testId,
+        studentId,
+        requestedBy: "seed",
+        requestedAt: new Date(),
+        resolvedAt: null,
       });
     },
     async start(testId: string, studentId: string, minutesAgo = 0) {
@@ -910,6 +925,301 @@ describe("readTestSubmissions", () => {
         ["Ann", true],
         ["Bob", false],
       ]);
+    },
+  );
+
+  dbIt(
+    "reads a graded student with an open redo as Redo requested, with dashes, a note, no action and no tick",
+    async ({ db }) => {
+      // Given a graded student whose redo was requested
+      const seed = seeds(db);
+      const courseId = await seed.course();
+      const test = await seed.test(courseId);
+      const choice = await seed.question(test.id, 1, "single_select");
+      const written = await seed.question(test.id, 2, "free_text");
+      const ann = await seed.student(courseId, "Ann");
+      for (const q of [choice, written]) {
+        await seed.answer(test.id, q, ann.id);
+        await seed.grade(test.id, q.id, ann.id, 80);
+      }
+      await seed.handIn(test.id, ann.id, 5);
+      await seed.redo(test.id, ann.id);
+
+      // When the table is read, even with her id in the releasable set
+      const { rows } = await read(db, test, [ann], new Set([ann.id]));
+
+      // Then she reads Redo requested with dashes and the held-grades note
+      expect(rows).toEqual([
+        expect.objectContaining({
+          status: "redoRequested",
+          note: "Grades kept until the redo is handed in",
+          choice: "—",
+          handGraded: "—",
+          total: "—",
+          action: null,
+          releasable: false,
+        }),
+      ]);
+    },
+  );
+
+  dbIt(
+    "puts Redo requested between Still writing and Not started by name, counts her nowhere as handed in, and reads the cases the counts hold differently by her pair",
+    async ({ db }) => {
+      // Given a test and pairs written by hand: Zoe and Amy with an open redo, Walt still writing, Nina not started, Hugo handed in over a redo, Olga flagged without a hand-in
+      const seed = seeds(db);
+      const courseId = await seed.course();
+      const test = await seed.test(courseId);
+      const question = await seed.question(test.id, 1, "free_text");
+      const names = ["Zoe", "Amy", "Walt", "Nina", "Hugo", "Olga"];
+      const students: StudentDocument[] = [];
+      for (const name of names)
+        students.push(await seed.student(courseId, name));
+      const idOf = (name: string) =>
+        students[names.indexOf(name)]?.id ?? "missing";
+      const handedInAt = new Date(Date.now() - 5 * MINUTE);
+      const pair = (
+        name: string,
+        fields: Partial<PairGradingResult>,
+      ): PairGradingResult => ({
+        testId: test.id,
+        studentId: idOf(name),
+        status: TestStatus.InProgress,
+        answersLeft: 0,
+        submittedAt: null,
+        gradedHidden: false,
+        assumedHandIn: false,
+        redoRequested: false,
+        ...fields,
+      });
+      const pairs = [
+        // Zoe handed in first, so a sort by hand-in time would put her before Amy
+        pair("Zoe", {
+          redoRequested: true,
+          submittedAt: new Date(handedInAt.getTime() - MINUTE),
+        }),
+        pair("Amy", { redoRequested: true, submittedAt: handedInAt }),
+        pair("Walt", {}),
+        pair("Nina", { status: TestStatus.NotStarted }),
+        // An expired attempt over a redo counts as handed in
+        pair("Hugo", {
+          status: TestStatus.Submitted,
+          answersLeft: 1,
+          redoRequested: true,
+          submittedAt: handedInAt,
+        }),
+        // A redo flagged on a student who never handed in
+        pair("Olga", { redoRequested: true }),
+      ];
+
+      // When the table is read
+      const { rows, byQuestion } = await readTestSubmissions({
+        db,
+        test,
+        questions: [question],
+        students,
+        pairs,
+        releasableStudentIds: new Set(),
+        now: new Date(),
+      });
+
+      // Then Hugo waits, the writers come before the redo group, the redo group is by name and Nina is last
+      expect(rows.map((row) => [row.name, row.status])).toEqual([
+        ["Hugo", "waiting"],
+        ["Olga", "writing"],
+        ["Walt", "writing"],
+        ["Amy", "redoRequested"],
+        ["Zoe", "redoRequested"],
+        ["Nina", "notStarted"],
+      ]);
+
+      // And only Hugo counts as handed in
+      expect(byQuestion.submittedCount).toBe(1);
+    },
+  );
+
+  dbIt("ignores the redo flag on a practice test", async ({ db }) => {
+    // Given a practice test and a flagged pair with a hand-in time
+    const seed = seeds(db);
+    const courseId = await seed.course();
+    const test = await seed.test(courseId, { isPractice: true });
+    const ann = await seed.student(courseId, "Ann");
+    const pairs: PairGradingResult[] = [
+      {
+        testId: test.id,
+        studentId: ann.id,
+        status: TestStatus.InProgress,
+        answersLeft: 0,
+        submittedAt: new Date(),
+        gradedHidden: false,
+        assumedHandIn: false,
+        redoRequested: true,
+      },
+    ];
+
+    // When the table is read
+    const { rows } = await readTestSubmissions({
+      db,
+      test,
+      questions: [],
+      students: [ann],
+      pairs,
+      releasableStudentIds: new Set(),
+      now: new Date(),
+    });
+
+    // Then she reads Still writing
+    expect(rows.map((row) => row.status)).toEqual(["writing"]);
+  });
+
+  dbIt(
+    "shows what a Redo requested student can open now: her kept grade needs a tier and a score on every answered question, the correct answers follow their own flags",
+    async ({ db }) => {
+      // Given one graded student with an open redo per case, each on a test with its own release settings
+      const seed = seeds(db);
+      const courseId = await seed.course();
+      const cases: {
+        name: string;
+        test: Partial<TestDocument>;
+        herRelease?: boolean;
+        ungradedAnswer?: boolean;
+        expected: string;
+      }[] = [
+        { name: "no tier", test: {}, expected: "Nothing yet" },
+        {
+          name: "whole test released",
+          test: { gradesReleasedAt: new Date() },
+          expected: "Grade",
+        },
+        {
+          name: "shown on submit",
+          test: { showGradeAfterSubmit: true },
+          expected: "Grade",
+        },
+        {
+          name: "released to her",
+          test: {},
+          herRelease: true,
+          expected: "Grade",
+        },
+        {
+          name: "tier but an answer without a score",
+          test: { gradesReleasedAt: new Date() },
+          ungradedAnswer: true,
+          expected: "Nothing yet",
+        },
+        {
+          name: "answers only",
+          test: { correctAnswersReleasedAt: new Date() },
+          expected: "Answers only",
+        },
+        {
+          name: "grade and answers",
+          test: {
+            gradesReleasedAt: new Date(),
+            correctAnswersReleasedAt: new Date(),
+          },
+          expected: "Grade + answers",
+        },
+      ];
+
+      // When each case's table is read
+      const seen: [string, string | undefined][] = [];
+      for (const c of cases) {
+        const test = await seed.test(courseId, c.test);
+        const written = await seed.question(test.id, 1, "free_text");
+        const extra = await seed.question(test.id, 2, "free_text");
+        const ann = await seed.student(courseId, `Ann ${c.name}`);
+        await seed.answer(test.id, written, ann.id);
+        await seed.grade(test.id, written.id, ann.id, 80);
+        if (c.ungradedAnswer) await seed.answer(test.id, extra, ann.id);
+        await seed.handIn(
+          test.id,
+          ann.id,
+          5,
+          c.herRelease ? { releasedAt: new Date(), releasedBy: "seed" } : {},
+        );
+        await seed.redo(test.id, ann.id);
+        const { rows } = await read(db, test, [ann]);
+        seen.push([c.name, rows[0]?.studentsSee]);
+      }
+
+      // Then each reads the words for what she can open
+      expect(seen).toEqual(cases.map((c) => [c.name, c.expected]));
+    },
+  );
+
+  dbIt(
+    "reads the stored hand-ins only when a student has an open redo",
+    async ({ db }) => {
+      // Given a class of three handed-in students on a test with no redo, and the same on a test where one has an open redo
+      const seed = seeds(db);
+      const seedClass = async (withRedo: boolean) => {
+        const courseId = await seed.course();
+        const test = await seed.test(courseId);
+        const question = await seed.question(test.id, 1, "free_text");
+        const students: StudentDocument[] = [];
+        for (let i = 0; i < 3; i++) {
+          const student = await seed.student(courseId, `S${i}`);
+          students.push(student);
+          await seed.answer(test.id, question, student.id);
+          await seed.handIn(test.id, student.id, 5);
+          await seed.grade(test.id, question.id, student.id, 80);
+        }
+        if (withRedo) await seed.redo(test.id, students[0]?.id ?? "missing");
+        return { test, students, question };
+      };
+      const plain = await seedClass(false);
+      const redo = await seedClass(true);
+      const monitored = new MongoClient(
+        process.env.MONGODB_URI ?? "mongodb://localhost:27017",
+        { monitorCommands: true },
+      );
+      await monitored.connect();
+      const commandsFor = async (cls: typeof plain) => {
+        const { pairs } = await new GradingCountService(
+          db,
+          TEST_SCHOOL_ID,
+        ).getCounts();
+        const collections: string[] = [];
+        monitored.on("commandStarted", (e) => {
+          if (e.commandName === "getMore") return;
+          collections.push(String(Object.values(e.command)[0]));
+        });
+        await readTestSubmissions({
+          db: monitored.db(db.databaseName),
+          test: cls.test,
+          questions: [cls.question],
+          students: cls.students,
+          pairs,
+          releasableStudentIds: new Set(),
+          now: new Date(),
+        });
+        monitored.removeAllListeners("commandStarted");
+        return collections;
+      };
+
+      // When each test is read through a client that names the collections it queries, the redo class also as a practice test
+      let plainRead: string[];
+      let redoRead: string[];
+      let practiceRead: string[];
+      try {
+        plainRead = await commandsFor(plain);
+        redoRead = await commandsFor(redo);
+        practiceRead = await commandsFor({
+          ...redo,
+          test: { ...redo.test, isPractice: true },
+        });
+      } finally {
+        await monitored.close();
+      }
+
+      // Then only the redo test queries the stored hand-ins, once
+      expect(plainRead).not.toContain("test_submission");
+      expect(
+        redoRead.filter((name) => name === "test_submission"),
+      ).toHaveLength(1);
+      expect(practiceRead).not.toContain("test_submission");
     },
   );
 });

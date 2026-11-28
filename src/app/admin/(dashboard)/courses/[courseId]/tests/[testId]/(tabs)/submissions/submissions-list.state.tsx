@@ -111,6 +111,7 @@ export function useSubmissionsList() {
     waiting: 0,
     graded: 0,
     writing: 0,
+    redoRequested: 0,
     notStarted: 0,
     submitted: 0,
   };
@@ -127,9 +128,14 @@ export function useSubmissionsList() {
     selectAllState =
       effectiveSelected.size === releasableCount ? true : "indeterminate";
   }
+  // A refresh can leave no redo behind the pressed chip, which then reads as All instead of hiding every row
+  const chip: SubmissionsChip =
+    state.chip === "redoRequested" && counts.redoRequested === 0
+      ? "all"
+      : state.chip;
   return {
     query: state.query,
-    chip: state.chip,
+    chip,
     total: rows.length,
     counts,
     effectiveSelected,
@@ -138,7 +144,7 @@ export function useSubmissionsList() {
     releasedCount: state.releasedCount,
     visible: rows.filter(
       (row) =>
-        (state.chip === "all" || row.status === state.chip) &&
+        (chip === "all" || row.status === chip) &&
         matchesQuery(row, state.query),
     ),
   };

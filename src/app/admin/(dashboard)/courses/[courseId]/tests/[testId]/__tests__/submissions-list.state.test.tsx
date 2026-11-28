@@ -151,4 +151,21 @@ describe("Feature: ticking students on the Submissions list", () => {
       expect(list().releasedCount).toBeNull();
     }
   });
+
+  it("counts a Redo requested row, and a pressed Redo requested chip with no such row behaves as All", () => {
+    // Given a refresh that leaves one open redo
+    const view = mount([...ROWS, row("d", "redoRequested", false)]);
+    expect(view.result.current.list.counts.redoRequested).toBe(1);
+    act(() => view.result.current.actions.setChip("redoRequested"));
+    expect(view.result.current.list.visible.map((r) => r.studentId)).toEqual([
+      "d",
+    ]);
+
+    // When another refresh hands in rows without a redo
+    view.setRows(ROWS);
+
+    // Then the pressed chip reads as All instead of hiding every row
+    expect(view.result.current.list.chip).toBe("all");
+    expect(view.result.current.list.visible).toHaveLength(3);
+  });
 });

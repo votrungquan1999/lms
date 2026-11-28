@@ -32,6 +32,7 @@ const BADGE: Record<
   waiting: { label: "Waiting", variant: "warning" },
   graded: { label: "Graded", variant: "success" },
   writing: { label: "Still writing", variant: "info" },
+  redoRequested: { label: "Redo requested", variant: "secondary" },
   notStarted: { label: "Not started", variant: "secondary" },
   submitted: { label: "Submitted", variant: "success" },
 };
