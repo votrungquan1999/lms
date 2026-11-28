@@ -6,6 +6,7 @@
  * them on the grading screen.
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { hydrated } from "./hydrated";
 import { createOwnSchool, type OwnSchool } from "./own-school";
 import {
   clearSchoolData,
@@ -225,9 +226,120 @@ test.describe("Submissions tab", () => {
     // When the window is a phone
     await page.setViewportSize({ width: 390, height: 800 });
 
-    // Then the rows stack and the page does not scroll sideways
+    // Then the rows stack, no empty strip is left where the column titles were, and the page does not scroll sideways
     await expect(wanda.getByRole("link", { name: "Grade" })).toBeInViewport();
+    await expect(page.getByTestId("submissions-header-strip")).toBeHidden();
     await expectNoPageOverflow(page);
+    await page.close();
+  });
+
+  test("status chips with whole-list counts filter the table, the search box narrows by name or @username, and a filter with no match says so", async () => {
+    test.setTimeout(120_000);
+
+    // Given one student per status and two who have not started
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Filter me",
+        schoolId,
+      });
+      const writtenA = await insertQuestion(db, testId, { order: 1 });
+      const writtenB = await insertQuestion(db, testId, { order: 2 });
+      const student = async (name: string, username: string) => {
+        const id = await insertStudent(db, {
+          name,
+          username,
+          schoolIds: [schoolId],
+        });
+        await enroll(db, { courseId, studentId: id });
+        return id;
+      };
+      const answer = (studentId: string, questionId: string) =>
+        insertAnswer(db, {
+          testId,
+          questionId,
+          studentId,
+          answer: { type: "free_text", text: "x" },
+        });
+      const wanda = await student("Wanda Waiting", "wanda");
+      await answer(wanda, writtenA);
+      await answer(wanda, writtenB);
+      await insertSubmission(db, { testId, studentId: wanda });
+      const gina = await student("Gina Graded", "gina");
+      for (const questionId of [writtenA, writtenB]) {
+        await answer(gina, questionId);
+        await insertGrade(db, { testId, questionId, studentId: gina });
+      }
+      await insertSubmission(db, { testId, studentId: gina });
+      const stella = await student("Stella Writing", "stella");
+      await insertTestStart(db, {
+        testId,
+        studentId: stella,
+        startedAt: new Date(),
+      });
+      await answer(stella, writtenA);
+      const nora = await student("Nora Notstarted", "nora");
+      const omar = await student("Điệp Notstarted", "omar");
+      return { courseId, testId, wanda, gina, stella, nora, omar };
+    });
+
+    // When the teacher opens the Submissions tab
+    const page = await own.context.newPage();
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/submissions`,
+    );
+    const chips = page.getByRole("group", { name: "Filter by status" });
+    const chip = (name: RegExp) => chips.getByRole("button", { name });
+    const rows = page.locator('[data-testid^="submission-row-"]');
+
+    // Then the chips count the whole list, with All pressed
+    await expect(chip(/^All 5$/)).toHaveAttribute("aria-pressed", "true");
+    await expect(chip(/^Waiting 1$/)).toBeVisible();
+    await expect(chip(/^Graded 1$/)).toBeVisible();
+    await expect(chip(/^Still writing 1$/)).toBeVisible();
+    await expect(chip(/^Not started 2$/)).toBeVisible();
+    await expect(page.getByText("No students match")).toHaveCount(0);
+
+    // When they pick Not started
+    await hydrated(chip(/^Not started/));
+    await chip(/^Not started/).click();
+
+    // Then only the two students who have not started stay, All is released, and the counts stay whole-list
+    await expect(rows).toHaveCount(2);
+    await expect(chip(/^Not started 2$/)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(chip(/^All 5$/)).toHaveAttribute("aria-pressed", "false");
+    await expect(
+      page.getByRole("heading", { name: "Students (5)" }),
+    ).toBeVisible();
+
+    // When they search an unaccented spelling of one name on that chip
+    const search = page.getByRole("searchbox", { name: "Search students" });
+    await expect(search).toHaveAttribute("placeholder", "Search 5 students");
+    await search.fill("diep");
+
+    // Then the chip and the search combine
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("Điệp Notstarted");
+
+    // When they clear the chip and search by @username
+    await chip(/^All/).click();
+    await search.fill("@gina");
+
+    // Then the username matches, with the @ ignored
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("Gina Graded");
+
+    // When the search and the chip leave nothing
+    await chip(/^Waiting/).click();
+
+    // Then the table says so
+    await expect(page.getByText("No students match")).toBeVisible();
+    await expect(rows).toHaveCount(0);
     await page.close();
   });
 
@@ -323,6 +435,168 @@ test.describe("Submissions tab", () => {
     await expect(page.getByText("oldest submission first")).toBeVisible();
     await expect(page.getByText("Not started · 10")).toBeVisible();
     await expect(page.getByText(/^Graded · /)).toHaveCount(0);
+    await page.close();
+  });
+
+  test("the heading, chips, search and column header stay pinned while a long list scrolls, the group bars follow the filter, and the page never scrolls sideways", async () => {
+    test.setTimeout(180_000);
+
+    // Given 12 enrolled students, one waiting and 11 not started
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const id = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, id, { title: "Long list", schoolId });
+      const questionId = await insertQuestion(db, testId, { order: 1 });
+      for (let i = 0; i < 12; i++) {
+        const studentId = await insertStudent(db, {
+          name: `Kid ${String(i).padStart(2, "0")}`,
+          username: `kid${i}`,
+          schoolIds: [schoolId],
+        });
+        await enroll(db, { courseId: id, studentId });
+        if (i === 0) {
+          await insertAnswer(db, {
+            testId,
+            questionId,
+            studentId,
+            answer: { type: "free_text", text: "x" },
+          });
+          await insertSubmission(db, { testId, studentId });
+        }
+      }
+      return { courseId: id, testId };
+    });
+    const base = `/admin/courses/${seeded.courseId}/tests/${seeded.testId}`;
+    const page = await own.context.newPage();
+    const pinned = page.getByTestId("submissions-pinned");
+
+    // When a desktop window is short and the page scrolls past the block's resting place
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await page.goto(`${base}/submissions`);
+    await expect(page.getByText("Waiting · 1")).toBeVisible();
+    await expect(page.getByText("Not started · 11")).toBeVisible();
+    await expectNoPageOverflow(page);
+    const restingTop = (await pinned.boundingBox())?.y ?? 0;
+    await page.mouse.move(640, 300);
+    await page.mouse.wheel(0, 1500);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(restingTop);
+
+    // Then the heading, chips, search and column header are pinned to the top and the group bars have scrolled away
+    await expect(pinned).toBeInViewport({ ratio: 1 });
+    expect((await pinned.boundingBox())?.y).toBeCloseTo(0, 0);
+    await expect(
+      pinned.getByRole("heading", { name: "Students (12)" }),
+    ).toBeVisible();
+    await expect(
+      pinned.getByRole("button", { name: /^All 12$/ }),
+    ).toBeVisible();
+    await expect(
+      pinned.getByRole("searchbox", { name: "Search students" }),
+    ).toBeVisible();
+    await expect(pinned.getByText("Students see")).toBeVisible();
+    await expect(page.getByText("Waiting · 1")).not.toBeInViewport();
+
+    // When they filter to Not started
+    await page.mouse.wheel(0, -3000);
+    await hydrated(pinned.getByRole("button", { name: /^Not started/ }));
+    await pinned.getByRole("button", { name: /^Not started/ }).click();
+
+    // Then the Waiting group, with no visible row, loses its bar
+    await expect(page.getByText("Not started · 11")).toBeVisible();
+    await expect(page.getByText(/^Waiting · /)).toHaveCount(0);
+
+    // When a search leaves two of them
+    await pinned
+      .getByRole("searchbox", { name: "Search students" })
+      .fill("Kid 1");
+
+    // Then the bar counts the visible rows, not the group
+    await expect(page.getByText("Not started · 2")).toBeVisible();
+
+    // When the window is a phone
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.goto(`${base}/submissions`);
+    await expect(pinned).toBeVisible();
+    await expectNoPageOverflow(page);
+    const phoneRestingTop = (await pinned.boundingBox())?.y ?? 0;
+    await page.mouse.move(200, 400);
+    await page.mouse.wheel(0, 3000);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(phoneRestingTop);
+
+    // Then the block sits right under the 56 px top bar, which stays in view
+    await expect(
+      page.getByRole("button", { name: "Open menu" }),
+    ).toBeInViewport();
+    await expect(pinned).toBeInViewport({ ratio: 1 });
+    expect((await pinned.boundingBox())?.y).toBeCloseTo(56, 0);
+    await page.close();
+  });
+
+  test("a test in a course with no students says No students enrolled. and shows no chips, search or table; a practice test's chips are All, Submitted, Still writing and Not started", async () => {
+    // Given a normal test with nobody enrolled and a practice test with one hand-in
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const emptyCourse = await insertCourse(db, { title: "Empty", schoolId });
+      const emptyTest = await insertTest(db, emptyCourse, {
+        title: "Nobody",
+        schoolId,
+      });
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const practiceTest = await insertTest(db, courseId, {
+        title: "Drill",
+        schoolId,
+        isPractice: true,
+      });
+      const questionId = await insertQuestion(db, practiceTest, { order: 1 });
+      const studentId = await insertStudent(db, {
+        name: "Pia Practice",
+        username: "pia",
+        schoolIds: [schoolId],
+      });
+      await enroll(db, { courseId, studentId });
+      await insertAnswer(db, {
+        testId: practiceTest,
+        questionId,
+        studentId,
+        answer: { type: "free_text", text: "x" },
+      });
+      await insertSubmission(db, { testId: practiceTest, studentId });
+      return { emptyCourse, emptyTest, courseId, practiceTest };
+    });
+    const page = await own.context.newPage();
+
+    // When the teacher opens the Submissions tab of the empty test
+    await page.goto(
+      `/admin/courses/${seeded.emptyCourse}/tests/${seeded.emptyTest}/submissions`,
+    );
+
+    // Then one sentence stands in for the chips, the search box and the table
+    await expect(page.getByText("No students enrolled.")).toBeVisible();
+    await expect(
+      page.getByRole("group", { name: "Filter by status" }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("searchbox")).toHaveCount(0);
+    await expect(page.getByText("Single and multiple choice")).toHaveCount(0);
+
+    // When the teacher opens the practice test
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.practiceTest}/submissions`,
+    );
+
+    // Then the chips replace Waiting and Graded with Submitted
+    const chips = page.getByRole("group", { name: "Filter by status" });
+    await expect(chips.getByRole("button")).toHaveText([
+      "All1",
+      "Submitted1",
+      "Still writing0",
+      "Not started0",
+    ]);
     await page.close();
   });
 

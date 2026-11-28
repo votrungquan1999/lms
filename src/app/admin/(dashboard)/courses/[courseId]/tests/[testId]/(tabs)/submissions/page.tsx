@@ -7,7 +7,8 @@ import {
 import { readTestSubmissions } from "src/lib/test-submissions-read";
 import { loadOwnedTestPage } from "../../owned-test-page";
 import { ByQuestionStrip } from "./by-question-strip.ui";
-import { SubmissionsTable } from "./submissions-table.ui";
+import { SubmissionsListProvider } from "./submissions-list.state";
+import { SubmissionsList } from "./submissions-list.ui";
 
 export const metadata = {
   title: "Test Submissions — LMS Admin",
@@ -50,20 +51,21 @@ export default async function TestSubmissionsPage({
   const showStrip = !test.isPractice && byQuestion.submittedCount > 0;
 
   return (
-    <div className="space-y-6">
-      {showStrip && (
-        <ByQuestionStrip
-          summary={byQuestion}
+    <SubmissionsListProvider rows={rows}>
+      <div className="space-y-6">
+        {showStrip && (
+          <ByQuestionStrip
+            summary={byQuestion}
+            courseId={courseId}
+            testId={testId}
+          />
+        )}
+        <SubmissionsList
+          isPractice={test.isPractice}
           courseId={courseId}
           testId={testId}
         />
-      )}
-      <SubmissionsTable
-        rows={rows}
-        enrolled={rows.length}
-        courseId={courseId}
-        testId={testId}
-      />
-    </div>
+      </div>
+    </SubmissionsListProvider>
   );
 }

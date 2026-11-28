@@ -109,24 +109,41 @@ function SubmissionRowView({
   );
 }
 
+/** The column titles; hidden on a phone, where each cell carries its own label. */
+export function SubmissionsColumnHeader() {
+  return (
+    <div
+      aria-hidden="true"
+      className={`${ROW_GRID} hidden h-10 rounded-t-xl border-b bg-muted/40 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:grid`}
+    >
+      <span>Student</span>
+      <span>Status</span>
+      <span>Choice</span>
+      <span>Written &amp; photo</span>
+      <span>Total</span>
+      <span>Students see</span>
+      <span />
+    </div>
+  );
+}
+
 /**
- * The Submissions table: one row per enrolled student, in the order the read
- * gave. Rows arrive as preformatted strings, so this never formats a date.
+ * The rows in the order given, one bar per status group when asked. Rows
+ * arrive as preformatted strings, so this never formats a date.
  * @param rows - The rows to show.
- * @param enrolled - How many students are enrolled; decides whether group bars show.
+ * @param showBars - Whether each status group gets a bar above its rows.
  */
-export function SubmissionsTable({
+export function SubmissionsRows({
   rows,
-  enrolled,
+  showBars,
   courseId,
   testId,
 }: {
   rows: SubmissionRow[];
-  enrolled: number;
+  showBars: boolean;
   courseId: string;
   testId: string;
 }) {
-  const showBars = enrolled > GROUP_BAR_THRESHOLD;
   const groups: { status: SubmissionRow["status"]; rows: SubmissionRow[] }[] =
     [];
   for (const row of rows) {
@@ -135,54 +152,28 @@ export function SubmissionsTable({
     else groups.push({ status: row.status, rows: [row] });
   }
 
-  return (
-    <section aria-labelledby="submissions-heading" className="space-y-3">
-      <h2 id="submissions-heading" className="text-xl font-semibold">
-        Students ({enrolled})
-      </h2>
-      <div className="rounded-xl border bg-card">
-        <div
-          aria-hidden="true"
-          className={`${ROW_GRID} hidden h-10 rounded-t-xl border-b bg-muted/40 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:grid`}
-        >
-          <span>Student</span>
-          <span>Status</span>
-          <span>Choice</span>
-          <span>Written &amp; photo</span>
-          <span>Total</span>
-          <span>Students see</span>
-          <span />
+  return groups.map((group) => (
+    <div key={group.status}>
+      {showBars && (
+        <div className="flex items-baseline gap-2 border-b bg-muted/30 px-4 py-2 text-sm font-medium">
+          <span>
+            {BADGE[group.status].label} · {group.rows.length}
+          </span>
+          {GROUP_BAR_HINT[group.status] && (
+            <span className="text-xs font-normal text-muted-foreground">
+              {GROUP_BAR_HINT[group.status]}
+            </span>
+          )}
         </div>
-        {groups.map((group) => (
-          <div key={group.status}>
-            {showBars && (
-              <div className="flex items-baseline gap-2 border-b bg-muted/30 px-4 py-2 text-sm font-medium">
-                <span>
-                  {BADGE[group.status].label} · {group.rows.length}
-                </span>
-                {GROUP_BAR_HINT[group.status] && (
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {GROUP_BAR_HINT[group.status]}
-                  </span>
-                )}
-              </div>
-            )}
-            {group.rows.map((row) => (
-              <SubmissionRowView
-                key={row.studentId}
-                row={row}
-                courseId={courseId}
-                testId={testId}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Single and multiple choice are graded on submit. Total shows once every
-        written and photo answer has a grade. Students see = what the student
-        can open right now.
-      </p>
-    </section>
-  );
+      )}
+      {group.rows.map((row) => (
+        <SubmissionRowView
+          key={row.studentId}
+          row={row}
+          courseId={courseId}
+          testId={testId}
+        />
+      ))}
+    </div>
+  ));
 }
