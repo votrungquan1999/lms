@@ -1,4 +1,12 @@
+import { getDatabase } from "src/lib/database";
+import { getSchoolGradingCounts } from "src/lib/school-grading-counts";
+import {
+  getQuestionService,
+  getStudentService,
+} from "src/lib/services-singleton";
+import { readTestSubmissions } from "src/lib/test-submissions-read";
 import { loadOwnedTestPage } from "../../owned-test-page";
+import { SubmissionsTable } from "./submissions-table.ui";
 
 export const metadata = {
   title: "Test Submissions — LMS Admin",
@@ -11,11 +19,38 @@ export default async function TestSubmissionsPage({
 }: {
   params: Promise<{ courseId: string; testId: string }>;
 }) {
-  await loadOwnedTestPage(params);
+  const { courseId, testId } = await params;
+  const { session, test } = await loadOwnedTestPage(params);
+
+  // The cached counts hold every enrolled student's status for this test
+  const { pairs: schoolPairs } = await getSchoolGradingCounts(
+    session.school.id,
+  );
+  const pairs = schoolPairs.filter((pair) => pair.testId === testId);
+
+  const studentService = await getStudentService(session.school.id);
+  const questionService = await getQuestionService(session.school.id);
+  const [students, questions, db] = await Promise.all([
+    studentService.findByIds(pairs.map((pair) => pair.studentId)),
+    questionService.listQuestions(testId),
+    getDatabase(),
+  ]);
+
+  const { rows } = await readTestSubmissions({
+    db,
+    test,
+    questions,
+    students,
+    pairs,
+    now: new Date(),
+  });
 
   return (
-    <p className="text-sm text-muted-foreground">
-      Who handed in this test will be listed here.
-    </p>
+    <SubmissionsTable
+      rows={rows}
+      enrolled={rows.length}
+      courseId={courseId}
+      testId={testId}
+    />
   );
 }

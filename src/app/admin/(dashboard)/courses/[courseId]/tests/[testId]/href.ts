@@ -44,6 +44,20 @@ export function buildTestGradingHref(courseId: string, testId: string): string {
 }
 
 /**
+ * Builds the grading page path that opens one student's hand-in.
+ * @param courseId - The course the test belongs to.
+ * @param testId - The test being graded.
+ * @param studentId - The student to open.
+ */
+export function buildStudentGradingHref(
+  courseId: string,
+  testId: string,
+  studentId: string,
+): string {
+  return `${buildTestGradingHref(courseId, testId)}?studentId=${studentId}`;
+}
+
+/**
  * Builds the path of the Import with AI page of a test.
  * @param courseId - The course the test belongs to.
  * @param testId - The test to import questions into.

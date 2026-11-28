@@ -1,4 +1,4 @@
-## tests (src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/(tabs)/page.tsx, .../import-ai/page.tsx)
+## tests (src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/(tabs)/page.tsx, .../(tabs)/submissions/page.tsx, .../import-ai/page.tsx)
 
 - [T1] tests/detail-empty: brand-new test created through the UI, zero questions — the "No questions yet" tag beside the h1 and the "No questions yet" card with its four ways to add (Write a question, Import with AI, From question bank, Import from a JSON file) under the "Questions (0)" heading and its "Add question" menu button; its h1 is the long name with spaces
 - [T1] tests/add-free-text-filled: New question dialog on Written answer, every field filled (title, 15-row markdown body, model answer, explanation, "Side-by-side comparison" picked under "How students see their answer")
@@ -14,6 +14,10 @@
 - [T1] tests/unbroken-question: a question whose title and body are one pasted email-like string, rendered in the question list and the "Questions (2)" header count
 - [T1] tests/settings-practice-saved: Test Settings with Practice ticked and saved — "Settings saved", time-limit input disabled with its alternate helper text
 - [T1] tests/detail-seeded: seed-test-visible on its Questions tab — the header (title, "3 questions · 1 single choice · 1 multiple choice · 1 written · n of N submitted", Grade button), the Questions | Submissions | Settings tabs, the Question outline row, "Questions (3)" with the Teacher | Student view toggle and Add question menu, then each question as the student card with read-only options and the thin "Only you see this" strip underneath (Answer key, "n students answered", Edit, Delete, Explanation or the amber "No explanation" prompt with Add explanation)
+- [T1] tests/submissions-seeded: the Submissions tab of a test with a Waiting student (Grade button, "Submitted today", choice score, "x of y graded", Total "—"), a Graded student (Review button, Total, "Students see"), a Still writing student ("x of n answered", no button) and a Not started student; footnote under the table
+- [T1] tests/submissions-many-students: the same tab with more than 10 enrolled students — group bars "Waiting · n / Graded · n / Still writing · n / Not started · n" with "oldest submission first" on the first two; also a 390 px phone view where each row stacks under the name
+- [T2] tests/submissions-practice: a practice test's hand-in reads "Submitted", dashes in the score columns, "Answers as they go", no button
+- [T3] tests/submissions-long-name: a student with a long or unbroken name and username wrapping in the Student column
 - [T1] tests/import-ai-initial: the AI import page before any file is chosen (header, intro and the Document card with "No file chosen"; the review list renders nothing)
 - [T2] tests/import-ai-review: after a real PDF upload — the Document card with its "Read · 1 question" badge, the mocked provider's canned single free-response draft, and the Import card pinned beside it (When importing selector, Import questions button)
 

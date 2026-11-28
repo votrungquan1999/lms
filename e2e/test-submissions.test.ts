@@ -1,0 +1,327 @@
+/**
+ * Feature: Submissions tab
+ *
+ * The Submissions tab lists every enrolled student of a test with a status,
+ * the score columns, what the student can see now and the action that opens
+ * them on the grading screen.
+ */
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { createOwnSchool, type OwnSchool } from "./own-school";
+import {
+  clearSchoolData,
+  enroll,
+  expectNoPageOverflow,
+  insertAnswer,
+  insertCourse,
+  insertGrade,
+  insertQuestion,
+  insertStudent,
+  insertSubmission,
+  insertTest,
+  insertTestStart,
+  withDb,
+} from "./seed";
+
+const MINUTE_MS = 60 * 1000;
+
+test.describe("Submissions tab", () => {
+  test.describe.configure({ mode: "serial" });
+
+  let own: OwnSchool;
+  test.beforeAll(async ({ browser }) => {
+    own = await createOwnSchool(browser, "test-submissions");
+  });
+  test.afterAll(async () => {
+    await own?.remove();
+  });
+
+  /** The row of one student, found by the id the seed returned. */
+  const rowOf = (page: Page, studentId: string): Locator =>
+    page.getByTestId(`submission-row-${studentId}`);
+
+  test("the Submissions tab lists each student with status, choice score, written and photo count, total, what they see and a Grade or Review action", async () => {
+    test.setTimeout(180_000);
+
+    // Given a test nobody can see grades or answers of, with 2 choice, 2 written and 1 photo question
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Midterm",
+        schoolId,
+        showGradeAfterSubmit: false,
+        showCorrectAnswerAfterSubmit: false,
+      });
+      const options = () => [
+        { id: crypto.randomUUID(), text: "Right", isCorrect: true },
+        { id: crypto.randomUUID(), text: "Wrong", isCorrect: false },
+      ];
+      const choice1 = await insertQuestion(db, testId, {
+        order: 1,
+        type: "single_select",
+        options: options(),
+      });
+      const choice2 = await insertQuestion(db, testId, {
+        order: 2,
+        type: "single_select",
+        options: options(),
+      });
+      const writtenA = await insertQuestion(db, testId, { order: 3 });
+      const writtenB = await insertQuestion(db, testId, { order: 4 });
+      const photo = await insertQuestion(db, testId, {
+        order: 5,
+        type: "image_answer",
+      });
+      const all = [choice1, choice2, writtenA, writtenB, photo];
+      const answerOf = (index: number) =>
+        index < 2
+          ? { type: "mc" as const, selectedIds: [] }
+          : index < 4
+            ? { type: "free_text" as const, text: "x" }
+            : { type: "image" as const, mediaKeys: [] };
+
+      const student = async (name: string, username: string) => {
+        const id = await insertStudent(db, {
+          name,
+          username,
+          schoolIds: [schoolId],
+        });
+        await enroll(db, { courseId, studentId: id });
+        return id;
+      };
+      const wanda = await student("Wanda Waiting", "wanda");
+      const gina = await student("Gina Graded", "gina");
+      const stella = await student("Stella Writing", "stella");
+      const nora = await student("Nora Notstarted", "nora");
+      const omar = await student("Omar Notstarted", "omar");
+
+      const answerAll = async (studentId: string) => {
+        for (const [index, questionId] of all.entries()) {
+          await insertAnswer(db, {
+            testId,
+            questionId,
+            studentId,
+            answer: answerOf(index),
+          });
+        }
+      };
+      const grade = (studentId: string, questionId: string, score: number) =>
+        insertGrade(db, { testId, questionId, studentId, score });
+
+      // And Wanda waits on 2 of her 3 written and photo answers
+      await answerAll(wanda);
+      await insertSubmission(db, {
+        testId,
+        studentId: wanda,
+        submittedAt: new Date(Date.now() - 5 * MINUTE_MS),
+      });
+      await grade(wanda, choice1, 100);
+      await grade(wanda, choice2, 100);
+      await grade(wanda, writtenA, 70);
+
+      // And Gina has every answer graded
+      await answerAll(gina);
+      await insertSubmission(db, {
+        testId,
+        studentId: gina,
+        submittedAt: new Date(Date.now() - 10 * MINUTE_MS),
+      });
+      for (const [questionId, score] of [
+        [choice1, 100],
+        [choice2, 100],
+        [writtenA, 80],
+        [writtenB, 60],
+        [photo, 40],
+      ] as const) {
+        await grade(gina, questionId, score);
+      }
+
+      // And Stella has answered 2 questions without handing in
+      await insertTestStart(db, {
+        testId,
+        studentId: stella,
+        startedAt: new Date(),
+      });
+      for (const [index, questionId] of [writtenA, writtenB].entries()) {
+        await insertAnswer(db, {
+          testId,
+          questionId,
+          studentId: stella,
+          answer: answerOf(index + 2),
+        });
+      }
+      return { courseId, testId, wanda, gina, stella, nora, omar };
+    });
+    const { courseId, testId } = seeded;
+    const gradingHref = (studentId: string) =>
+      `/admin/courses/${courseId}/tests/${testId}/grading?studentId=${studentId}`;
+
+    // When the teacher opens the Submissions tab
+    const page = await own.context.newPage();
+    await page.goto(`/admin/courses/${courseId}/tests/${testId}/submissions`);
+
+    // Then the heading counts the 5 students and the rows run Waiting, Graded, Still writing, Not started
+    await expect(
+      page.getByRole("heading", { name: "Students (5)" }),
+    ).toBeVisible();
+    await expect(page.locator('[data-testid^="submission-row-"]')).toHaveCount(
+      5,
+    );
+    await expect(
+      page.locator('[data-testid^="submission-row-"]').nth(0),
+    ).toHaveAttribute("data-testid", `submission-row-${seeded.wanda}`);
+    await expect(
+      page.locator('[data-testid^="submission-row-"]').nth(1),
+    ).toHaveAttribute("data-testid", `submission-row-${seeded.gina}`);
+
+    // And the Waiting row names the student over the username with its scores and a Grade button
+    const wanda = rowOf(page, seeded.wanda);
+    await expect(wanda).toContainText("Wanda Waiting");
+    await expect(wanda).toContainText("@wanda");
+    await expect(wanda.getByText("Waiting", { exact: true })).toBeVisible();
+    await expect(wanda).toContainText("Submitted today");
+    await expect(wanda).toContainText("2 / 2");
+    await expect(wanda).toContainText("1 of 3 graded");
+    await expect(wanda.getByTestId("cell-total")).toHaveText("—");
+    await expect(wanda.getByTestId("cell-see")).toHaveText("Nothing yet");
+    await expect(wanda.getByRole("link", { name: "Grade" })).toHaveAttribute(
+      "href",
+      gradingHref(seeded.wanda),
+    );
+
+    // And the Graded row shows its total and a Review button
+    const gina = rowOf(page, seeded.gina);
+    await expect(gina.getByText("Graded", { exact: true })).toBeVisible();
+    await expect(gina).toContainText("2 / 2");
+    await expect(gina).toContainText("3 of 3 graded");
+    await expect(gina.getByTestId("cell-total")).toHaveText("76");
+    await expect(gina.getByTestId("cell-see")).toHaveText("Nothing yet");
+    await expect(gina.getByRole("link", { name: "Review" })).toHaveAttribute(
+      "href",
+      gradingHref(seeded.gina),
+    );
+
+    // And Still writing and Not started rows have dashes and no button
+    const stella = rowOf(page, seeded.stella);
+    await expect(
+      stella.getByText("Still writing", { exact: true }),
+    ).toBeVisible();
+    await expect(stella).toContainText("2 of 5 answered");
+    await expect(stella.getByTestId("cell-total")).toHaveText("—");
+    await expect(stella.getByTestId("cell-see")).toHaveText("—");
+    await expect(stella.getByRole("link")).toHaveCount(0);
+    const nora = rowOf(page, seeded.nora);
+    await expect(nora.getByText("Not started", { exact: true })).toBeVisible();
+    await expect(nora.getByRole("link")).toHaveCount(0);
+
+    // And the footnote explains the columns
+    await expect(
+      page.getByText(
+        "Single and multiple choice are graded on submit. Total shows once every written and photo answer has a grade. Students see = what the student can open right now.",
+      ),
+    ).toBeVisible();
+
+    // When the window is a phone
+    await page.setViewportSize({ width: 390, height: 800 });
+
+    // Then the rows stack and the page does not scroll sideways
+    await expect(wanda.getByRole("link", { name: "Grade" })).toBeInViewport();
+    await expectNoPageOverflow(page);
+    await page.close();
+  });
+
+  test("a practice test's hand-in reads Submitted with dashes for the scores, Answers as they go and no button", async () => {
+    // Given a practice test with one hand-in
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Drill",
+        schoolId,
+        isPractice: true,
+      });
+      const questionId = await insertQuestion(db, testId, { order: 1 });
+      const studentId = await insertStudent(db, {
+        name: "Pia Practice",
+        username: "pia",
+        schoolIds: [schoolId],
+      });
+      await enroll(db, { courseId, studentId });
+      await insertAnswer(db, {
+        testId,
+        questionId,
+        studentId,
+        answer: { type: "free_text", text: "x" },
+      });
+      await insertSubmission(db, { testId, studentId });
+      return { courseId, testId, studentId };
+    });
+
+    // When the teacher opens the Submissions tab
+    const page = await own.context.newPage();
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/submissions`,
+    );
+
+    // Then the row says Submitted with no score and no button
+    const row = rowOf(page, seeded.studentId);
+    await expect(row.getByText("Submitted", { exact: true })).toBeVisible();
+    await expect(row.getByTestId("cell-choice")).toHaveText("—");
+    await expect(row.getByTestId("cell-written")).toHaveText("—");
+    await expect(row.getByTestId("cell-total")).toHaveText("—");
+    await expect(row.getByTestId("cell-see")).toHaveText("Answers as they go");
+    await expect(row.getByRole("link")).toHaveCount(0);
+    await expectNoPageOverflow(page);
+    await page.close();
+  });
+
+  test("with more than 10 enrolled students each group that has a row gets a bar with its count", async () => {
+    // Given 11 enrolled students, one of them waiting for grading and the other 10 not started
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Big class",
+        schoolId,
+      });
+      const questionId = await insertQuestion(db, testId, { order: 1 });
+      for (let i = 0; i < 11; i++) {
+        const studentId = await insertStudent(db, {
+          name: `Kid ${String(i).padStart(2, "0")}`,
+          username: `kid${i}`,
+          schoolIds: [schoolId],
+        });
+        await enroll(db, { courseId, studentId });
+        if (i === 0) {
+          await insertAnswer(db, {
+            testId,
+            questionId,
+            studentId,
+            answer: { type: "free_text", text: "x" },
+          });
+          await insertSubmission(db, { testId, studentId });
+        }
+      }
+      return { courseId, testId };
+    });
+
+    // When the teacher opens the Submissions tab
+    const page = await own.context.newPage();
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/submissions`,
+    );
+
+    // Then the Waiting and Not started groups have bars with their counts, and Graded has none
+    await expect(
+      page.getByRole("heading", { name: "Students (11)" }),
+    ).toBeVisible();
+    await expect(page.getByText("Waiting · 1")).toBeVisible();
+    await expect(page.getByText("oldest submission first")).toBeVisible();
+    await expect(page.getByText("Not started · 10")).toBeVisible();
+    await expect(page.getByText(/^Graded · /)).toHaveCount(0);
+    await page.close();
+  });
+});

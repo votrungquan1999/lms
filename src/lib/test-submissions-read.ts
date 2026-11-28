@@ -1,0 +1,267 @@
+import type { Db } from "mongodb";
+import type { AnswerDocument } from "src/lib/answer-service";
+import type { GradeDocument } from "src/lib/grade-service";
+import type { PairGradingResult } from "src/lib/grading-count-service";
+import { needsGrade } from "src/lib/needs-grade";
+import type { QuestionDocument } from "src/lib/question-service";
+import { relativeDay } from "src/lib/relative-time";
+import type { StudentDocument } from "src/lib/student-service";
+import type { TestDocument } from "src/lib/test-service";
+import { TestStatus } from "src/lib/test-status-service";
+
+/** What the Submissions table shows for one enrolled student; every cell is preformatted. */
+export interface SubmissionRow {
+  studentId: string;
+  name: string;
+  username: string;
+  status: "waiting" | "graded" | "writing" | "notStarted" | "submitted";
+  /** "Submitted today", "2 of 5 answered", or empty. */
+  note: string;
+  choice: string;
+  handGraded: string;
+  total: string;
+  studentsSee: string;
+  action: "grade" | "review" | null;
+}
+
+export interface TestSubmissionsRead {
+  rows: SubmissionRow[];
+}
+
+export interface ReadTestSubmissionsInput {
+  db: Db;
+  test: Pick<
+    TestDocument,
+    | "id"
+    | "isPractice"
+    | "showCorrectAnswerAfterSubmit"
+    | "correctAnswersReleasedAt"
+  >;
+  /** The test's live questions. */
+  questions: Pick<QuestionDocument, "id" | "type" | "weight">[];
+  students: Pick<StudentDocument, "id" | "name" | "username">[];
+  /** The school's grading pairs; the ones of other tests are ignored. */
+  pairs: PairGradingResult[];
+  now: Date;
+}
+
+const NONE = "—";
+
+/** Whole numbers plain, anything else with one decimal. */
+function formatScore(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+/** Oldest hand-in first; a row without one goes after those with one. */
+function compareHandInTime(a: Date | null, b: Date | null): number {
+  if (a && b) return a.getTime() - b.getTime();
+  if (a) return -1;
+  if (b) return 1;
+  return 0;
+}
+
+/** Rows sort by group first, then by the group's own key, then by id. */
+const GROUP_ORDER: Record<SubmissionRow["status"], number> = {
+  waiting: 0,
+  submitted: 0,
+  graded: 1,
+  writing: 2,
+  notStarted: 3,
+};
+
+/**
+ * Reads the Submissions table for one test: two batch reads whatever the
+ * number of students, pivoted in memory with the school's grading pairs.
+ */
+export async function readTestSubmissions({
+  db,
+  test,
+  questions,
+  students,
+  pairs,
+  now,
+}: ReadTestSubmissionsInput): Promise<TestSubmissionsRead> {
+  const testId = test.id;
+  // Answers and grades of deleted questions stay stored; only live ones count
+  const typeById = new Map(questions.map((q) => [q.id, q.type]));
+  const live = (questionId: string) => typeById.has(questionId);
+
+  const [grades, answers] = await Promise.all([
+    db
+      .collection<GradeDocument>("grade")
+      .find({ testId })
+      .project<
+        Pick<
+          GradeDocument,
+          | "studentId"
+          | "questionId"
+          | "score"
+          | "gradedAt"
+          | "updatedAt"
+          | "gradedAnswerAt"
+        >
+      >({
+        _id: 0,
+        studentId: 1,
+        questionId: 1,
+        score: 1,
+        gradedAt: 1,
+        updatedAt: 1,
+        gradedAnswerAt: 1,
+      })
+      .sort({ gradedAt: -1 })
+      .toArray(),
+    // Which questions each student answered, and when last, is all the table needs from answers
+    db
+      .collection<AnswerDocument>("answer")
+      .aggregate<{ _id: { s: string; q: string }; latestAt: Date }>([
+        { $match: { testId } },
+        {
+          $group: {
+            _id: { s: "$studentId", q: "$questionId" },
+            latestAt: { $max: "$submittedAt" },
+          },
+        },
+      ])
+      .toArray(),
+  ]);
+
+  // Newest grade first, so the first one seen per question wins
+  const gradeByPair = new Map<string, (typeof grades)[number]>();
+  for (const g of grades) {
+    if (!live(g.questionId)) continue;
+    const key = `${g.studentId}|${g.questionId}`;
+    if (!gradeByPair.has(key)) gradeByPair.set(key, g);
+  }
+  const scoreByPair = new Map(
+    [...gradeByPair].map(([key, g]) => [key, g.score]),
+  );
+  const answeredByStudent = new Map<string, Set<string>>();
+  const latestAnswerAt = new Map<string, Date>();
+  for (const a of answers) {
+    if (!live(a._id.q)) continue;
+    const set = answeredByStudent.get(a._id.s) ?? new Set<string>();
+    set.add(a._id.q);
+    answeredByStudent.set(a._id.s, set);
+    latestAnswerAt.set(`${a._id.s}|${a._id.q}`, a.latestAt);
+  }
+  // The shared rule: no grade, or an answer newer than the one its grade describes, still waits
+  const stillWaits = (studentId: string, questionId: string) =>
+    needsGrade({
+      answered: true,
+      latestAnswerAt: latestAnswerAt.get(`${studentId}|${questionId}`) ?? null,
+      grade: gradeByPair.get(`${studentId}|${questionId}`) ?? null,
+      redoOpen: false,
+    });
+
+  const choiceIds = questions
+    .filter((q) => q.type === "single_select" || q.type === "multi_select")
+    .map((q) => q.id);
+  const handIds = questions
+    .filter((q) => q.type === "free_text" || q.type === "image_answer")
+    .map((q) => q.id);
+  const answersOpen = Boolean(
+    test.showCorrectAnswerAfterSubmit || test.correctAnswersReleasedAt,
+  );
+  const studentById = new Map(students.map((s) => [s.id, s]));
+
+  const entries: { row: SubmissionRow; submittedAt: Date | null }[] = [];
+  for (const pair of pairs) {
+    const student = studentById.get(pair.studentId);
+    if (pair.testId !== testId || !student) continue;
+    const answered = answeredByStudent.get(student.id) ?? new Set<string>();
+    const submitted =
+      pair.status === TestStatus.Submitted || pair.status === TestStatus.Graded;
+
+    let status: SubmissionRow["status"];
+    // A practice hand-in is never graded, so nothing waits
+    if (pair.status === TestStatus.Submitted) {
+      status = test.isPractice ? "submitted" : "waiting";
+    } else if (pair.status === TestStatus.Graded) status = "graded";
+    else if (pair.status === TestStatus.InProgress) status = "writing";
+    else status = "notStarted";
+
+    let note = "";
+    if (submitted && pair.submittedAt) {
+      note = `Submitted ${relativeDay(pair.submittedAt, now)}`;
+    } else if (status === "writing") {
+      note = `${answered.size} of ${questions.length} answered`;
+    }
+
+    let choice = NONE;
+    let handGraded = NONE;
+    let total = NONE;
+    let studentsSee = NONE;
+    if (test.isPractice) {
+      if (submitted) studentsSee = "Answers as they go";
+    } else if (submitted) {
+      const earned = choiceIds.reduce(
+        (sum, id) => sum + (scoreByPair.get(`${student.id}|${id}`) ?? 0) / 100,
+        0,
+      );
+      // An inferred hand-in has no auto-grades until it is written
+      if (choiceIds.length > 0 && !pair.assumedHandIn) {
+        choice = `${formatScore(earned)} / ${choiceIds.length}`;
+      }
+      const handAnswered = handIds.filter((id) => answered.has(id));
+      const handDone = handAnswered.filter((id) => !stillWaits(student.id, id));
+      if (handAnswered.length > 0) {
+        handGraded = `${handDone.length} of ${handAnswered.length} graded`;
+      }
+      if (status === "graded" && !pair.assumedHandIn) {
+        // The same weighted mean as GradeService.getAverageScore
+        let weight = 0;
+        let weighted = 0;
+        for (const q of questions) {
+          weight += q.weight ?? 1;
+          weighted +=
+            (scoreByPair.get(`${student.id}|${q.id}`) ?? 0) * (q.weight ?? 1);
+        }
+        total = String(weight === 0 ? 0 : Math.round(weighted / weight));
+      }
+      if (status === "graded" && !pair.gradedHidden) {
+        studentsSee = answersOpen ? "Grade + answers" : "Grade";
+      } else {
+        studentsSee = answersOpen ? "Answers only" : "Nothing yet";
+      }
+    }
+
+    entries.push({
+      submittedAt: pair.submittedAt,
+      row: {
+        studentId: student.id,
+        name: student.name,
+        username: student.username,
+        status,
+        note,
+        choice,
+        handGraded,
+        total,
+        studentsSee,
+        action:
+          status === "waiting"
+            ? "grade"
+            : status === "graded"
+              ? "review"
+              : null,
+      },
+    });
+  }
+
+  entries.sort((a, b) => {
+    const group = GROUP_ORDER[a.row.status] - GROUP_ORDER[b.row.status];
+    if (group !== 0) return group;
+    // Waiting and Graded run oldest hand-in first, the rest by name; one key
+    // per group keeps the order total when only some rows have a hand-in time
+    if (GROUP_ORDER[a.row.status] <= GROUP_ORDER.graded) {
+      const byTime = compareHandInTime(a.submittedAt, b.submittedAt);
+      if (byTime !== 0) return byTime;
+    } else {
+      const byName = a.row.name.localeCompare(b.row.name);
+      if (byName !== 0) return byName;
+    }
+    return a.row.studentId.localeCompare(b.row.studentId);
+  });
+
+  return { rows: entries.map((e) => e.row) };
+}
