@@ -88,4 +88,29 @@ describe("Feature: Admin Students page", () => {
     expect(within(rows[1]).getByText("1 course enrolled")).toBeInTheDocument();
     expect(within(rows[2]).getByText("0 courses enrolled")).toBeInTheDocument();
   });
+
+  it("always shows the Ways to add students card, in an empty school and in one with students", async () => {
+    const waysText = [
+      "New account: full name, username and a password (8+ characters).",
+      "Someone who already has an account, here or at another school, by username.",
+      "A .csv or .xlsx roster: check the preview, optionally enroll into courses.",
+    ];
+
+    const emptyUi = await StudentsPage();
+    const empty = render(emptyUi);
+    expect(screen.getByText("Ways to add students")).toBeInTheDocument();
+    for (const text of waysText) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.getByText("No students yet")).toBeInTheDocument();
+    empty.unmount();
+
+    await createStudent("amy", "Amy Lee");
+    const filledUi = await StudentsPage();
+    render(filledUi);
+    expect(screen.getByText("Ways to add students")).toBeInTheDocument();
+    for (const text of waysText) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+  });
 });

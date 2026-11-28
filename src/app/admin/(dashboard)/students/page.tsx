@@ -8,6 +8,7 @@ import {
 import { AddExistingStudentDialog } from "./add-existing-student-dialog";
 import { BulkImportDialog } from "./bulk-import-dialog";
 import { CreateStudentDialog } from "./create-student-dialog";
+import { StudentsAddWays } from "./students-add-ways.ui";
 import { StudentsTable } from "./students-table.ui";
 
 export const metadata = {
@@ -61,6 +62,8 @@ export default async function StudentsPage() {
           <CreateStudentDialog schoolId={session.school.id} />
         </div>
       </header>
+
+      <StudentsAddWays />
 
       {rows.length > 0 ? (
         <StudentsTable title={`All students (${rows.length})`} rows={rows} />
