@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("../grading/actions", () => ({
-  releaseGradesAction: vi.fn(),
+  releaseTestAction: vi.fn(),
   releaseCorrectAnswersAction: vi.fn(),
 }));
 

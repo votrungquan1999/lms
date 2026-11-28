@@ -7,6 +7,8 @@ import { questionTypeSummary } from "src/lib/question-type-words";
 import { getSchoolGradingCounts } from "src/lib/school-grading-counts";
 import { buildTestGradingHref } from "../href";
 import { loadOwnedTestPage } from "../owned-test-page";
+import { HeaderReleaseButton } from "./header-release-button";
+import { gradesBadge, gradesState } from "./release-wording";
 import { TestTabs } from "./test-tabs";
 
 const NO_TYPE_COUNTS: Record<QuestionType, number> = {
@@ -39,6 +41,8 @@ export default async function TestTabsLayout({
   const waiting = testCounts?.waiting ?? 0;
   const enrolled = courseCounts?.students ?? 0;
 
+  const grades = gradesState(test);
+
   return (
     <div className="flex flex-1 flex-col gap-4 p-6">
       <header
@@ -53,6 +57,9 @@ export default async function TestTabsLayout({
             {questionCount === 0 && (
               <Badge variant="outline">No questions yet</Badge>
             )}
+            <Badge variant="secondary" data-testid="release-badge">
+              {gradesBadge(test)}
+            </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {questionTypeSummary(
@@ -73,6 +80,9 @@ export default async function TestTabsLayout({
               {waiting > 0 ? `Grade · ${waiting} waiting` : "Grade"}
             </Link>
           </Button>
+          {grades.canRelease && (
+            <HeaderReleaseButton courseId={courseId} testId={testId} />
+          )}
         </div>
       </header>
 

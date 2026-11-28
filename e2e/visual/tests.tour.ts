@@ -18,6 +18,7 @@ import {
 } from "@react-pdf/renderer";
 import { createElement } from "react";
 import { chooseAddQuestionItem } from "../add-question-dialog";
+import { hydrated } from "../hydrated";
 import { prepareVisualPage, snap } from "./snap";
 
 const DETAIL_SOURCES = [
@@ -353,6 +354,7 @@ test("tests: settings saved with practice on", async ({ page }) => {
     .getByRole("link", { name: "Settings" })
     .click();
 
+  await hydrated(page.getByRole("checkbox", { name: "Practice test" }));
   await page.getByLabel("Practice test").click();
   await expect(page.locator("#time-limit-minutes")).toBeDisabled();
   await page.getByRole("button", { name: "Save settings" }).click();

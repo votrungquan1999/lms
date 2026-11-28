@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { revalidatePath } from "next/cache";
+import { formatVietnamDate } from "src/lib/format-date";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import {
   getTestServices,
@@ -266,5 +267,77 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
     // The ticked checkbox must still read as ticked — not reverted to its
     // stale mount value — so a retry doesn't silently resubmit the old flag.
     expect(gradeCheckbox).toBeChecked();
+  });
+
+  it("shows each release date in the What students can see card once grades and correct answers are released", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+      showGradeAfterSubmit: false,
+      showCorrectAnswerAfterSubmit: false,
+    });
+    await services.testService.releaseGrades(test.id, "admin");
+    await services.testService.releaseCorrectAnswers(test.id, "admin");
+    const fresh = await services.testService.getTest(test.id);
+    if (!fresh) throw new Error("seeded test missing after release mutators");
+    const gradesDate = formatVietnamDate(fresh.gradesReleasedAt as Date);
+    const answersDate = formatVietnamDate(
+      fresh.correctAnswersReleasedAt as Date,
+    );
+
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    const card = screen.getByRole("region", { name: "What students can see" });
+    expect(
+      within(card).getByRole("listitem", { name: "Grades" }),
+    ).toHaveTextContent(`Released ${gradesDate}`);
+    expect(
+      within(card).getByRole("listitem", { name: "Correct answers" }),
+    ).toHaveTextContent(`Released ${answersDate}`);
+    expect(
+      within(card).queryByRole("button", { name: /release/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows Not released with a Release… button on each card row while nothing is released", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+      showGradeAfterSubmit: false,
+      showCorrectAnswerAfterSubmit: false,
+    });
+
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    const card = screen.getByRole("region", { name: "What students can see" });
+    for (const row of ["Grades", "Correct answers"]) {
+      const item = within(card).getByRole("listitem", { name: row });
+      expect(item).toHaveTextContent("Not released");
+      expect(
+        within(item).getByRole("button", { name: "Release…" }),
+      ).toBeInTheDocument();
+    }
   });
 });

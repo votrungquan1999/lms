@@ -1,6 +1,7 @@
 import { loadOwnedTestPage } from "../../owned-test-page";
 import { TestSettingsPanel } from "../../test-settings-panel";
 import { DeleteTestCard } from "./delete-test-card.ui";
+import { StudentsSeeCard } from "./students-see-card.ui";
 
 export const metadata = {
   title: "Test Settings — LMS Admin",
@@ -31,6 +32,7 @@ export default async function TestSettingsPage({
         answerRevealMode={test.answerRevealMode}
       />
       <div className="space-y-6">
+        <StudentsSeeCard test={test} courseId={courseId} testId={testId} />
         <DeleteTestCard courseId={courseId} testId={testId} />
       </div>
     </div>
