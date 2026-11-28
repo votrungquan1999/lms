@@ -6,4 +6,6 @@ export interface UserRoleRow {
   email: string;
   name: string;
   role: Role;
+  /** A student profile exists for this account, in any school. */
+  hasStudentProfile: boolean;
 }

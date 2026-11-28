@@ -96,15 +96,30 @@ test.describe("People layout", () => {
         .collection("user")
         .insertOne({ email: studentEmail, name: "[layout] Role Student" }),
     );
+    // A student's account shows a sentence in the action slot instead of a button.
+    const profileEmail = `layout-${crypto.randomUUID().slice(0, 8)}@lms.internal`;
+    await withDb(async (db) => {
+      const inserted = await db
+        .collection("user")
+        .insertOne({ email: profileEmail, name: "[layout] Profile Student" });
+      await insertStudent(db, {
+        authUserId: inserted.insertedId.toHexString(),
+      });
+    });
 
     await page.goto("/admin/user-roles");
     const adminRow = userRow(page, ADMIN_EMAIL);
     const studentRow = userRow(page, studentEmail);
+    const profileRow = userRow(page, profileEmail);
     await expect(
       adminRow.getByRole("button", { name: "Revoke admin" }),
     ).toBeVisible();
     await expect(
       studentRow.getByRole("button", { name: "Make admin" }),
+    ).toBeVisible();
+
+    await expect(
+      profileRow.getByText("Student account · can't be an admin"),
     ).toBeVisible();
 
     // Badges are right-aligned, and "Admin"/"Student" differ in width, so compare right edges.
@@ -114,6 +129,10 @@ test.describe("People layout", () => {
       return box.x + box.width;
     };
     expect(await rightEdge(studentRow)).toBeCloseTo(
+      await rightEdge(adminRow),
+      0,
+    );
+    expect(await rightEdge(profileRow)).toBeCloseTo(
       await rightEdge(adminRow),
       0,
     );

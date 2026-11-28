@@ -134,6 +134,23 @@ export class SchoolDirectory {
   }
 
   /**
+   * Returns which of the given sign-in account ids have a student profile, in
+   * any school.
+   * @param authUserIds - Better Auth user ids; empty input returns `[]` without a query.
+   * @returns The ids that have a student profile; unknown ids are absent.
+   */
+  async findAuthUserIdsWithStudentProfile(
+    authUserIds: string[],
+  ): Promise<string[]> {
+    if (authUserIds.length === 0) return [];
+    const docs = await this.students
+      .find({ authUserId: { $in: authUserIds } })
+      .project<{ authUserId: string }>({ authUserId: 1, _id: 0 })
+      .toArray();
+    return docs.map((doc) => doc.authUserId);
+  }
+
+  /**
    * Finds students by id, in any school. Safe only when fed ids taken from one
    * school's own join requests: handed arbitrary ids it would return students
    * of every school.

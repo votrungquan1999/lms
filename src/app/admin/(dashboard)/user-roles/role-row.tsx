@@ -15,10 +15,12 @@ import { grantAdminAction, revokeAdminAction } from "./actions";
 export function RoleRow({
   userId,
   role,
+  hasStudentProfile,
   children,
 }: {
   userId: string;
   role: Role;
+  hasStudentProfile: boolean;
   children: React.ReactNode;
 }) {
   const isAdmin = role === Role.Admin;
@@ -26,6 +28,9 @@ export function RoleRow({
     isAdmin ? revokeAdminAction : grantAdminAction,
     null,
   );
+
+  // A role decides first: an admin can always be revoked, profile or not.
+  const showStudentSentence = !isAdmin && hasStudentProfile;
 
   const label = isAdmin
     ? isPending
@@ -44,18 +49,24 @@ export function RoleRow({
             {isAdmin ? "Admin" : "Student"}
           </Badge>
           {/* Fixed width: the button's own label never shifts the badge. */}
-          <form action={formAction} className="w-32 shrink-0">
-            <input type="hidden" name="userId" value={userId} />
-            <Button
-              type="submit"
-              size="sm"
-              variant="outline"
-              disabled={isPending}
-              className="w-full"
-            >
-              {label}
-            </Button>
-          </form>
+          {showStudentSentence ? (
+            <p className="w-32 shrink-0 text-xs text-muted-foreground">
+              Student account · can't be an admin
+            </p>
+          ) : (
+            <form action={formAction} className="w-32 shrink-0">
+              <input type="hidden" name="userId" value={userId} />
+              <Button
+                type="submit"
+                size="sm"
+                variant="outline"
+                disabled={isPending}
+                className="w-full"
+              >
+                {label}
+              </Button>
+            </form>
+          )}
         </div>
       </div>
       {/* The line starts under the name: px-4 + avatar (size-10) + gap-3. */}

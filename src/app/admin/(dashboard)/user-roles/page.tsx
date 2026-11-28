@@ -1,5 +1,9 @@
 import { Initials } from "src/components/initials";
-import { getPageGuard, getUserRoleService } from "src/lib/services-singleton";
+import {
+  getPageGuard,
+  getSchoolDirectory,
+  getUserRoleService,
+} from "src/lib/services-singleton";
 import { RoleRow } from "./role-row";
 import type { UserRoleRow } from "./user-roles-page.type";
 
@@ -20,11 +24,19 @@ export default async function UserRolesPage() {
   const userRoleService = await getUserRoleService();
   const { users, totalCount, limit } = await userRoleService.listUsers();
 
+  // One lookup across every school for the whole page of accounts.
+  const studentAccountIds = new Set(
+    await (await getSchoolDirectory()).findAuthUserIdsWithStudentProfile(
+      users.map((user) => user.id),
+    ),
+  );
+
   const rows: UserRoleRow[] = users.map((user) => ({
     id: user.id,
     email: user.email,
     name: user.name,
     role: user.role,
+    hasStudentProfile: studentAccountIds.has(user.id),
   }));
 
   return (
@@ -58,7 +70,11 @@ export default async function UserRolesPage() {
             data-testid={`user-role-row-${row.id}`}
             className="border-b last:border-b-0"
           >
-            <RoleRow userId={row.id} role={row.role}>
+            <RoleRow
+              userId={row.id}
+              role={row.role}
+              hasStudentProfile={row.hasStudentProfile}
+            >
               <Initials name={row.name} />
               <div className="min-w-0 flex-1 wrap-anywhere">
                 <p className="text-[15px] font-semibold">{row.name}</p>

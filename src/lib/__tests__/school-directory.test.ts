@@ -355,3 +355,43 @@ describe("Feature: the join flows resolve an invite to a course that has a schoo
     },
   );
 });
+
+/**
+ * Feature: sign-in accounts resolve to "has a student profile", whichever school the student is in
+ * As the user-roles page
+ * I want one lookup for a page of accounts
+ * So that a student's account is never offered the admin role
+ */
+describe("Feature: sign-in accounts resolve to whether they have a student profile", () => {
+  dbIt(
+    "returns only the accounts that have a student profile, across schools",
+    async ({ db }) => {
+      // Given: students in two schools, and an account with no student
+      await new StudentService(db, TEST_SCHOOL_ID).createStudentDocument({
+        authUserId: "auth-ada",
+        username: "ada",
+        name: "Ada",
+        createdBy: "admin-1",
+      });
+      await new StudentService(db, "school-b").createStudentDocument({
+        authUserId: "auth-bea",
+        username: "bea",
+        name: "Bea",
+        createdBy: "admin-1",
+      });
+      const directory = new SchoolDirectory(db);
+
+      // When / Then: only the accounts with a profile come back
+      expect(
+        (
+          await directory.findAuthUserIdsWithStudentProfile([
+            "auth-ada",
+            "auth-bea",
+            "auth-none",
+          ])
+        ).sort(),
+      ).toEqual(["auth-ada", "auth-bea"]);
+      expect(await directory.findAuthUserIdsWithStudentProfile([])).toEqual([]);
+    },
+  );
+});

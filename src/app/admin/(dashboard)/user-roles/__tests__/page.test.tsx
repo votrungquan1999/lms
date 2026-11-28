@@ -3,6 +3,8 @@ import { render, screen, within } from "@testing-library/react";
 import type { Db } from "mongodb";
 import { AdminSession } from "src/lib/session";
 import {
+  addTestSchool,
+  getTestServices,
   servicesSingletonMockFactory,
   setupTestDb,
   signInAs,
@@ -155,5 +157,105 @@ describe("Feature: an owner sees everyone who can sign in and their current acce
 
     // When / Then: the page forbids instead of listing accounts
     await expect(UserRolesPage()).rejects.toThrow("forbidden called");
+  });
+
+  it("shows a student's account the 'can't be an admin' sentence instead of a Make admin button", async () => {
+    // Given: a Google-joined student (a real-looking email) with a profile
+    const inserted = await db.collection("user").insertOne({
+      email: "kim.tran@gmail.com",
+      name: "Kim Tran",
+    });
+    await getTestServices().studentService.createStudentDocument({
+      authUserId: inserted.insertedId.toHexString(),
+      username: "kimtran",
+      name: "Kim Tran",
+      createdBy: "self-signup",
+    });
+
+    // When: the owner opens the page
+    render(await UserRolesPage());
+
+    // Then: the row explains instead of offering the action
+    const row = screen.getByTestId(`user-role-row-${inserted.insertedId}`);
+    expect(
+      within(row).getByText("Student account · can't be an admin"),
+    ).toBeInTheDocument();
+    expect(
+      within(row).queryByRole("button", { name: "Make admin" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("treats a student of another school as a student account too", async () => {
+    // Given: a student whose profile belongs to a school other than the owner's
+    const otherSchool = await addTestSchool();
+    const inserted = await db.collection("user").insertOne({
+      email: "lan@gmail.com",
+      name: "Lan Pham",
+    });
+    await getTestServices(otherSchool.id).studentService.createStudentDocument({
+      authUserId: inserted.insertedId.toHexString(),
+      username: "lanpham",
+      name: "Lan Pham",
+      createdBy: "self-signup",
+    });
+
+    // When: the owner opens the page
+    render(await UserRolesPage());
+
+    // Then: the row still cannot be made admin
+    const row = screen.getByTestId(`user-role-row-${inserted.insertedId}`);
+    expect(
+      within(row).getByText("Student account · can't be an admin"),
+    ).toBeInTheDocument();
+    expect(
+      within(row).queryByRole("button", { name: "Make admin" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps Make admin for a Google account with no student profile", async () => {
+    // Given: an account with a real-looking email and no student profile
+    const inserted = await db.collection("user").insertOne({
+      email: "teacher@gmail.com",
+      name: "Teacher Hoa",
+    });
+
+    // When: the owner opens the page
+    render(await UserRolesPage());
+
+    // Then: the row offers Make admin and no sentence
+    const row = screen.getByTestId(`user-role-row-${inserted.insertedId}`);
+    expect(
+      within(row).getByRole("button", { name: "Make admin" }),
+    ).toBeEnabled();
+    expect(
+      within(row).queryByText("Student account · can't be an admin"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("still offers Revoke admin to an admin who also has a student profile", async () => {
+    // Given: an admin account that also has a student profile
+    const inserted = await db.collection("user").insertOne({
+      email: "both@example.com",
+      name: "Both Roles",
+      role: "admin",
+    });
+    await getTestServices().studentService.createStudentDocument({
+      authUserId: inserted.insertedId.toHexString(),
+      username: "bothroles",
+      name: "Both Roles",
+      createdBy: "self-signup",
+    });
+
+    // When: the owner opens the page
+    render(await UserRolesPage());
+
+    // Then: the role decides first, so the admin can still be revoked
+    const row = screen.getByTestId(`user-role-row-${inserted.insertedId}`);
+    expect(
+      within(row).getByRole("button", { name: "Revoke admin" }),
+    ).toBeEnabled();
+    expect(
+      within(row).queryByText("Student account · can't be an admin"),
+    ).not.toBeInTheDocument();
   });
 });
