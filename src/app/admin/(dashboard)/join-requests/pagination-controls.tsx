@@ -11,8 +11,8 @@ interface PaginationControlsProps {
 
 /**
  * Full paging controls for the join-request queue — real Previous/Next
- * navigation plus a total, never a truncating "showing first N" cap
- * (D56/R12). Hidden entirely on an empty tab; there's nothing to page.
+ * navigation plus a total, never a truncating "showing first N" cap.
+ * Hidden entirely on an empty tab; there's nothing to page.
  */
 export function PaginationControls({
   filter,

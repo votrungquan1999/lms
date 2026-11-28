@@ -8,7 +8,7 @@ interface JoinRequestsHrefInput {
 /**
  * Builds a join-requests queue URL, omitting a param when it's the default
  * (Waiting tab, page 1) — per server-components-rules.md rule 3. Page state
- * lives entirely in the URL so a link to any page is shareable (D56).
+ * lives entirely in the URL so a link to any page is shareable.
  */
 export function joinRequestsHref(input: JoinRequestsHrefInput = {}): string {
   const basePath = "/admin/join-requests";

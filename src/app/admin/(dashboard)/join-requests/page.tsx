@@ -99,7 +99,7 @@ export default async function JoinRequestsPage({
       <header>
         <h1 className="text-3xl font-bold tracking-tight">Join Requests</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Requests to join a course.
+          Requests to join a course. Approve enrolls the student right away.
         </p>
       </header>
 
@@ -112,9 +112,9 @@ export default async function JoinRequestsPage({
               href={joinRequestsHref({ filter: opt.value })}
               scroll={false}
               aria-current={isActive ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 text-sm transition-colors ${
+              className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
                 isActive
-                  ? "bg-primary text-primary-foreground border-primary"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : "border-border text-muted-foreground hover:bg-accent"
               }`}
             >
@@ -124,17 +124,23 @@ export default async function JoinRequestsPage({
         })}
       </nav>
 
-      <section className="space-y-3">
+      <section className="overflow-hidden rounded-xl border bg-card">
         {isCaughtUp && (
-          <p className="text-center text-muted-foreground">All caught up.</p>
+          <p className="p-6 text-center text-muted-foreground">
+            All caught up.
+          </p>
         )}
         {!isCaughtUp && isEmpty && (
-          <p className="text-center text-muted-foreground">
+          <p className="p-6 text-center text-muted-foreground">
             No requests match.
           </p>
         )}
         {rows.map((row) => (
-          <JoinRequestRow key={row.id} row={row} />
+          <JoinRequestRow
+            key={row.id}
+            row={row}
+            canAct={filter === JoinRequestFilter.Waiting}
+          />
         ))}
       </section>
 

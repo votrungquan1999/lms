@@ -11,13 +11,13 @@ export enum JoinRequestFilter {
 
 /**
  * One queue row, joined from a join request plus the student and course it
- * names. Never rendered unless both resolved (D55) — every visible row stays
- * actionable.
+ * names. Never rendered unless both resolved.
  */
 export interface JoinRequestRow {
   id: string;
   studentName: string;
   studentUsername: string;
+  courseId: string;
   courseTitle: string;
   requestedAt: Date;
 }

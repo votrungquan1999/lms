@@ -81,7 +81,7 @@ describe("Feature: Approve a course join request", () => {
     );
     const updated = await courseJoinRequestService.getRequest(request.id);
     expect(updated?.status).toBe(JoinRequestStatus.Approved);
-    // Audit trail: who resolved it and when (D11)
+    // Audit trail: who resolved it and when
     expect(updated?.resolvedAt).toBeInstanceOf(Date);
     expect(updated?.resolvedBy).toBe("admin-1");
     expect(revalidatePath).toHaveBeenCalledWith("/admin/join-requests");
@@ -295,7 +295,7 @@ describe("Feature: Approve a course join request", () => {
     expect(enrollments).toHaveLength(1);
   });
 
-  it("refuses the loser of a concurrent approve/reject race and never leaves a rejected request enrolled (R6)", async () => {
+  it("refuses the loser of a concurrent approve/reject race and never leaves a rejected request enrolled", async () => {
     const {
       courseService,
       studentService,
@@ -325,7 +325,7 @@ describe("Feature: Approve a course join request", () => {
     rejectFormData.set("requestId", request.id);
 
     // Admin B's reject lands right at the point Admin A's approve writes the
-    // enrollment — the exact interleaving R6 describes. Forced
+    // enrollment — the exact interleaving of the race. Forced
     // deterministically (no Promise.all, which this repo's testing rules
     // call flaky) by hooking the one write both admins' actions share.
     const originalEnrollStudent =
@@ -340,7 +340,7 @@ describe("Feature: Approve a course join request", () => {
     await approveJoinRequestAction(null, approveFormData);
 
     // Whichever action wins, the two must never disagree: a Rejected row
-    // with an active enrollment is a state D66 forbids and nothing can fix.
+    // with an active enrollment is a state the service forbids and nothing can fix.
     const finalRequest = await courseJoinRequestService.getRequest(request.id);
     const isEnrolled = await enrollmentService.isEnrolled(
       course.id,
@@ -357,7 +357,7 @@ describe("Feature: Approve a course join request", () => {
  * As an admin
  * I want rejecting a waiting request to take it off the waiting list
  * So that the queue reflects the decision, without enrolling the student or
- * touching the account they created (D11/D66)
+ * touching the account they created
  */
 describe("Feature: Reject a course join request", () => {
   it("marks the request rejected without enrolling the student, and the student's account still exists", async () => {
@@ -392,11 +392,11 @@ describe("Feature: Reject a course join request", () => {
     const state = await rejectJoinRequestAction(null, formData);
 
     // Then the request is marked rejected, no enrollment is created, and the
-    // student's account survives — rejection has no delete path (D11)
+    // student's account survives — rejection has no delete path
     expect(state.success).toBe(true);
     const updated = await courseJoinRequestService.getRequest(request.id);
     expect(updated?.status).toBe(JoinRequestStatus.Rejected);
-    // Audit trail: who resolved it and when (D11)
+    // Audit trail: who resolved it and when
     expect(updated?.resolvedAt).toBeInstanceOf(Date);
     expect(updated?.resolvedBy).toBe("admin-1");
     expect(await enrollmentService.isEnrolled(course.id, student.id)).toBe(
@@ -450,7 +450,7 @@ describe("Feature: Reject a course join request", () => {
     expect(unchanged.schoolIds).toEqual([otherSchool.id]);
   });
 
-  it("leaves an enrollment made through another path untouched (D66/R7)", async () => {
+  it("leaves an enrollment made through another path untouched", async () => {
     const {
       courseService,
       studentService,

@@ -1,28 +1,39 @@
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "src/components/ui/card";
+import Link from "next/link";
+import { Initials } from "src/components/initials";
+import { buildCourseStudentsHref } from "../courses/[courseId]/href";
 import { ApproveRejectButtons } from "./approve-reject-buttons";
 import type { JoinRequestRow as JoinRequestRowModel } from "./join-request-page.type";
 
 /**
- * One row of the join-request queue — who is asking, which course, and the
- * actions that turn the request into an enrollment (Step 30).
+ * One row of the join-request queue: who is asking, which course, and, on a
+ * waiting request, the actions that turn it into an enrollment.
  */
-export function JoinRequestRow({ row }: { row: JoinRequestRowModel }) {
+export function JoinRequestRow({
+  row,
+  canAct,
+}: {
+  row: JoinRequestRowModel;
+  canAct: boolean;
+}) {
   return (
-    <Card data-testid={`join-request-row-${row.id}`}>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div className="min-w-0 wrap-anywhere">
-          <CardTitle className="text-base">{row.studentName}</CardTitle>
-          <CardDescription>
-            @{row.studentUsername} wants to join {row.courseTitle}
-          </CardDescription>
-        </div>
-        <ApproveRejectButtons requestId={row.id} />
-      </CardHeader>
-    </Card>
+    <div
+      data-testid={`join-request-row-${row.id}`}
+      className="flex min-h-[72px] flex-wrap items-center gap-3 border-b px-4 py-3 last:border-b-0"
+    >
+      <Initials name={row.studentName} />
+      <div className="min-w-0 flex-1 wrap-anywhere">
+        <p className="text-[15px] font-semibold">{row.studentName}</p>
+        <p className="text-[13px] text-muted-foreground">
+          @{row.studentUsername} wants to join{" "}
+          <Link
+            href={buildCourseStudentsHref(row.courseId)}
+            className="underline underline-offset-2"
+          >
+            {row.courseTitle}
+          </Link>
+        </p>
+      </div>
+      {canAct && <ApproveRejectButtons requestId={row.id} />}
+    </div>
   );
 }

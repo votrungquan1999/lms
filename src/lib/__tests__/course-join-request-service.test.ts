@@ -234,6 +234,7 @@ describe("Feature: Course Join Request Service", () => {
             id: "r-live",
             studentName: "Live",
             studentUsername: "live",
+            courseId: "course-live",
             courseTitle: "Live Course",
             requestedAt: now,
           },

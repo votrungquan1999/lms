@@ -87,6 +87,7 @@ export interface VisibleCourseJoinRequest {
   id: string;
   studentName: string;
   studentUsername: string;
+  courseId: string;
   courseTitle: string;
   requestedAt: Date;
 }
@@ -321,6 +322,7 @@ export class CourseJoinRequestService {
         id: doc.id,
         studentName: student.name,
         studentUsername: student.username,
+        courseId: course.id,
         courseTitle: course.title,
         requestedAt: doc.requestedAt,
       });

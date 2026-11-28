@@ -110,7 +110,7 @@ describe("Feature: Admin Join Request Queue", () => {
       studentId: bob.id,
     });
 
-    // D55: a row whose student can't be resolved must vanish, not render a
+    // A row whose student can't be resolved must vanish, not render a
     // placeholder. No code path in this app produces one, so it's inserted
     // directly.
     await db.collection("course_join_request").insertOne({
@@ -124,7 +124,7 @@ describe("Feature: Admin Join Request Queue", () => {
       resolvedBy: null,
     });
 
-    // D55's other half: a real student, but a course that can't be
+    // The other half: a real student, but a course that can't be
     // resolved, must vanish too — not just the student-side case above.
     await db.collection("course_join_request").insertOne({
       schoolId: TEST_SCHOOL_ID,
@@ -137,7 +137,7 @@ describe("Feature: Admin Join Request Queue", () => {
       resolvedBy: null,
     });
 
-    // Already resolved — must not appear in the waiting queue (R4).
+    // Already resolved — must not appear in the waiting queue.
     await db.collection("course_join_request").insertOne({
       schoolId: TEST_SCHOOL_ID,
       id: crypto.randomUUID(),
@@ -157,6 +157,110 @@ describe("Feature: Admin Join Request Queue", () => {
     expect(screen.getByText("Bob Jones")).toBeInTheDocument();
     expect(screen.getByText(/Biology/)).toBeInTheDocument();
     expect(screen.getAllByTestId(/^join-request-row-/)).toHaveLength(2);
+  });
+
+  it("links the course in each row to that course's Students page", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Algebra",
+      description: "",
+      createdBy: "admin",
+    });
+    const alice = await services.studentService.createStudentDocument({
+      authUserId: "auth-alice",
+      username: "alice",
+      name: "Alice Smith",
+      createdBy: "self-signup",
+    });
+    await services.courseJoinRequestService.createRequest({
+      courseId: course.id,
+      studentId: alice.id,
+    });
+
+    const ui = await JoinRequestsPage({ searchParams: Promise.resolve({}) });
+    render(ui);
+
+    expect(screen.getByRole("link", { name: "Algebra" })).toHaveAttribute(
+      "href",
+      `/admin/courses/${course.id}/students`,
+    );
+  });
+
+  it("shows no Approve or Reject on approved and rejected rows", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Algebra",
+      description: "",
+      createdBy: "admin",
+    });
+    const alice = await services.studentService.createStudentDocument({
+      authUserId: "auth-alice",
+      username: "alice",
+      name: "Alice Smith",
+      createdBy: "self-signup",
+    });
+    for (const status of [
+      JoinRequestStatus.Approved,
+      JoinRequestStatus.Rejected,
+    ]) {
+      await db.collection("course_join_request").insertOne({
+        schoolId: TEST_SCHOOL_ID,
+        id: crypto.randomUUID(),
+        courseId: course.id,
+        studentId: alice.id,
+        status,
+        requestedAt: new Date(),
+        resolvedAt: new Date(),
+        resolvedBy: "admin-1",
+      });
+    }
+
+    for (const filter of ["approved", "rejected"]) {
+      const ui = await JoinRequestsPage({
+        searchParams: Promise.resolve({ filter }),
+      });
+      const { unmount } = render(ui);
+      expect(screen.getAllByTestId(/^join-request-row-/)).toHaveLength(1);
+      expect(
+        screen.queryAllByRole("button", { name: /^(Approve|Reject)/ }),
+      ).toHaveLength(0);
+      unmount();
+    }
+  });
+
+  it("explains in the subtitle that approving enrolls the student right away", async () => {
+    const ui = await JoinRequestsPage({ searchParams: Promise.resolve({}) });
+    render(ui);
+
+    expect(
+      screen.getByText(
+        "Requests to join a course. Approve enrolls the student right away.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("draws the student's initials on each row", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Algebra",
+      description: "",
+      createdBy: "admin",
+    });
+    const alice = await services.studentService.createStudentDocument({
+      authUserId: "auth-alice",
+      username: "alice",
+      name: "Alice Smith",
+      createdBy: "self-signup",
+    });
+    await services.courseJoinRequestService.createRequest({
+      courseId: course.id,
+      studentId: alice.id,
+    });
+
+    const ui = await JoinRequestsPage({ searchParams: Promise.resolve({}) });
+    render(ui);
+
+    expect(screen.getByText("AS")).toBeInTheDocument();
   });
 
   it("gives each waiting row an Approve action (Step 30)", async () => {
@@ -316,7 +420,7 @@ describe("Feature: Admin Join Request Queue", () => {
     unmountPage1();
 
     // Page 2, reached via the shareable `?page=2` — the remaining 2, still
-    // ascending, not a re-cap of page 1 (D56: full paging, not truncation).
+    // ascending, not a re-cap of page 1 (full paging, not truncation).
     const page2Ui = await JoinRequestsPage({
       searchParams: Promise.resolve({ page: "2" }),
     });
@@ -329,7 +433,7 @@ describe("Feature: Admin Join Request Queue", () => {
     );
     unmountPage2();
 
-    // History tabs sort newest-first (D56) — the opposite of Waiting.
+    // History tabs sort newest-first — the opposite of Waiting.
     const approvedIds: string[] = [];
     for (let i = 0; i < 3; i++) {
       const student = await services.studentService.createStudentDocument({
@@ -425,7 +529,7 @@ describe("Feature: Admin Join Request Queue", () => {
     );
   });
 
-  it("keeps the pager's total in agreement with the rows actually rendered when some requests are unresolvable (D69)", async () => {
+  it("keeps the pager's total in agreement with the rows actually rendered when some requests are unresolvable", async () => {
     const services = getTestServices();
     const algebra = await services.courseService.createCourse({
       title: "Algebra",
@@ -447,7 +551,7 @@ describe("Feature: Admin Join Request Queue", () => {
       });
     }
 
-    // ...plus 2 raw rows the join can never resolve (D55: dropped, not
+    // ...plus 2 raw rows the join can never resolve (dropped, not
     // rendered). The pager must count 3, never the raw 5.
     for (let i = 0; i < 2; i++) {
       await db.collection("course_join_request").insertOne({

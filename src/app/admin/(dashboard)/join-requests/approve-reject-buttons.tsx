@@ -5,10 +5,10 @@ import { Button } from "src/components/ui/button";
 import { approveJoinRequestAction, rejectJoinRequestAction } from "./actions";
 
 /**
- * Approve/reject actions for one queue row. Always rendered regardless of
- * the request's current status — same call as `RoleActionButtons`: the
- * server guard is the real boundary, so this surfaces its refusal rather
- * than the UI trying to predict it.
+ * Approve/reject actions for one request. The caller decides when to show
+ * them: the join-requests page only on waiting requests, the course Students
+ * tab always. The server guard is the real boundary, so this surfaces its
+ * refusal rather than predicting it.
  */
 export function ApproveRejectButtons({ requestId }: { requestId: string }) {
   const [approveState, approveAction, isApproving] = useActionState(
