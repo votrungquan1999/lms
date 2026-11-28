@@ -299,6 +299,7 @@ const createTestSchema = z.object({
 export interface CreateTestState {
   success: boolean;
   message: string;
+  testId?: string;
   fieldErrors?: { title?: string };
 }
 
@@ -366,6 +367,7 @@ export async function createTestAction(
         return {
           success: true,
           message: `Test "${test.title}" created successfully`,
+          testId: test.id,
         };
       },
     );

@@ -1,12 +1,15 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useRef, useState } from "react";
 import { Button } from "src/components/ui/button";
 import { Checkbox } from "src/components/ui/checkbox";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -16,27 +19,42 @@ import { Label } from "src/components/ui/label";
 import { Textarea } from "src/components/ui/textarea";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type CreateTestState, createTestAction } from "./actions";
+import { buildTestQuestionsHref } from "./tests/[testId]/href";
 
 /**
- * Client component: dialog for admins to create a test within a course.
+ * Client component: dialog for admins to create a test within a course, then
+ * open the new test's Questions tab.
  */
-export function CreateTestDialog({ courseId }: { courseId: string }) {
+export function CreateTestDialog({
+  courseId,
+  courseTitle,
+}: {
+  courseId: string;
+  courseTitle: string;
+}) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [successCount, setSuccessCount] = useState(0);
-  // A closed-and-reopened dialog abandons the last attempt — its banner
+  // A closed-and-reopened dialog abandons the last attempt — its error
   // must not resurface until the admin submits again.
   const [dismissed, setDismissed] = useState(false);
+  // Set synchronously: a second submit queued behind the first would
+  // otherwise create a second test before the page navigates.
+  const created = useRef(false);
   const [state, formAction, isPending] = useActionState<
     CreateTestState | null,
     FormData
-  >(async (_prevState, formData) => {
+  >(async (prevState, formData) => {
+    if (created.current) return prevState;
     setDismissed(false);
-    const result = await createTestAction(_prevState, formData);
-    if (result.success) {
-      setSuccessCount((c) => c + 1);
+    const result = await createTestAction(prevState, formData);
+    if (result.success && result.testId) {
+      created.current = true;
+      router.push(buildTestQuestionsHref(courseId, result.testId));
     }
     return result;
   }, null);
+  // Between the save and the navigation the form is idle but must not submit again.
+  const locked = isPending || Boolean(state?.success);
 
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen);
@@ -50,12 +68,13 @@ export function CreateTestDialog({ courseId }: { courseId: string }) {
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create Test</DialogTitle>
-          <DialogDescription>Add a new test to this course.</DialogDescription>
+          <DialogTitle>New test</DialogTitle>
+          <DialogDescription>
+            Add a new test to {courseTitle}.
+          </DialogDescription>
         </DialogHeader>
 
         <form
-          key={successCount}
           action={formAction}
           onSubmit={submitWithoutReset(formAction)}
           className="space-y-4"
@@ -63,12 +82,13 @@ export function CreateTestDialog({ courseId }: { courseId: string }) {
           <input type="hidden" name="courseId" value={courseId} />
 
           <div className="space-y-2">
-            <Label htmlFor="test-title">Test Title</Label>
+            <Label htmlFor="test-title">Test title</Label>
             <Input
               id="test-title"
               name="title"
               type="text"
               required
+              disabled={locked}
               placeholder="e.g. Midterm Exam"
               autoComplete="off"
               aria-invalid={
@@ -88,46 +108,67 @@ export function CreateTestDialog({ courseId }: { courseId: string }) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="test-description">Description</Label>
+            <Label htmlFor="test-description">Description (optional)</Label>
             <Textarea
               id="test-description"
               name="description"
+              disabled={locked}
               placeholder="Optional test description"
               rows={3}
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-start gap-2">
             <Checkbox
-              id="show-grades-immediately"
+              id="show-grades-on-submit"
               name="showGradeAfterSubmit"
               value="true"
               defaultChecked
+              disabled={locked}
+              aria-describedby="show-grades-on-submit-help"
+              className="mt-0.5"
             />
-            <Label htmlFor="show-grades-immediately">
-              Show grades immediately
-            </Label>
+            <div className="space-y-0.5">
+              <Label htmlFor="show-grades-on-submit">
+                Show grades on submit
+              </Label>
+              <p
+                id="show-grades-on-submit-help"
+                className="text-sm text-muted-foreground"
+              >
+                Students see their grade right after they submit.
+              </p>
+            </div>
           </div>
 
-          <Button type="submit" disabled={isPending} className="w-full">
-            {isPending ? "Creating…" : "Create Test"}
-          </Button>
+          <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+            Time limit, practice test and answer settings are in the test&apos;s
+            Settings tab once it is created.
+          </p>
+
+          {!dismissed &&
+            state &&
+            !state.success &&
+            !state.fieldErrors?.title && (
+              <div
+                className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+                role="alert"
+              >
+                {state.message}
+              </div>
+            )}
+
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="submit" disabled={locked}>
+              {locked ? "Creating…" : "Create test"}
+            </Button>
+          </DialogFooter>
         </form>
-
-        {!dismissed && state?.success && (
-          <output className="block rounded-md bg-green-50 p-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
-            {state.message}
-          </output>
-        )}
-
-        {!dismissed && state && !state.success && !state.fieldErrors?.title && (
-          <div
-            className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
-            role="alert"
-          >
-            {state.message}
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   );

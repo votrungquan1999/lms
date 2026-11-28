@@ -90,11 +90,9 @@ test.describe("AI Document Import Flow", () => {
     ).toBeVisible();
 
     await page.getByRole("button", { name: "New test" }).click();
-    await page.getByLabel("Test Title").fill(TEST_TITLE);
-    await page.getByRole("button", { name: "Create Test" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    await page.getByLabel("Test title").fill(TEST_TITLE);
+    await page.getByRole("button", { name: "Create test" }).click();
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
   });
 
   test("admin uploads a PDF and sees the extracted question for review", async ({
@@ -289,11 +287,9 @@ test.describe("AI Document Import Flow — REPLACE mode", () => {
     await page.goto("/admin/courses");
     await page.getByText(REPLACE_COURSE_TITLE).click();
     await page.getByRole("button", { name: "New test" }).click();
-    await page.getByLabel("Test Title").fill(REPLACE_TEST_TITLE);
-    await page.getByRole("button", { name: "Create Test" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    await page.getByLabel("Test title").fill(REPLACE_TEST_TITLE);
+    await page.getByRole("button", { name: "Create test" }).click();
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
 
     // The pre-existing question REPLACE must remove.
     await page.goto("/admin/courses");

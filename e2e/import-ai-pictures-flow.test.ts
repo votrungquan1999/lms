@@ -46,11 +46,9 @@ test.describe("AI Document Import — pictures", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByRole("button", { name: "New test" }).click();
-    await page.getByLabel("Test Title").fill(TEST_TITLE);
-    await page.getByRole("button", { name: "Create Test" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    await page.getByLabel("Test title").fill(TEST_TITLE);
+    await page.getByRole("button", { name: "Create test" }).click();
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
   });
 
   test("Unused pictures sit in the pinned Import panel in both views and the panel scrolls inside itself on a short screen", async ({

@@ -63,11 +63,9 @@ test.describe("Answer Reveal — plain mode", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByRole("button", { name: "New test" }).click();
-    await page.getByLabel("Test Title").fill(TEST_TITLE);
-    await page.getByRole("button", { name: "Create Test" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    await page.getByLabel("Test title").fill(TEST_TITLE);
+    await page.getByRole("button", { name: "Create test" }).click();
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
 
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
@@ -234,11 +232,9 @@ test.describe("Answer Reveal — diff mode", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByRole("button", { name: "New test" }).click();
-    await page.getByLabel("Test Title").fill(TEST_TITLE);
-    await page.getByRole("button", { name: "Create Test" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    await page.getByLabel("Test title").fill(TEST_TITLE);
+    await page.getByRole("button", { name: "Create test" }).click();
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
 
     // Switch this test's reveal mode to side-by-side comparison ("diff") via
     // the Test Settings panel — the setting the product exposes for this.

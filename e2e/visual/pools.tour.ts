@@ -396,11 +396,9 @@ test("pools: drawing pool questions into a test", async ({ page }) => {
 
   await page.goto(`/admin/courses/${courseId}`);
   await page.getByRole("button", { name: "New test" }).click();
-  await page.getByLabel("Test Title").fill(TEST_TITLE);
-  await page.getByRole("button", { name: "Create Test" }).click();
-  await expect(page.getByText("created successfully")).toBeVisible({
-    timeout: 20000,
-  });
+  await page.getByLabel("Test title").fill(TEST_TITLE);
+  await page.getByRole("button", { name: "Create test" }).click();
+  await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
   const testId = await idOf("test", { courseId, title: TEST_TITLE });
 
   await page.goto(`/admin/courses/${courseId}/tests/${testId}/from-bank`);

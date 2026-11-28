@@ -220,21 +220,21 @@ test.describe("LMS E2E Flow", () => {
 
     // When clicking "New test" and filling the form
     await page.getByRole("button", { name: "New test" }).click();
+    await expect(page.getByRole("heading", { name: "New test" })).toBeVisible();
+
+    await page.getByLabel("Test title").fill("E2E Midterm");
+    await page.getByLabel("Description").fill("A test created by e2e");
+    await page.getByRole("button", { name: "Create test" }).click();
+
+    // Then they land on the new test's Questions tab
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
     await expect(
-      page.getByRole("heading", { name: "Create Test" }),
+      page.getByRole("heading", { level: 1, name: "E2E Midterm" }),
     ).toBeVisible();
 
-    await page.getByLabel("Test Title").fill("E2E Midterm");
-    await page.getByLabel("Description").fill("A test created by e2e");
-    await page.getByRole("button", { name: "Create Test" }).click();
-
-    // Then a success message appears
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10000,
-    });
-
-    // And after reloading, the test appears
-    await page.reload();
+    // And the course lists the test
+    await page.goto("/admin/courses");
+    await page.getByText("E2E Test Course").click();
     await expect(page.getByText("E2E Midterm")).toBeVisible();
   });
 
@@ -285,17 +285,9 @@ test.describe("LMS E2E Flow", () => {
 
     // Create a separate test for this so it doesn't break the Midterm grading math
     await page.getByRole("button", { name: "New test" }).click();
-    await page.getByLabel("Test Title").fill("E2E Title Only Test");
-    await page.getByRole("button", { name: "Create Test" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10000,
-    });
-
-    await page.reload();
-    await page
-      .getByRole("region", { name: "All tests" })
-      .getByText("E2E Title Only Test")
-      .click();
+    await page.getByLabel("Test title").fill("E2E Title Only Test");
+    await page.getByRole("button", { name: "Create test" }).click();
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
 
     // When filling only the title (no content)
     const dialog = await openNewQuestion(page);

@@ -37,11 +37,9 @@ test.describe("AI Document Import — leave guard", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByRole("button", { name: "New test" }).click();
-    await page.getByLabel("Test Title").fill(TEST_TITLE);
-    await page.getByRole("button", { name: "Create Test" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    await page.getByLabel("Test title").fill(TEST_TITLE);
+    await page.getByRole("button", { name: "Create test" }).click();
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
   });
 
   test("a sidebar link asks first, Stay keeps the list, and a breadcrumb link leaves on Leave", async ({

@@ -81,7 +81,7 @@ test.describe("Course page", () => {
     ).toHaveAttribute("href", `${base}/results-report`);
     await main.getByRole("button", { name: "New test" }).click();
     await expect(
-      page.getByRole("dialog").getByRole("heading", { name: "Create Test" }),
+      page.getByRole("dialog").getByRole("heading", { name: "New test" }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
 
@@ -180,6 +180,80 @@ test.describe("Course page", () => {
     await expect
       .poll(async () => (await exportLink.boundingBox())?.y ?? 0)
       .toBeLessThan((await counts.boundingBox())?.y ?? 0);
+    await page.close();
+  });
+
+  test("New test opens a dialog that refuses a blank title, creates exactly one test, and lands the teacher on its Questions tab", async () => {
+    test.setTimeout(180_000);
+
+    // Given an empty course
+    const schoolId = own.schoolId;
+    const courseId = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      return insertCourse(db, { title: "Fresh Course", schoolId });
+    });
+    const countTests = () =>
+      withDb((db) =>
+        db.collection("test").countDocuments({ courseId, deletedAt: null }),
+      );
+    const page = await own.context.newPage();
+    await page.goto(`/admin/courses/${courseId}`);
+    const main = page.getByRole("main");
+    await hydrated(main.getByRole("button", { name: "New test" }));
+
+    // When the teacher opens New test
+    await main.getByRole("button", { name: "New test" }).click();
+
+    // Then the dialog names the course and explains its fields
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "New test" }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByText("Add a new test to Fresh Course."),
+    ).toBeVisible();
+    await expect(dialog.getByLabel("Show grades on submit")).toBeChecked();
+    await expect(
+      dialog.getByText("Students see their grade right after they submit."),
+    ).toBeVisible();
+    await expect(
+      dialog.getByText(
+        "Time limit, practice test and answer settings are in the test's Settings tab once it is created.",
+      ),
+    ).toBeVisible();
+
+    // When they submit a blank title
+    await dialog.getByLabel("Test title").fill("   ");
+    await dialog.getByRole("button", { name: "Create test" }).click();
+
+    // Then the title field names the problem and no test exists
+    await expect(dialog.getByText("Test title is required")).toBeVisible();
+    expect(await countTests()).toBe(0);
+
+    // When they close and reopen the dialog
+    await page.keyboard.press("Escape");
+    await main.getByRole("button", { name: "New test" }).click();
+
+    // Then the stale error is gone
+    await expect(page.getByText("Test title is required")).toHaveCount(0);
+
+    // When they enter a title and click Create test twice in a row
+    await dialog.getByLabel("Test title").fill("Midterm");
+    await dialog.getByRole("button", { name: "Create test" }).dblclick();
+
+    // Then they land on the new test's Questions tab, with no questions yet
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Midterm" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "No questions yet" }),
+    ).toBeVisible();
+
+    // And exactly one test was created
+    expect(await countTests()).toBe(1);
+    await page.goto(`/admin/courses/${courseId}`);
+    await expect(main.getByText("Midterm")).toHaveCount(1);
     await page.close();
   });
 

@@ -159,14 +159,12 @@ async function recreateSandboxTest(
 
   await page.getByRole("button", { name: "New test" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Test Title").fill(SANDBOX_TEST);
+  await dialog.getByLabel("Test title").fill(SANDBOX_TEST);
   await dialog
-    .getByRole("checkbox", { name: "Show grades immediately" })
+    .getByRole("checkbox", { name: "Show grades on submit" })
     .uncheck();
-  await dialog.getByRole("button", { name: "Create Test" }).click();
-  await expect(page.getByText("created successfully")).toBeVisible({
-    timeout: 30_000,
-  });
+  await dialog.getByRole("button", { name: "Create test" }).click();
+  await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
 
   await page.goto(`/admin/courses/${courseId}`);
   await expect(testLink()).toHaveCount(1);

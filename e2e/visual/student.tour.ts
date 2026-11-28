@@ -251,12 +251,10 @@ test.describe("student setup: scratch timed test", () => {
     await hydrated(page.getByRole("button", { name: "New test" }));
     await page.getByRole("button", { name: "New test" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Test Title").fill(DRILL_TITLE);
+    await dialog.getByLabel("Test title").fill(DRILL_TITLE);
     await dialog.getByLabel("Description").fill(DRILL_DESCRIPTION);
-    await dialog.getByRole("button", { name: "Create Test" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 20000,
-    });
+    await dialog.getByRole("button", { name: "Create test" }).click();
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
 
     await expect(async () => {
       await page.goto(ADMIN_COURSE_URL);

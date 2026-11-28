@@ -77,12 +77,10 @@ test.describe("Grading Hub Flow", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByRole("button", { name: "New test" }).click();
-    await page.getByLabel("Test Title").fill(TEST_TITLE);
+    await page.getByLabel("Test title").fill(TEST_TITLE);
     await page.getByLabel("Description").fill("For grading hub e2e");
-    await page.getByRole("button", { name: "Create Test" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    await page.getByRole("button", { name: "Create test" }).click();
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
 
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();

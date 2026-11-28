@@ -82,12 +82,10 @@ test.describe("Redo Flow", () => {
     ).toBeVisible();
 
     await page.getByRole("button", { name: "New test" }).click();
-    await page.getByLabel("Test Title").fill(TEST_TITLE);
+    await page.getByLabel("Test title").fill(TEST_TITLE);
     await page.getByLabel("Description").fill("Used for redo flow e2e");
-    await page.getByRole("button", { name: "Create Test" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
-      timeout: 10000,
-    });
+    await page.getByRole("button", { name: "Create test" }).click();
+    await expect(page).toHaveURL(/\/tests\/[^/]+$/, { timeout: 30_000 });
 
     // Navigate fresh into the test (clicking the card link by role to avoid strict-mode issues)
     await page.goto("/admin/courses");

@@ -291,6 +291,30 @@ describe("Feature: Create Test names a blank title as a field error", () => {
   });
 });
 
+describe("Feature: Create Test hands back the new test's id", () => {
+  it("returns the id of the test it created so the dialog can open it", async () => {
+    // Given a course to hold the new test
+    const { courseService, testService } = getTestServices();
+    const course = await courseService.createCourse({
+      title: "Algorithms",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const formData = new FormData();
+    formData.set("courseId", course.id);
+    formData.set("title", "Midterm");
+    formData.set("description", "");
+
+    // When the admin creates the test
+    const result = await createTestAction(null, formData);
+
+    // Then the result carries the id of the stored test
+    const [stored] = await testService.listTests(course.id);
+    expect(result.success).toBe(true);
+    expect(result.testId).toBe(stored.id);
+  });
+});
+
 /**
  * Feature: a new test lands in its course's school
  * As a school admin working in one school
