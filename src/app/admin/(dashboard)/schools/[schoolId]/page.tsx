@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
+import { Initials } from "src/components/initials";
 import { Card, CardDescription, CardTitle } from "src/components/ui/card";
 import {
   getPageGuard,
   getSchoolService,
   getUserRoleService,
 } from "src/lib/services-singleton";
+import { SchoolsColumns } from "../schools-columns.ui";
 import { AddSchoolAdminForm } from "./add-school-admin-form";
 import { SchoolAdminRow } from "./school-admin-row";
 
@@ -32,14 +34,15 @@ export default async function SchoolDetailPage({
   const memberIdSet = new Set(memberIds);
   // Roster comes from the memberships themselves, not the capped picker
   // list below — an admin outside the first 100 accounts must still show.
-  const [admins, { users, totalCount, limit }] = await Promise.all([
+  const [schools, admins, { users, totalCount, limit }] = await Promise.all([
+    schoolService.listSchools(),
     userRoleService.findUsersByIds(memberIds),
     userRoleService.listUsers(),
   ]);
   const candidates = users.filter((user) => !memberIdSet.has(user.id));
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-6">
+    <SchoolsColumns schools={schools} currentSchoolId={school.id}>
       <header>
         <h1 className="text-3xl font-bold tracking-tight">{school.name}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{school.slug}</p>
@@ -50,20 +53,29 @@ export default async function SchoolDetailPage({
         )}
       </header>
 
-      <AddSchoolAdminForm schoolId={school.id} candidates={candidates} />
+      <div className="mt-6">
+        <AddSchoolAdminForm schoolId={school.id} candidates={candidates} />
+      </div>
 
-      <div className="flex flex-col gap-3">
+      <section className="mt-6 flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Admins ({admins.length})</h2>
+        {admins.length === 0 && (
+          <p className="text-sm text-muted-foreground">No admins yet.</p>
+        )}
         {admins.map((admin) => (
           <Card key={admin.id} data-testid={`school-admin-row-${admin.id}`}>
             <SchoolAdminRow schoolId={school.id} userId={admin.id}>
-              <div className="min-w-0 wrap-anywhere">
-                <CardTitle className="text-base">{admin.name}</CardTitle>
-                <CardDescription>{admin.email}</CardDescription>
+              <div className="flex min-w-0 items-center gap-3">
+                <Initials name={admin.name} />
+                <div className="min-w-0 wrap-anywhere">
+                  <CardTitle className="text-base">{admin.name}</CardTitle>
+                  <CardDescription>{admin.email}</CardDescription>
+                </div>
               </div>
             </SchoolAdminRow>
           </Card>
         ))}
-      </div>
-    </div>
+      </section>
+    </SchoolsColumns>
   );
 }

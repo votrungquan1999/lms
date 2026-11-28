@@ -177,6 +177,128 @@ describe("Feature: the owner sees one school's admins", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the school list on the left with only this school marked as open", async () => {
+    const { schoolService } = getTestServices();
+    const acme = await schoolService.createSchool({
+      name: "Acme",
+      slug: "acme",
+      createdBy: "owner-1",
+    });
+    await schoolService.createSchool({
+      name: "Zeta",
+      slug: "zeta",
+      createdBy: "owner-1",
+    });
+
+    render(
+      await SchoolDetailPage({
+        params: Promise.resolve({ schoolId: acme.id }),
+      }),
+    );
+
+    // The harness's default "Test School" is listed too.
+    expect(
+      screen.getByRole("heading", { name: "All schools (3)" }),
+    ).toBeInTheDocument();
+    const current = screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page");
+    expect(current.map((link) => link.getAttribute("href"))).toEqual([
+      `/admin/schools/${acme.id}`,
+    ]);
+  });
+
+  it("counts the admins and shows each with initials, plus a note on who the picker lists", async () => {
+    const { schoolService } = getTestServices();
+    const school = await schoolService.createSchool({
+      name: "Acme",
+      slug: "acme",
+      createdBy: "owner-1",
+    });
+    const member = await db.collection("user").insertOne({
+      email: "ada@example.com",
+      name: "Ada Lovelace",
+      role: "admin",
+    });
+    await schoolService.addMembership(
+      school.id,
+      member.insertedId.toString(),
+      "owner-1",
+    );
+
+    await db
+      .collection("user")
+      .insertOne({ email: "grace@example.com", name: "Grace Hopper" });
+
+    render(
+      await SchoolDetailPage({
+        params: Promise.resolve({ schoolId: school.id }),
+      }),
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Admins (1)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Lists accounts by email that are not admins of this school yet.",
+      ),
+    ).toBeInTheDocument();
+    const row = screen.getByTestId(`school-admin-row-${member.insertedId}`);
+    expect(within(row).getByText("AL")).toBeInTheDocument();
+  });
+
+  it("says No admins yet under an Admins (0) heading and keeps the Add admin form above it", async () => {
+    const { schoolService } = getTestServices();
+    const school = await schoolService.createSchool({
+      name: "Acme",
+      slug: "acme",
+      createdBy: "owner-1",
+    });
+
+    render(
+      await SchoolDetailPage({
+        params: Promise.resolve({ schoolId: school.id }),
+      }),
+    );
+
+    const heading = screen.getByRole("heading", { name: "Admins (0)" });
+    const addButton = screen.getByRole("button", { name: "Add admin" });
+    expect(screen.getByText("No admins yet.")).toBeInTheDocument();
+    expect(screen.queryAllByTestId(/^school-admin-row-/)).toHaveLength(0);
+    expect(
+      addButton.compareDocumentPosition(heading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("says No accounts left to add and disables Add admin when every account is already an admin", async () => {
+    const { schoolService } = getTestServices();
+    const school = await schoolService.createSchool({
+      name: "Acme",
+      slug: "acme",
+      createdBy: "owner-1",
+    });
+    const users = await db.collection("user").find({}).toArray();
+    for (const user of users) {
+      await schoolService.addMembership(
+        school.id,
+        user._id.toString(),
+        "owner-1",
+      );
+    }
+
+    render(
+      await SchoolDetailPage({
+        params: Promise.resolve({ schoolId: school.id }),
+      }),
+    );
+
+    expect(screen.getByText("No accounts left to add.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add admin" })).toBeDisabled();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+  });
+
   it("forbids a non-owner admin the breadcrumb too, so the school's name never shows", async () => {
     signInAsOwner(false);
     const { schoolService } = getTestServices();

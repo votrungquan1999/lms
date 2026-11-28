@@ -45,13 +45,22 @@ export function AddSchoolAdminForm({
             </option>
           ))}
         </select>
+        <p className="text-sm text-muted-foreground">
+          {candidates.length === 0
+            ? "No accounts left to add."
+            : "Lists accounts by email that are not admins of this school yet."}
+        </p>
       </div>
       {state && !state.success && (
         <p role="alert" className="text-sm text-destructive">
           {state.message}
         </p>
       )}
-      <Button type="submit" disabled={isPending} className="self-start">
+      <Button
+        type="submit"
+        disabled={isPending || candidates.length === 0}
+        className="self-start"
+      >
         {isPending ? "Adding..." : "Add admin"}
       </Button>
     </form>
