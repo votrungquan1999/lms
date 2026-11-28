@@ -1,4 +1,5 @@
 import { Initials } from "src/components/initials";
+import { Badge } from "src/components/ui/badge";
 import {
   getPageGuard,
   getSchoolDirectory,
@@ -19,7 +20,7 @@ export const metadata = {
  */
 export default async function UserRolesPage() {
   const guard = await getPageGuard();
-  await guard.requireRoleManagerLogin();
+  const session = await guard.requireRoleManagerLogin();
 
   const userRoleService = await getUserRoleService();
   const { users, totalCount, limit } = await userRoleService.listUsers();
@@ -37,6 +38,7 @@ export default async function UserRolesPage() {
     name: user.name,
     role: user.role,
     hasStudentProfile: studentAccountIds.has(user.id),
+    isSelf: user.id.toLowerCase() === session.userId.toLowerCase(),
   }));
 
   return (
@@ -74,10 +76,16 @@ export default async function UserRolesPage() {
               userId={row.id}
               role={row.role}
               hasStudentProfile={row.hasStudentProfile}
+              isSelf={row.isSelf}
             >
               <Initials name={row.name} />
               <div className="min-w-0 flex-1 wrap-anywhere">
-                <p className="text-[15px] font-semibold">{row.name}</p>
+                <div className="flex items-center gap-2">
+                  <p className="min-w-0 text-[15px] font-semibold">
+                    {row.name}
+                  </p>
+                  {row.isSelf && <Badge variant="outline">You</Badge>}
+                </div>
                 <p className="text-[13px] text-muted-foreground">{row.email}</p>
               </div>
             </RoleRow>

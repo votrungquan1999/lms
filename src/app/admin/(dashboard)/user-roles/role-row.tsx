@@ -9,18 +9,21 @@ import { grantAdminAction, revokeAdminAction } from "./actions";
 /**
  * One user-roles row: server-rendered name/email (children), role badge and
  * grant/revoke button, plus a refused action's error as a full-width line
- * below. Always offered, even on your own row — the self-demotion guard
- * refuses server-side, and the action's error state must live client-side.
+ * below. The owner's own row has its button disabled and explained by a note;
+ * the self-demotion guard still refuses server-side, and the action's error
+ * state lives client-side for every other refusal.
  */
 export function RoleRow({
   userId,
   role,
   hasStudentProfile,
+  isSelf,
   children,
 }: {
   userId: string;
   role: Role;
   hasStudentProfile: boolean;
+  isSelf: boolean;
   children: React.ReactNode;
 }) {
   const isAdmin = role === Role.Admin;
@@ -31,6 +34,8 @@ export function RoleRow({
 
   // A role decides first: an admin can always be revoked, profile or not.
   const showStudentSentence = !isAdmin && hasStudentProfile;
+
+  const noteId = `self-note-${userId}`;
 
   const label = isAdmin
     ? isPending
@@ -60,7 +65,8 @@ export function RoleRow({
                 type="submit"
                 size="sm"
                 variant="outline"
-                disabled={isPending}
+                disabled={isPending || isSelf}
+                aria-describedby={isSelf ? noteId : undefined}
                 className="w-full"
               >
                 {label}
@@ -69,7 +75,14 @@ export function RoleRow({
           )}
         </div>
       </div>
-      {/* The line starts under the name: px-4 + avatar (size-10) + gap-3. */}
+      {/* Both lines start under the name: px-4 + avatar (size-10) + gap-3. */}
+      {isSelf && (
+        <div className="pr-4 pb-3 pl-[68px]">
+          <p id={noteId} className="text-xs text-muted-foreground">
+            You cannot remove your own administrator access.
+          </p>
+        </div>
+      )}
       {state && !state.success && (
         <div className="pr-4 pb-3 pl-[68px]">
           <p role="alert" className="text-sm text-destructive">

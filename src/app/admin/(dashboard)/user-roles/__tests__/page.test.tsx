@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { Db } from "mongodb";
 import { AdminSession } from "src/lib/session";
 import {
@@ -11,6 +12,7 @@ import {
   teardownTestDb,
 } from "src/tests/render-server-page";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { grantAdminAction } from "../actions";
 import UserRolesPage from "../page";
 
 vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
@@ -21,6 +23,10 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
+vi.mock("../actions", () => ({
+  grantAdminAction: vi.fn(),
+  revokeAdminAction: vi.fn(),
+}));
 
 /**
  * Feature: an owner sees everyone who can sign in and their current access
@@ -257,5 +263,108 @@ describe("Feature: an owner sees everyone who can sign in and their current acce
     expect(
       within(row).queryByText("Student account · can't be an admin"),
     ).not.toBeInTheDocument();
+  });
+
+  it("marks the owner's own row with a You chip and a disabled Revoke admin explained by a note, while another admin stays revocable", async () => {
+    // Given: the signed-in owner's own account (signed in by its real id) and another admin
+    const owner = await db.collection("user").insertOne({
+      email: "owner@example.com",
+      name: "Olivia Owner",
+      role: "admin",
+    });
+    const other = await db.collection("user").insertOne({
+      email: "second@example.com",
+      name: "Sam Second",
+      role: "admin",
+    });
+    signInAs(
+      new AdminSession({
+        userId: owner.insertedId.toHexString(),
+        email: "owner@example.com",
+        school: null,
+      }),
+      { isAdminEmail: true },
+    );
+
+    // When: the owner opens the page
+    render(await UserRolesPage());
+
+    // Then: their own row says "You" and cannot be revoked, with the reason under it
+    const ownRow = screen.getByTestId(`user-role-row-${owner.insertedId}`);
+    expect(within(ownRow).getByText("You")).toBeInTheDocument();
+    const revoke = within(ownRow).getByRole("button", {
+      name: "Revoke admin",
+    });
+    expect(revoke).toBeDisabled();
+    expect(revoke).toHaveAccessibleDescription(
+      "You cannot remove your own administrator access.",
+    );
+
+    // And: another admin's row is not locked
+    const otherRow = screen.getByTestId(`user-role-row-${other.insertedId}`);
+    expect(within(otherRow).queryByText("You")).not.toBeInTheDocument();
+    expect(
+      within(otherRow).getByRole("button", { name: "Revoke admin" }),
+    ).toBeEnabled();
+    expect(
+      within(otherRow).queryByText(
+        "You cannot remove your own administrator access.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it("locks the owner's own row even when the session carries the id in uppercase hex", async () => {
+    // Given: the owner's account, signed in with the id in uppercase hex
+    // (ObjectId hex is case-insensitive, so both forms name one account)
+    const owner = await db.collection("user").insertOne({
+      email: "owner@example.com",
+      name: "Olivia Owner",
+      role: "admin",
+    });
+    signInAs(
+      new AdminSession({
+        userId: owner.insertedId.toHexString().toUpperCase(),
+        email: "owner@example.com",
+        school: null,
+      }),
+      { isAdminEmail: true },
+    );
+
+    // When: the owner opens the page
+    render(await UserRolesPage());
+
+    // Then: the row is recognised as their own and locked
+    const ownRow = screen.getByTestId(`user-role-row-${owner.insertedId}`);
+    expect(within(ownRow).getByText("You")).toBeInTheDocument();
+    expect(
+      within(ownRow).getByRole("button", { name: "Revoke admin" }),
+    ).toBeDisabled();
+  });
+
+  it("shows a refused Make admin as an alert line under that row", async () => {
+    // Given: a Google account with a Make admin button, and the action refusing it
+    const inserted = await db.collection("user").insertOne({
+      email: "teacher@gmail.com",
+      name: "Teacher Hoa",
+    });
+    vi.mocked(grantAdminAction).mockResolvedValue({
+      success: false,
+      message: "Failed to update role",
+    });
+    render(await UserRolesPage());
+    const row = screen.getByTestId(`user-role-row-${inserted.insertedId}`);
+    expect(within(row).queryByRole("alert")).not.toBeInTheDocument();
+
+    // When: the owner clicks Make admin
+    await userEvent.click(
+      within(row).getByRole("button", { name: "Make admin" }),
+    );
+
+    // Then: the refusal reads as an alert in that row
+    await waitFor(() =>
+      expect(within(row).getByRole("alert")).toHaveTextContent(
+        "Failed to update role",
+      ),
+    );
   });
 });

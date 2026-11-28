@@ -8,4 +8,6 @@ export interface UserRoleRow {
   role: Role;
   /** A student profile exists for this account, in any school. */
   hasStudentProfile: boolean;
+  /** This row is the signed-in owner's own account. */
+  isSelf: boolean;
 }

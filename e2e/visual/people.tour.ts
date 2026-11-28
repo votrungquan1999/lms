@@ -243,16 +243,17 @@ test("people: user roles list", async ({ page }) => {
   await snap(page, "people/user-roles-list", { sources: USER_ROLES_SOURCES });
 });
 
-test("people: user roles refuses self-demotion", async ({ page }) => {
+test("people: user roles locks the owner's own row", async ({ page }) => {
   await page.goto("/admin/user-roles");
   await expect(page.getByRole("heading", { name: "User Roles" })).toBeVisible();
-  // Own row: the only role action that is safe to actually click, because the
-  // server refuses it instead of mutating the shared database.
-  await ownerRow(page).getByRole("button", { name: "Revoke admin" }).click();
-  await expect(ownerRow(page).getByRole("alert")).toContainText(
+  // Own row: the Revoke admin button is disabled and a note under the row says why.
+  await expect(
+    ownerRow(page).getByRole("button", { name: "Revoke admin" }),
+  ).toBeDisabled();
+  await expect(ownerRow(page)).toContainText(
     "You cannot remove your own administrator access.",
   );
-  await snap(page, "people/user-roles-self-revoke-error", {
+  await snap(page, "people/user-roles-own-row-locked", {
     sources: USER_ROLES_SOURCES,
   });
 });

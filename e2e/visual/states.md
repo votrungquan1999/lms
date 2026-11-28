@@ -90,7 +90,7 @@ Routes: `src/app/admin/(dashboard)/courses/page.tsx`,
 ## people — user roles (src/app/admin/(dashboard)/user-roles/page.tsx, role-row.tsx)
 
 - [T1] people/user-roles-list: every account that can sign in, with role badge and the grant/revoke control; includes both stress names and their derived `@lms.internal` emails
-- [T2] people/user-roles-self-revoke-error: owner clicks "Revoke admin" on their own row — refused inline by the self-demotion guard (actions.ts:142)
+- [T1] people/user-roles-own-row-locked: the owner's own row shows the "You" chip and a disabled "Revoke admin" with "You cannot remove your own administrator access." under it (role-row.tsx)
 
 ## people — join requests (src/app/admin/(dashboard)/join-requests/page.tsx)
 

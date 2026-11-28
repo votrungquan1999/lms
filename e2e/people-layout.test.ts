@@ -2,7 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { expectNotClipped, insertStudent, withDb } from "./seed";
 
 // Must match e2e/auth.setup.ts's ADMIN_EMAIL — the row under test is the
-// signed-in admin's own row, whose "Revoke admin" is always refused.
+// signed-in admin's own row, whose "Revoke admin" is disabled.
 const ADMIN_EMAIL = "votrungquan99@gmail.com";
 
 const userRow = (page: Page, email: string) =>
@@ -43,7 +43,7 @@ test.describe("People layout", () => {
     await expectNotClipped(row);
   });
 
-  test("the admin's own role badge does not shift when a self-revoke is refused, and a long name never overflows the row", async ({
+  test("the admin's own row is locked with a note under it, and a long name never overflows the row", async ({
     page,
   }) => {
     // No hyphens: browsers treat "-" as a soft break point even without a
@@ -60,27 +60,23 @@ test.describe("People layout", () => {
       ).toBeVisible();
       await expectNotClipped(ownRow);
 
-      const badge = ownRow.locator('[data-slot="badge"]');
-      const before = await badge.boundingBox();
-      if (!before) throw new Error("Admin badge not found before the click");
+      // Locked rather than refused on click: the button is disabled and the
+      // reason sits in a full-width line under the row, lined up with the name.
+      await expect(
+        ownRow.getByRole("button", { name: "Revoke admin" }),
+      ).toBeDisabled();
+      const note = ownRow.getByText(
+        "You cannot remove your own administrator access.",
+      );
+      await expect(note).toBeVisible();
 
-      await ownRow.getByRole("button", { name: "Revoke admin" }).click();
-      const alert = ownRow.getByRole("alert");
-      await expect(alert).toBeVisible();
-
-      const after = await badge.boundingBox();
-      if (!after) throw new Error("Admin badge not found after the click");
-      expect(after.x).toBeCloseTo(before.x, 0);
-
-      // The error is a full-width line under the row, not squeezed into the
-      // narrow action slot — its left edge lines up with the row's own name.
       const nameBox = await ownRow
         .getByText(unbrokenName, { exact: true })
         .boundingBox();
       if (!nameBox) throw new Error("Admin name not found");
-      const alertBox = await alert.boundingBox();
-      if (!alertBox) throw new Error("Alert not found");
-      expect(alertBox.x).toBeCloseTo(nameBox.x, 0);
+      const noteBox = await note.boundingBox();
+      if (!noteBox) throw new Error("Note not found");
+      expect(noteBox.x).toBeCloseTo(nameBox.x, 0);
     } finally {
       await renameAdmin(originalName);
     }
@@ -124,7 +120,10 @@ test.describe("People layout", () => {
 
     // Badges are right-aligned, and "Admin"/"Student" differ in width, so compare right edges.
     const rightEdge = async (row: Locator) => {
-      const box = await row.locator('[data-slot="badge"]').boundingBox();
+      // The own row also carries a "You" chip, so pick the role badge by its text.
+      const box = await row
+        .locator('[data-slot="badge"]', { hasText: /^(Admin|Student)$/ })
+        .boundingBox();
       if (!box) throw new Error("Role badge not found");
       return box.x + box.width;
     };
