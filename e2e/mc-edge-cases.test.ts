@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { MongoClient } from "mongodb";
 import { E2E_MONGODB_URI } from "./mongodb-uri";
 import { insertQuestion, insertTest, withDb } from "./seed";
+import { submitWholeTest } from "./submit-whole-test";
 
 // ─── Shared constants ────────────────────────────────────────────────────────
 
@@ -143,11 +144,7 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
       q1Card.getByRole("button", { name: "Edit Answer" }),
     ).toBeVisible({ timeout: 10_000 });
 
-    await page.getByRole("button", { name: "Submit Test for Grading" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Submit test for grading?" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Confirm Submission" }).click();
+    await submitWholeTest(page);
     await expect(
       page.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10_000 });

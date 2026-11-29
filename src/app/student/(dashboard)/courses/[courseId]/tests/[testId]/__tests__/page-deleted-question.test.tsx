@@ -136,10 +136,11 @@ describe("Feature: a student's progress ignores an answer to a question that was
         .getAllByRole("link")
         .map((l) => l.textContent),
     ).toEqual(["1", "2"]);
-    await user.click(
-      screen.getByRole("button", { name: "Submit Test for Grading" }),
-    );
-    expect(screen.getByText("1 question unanswered.")).toBeInTheDocument();
-    expect(screen.queryByText(/You have answered all/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Submit test" }));
+    const check = await screen.findByRole("alertdialog");
+    expect(check).toHaveTextContent("You answered 1 of 2 questions.");
+    expect(
+      within(check).getByRole("region", { name: "Not answered · 1" }),
+    ).toBeInTheDocument();
   });
 });

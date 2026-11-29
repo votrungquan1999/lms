@@ -3,6 +3,7 @@
 import {
   createContext,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -111,6 +112,10 @@ function createFlagStore(storageKey: string): FlagStore {
 
 interface TestTakingContextValue {
   flagStore: FlagStore;
+  submitCheck: { isOpen: boolean; setOpen: (open: boolean) => void };
+  /** Questions whose card holds an answer that is not saved. Memory only. */
+  unsavedIds: ReadonlySet<string>;
+  reportUnsaved: (questionId: string, isUnsaved: boolean) => void;
   /** Ids of the questions the test has now; flags on any other id are ignored. */
   liveQuestionIds: ReadonlySet<string>;
 }
@@ -124,26 +129,55 @@ const TestTakingContext = createContext<TestTakingContextValue | null>(null);
  * @param studentId - The signed-in student, so a shared computer keeps each student's flags apart.
  * @param testId - The test being taken.
  * @param questionIds - Ids of the test's questions as the page rendered them.
+ * @param handedIn - Whether the test is handed in with no redo open; flags are dropped instead of read back.
  * @param children - The bar and the questions section.
  */
 export function TestTakingProvider({
   studentId,
   testId,
   questionIds,
+  handedIn = false,
   children,
 }: {
   studentId: string;
   testId: string;
   questionIds: string[];
+  handedIn?: boolean;
   children: ReactNode;
 }) {
   const [flagStore] = useState(() =>
     createFlagStore(`lms.flags.${studentId}.${testId}`),
   );
-  useEffect(() => flagStore.load(), [flagStore]);
+  // One effect decides between dropping and reading the saved flags, so the two never race.
+  useEffect(() => {
+    if (handedIn) flagStore.clear();
+    else flagStore.load();
+  }, [flagStore, handedIn]);
+  const [isSubmitCheckOpen, setSubmitCheckOpen] = useState(false);
+  const [unsavedIds, setUnsavedIds] = useState<ReadonlySet<string>>(new Set());
+  const reportUnsaved = useCallback(
+    (questionId: string, isUnsaved: boolean) => {
+      setUnsavedIds((previous) => {
+        if (previous.has(questionId) === isUnsaved) return previous;
+        const next = new Set(previous);
+        if (isUnsaved) next.add(questionId);
+        else next.delete(questionId);
+        return next;
+      });
+    },
+    [],
+  );
   const liveQuestionIds = new Set(questionIds);
   return (
-    <TestTakingContext.Provider value={{ flagStore, liveQuestionIds }}>
+    <TestTakingContext.Provider
+      value={{
+        flagStore,
+        liveQuestionIds,
+        submitCheck: { isOpen: isSubmitCheckOpen, setOpen: setSubmitCheckOpen },
+        unsavedIds,
+        reportUnsaved,
+      }}
+    >
       {children}
     </TestTakingContext.Provider>
   );
@@ -172,22 +206,48 @@ export function useFlags() {
   };
 }
 
+/**
+ * Whether the submit check is open and how to open or close it. The bar's
+ * "Submit test" button and the check itself share this state.
+ * @returns `isOpen` and `setOpen`; a no-op outside the provider.
+ */
+export function useSubmitCheck() {
+  const context = useContext(TestTakingContext);
+  return context?.submitCheck ?? { isOpen: false, setOpen: () => {} };
+}
+
+/**
+ * Ids of the questions whose card holds an answer that is typed, picked or
+ * changed but not saved, limited to questions the test still has.
+ * @returns The unsaved question ids.
+ */
+export function useUnsavedIds(): string[] {
+  const context = useContext(TestTakingContext);
+  if (!context) return [];
+  return [...context.unsavedIds].filter((id) =>
+    context.liveQuestionIds.has(id),
+  );
+}
+
+/**
+ * Tells the page whether a card holds an answer that is not saved. A no-op
+ * outside the provider (a card rendered on its own, the teacher's Student view)
+ * by design, so it does not throw like the state hooks elsewhere in this app.
+ * @param questionId - The question the card shows.
+ * @param isUnsaved - Whether the card holds an unsaved answer.
+ */
+export function useReportUnsaved(questionId: string, isUnsaved: boolean) {
+  const reportUnsaved = useContext(TestTakingContext)?.reportUnsaved;
+  useEffect(() => {
+    reportUnsaved?.(questionId, isUnsaved);
+    return () => reportUnsaved?.(questionId, false);
+  }, [reportUnsaved, questionId, isUnsaved]);
+}
+
 function noopSubscribe() {
   return () => {};
 }
 
 function getNoFlags() {
   return NO_FLAGS;
-}
-
-/**
- * Renders nothing; once mounted, drops the student's flags. The page mounts it
- * when the test is handed in with no redo open, so flags never outlive a hand-in
- * (by the student, the timer or the server).
- */
-export function ClearFlagsOnMount() {
-  const context = useContext(TestTakingContext);
-  const flagStore = context?.flagStore;
-  useEffect(() => flagStore?.clear(), [flagStore]);
-  return null;
 }

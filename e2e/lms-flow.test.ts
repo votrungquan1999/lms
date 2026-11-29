@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { chooseAddQuestionItem } from "./add-question-dialog";
+import { submitWholeTest } from "./submit-whole-test";
 
 const STUDENT_NAME = "Test Student";
 const STUDENT_USERNAME = "e2e-student";
@@ -469,11 +470,7 @@ test.describe("LMS E2E Flow", () => {
     ).toBeVisible({ timeout: 10000 });
 
     // ── Submit the entire test for grading ────────────────────────────────
-    await page.getByRole("button", { name: "Submit Test for Grading" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Submit test for grading?" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Confirm Submission" }).click();
+    await submitWholeTest(page);
 
     // Then see the "Your test is submitted" notice — Q2 & Q3 are MC (auto-graded) but
     // Q1 (free-text) still needs manual grading → atomic reveal: no scores shown yet

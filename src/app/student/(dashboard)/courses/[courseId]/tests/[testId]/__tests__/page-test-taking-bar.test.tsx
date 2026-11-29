@@ -163,6 +163,11 @@ describe("Student test page — pinned bar", () => {
     // And the count reads 0 / 0 with no question boxes
     expect(within(bar).getByRole("status")).toHaveTextContent("0 / 0 answered");
     expect(within(bar).queryAllByRole("link")).toHaveLength(0);
+
+    // And it offers no Submit test button, since there is nothing to check
+    expect(
+      within(bar).queryByRole("button", { name: "Submit test" }),
+    ).not.toBeInTheDocument();
   });
 
   it("counts a timed redo down from the redo's own start, not the first attempt's deadline", async () => {

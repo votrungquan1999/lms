@@ -25,6 +25,8 @@ interface QuestionNavigatorProps {
   answeredIds: Set<string>;
   /** The live countdown, on a timed test. */
   timer?: ReactNode;
+  /** The "Submit test" button, while the student can still answer. */
+  submit?: ReactNode;
 }
 
 /**
@@ -37,6 +39,7 @@ interface QuestionNavigatorProps {
  * @param questions - The test's questions, in display order.
  * @param answeredIds - Ids of the questions whose answer is saved.
  * @param timer - The countdown to show beside the count, if the test is timed.
+ * @param submit - The "Submit test" button to show beside the timer.
  */
 export function QuestionNavigator({
   title,
@@ -45,6 +48,7 @@ export function QuestionNavigator({
   questions,
   answeredIds,
   timer,
+  submit,
 }: QuestionNavigatorProps) {
   const answeredCount = questions.filter((q) => answeredIds.has(q.id)).length;
 
@@ -59,6 +63,7 @@ export function QuestionNavigator({
           />
           <NavigatorCount answered={answeredCount} total={questions.length} />
           {timer}
+          {submit}
           <NavigatorFoldToggle>Questions</NavigatorFoldToggle>
         </NavigatorSummary>
         <NavigatorFoldPanel>

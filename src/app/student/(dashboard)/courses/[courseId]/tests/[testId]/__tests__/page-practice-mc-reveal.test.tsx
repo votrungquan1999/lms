@@ -165,7 +165,7 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
     // stays optional, this isn't tested exhaustively here (Step 14's job),
     // just confirmed as a sanity check that we're in the pre-finalize state.
     expect(
-      screen.getByRole("button", { name: "Submit Test for Grading" }),
+      screen.getByRole("button", { name: "Submit test" }),
     ).toBeInTheDocument();
   });
 

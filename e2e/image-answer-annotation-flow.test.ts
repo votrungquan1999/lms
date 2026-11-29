@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { insertQuestion, insertTest, withDb } from "./seed";
+import { submitWholeTest } from "./submit-whole-test";
 
 const STUDENT_NAME = "Annotation Student";
 const STUDENT_USERNAME = "annotation-student";
@@ -150,11 +151,7 @@ test.describe("Image-answer + annotation flow", () => {
     // Finalize the test itself — answering the question alone leaves the test
     // in a state where the grader can't reveal a grade to the student. Every
     // other flow in this suite does this same finalize step after answering.
-    await page.getByRole("button", { name: "Submit Test for Grading" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Submit test for grading?" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Confirm Submission" }).click();
+    await submitWholeTest(page);
     await expect(
       page.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10000 });

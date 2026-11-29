@@ -20,7 +20,7 @@ interface TestCountdownProps {
  * @param totalSeconds - Remaining seconds (already floored at >= 0).
  * @returns The duration string, e.g. 600 -> "10:00", 5400 -> "1:30:00".
  */
-function formatRemaining(totalSeconds: number): string {
+export function formatRemaining(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;

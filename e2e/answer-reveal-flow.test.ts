@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { addWrittenQuestion } from "./add-question-dialog";
+import { submitWholeTest } from "./submit-whole-test";
 
 // Must follow playwright.config.ts's E2E_PORT, or this spec would drive a
 // different server than the one the suite started (see mc-edge-cases.test.ts).
@@ -144,11 +145,7 @@ test.describe("Answer Reveal — plain mode", () => {
       { timeout: 10000 },
     );
 
-    await page.getByRole("button", { name: "Submit Test for Grading" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Submit test for grading?" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Confirm Submission" }).click();
+    await submitWholeTest(page);
     await expect(
       page.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10000 });
@@ -339,11 +336,7 @@ test.describe("Answer Reveal — diff mode", () => {
       { timeout: 10000 },
     );
 
-    await page.getByRole("button", { name: "Submit Test for Grading" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Submit test for grading?" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Confirm Submission" }).click();
+    await submitWholeTest(page);
     await expect(
       page.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10000 });

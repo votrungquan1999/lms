@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { addWrittenQuestion } from "./add-question-dialog";
+import { submitWholeTest } from "./submit-whole-test";
 
 const STUDENT_USERNAME = "gh-student";
 const STUDENT_PASSWORD = "gh-student-password";
@@ -142,11 +143,7 @@ test.describe("Grading Hub Flow", () => {
       { timeout: 10000 },
     );
 
-    await page.getByRole("button", { name: "Submit Test for Grading" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Submit test for grading?" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Confirm Submission" }).click();
+    await submitWholeTest(page);
     await expect(
       page.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10000 });

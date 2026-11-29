@@ -42,9 +42,10 @@ import { TestCountdown } from "./countdown.state";
 import { QuestionNavigator } from "./question-navigator";
 import { RedoNotice } from "./redo-notice";
 import { StartTestGate } from "./start-test-gate";
+import { SubmitCheck, SubmitTestTrigger } from "./submit-test-button";
 import { SubmittedNotice } from "./submitted-notice";
 import { TestQuestionsSection } from "./test-questions-section";
-import { ClearFlagsOnMount, TestTakingProvider } from "./test-taking.state";
+import { TestTakingProvider } from "./test-taking.state";
 
 export const metadata = {
   title: "Test — LMS",
@@ -348,9 +349,9 @@ export default async function StudentTestDetailPage({
           studentId={session.studentId}
           testId={testId}
           questionIds={questions.map((q) => q.id)}
+          // Flags are only for answering: a handed-in test with no redo open drops them.
+          handedIn={!canAnswer}
         >
-          {/* Flags are only for answering: a handed-in test with no redo open drops them. */}
-          {!canAnswer && <ClearFlagsOnMount />}
           <PageHeader
             breadcrumb={breadcrumb}
             title={test.title}
@@ -401,6 +402,7 @@ export default async function StudentTestDetailPage({
                 isPractice={test.isPractice}
                 questions={questions.map((q) => ({ id: q.id, order: q.order }))}
                 answeredIds={new Set(answerMap.keys())}
+                submit={questions.length > 0 && <SubmitTestTrigger />}
                 timer={
                   countdownDeadlineMs !== null &&
                   test.timeLimitMinutes !== null && (
@@ -415,6 +417,19 @@ export default async function StudentTestDetailPage({
                 }
               />
             )}
+          {canAnswer && questions.length > 0 && (
+            <SubmitCheck
+              testId={testId}
+              courseId={courseId}
+              schoolId={session.schoolId}
+              questions={questions.map((q) => ({ id: q.id, order: q.order }))}
+              answeredIds={questions
+                .filter((q) => answerMap.has(q.id))
+                .map((q) => q.id)}
+              deadlineMs={countdownDeadlineMs}
+              isPractice={test.isPractice}
+            />
+          )}
           <TestQuestionsSection
             testId={testId}
             courseId={courseId}

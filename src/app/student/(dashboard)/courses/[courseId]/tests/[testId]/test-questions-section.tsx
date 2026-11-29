@@ -1,7 +1,6 @@
 import { DiffViewer } from "src/components/diff-viewer";
 import { McAnswerChips } from "src/components/mc-answer-chips";
 import { StudentQuestionCard } from "src/components/student-question-card.ui";
-import { Separator } from "src/components/ui/separator";
 import type { AnnotationEntry } from "src/lib/annotation-service";
 import type { AnswerImage } from "src/lib/answer-image-urls";
 import type { StudentAnswer } from "src/lib/answer-service";
@@ -14,7 +13,6 @@ import { AnswerForm } from "./answer-form";
 import { FlagButton } from "./flag-button";
 import { GradedQuestion } from "./graded-question";
 import { questionAnchorId } from "./question-anchor";
-import { SubmitTestButton } from "./submit-test-button";
 
 interface TestQuestionsSectionProps {
   testId: string;
@@ -151,6 +149,8 @@ export function TestQuestionsSection({
               anchorId={questionAnchorId(question.order)}
               // Clears the student top bar and the pinned navigator.
               scrollMarginClass="scroll-mt-[var(--question-jump-offset,14rem)]"
+              // Focusable so the submit check can move focus to the card it jumps to.
+              tabIndex={-1}
               // Only the card's fields, so the answer key never reaches it.
               question={{
                 order: question.order,
@@ -322,19 +322,6 @@ export function TestQuestionsSection({
         })
       ) : (
         <p className="text-center text-muted-foreground">No questions yet</p>
-      )}
-
-      {canAnswer && questions.length > 0 && (
-        <>
-          <Separator />
-          <SubmitTestButton
-            testId={testId}
-            courseId={courseId}
-            schoolId={schoolId}
-            totalQuestions={questions.length}
-            answeredQuestions={answerMap.size}
-          />
-        </>
       )}
     </section>
   );

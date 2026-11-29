@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useRef } from "react";
+import { type MouseEventHandler, type ReactNode, useRef } from "react";
 import { Button } from "src/components/ui/button";
 import { cn } from "src/lib/utils";
 import { questionAnchorId } from "./question-anchor";
@@ -186,6 +186,7 @@ export function NavigatorQuestionBoxes({
  * @param answered - Whether the question has a saved answer.
  * @param current - Whether the question is the one on screen.
  * @param flagged - Whether the student flagged the question; shown as an amber corner.
+ * @param onClick - Runs when the box is clicked, for boxes that do more than jump with the link.
  * @param children - The question number shown in the box.
  */
 export function NavigatorBox({
@@ -194,6 +195,7 @@ export function NavigatorBox({
   answered,
   current,
   flagged,
+  onClick,
   children,
 }: {
   href: string;
@@ -201,11 +203,13 @@ export function NavigatorBox({
   answered: boolean;
   current: boolean;
   flagged: boolean;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
   children: ReactNode;
 }) {
   return (
     <a
       href={href}
+      onClick={onClick}
       aria-label={label}
       aria-current={current}
       className={cn(

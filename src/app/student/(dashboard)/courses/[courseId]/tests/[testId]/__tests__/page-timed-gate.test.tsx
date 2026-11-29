@@ -298,13 +298,14 @@ describe("Student timed test — Start gate", () => {
     });
     render(ui);
 
-    // When the student opens the submit confirmation.
-    await userEvent.click(
-      screen.getByRole("button", { name: "Submit Test for Grading" }),
-    );
+    // When the student opens the submit check.
+    await userEvent.click(screen.getByRole("button", { name: "Submit test" }));
 
-    // Then the confirmation form names the active school.
-    const confirm = screen.getByRole("button", { name: "Confirm Submission" });
+    // Then the check's form names the active school.
+    const confirm = within(await screen.findByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Submit test" },
+    );
     const field = confirm
       .closest("form")
       ?.querySelector<HTMLInputElement>('input[name="expectedSchoolId"]');
@@ -362,7 +363,7 @@ describe("Student timed test — Start gate", () => {
     // Then this very render already shows the blank hand-in as graded
     expect(screen.getByText("Graded")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Submit Test for Grading" }),
+      screen.queryByRole("button", { name: "Submit test" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   });

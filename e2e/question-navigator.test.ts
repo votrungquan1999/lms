@@ -2,14 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { type Browser, expect, test } from "@playwright/test";
 import type { StudentDocument } from "../src/lib/student-service";
+import { hydrated } from "./hydrated";
 import {
   enroll,
   insertAnswer,
   insertCourse,
   insertQuestion,
   insertTest,
+  insertTestStart,
   withDb,
 } from "./seed";
+import { submitWholeTest } from "./submit-whole-test";
 
 const STUDENT_USERNAME = "navigator-student";
 const STUDENT_PASSWORD = "navigator-student-password";
@@ -257,6 +260,43 @@ test.describe("Question navigator", () => {
     });
   }
 
+  test("a box in the submit check closes it and lands on that question below the bar, and the test still hands in with a gap", async ({
+    browser,
+  }) => {
+    const ids = await seedTest({ questionCount: 3, answeredOrders: [1] });
+    const { context, page } = await openAsStudent(browser, ids);
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+    const q3Title = page.getByText("[navigator] Q3");
+    await expect(q3Title).not.toBeInViewport();
+
+    // The check lists the two unanswered questions.
+    const submit = bar.getByRole("button", { name: "Submit test" });
+    await hydrated(submit);
+    await submit.click();
+    const check = page.getByRole("alertdialog");
+    await expect(check).toContainText("You answered 1 of 3 questions.");
+
+    // A box closes the check and lands the question below the bar, focused.
+    await check
+      .getByRole("link", { name: "Go to question 3, not answered" })
+      .click();
+    await expect(check).toHaveCount(0);
+    await expect(q3Title).toBeInViewport();
+    const barBox = await bar.boundingBox();
+    const titleBox = await q3Title.boundingBox();
+    if (!barBox || !titleBox) throw new Error("bar or title has no box");
+    expect(titleBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+    await expect(page.locator("#question-3")).toBeFocused();
+
+    // Submitting with the gaps still hands the test in.
+    await submitWholeTest(page);
+    await expect(
+      page.getByRole("heading", { name: "Your test is submitted" }),
+    ).toBeVisible({ timeout: 10_000 });
+
+    await context.close();
+  });
+
   test("the box of the question on screen is marked current and the mark follows the student", async ({
     browser,
   }) => {
@@ -337,6 +377,46 @@ test.describe("Question navigator", () => {
     );
     await expect(page.getByText("[navigator] Q1")).not.toBeInViewport();
     await expect(bar.getByRole("timer")).toBeInViewport();
+
+    await context.close();
+  });
+
+  test("a submit check left open when the timer reaches 00:00 gives way to the handed-in page, with nothing left locked", async ({
+    browser,
+  }) => {
+    const ids = await seedTest({
+      questionCount: 2,
+      answeredOrders: [],
+      timeLimitMinutes: 1,
+    });
+    // Started 52 seconds ago, so the one-minute limit ends a few seconds after the page opens.
+    await withDb(async (db) => {
+      const student = await db
+        .collection<StudentDocument>("student")
+        .findOne({ username: STUDENT_USERNAME });
+      if (!student) throw new Error("Student not found after UI creation");
+      await insertTestStart(db, {
+        testId: ids.testId,
+        studentId: student.id,
+        startedAt: new Date(Date.now() - 52_000),
+      });
+    });
+    const { context, page } = await openAsStudent(browser, ids);
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+    const submit = bar.getByRole("button", { name: "Submit test" });
+    await hydrated(submit);
+    await submit.click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+
+    await expect(page.getByText("No answer — 0")).toHaveCount(2, {
+      timeout: 30_000,
+    });
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(page.locator("body")).not.toHaveAttribute(
+      "data-scroll-locked",
+      /.+/,
+    );
+    await expect(page.getByRole("link", { name: "My Courses" })).toBeEnabled();
 
     await context.close();
   });

@@ -189,7 +189,7 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
     // Whole-test finalize remains available (D4) — resubmitting doesn't
     // consume or hide the Submit control.
     expect(
-      screen.getByRole("button", { name: "Submit Test for Grading" }),
+      screen.getByRole("button", { name: "Submit test" }),
     ).toBeInTheDocument();
   });
 
@@ -214,9 +214,7 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
 
     // canAnswer flips false post-finalize — no whole-test Submit control and
     // no "Edit answer" retry affordance should render.
-    expect(
-      screen.queryByRole("button", { name: "Submit Test for Grading" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Submit test" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit answer" })).toBeNull();
   });
 

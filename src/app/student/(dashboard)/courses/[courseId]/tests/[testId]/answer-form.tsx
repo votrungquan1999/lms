@@ -17,6 +17,7 @@ import {
   useAnswerImagePickerActions,
   useAnswerImagePickerState,
 } from "./answer-image-picker.state";
+import { useReportUnsaved } from "./test-taking.state";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -52,6 +53,16 @@ interface ImageProps extends BaseProps {
 }
 
 type AnswerFormProps = FreeTextProps | McProps | ImageProps;
+
+/**
+ * Whether two lists hold the same option ids, in any order.
+ * @param a - One list of ids.
+ * @param b - The other list of ids.
+ * @returns True when they hold the same ids.
+ */
+function sameIds(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((id) => b.includes(id));
+}
 
 // Taller than the default button on phones so a thumb can hit it.
 const FOOTER_BUTTON_CLASS = "h-11 md:h-10";
@@ -105,6 +116,17 @@ function AnswerFormInner(props: AnswerFormProps) {
     : isImage
       ? imagePicker.selectedFiles.length > 0
       : text.trim() !== "";
+
+  // Unsaved: being edited and different from what is saved (written answers
+  // compare after the same trim the save applies).
+  const isUnsaved =
+    isEditing &&
+    (isMC
+      ? !sameIds(selectedIds, props.existingSelectedIds)
+      : isImage
+        ? imagePicker.selectedFiles.length > 0
+        : isFreeText && text.trim() !== props.existingAnswer.trim());
+  useReportUnsaved(questionId, isUnsaved);
 
   const [state, formAction, isPending] = useActionState<
     SubmitAnswerState | null,

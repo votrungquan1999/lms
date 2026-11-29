@@ -10,6 +10,7 @@ import {
   insertTest,
   withDb,
 } from "./seed";
+import { submitWholeTest } from "./submit-whole-test";
 
 const STUDENT_USERNAME = "flagger-student";
 const STUDENT_PASSWORD = "flagger-student-password";
@@ -148,8 +149,7 @@ test.describe("Flag for review", () => {
       );
     expect(await savedFlagKeys()).toHaveLength(1);
 
-    await page.getByRole("button", { name: "Submit Test for Grading" }).click();
-    await page.getByRole("button", { name: "Confirm Submission" }).click();
+    await submitWholeTest(page);
     // Handed in with nothing answered: the cards turn into the graded view.
     await expect(page.getByText("No answer — 0")).toHaveCount(2, {
       timeout: 10000,

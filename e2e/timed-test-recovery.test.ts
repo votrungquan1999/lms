@@ -16,6 +16,7 @@ import {
   insertTestStart,
   withDb,
 } from "./seed";
+import { submitWholeTest } from "./submit-whole-test";
 
 const BASE_URL = `http://localhost:${process.env.E2E_PORT ?? "3001"}`;
 
@@ -71,10 +72,7 @@ test.describe("Timed test redo", () => {
     await expect(
       student.getByRole("button", { name: "Edit Answer" }),
     ).toBeVisible({ timeout: 10000 });
-    await student
-      .getByRole("button", { name: "Submit Test for Grading" })
-      .click();
-    await student.getByRole("button", { name: "Confirm Submission" }).click();
+    await submitWholeTest(student);
     await expect(
       student.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10000 });
@@ -125,10 +123,7 @@ test.describe("Timed test redo", () => {
     await expect(
       student.getByRole("button", { name: "Edit Answer" }),
     ).toBeVisible({ timeout: 10000 });
-    await student
-      .getByRole("button", { name: "Submit Test for Grading" })
-      .click();
-    await student.getByRole("button", { name: "Confirm Submission" }).click();
+    await submitWholeTest(student);
     await expect(
       student.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10000 });
