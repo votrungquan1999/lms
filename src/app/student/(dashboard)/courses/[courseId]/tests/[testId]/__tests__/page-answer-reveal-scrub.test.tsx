@@ -336,3 +336,146 @@ describe("Feature: Student test page — the model-answer reveal gate cannot be 
     expect(q?.explanation).toBeUndefined();
   });
 });
+
+describe("Feature: Student test page — a blank written question's explanation opens only with grades and correct answers visible", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    capturedQuestions.length = 0;
+    await setupTestDb();
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  /**
+   * Seeds a submitted two-question test: Q1 answered and graded, Q2 (authored
+   * with a model answer and an explanation) left blank.
+   */
+  async function seedBlankScenario(opts: {
+    showCorrectAnswerAfterSubmit?: boolean;
+    showGradeAfterSubmit?: boolean;
+    redo?: boolean;
+  }) {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin-1",
+      ...(opts.showCorrectAnswerAfterSubmit !== undefined
+        ? { showCorrectAnswerAfterSubmit: opts.showCorrectAnswerAfterSubmit }
+        : {}),
+      ...(opts.showGradeAfterSubmit !== undefined
+        ? { showGradeAfterSubmit: opts.showGradeAfterSubmit }
+        : {}),
+    });
+    const answered = await services.questionService.addQuestion(test.id, {
+      title: "Answered",
+      content: "Answer me",
+      createdBy: "admin-1",
+      type: "free_text",
+    });
+    await services.questionService.addQuestion(test.id, {
+      title: "Blank",
+      content: "Skip me",
+      createdBy: "admin-1",
+      type: "free_text",
+      referenceAnswer: REFERENCE_ANSWER,
+      explanation: EXPLANATION,
+    });
+    const student = await services.studentService.createStudentDocument({
+      authUserId: `auth-${test.id}`,
+      username: `u-${test.id}`,
+      name: "Stu",
+      createdBy: "admin-1",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin-1",
+    );
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: answered.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "my attempt" },
+    });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    await services.gradeService.gradeQuestion({
+      testId: test.id,
+      questionId: answered.id,
+      studentId: student.id,
+      score: 80,
+      feedback: "",
+      gradedBy: "admin-1",
+    });
+    if (opts.redo) {
+      await services.redoRequestService.requestRedo(
+        test.id,
+        student.id,
+        "admin-1",
+      );
+    }
+    return { course, test, student };
+  }
+
+  function capturedBlankQuestion() {
+    return capturedQuestions.at(-1)?.find((q) => q.title === "Blank");
+  }
+
+  it("lets the explanation through, but not the model answer, for a blank written question once grades and correct answers are visible", async () => {
+    // Given a graded submission where Q2 was left blank
+    const { course, test, student } = await seedBlankScenario({});
+
+    // When the student opens the result
+    await renderStudentPage(course.id, test.id, student.id);
+
+    // Then the explanation reaches the page payload and the model answer does not
+    const q = capturedBlankQuestion();
+    expect(q?.type === "free_text" && q.explanation).toBe(EXPLANATION);
+    expect(q?.type === "free_text" && q.referenceAnswer).toBeUndefined();
+  });
+
+  it("keeps the explanation and the model answer out of the payload while grades are visible but correct answers are withheld", async () => {
+    const { course, test, student } = await seedBlankScenario({
+      showCorrectAnswerAfterSubmit: false,
+    });
+
+    await renderStudentPage(course.id, test.id, student.id);
+
+    const q = capturedBlankQuestion();
+    expect(q?.type === "free_text" && q.explanation).toBeUndefined();
+    expect(q?.type === "free_text" && q.referenceAnswer).toBeUndefined();
+    expect(screen.queryByText(EXPLANATION)).toBeNull();
+  });
+
+  it("keeps the explanation and the model answer out of the payload while correct answers are visible but grades are withheld", async () => {
+    // The realistic case: "show correct answers on submit" defaults to on.
+    const { course, test, student } = await seedBlankScenario({
+      showGradeAfterSubmit: false,
+    });
+
+    await renderStudentPage(course.id, test.id, student.id);
+
+    const q = capturedBlankQuestion();
+    expect(q?.type === "free_text" && q.explanation).toBeUndefined();
+    expect(q?.type === "free_text" && q.referenceAnswer).toBeUndefined();
+    expect(screen.queryByText(EXPLANATION)).toBeNull();
+  });
+
+  it("keeps the explanation and the model answer out of the payload while a redo is open and the student can answer again", async () => {
+    const { course, test, student } = await seedBlankScenario({ redo: true });
+
+    await renderStudentPage(course.id, test.id, student.id);
+
+    const q = capturedBlankQuestion();
+    expect(q?.type === "free_text" && q.explanation).toBeUndefined();
+    expect(q?.type === "free_text" && q.referenceAnswer).toBeUndefined();
+    expect(screen.queryByText(EXPLANATION)).toBeNull();
+  });
+});

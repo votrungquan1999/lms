@@ -180,26 +180,36 @@ export default async function StudentTestDetailPage({
   // Student can answer if test is not submitted OR if there's an active redo request
   const canAnswer = !isSubmitted || !!activeRedoRequest;
 
-  // Scrub the authored referenceAnswer/explanation off any free_text
-  // question whose reveal gate is closed, before it reaches any client
-  // component — mirrors the MC isCorrect/safeOptions scrub in
-  // test-questions-section.tsx. Two independent ways to open it: the
-  // pre-existing practice reveal, or the graded view once the question has
-  // been graded, the student can no longer change their answer, and correct
-  // answers are visible. Bare `correctAnswersVisible` alone would leak the
-  // model answer before the student even submits — it defaults to true from
-  // test creation (test-service.ts's createTest).
+  // Scrub the authored referenceAnswer/explanation off any free_text question
+  // whose reveal gate is closed, before it reaches any client component —
+  // mirrors the MC isCorrect/safeOptions scrub in test-questions-section.tsx.
+  // Bare `correctAnswersVisible` alone would leak the model answer before the
+  // student even submits — it defaults to true from test creation. Three
+  // paths open it:
+  // - the practice reveal, for a question the student answered;
+  // - the graded view, once the question is graded, the student can no longer
+  //   change their answer, and correct answers are visible;
+  // - a blank question on a visible graded result with correct answers
+  //   visible, which opens the explanation only (never the model answer).
   const practiceRevealOpen = (q: Question) => revealMap.get(q.id) ?? false;
   const hasGrade = (q: Question) => gradeMap.has(q.id);
-  const revealedQuestions = questions.map((q) =>
-    q.type === "free_text" &&
-    !(
+  const blankExplanationOpen = (q: Question) =>
+    !answerMap.has(q.id) &&
+    !canAnswer &&
+    gradesVisible &&
+    correctAnswersVisible;
+  const revealedQuestions = questions.map((q) => {
+    if (q.type !== "free_text") return q;
+    if (
       practiceRevealOpen(q) ||
       (hasGrade(q) && !canAnswer && correctAnswersVisible)
-    )
-      ? { ...q, referenceAnswer: undefined, explanation: undefined }
-      : q,
-  );
+    ) {
+      return q;
+    }
+    return blankExplanationOpen(q)
+      ? { ...q, referenceAnswer: undefined }
+      : { ...q, referenceAnswer: undefined, explanation: undefined };
+  });
 
   // Mint photo URLs for image answers whose grade is revealed, plus the
   // grader's annotations (stored separately from the grade) over those photos.

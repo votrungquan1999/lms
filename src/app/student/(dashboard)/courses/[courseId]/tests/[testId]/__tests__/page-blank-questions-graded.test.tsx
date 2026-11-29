@@ -275,3 +275,128 @@ describe("Feature: Student sees grades and average for a submitted test with one
     expect(screen.queryByRole("heading", { name: "Your answers" })).toBeNull();
   });
 });
+
+describe("Feature: Student sees the explanation of a blank question on a graded result once correct answers are visible", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await setupTestDb();
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  const WRITTEN_EXPLANATION = "Written: think about the base case.";
+  const CHOICE_EXPLANATION = "Choice: the loop runs n times.";
+
+  /** Q1 answered and graded; Q2 (written) and Q3 (single choice) left blank, both with an explanation unless `withExplanations` is false. */
+  async function seedBlankWithExplanations(
+    testOpts: {
+      showCorrectAnswerAfterSubmit?: boolean;
+      showGradeAfterSubmit?: boolean;
+    } = {},
+    withExplanations = true,
+  ) {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test with blanks",
+      description: "",
+      createdBy: "admin-1",
+      showGradeAfterSubmit: true,
+      ...testOpts,
+    });
+    const q1 = await services.questionService.addQuestion(test.id, {
+      title: "Answered",
+      content: "Please answer.",
+      createdBy: "admin-1",
+      type: "free_text",
+    });
+    await services.questionService.addQuestion(test.id, {
+      title: "Blank written",
+      content: "Skipped.",
+      createdBy: "admin-1",
+      type: "free_text",
+      explanation: withExplanations ? WRITTEN_EXPLANATION : undefined,
+    });
+    await services.questionService.addQuestion(test.id, {
+      title: "Blank choice",
+      content: "Skipped too.",
+      createdBy: "admin-1",
+      type: "single_select",
+      options: [
+        { text: "n times", isCorrect: true },
+        { text: "once", isCorrect: false },
+      ],
+      explanation: withExplanations ? CHOICE_EXPLANATION : undefined,
+    });
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-stu",
+      username: "stu",
+      name: "Stu Dent",
+      createdBy: "admin-1",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin-1",
+    );
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: q1.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "my answer" },
+    });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    await services.gradeService.gradeQuestion({
+      testId: test.id,
+      questionId: q1.id,
+      studentId: student.id,
+      score: 80,
+      feedback: "Good",
+      gradedBy: "admin-1",
+    });
+    mockStudentSession(student.id);
+    const ui = await StudentTestDetailPage({
+      params: Promise.resolve({ courseId: course.id, testId: test.id }),
+    });
+    render(ui);
+  }
+
+  it("shows the explanation under 'No answer — 0' for a blank written question and a blank choice question", async () => {
+    // Given a graded result with correct answers visible and two blank questions
+    await seedBlankWithExplanations();
+
+    // Then each blank card says "No answer — 0" and carries its explanation
+    expect(screen.getAllByText("No answer — 0")).toHaveLength(2);
+    expect(screen.getByText(WRITTEN_EXPLANATION)).toBeInTheDocument();
+    expect(screen.getByText(CHOICE_EXPLANATION)).toBeInTheDocument();
+  });
+
+  it("shows only 'No answer — 0', with no empty explanation box, when no explanation was written", async () => {
+    await seedBlankWithExplanations({}, false);
+
+    expect(screen.getAllByText("No answer — 0")).toHaveLength(2);
+    expect(screen.queryByText("Explanation")).toBeNull();
+  });
+
+  it("shows no explanation on a blank question while correct answers are withheld", async () => {
+    await seedBlankWithExplanations({ showCorrectAnswerAfterSubmit: false });
+
+    expect(screen.getAllByText("No answer — 0")).toHaveLength(2);
+    expect(screen.queryByText(WRITTEN_EXPLANATION)).toBeNull();
+    expect(screen.queryByText(CHOICE_EXPLANATION)).toBeNull();
+  });
+
+  it("shows no explanation and no zero while grades are withheld", async () => {
+    await seedBlankWithExplanations({ showGradeAfterSubmit: false });
+
+    expect(screen.queryByText("No answer — 0")).toBeNull();
+    expect(screen.queryByText(WRITTEN_EXPLANATION)).toBeNull();
+    expect(screen.queryByText(CHOICE_EXPLANATION)).toBeNull();
+  });
+});

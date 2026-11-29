@@ -10,6 +10,7 @@ import type { AnswerRevealMode } from "src/lib/test-service";
 import type { TestStatus } from "src/lib/test-status-service";
 import { isTextEquivalent } from "src/lib/text-normalization";
 import { AnswerForm } from "./answer-form";
+import { BlankQuestionNote } from "./blank-question-note";
 import { FlagButton } from "./flag-button";
 import { GradedQuestion } from "./graded-question";
 import { questionAnchorId } from "./question-anchor";
@@ -237,7 +238,14 @@ export function TestQuestionsSection({
                   why instead of a silently missing answer. Withheld
                   grades hide this 0 like every other score. */}
               {!canAnswer && !studentAnswer && gradesVisible && (
-                <p className="text-sm text-muted-foreground">No answer — 0</p>
+                <BlankQuestionNote
+                  explanation={
+                    correctAnswersVisible &&
+                    (isMC || question.type === "free_text")
+                      ? question.explanation
+                      : undefined
+                  }
+                />
               )}
 
               {/* ── Practice-mode reveal (free_text and MC) ──
