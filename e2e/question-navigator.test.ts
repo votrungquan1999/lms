@@ -506,6 +506,128 @@ test.describe("Question navigator", () => {
     await context.close();
   });
 
+  test("on a phone the submit check is a bottom sheet with 44px boxes, Keep working leaves the page usable, and Submit test hands in", async ({
+    browser,
+  }) => {
+    const ids = await seedTest({ questionCount: 3, answeredOrders: [1] });
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 390,
+      height: 844,
+    });
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+    const toggle = bar.getByRole("button", { name: "Questions" });
+    await hydrated(toggle);
+    const check = page.getByRole("alertdialog");
+    const openCheck = async () => {
+      await toggle.click();
+      await page
+        .getByRole("dialog", { name: "Questions" })
+        .getByRole("button", { name: "Submit test" })
+        .click();
+      await expect(check).toBeVisible();
+    };
+
+    // Submit test in the Questions sheet closes it and opens the check at the bottom of the screen.
+    await openCheck();
+    await expect(page.getByRole("dialog", { name: "Questions" })).toHaveCount(
+      0,
+    );
+    await expect(check).toContainText("You've answered 1 out of 3 questions.");
+    await expect(check).toContainText("2 questions unanswered.");
+    await expect(check.getByText("Not answered · 2")).toBeVisible();
+    // The sheet's open animation scales it, so wait for it to settle on the screen's bottom edge.
+    await expect
+      .poll(async () => {
+        const box = await check.boundingBox();
+        return Math.round((box?.y ?? 0) + (box?.height ?? 0));
+      })
+      .toBe(844);
+    // The zoom ends a frame or two after the edge rounds to 844, so wait for the box's full size.
+    const box3 = check.getByRole("link", {
+      name: "Go to question 3, not answered",
+    });
+    await expect
+      .poll(async () => {
+        const box = await box3.boundingBox();
+        return [box?.width, box?.height];
+      })
+      .toEqual([44, 44]);
+
+    // Keep working closes it without handing in, and the page stays clickable and scrollable.
+    await check.getByRole("button", { name: "Keep working" }).click();
+    await expect(check).toHaveCount(0);
+    await toggle.click();
+    await expect(page.getByRole("dialog", { name: "Questions" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Questions" })).toHaveCount(
+      0,
+    );
+    await page.mouse.wheel(0, 300);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(0);
+
+    // A box closes the check and lands the question below the bar.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await openCheck();
+    await check
+      .getByRole("link", { name: "Go to question 3, not answered" })
+      .click();
+    await expect(check).toHaveCount(0);
+    const title = page.getByText("[navigator] Q3");
+    await expect(title).toBeInViewport();
+    const barBox = await bar.boundingBox();
+    const titleBox = await title.boundingBox();
+    if (!barBox || !titleBox) throw new Error("bar or title has no box");
+    expect(titleBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+
+    // Submit test in the check hands the test in with the gaps.
+    await openCheck();
+    await check.getByRole("button", { name: "Submit test" }).click();
+    await expect(
+      page.getByText("submitted and is waiting to be graded"),
+    ).toBeVisible({ timeout: 10_000 });
+
+    await context.close();
+  });
+
+  test("on a 700px phone the submit check spans the screen's width, and it stays open and switches form when the screen grows past 768px", async ({
+    browser,
+  }) => {
+    const ids = await seedTest({ questionCount: 3, answeredOrders: [1] });
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 700,
+      height: 900,
+    });
+    const toggle = page
+      .getByRole("navigation", { name: "Question navigator" })
+      .getByRole("button", { name: "Questions" });
+    await hydrated(toggle);
+    await toggle.click();
+    await page
+      .getByRole("dialog", { name: "Questions" })
+      .getByRole("button", { name: "Submit test" })
+      .click();
+    const check = page.getByRole("alertdialog");
+    await expect(check).toContainText("You've answered 1 out of 3 questions.");
+    // The open animation scales the sheet, so wait for it to settle.
+    await expect
+      .poll(async () => {
+        const box = await check.boundingBox();
+        return [Math.round(box?.x ?? -1), Math.round(box?.width ?? 0)];
+      })
+      .toEqual([0, 700]);
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(check).toContainText("You answered 1 of 3 questions.");
+    await expect(check.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await expect(
+      page.getByText("submitted and is waiting to be graded"),
+    ).toHaveCount(0);
+
+    await context.close();
+  });
+
   test("the phone bar keeps its two rows at any number of questions, with the Questions button on screen at the bottom of the page", async ({
     browser,
   }) => {

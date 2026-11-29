@@ -13,6 +13,8 @@ import {
 } from "src/components/ui/alert-dialog";
 import { Button } from "src/components/ui/button";
 import { useNow } from "src/hooks/use-now";
+import { ScreenSize, useScreenSize } from "src/hooks/use-screen-size";
+import { cn } from "src/lib/utils";
 import { type SubmitTestState, submitTestAction } from "./actions";
 import { formatRemaining } from "./countdown.state";
 import { questionAnchorId } from "./question-anchor";
@@ -69,19 +71,11 @@ export function SubmitCheck({
 }: SubmitCheckProps) {
   const { isOpen, setOpen } = useSubmitCheck();
   const { isFlagged } = useFlags();
+  // The words differ, so one tree is picked by width instead of hiding one.
+  const isPhone = useScreenSize() === ScreenSize.Phone;
   const unsavedIds = useUnsavedIds();
   // Set by a box; the jump runs once the dialog has handed focus back.
   const jumpTo = useRef<number | null>(null);
-  const [state, formAction, isPending] = useActionState<
-    SubmitTestState | null,
-    FormData
-  >(submitTestAction, null);
-
-  // The dialog closes only on success, so a refusal stays visible inside it.
-  useEffect(() => {
-    if (state?.success) setOpen(false);
-  }, [state, setOpen]);
-
   const answered = new Set(answeredIds);
   const unanswered = questions.filter((q) => !answered.has(q.id));
   const flagged = questions.filter((q) => isFlagged(q.id));
@@ -99,6 +93,7 @@ export function SubmitCheck({
         answered={isAnswered}
         current={false}
         flagged={isFlaggedQuestion}
+        size={isPhone ? "sheet" : "bar"}
         onClick={(event) => {
           event.preventDefault();
           jumpTo.current = q.order;
@@ -113,7 +108,12 @@ export function SubmitCheck({
   return (
     <AlertDialog open={isOpen} onOpenChange={setOpen}>
       <AlertDialogContent
-        className="data-[size=default]:max-w-none data-[size=default]:sm:max-w-[560px]"
+        className={cn(
+          "data-[size=default]:max-w-none",
+          isPhone
+            ? "data-[size=default]:sm:max-w-none top-auto bottom-0 left-0 translate-x-0 translate-y-0 rounded-t-2xl rounded-b-none pb-[max(1rem,env(safe-area-inset-bottom))]"
+            : "data-[size=default]:sm:max-w-[560px]",
+        )}
         onCloseAutoFocus={(event) => {
           const order = jumpTo.current;
           jumpTo.current = null;
@@ -130,18 +130,41 @@ export function SubmitCheck({
             {isPractice ? "Submit test?" : "Submit test for grading?"}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            You answered{" "}
-            <strong className="font-semibold text-foreground">
-              {answered.size} of {questions.length}
-            </strong>{" "}
-            {questions.length === 1 ? "question" : "questions"}. You can't
-            change your answers after you submit.
+            {isPhone ? (
+              <>
+                You've answered{" "}
+                <strong className="font-semibold text-foreground">
+                  {answered.size}
+                </strong>{" "}
+                out of{" "}
+                <strong className="font-semibold text-foreground">
+                  {questions.length}
+                </strong>{" "}
+                {questions.length === 1 ? "question" : "questions"}.
+              </>
+            ) : (
+              <>
+                You answered{" "}
+                <strong className="font-semibold text-foreground">
+                  {answered.size} of {questions.length}
+                </strong>{" "}
+                {questions.length === 1 ? "question" : "questions"}. You can't
+                change your answers after you submit.
+              </>
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
+        {isPhone && unanswered.length > 0 && (
+          <p className="text-sm font-medium text-amber-700">
+            {unanswered.length}{" "}
+            {unanswered.length === 1 ? "question" : "questions"} unanswered.
+          </p>
+        )}
+
         {unanswered.length > 0 && (
           <CheckSection title={`Not answered · ${unanswered.length}`}>
-            {!isPractice && (
+            {!isPractice && !isPhone && (
               <p className="text-xs text-muted-foreground">
                 An empty answer counts as 0.
               </p>
@@ -162,37 +185,135 @@ export function SubmitCheck({
         {flagged.length > 0 && (
           <CheckSection title={`Flagged for review · ${flagged.length}`}>
             <p className="text-xs text-muted-foreground">
-              {allFlaggedAnswered && flaggedNote(flagged.length)} Flags are only
-              on this device and clear when you submit.
+              {allFlaggedAnswered && flaggedNote(flagged.length)}{" "}
+              {isPhone && "Flags don't stop you submitting. "}Flags are only on
+              this device and clear when you submit.
             </p>
             <NavigatorBoxes>{flagged.map(box)}</NavigatorBoxes>
           </CheckSection>
         )}
 
-        <p className="text-xs text-muted-foreground">
-          Click a number to go back to that question.
-          {deadlineMs !== null && <TimeLeft deadlineMs={deadlineMs} />}
-        </p>
-
-        {state && !state.success && (
-          <p role="alert" className="text-sm text-destructive">
-            {state.message}
+        {isPhone ? (
+          <p className="text-xs text-muted-foreground">
+            You won't be able to edit your answers after submission.
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Click a number to go back to that question.
+            {deadlineMs !== null && <TimeLeft deadlineMs={deadlineMs} />}
           </p>
         )}
 
+        <SubmitCheckHandIn
+          testId={testId}
+          courseId={courseId}
+          schoolId={schoolId}
+          isPhone={isPhone}
+        />
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/**
+ * The hand-in form and its refusal message. It lives inside the dialog
+ * content, so a refusal is gone once the check is closed and reopened.
+ * @param testId - The test being handed in.
+ * @param courseId - The course the test belongs to.
+ * @param schoolId - The school the page was opened in.
+ * @param isPhone - Whether to draw the phone's stacked buttons.
+ */
+function SubmitCheckHandIn({
+  testId,
+  courseId,
+  schoolId,
+  isPhone,
+}: {
+  testId: string;
+  courseId: string;
+  schoolId: string;
+  isPhone: boolean;
+}) {
+  const { setOpen } = useSubmitCheck();
+  const [state, formAction, isPending] = useActionState<
+    SubmitTestState | null,
+    FormData
+  >(submitTestAction, null);
+
+  // The dialog closes only on success, so a refusal stays visible inside it.
+  useEffect(() => {
+    if (state?.success) setOpen(false);
+  }, [state, setOpen]);
+
+  return (
+    <>
+      {state && !state.success && (
+        <p role="alert" className="text-sm text-destructive">
+          {state.message}
+        </p>
+      )}
+
+      {isPhone ? (
+        <div className="grid gap-2">
+          <form action={formAction}>
+            <SubmitFields
+              testId={testId}
+              courseId={courseId}
+              schoolId={schoolId}
+            />
+            <Button
+              type="submit"
+              disabled={isPending}
+              className="h-[52px] w-full"
+            >
+              {isPending ? "Submitting..." : "Submit test"}
+            </Button>
+          </form>
+          <AlertDialogCancel className="h-12 w-full">
+            Keep working
+          </AlertDialogCancel>
+        </div>
+      ) : (
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <form action={formAction}>
-            <input type="hidden" name="testId" value={testId} />
-            <input type="hidden" name="courseId" value={courseId} />
-            <ExpectedSchoolField schoolId={schoolId} />
+            <SubmitFields
+              testId={testId}
+              courseId={courseId}
+              schoolId={schoolId}
+            />
             <Button type="submit" disabled={isPending}>
               {isPending ? "Submitting..." : "Submit test"}
             </Button>
           </form>
         </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      )}
+    </>
+  );
+}
+
+/**
+ * The hidden fields every hand-in sends: the test, the course and the school
+ * the page was opened in.
+ * @param testId - The test being handed in.
+ * @param courseId - The course the test belongs to.
+ * @param schoolId - The school the page was opened in.
+ */
+function SubmitFields({
+  testId,
+  courseId,
+  schoolId,
+}: {
+  testId: string;
+  courseId: string;
+  schoolId: string;
+}) {
+  return (
+    <>
+      <input type="hidden" name="testId" value={testId} />
+      <input type="hidden" name="courseId" value={courseId} />
+      <ExpectedSchoolField schoolId={schoolId} />
+    </>
   );
 }
 

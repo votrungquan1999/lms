@@ -1,15 +1,21 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EXPECTED_SCHOOL_FIELD } from "src/lib/expected-school";
+import { setScreenWidth } from "src/tests/screen-width";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { submitTestAction } from "../actions";
+import { FlagButton } from "../flag-button";
 import { SubmitCheck, SubmitTestTrigger } from "../submit-test-button";
 import { TestTakingProvider } from "../test-taking.state";
 
 vi.mock("../actions", () => ({ submitTestAction: vi.fn() }));
 
+let restoreScreen: (() => void) | undefined;
+
 afterEach(() => {
+  restoreScreen?.();
+  restoreScreen = undefined;
   vi.clearAllMocks();
 });
 
@@ -23,11 +29,14 @@ function renderCheck({
   questions = QUESTIONS,
   answeredIds = ["q1"],
   deadlineMs = null,
+  flaggableIds = [],
 }: {
   isPractice?: boolean;
   questions?: { id: string; order: number }[];
   answeredIds?: string[];
   deadlineMs?: number | null;
+  /** Questions whose flag buttons are drawn beside the trigger, in this order. */
+  flaggableIds?: string[];
 } = {}) {
   render(
     <TestTakingProvider
@@ -36,6 +45,9 @@ function renderCheck({
       questionIds={questions.map((q) => q.id)}
     >
       <SubmitTestTrigger />
+      {flaggableIds.map((id) => (
+        <FlagButton key={id} questionId={id} />
+      ))}
       <SubmitCheck
         testId="test-1"
         courseId="course-1"
@@ -77,7 +89,9 @@ describe("Feature: the submit check", () => {
     expect(formData.get(EXPECTED_SCHOOL_FIELD)).toBe("school-a");
 
     // And the check closes on success
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("hands in once when Submit test is pressed again while the hand-in is running", async () => {
@@ -130,8 +144,35 @@ describe("Feature: the submit check", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 
+  it("does not show an earlier refusal when the check is reopened", async () => {
+    // Given a hand-in the server refused, and the student closed the check with Keep working
+    vi.mocked(submitTestAction).mockResolvedValue({
+      success: false,
+      message: "You are not enrolled in this course",
+    });
+    renderCheck();
+    const check = await openCheck();
+    await userEvent.click(
+      within(check).getByRole("button", { name: "Submit test" }),
+    );
+    await within(check).findByRole("alert");
+    await userEvent.click(
+      within(check).getByRole("button", { name: "Keep working" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+
+    // When the student opens the check again
+    const reopened = await openCheck();
+
+    // Then the old refusal is gone
+    expect(within(reopened).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("on a practice test drops 'for grading' and the empty-answer line, and says so for one question", async () => {
-    // Given a practice test with one unanswered question
+    // Given a practice test with one unanswered question, on a computer
+    restoreScreen = setScreenWidth(1280);
     renderCheck({
       isPractice: true,
       questions: [{ id: "q1", order: 1 }],
@@ -157,7 +198,8 @@ describe("Feature: the submit check", () => {
   });
 
   it("says how much time is left on a timed test", async () => {
-    // Given a test whose timer ends in six minutes
+    // Given a test whose timer ends in six minutes, on a computer
+    restoreScreen = setScreenWidth(1280);
     renderCheck({ deadlineMs: Date.now() + 6 * 60_000 + 15_000 });
 
     // When the student opens the check
@@ -165,5 +207,81 @@ describe("Feature: the submit check", () => {
 
     // Then it names the time left
     expect(check).toHaveTextContent(/0[56]:\d\d left on the timer\./);
+  });
+
+  it("on a phone is a bottom sheet with the phone words, stacked Submit test and Keep working, and no outside-tap close", async () => {
+    // Given a phone-width screen (the test setup's default), a timed test with one of two answered, and the answered one flagged
+    renderCheck({
+      answeredIds: ["q1"],
+      deadlineMs: Date.now() + 6 * 60_000,
+      flaggableIds: ["q1"],
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Flag for review" }),
+    );
+
+    // When the student opens the check
+    const check = await openCheck();
+
+    // Then it speaks in the phone words, with the unanswered count in amber and no time line
+    expect(check).toHaveTextContent("You've answered 1 out of 2 questions.");
+    expect(within(check).getByText("1 question unanswered.")).toBeVisible();
+    expect(check).toHaveTextContent(
+      "You won't be able to edit your answers after submission.",
+    );
+    expect(check).not.toHaveTextContent("counts as 0");
+    expect(check).not.toHaveTextContent("on the timer");
+
+    // And the flagged group says flags don't block the hand-in
+    expect(
+      within(check).getByRole("region", { name: "Flagged for review · 1" }),
+    ).toHaveTextContent(
+      "It is answered. Flags don't stop you submitting. Flags are only on this device and clear when you submit.",
+    );
+
+    // And Keep working replaces Cancel
+    expect(
+      within(check).getByRole("button", { name: "Keep working" }),
+    ).toBeVisible();
+    expect(
+      within(check).queryByRole("button", { name: "Cancel" }),
+    ).not.toBeInTheDocument();
+
+    // And a tap outside does not close it, but Keep working does
+    // (Radix marks the page behind the sheet pointer-events: none, so the tap is dispatched without that check)
+    const overlay = document.querySelector(
+      '[data-slot="alert-dialog-overlay"]',
+    );
+    expect(overlay).not.toBeNull();
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(overlay as Element);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    await userEvent.click(
+      within(check).getByRole("button", { name: "Keep working" }),
+    );
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(submitTestAction).not.toHaveBeenCalled();
+  });
+
+  it("does not say the flagged questions are answered when one of two flagged questions has no answer", async () => {
+    // Given two flagged questions, one answered and one not, on a computer
+    restoreScreen = setScreenWidth(1280);
+    renderCheck({ answeredIds: ["q1"], flaggableIds: ["q1", "q2"] });
+    for (const flag of screen.getAllByRole("button", {
+      name: "Flag for review",
+    })) {
+      await userEvent.click(flag);
+    }
+
+    // When the student opens the check
+    const check = await openCheck();
+
+    // Then both are listed as flagged, without any claim that they are answered
+    const flagged = within(check).getByRole("region", {
+      name: "Flagged for review · 2",
+    });
+    expect(flagged).toHaveTextContent(
+      "Flags are only on this device and clear when you submit.",
+    );
+    expect(flagged).not.toHaveTextContent("Both are answered.");
   });
 });

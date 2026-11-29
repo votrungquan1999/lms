@@ -10,6 +10,7 @@ import {
   signInAs,
   teardownTestDb,
 } from "src/tests/render-server-page";
+import { setScreenWidth } from "src/tests/screen-width";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import StudentTestDetailPage from "../page";
 
@@ -106,11 +107,15 @@ async function openTestPage(courseId: string, testId: string) {
 }
 
 describe("Student test page — submit check", () => {
+  // These cases read the computer form of the check; the phone form has its own test.
+  let restoreScreen: () => void;
   beforeEach(async () => {
     vi.clearAllMocks();
+    restoreScreen = setScreenWidth(1280);
     await setupTestDb();
   });
   afterEach(async () => {
+    restoreScreen();
     await teardownTestDb();
   });
 
