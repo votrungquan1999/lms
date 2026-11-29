@@ -158,6 +158,7 @@ describe("Feature: student pages are protected at the proxy", () => {
     "/student/dashboard",
     "/student/courses/c1",
     "/student/profile",
+    "/student/results",
   ])(
     "sends a visit to %s without a session to the student sign-in",
     async (path) => {

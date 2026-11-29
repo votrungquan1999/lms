@@ -16,6 +16,13 @@
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { chooseAddQuestionItem } from "../add-question-dialog";
+import {
+  insertGrade,
+  insertQuestion,
+  insertSubmission,
+  insertTest,
+  withDb,
+} from "../seed";
 import { prepareVisualPage, snap } from "./snap";
 
 const ADMIN_STATE = "playwright/.auth/admin.json";
@@ -66,6 +73,11 @@ const DASHBOARD_SOURCES = [
   "src/app/student/(dashboard)/dashboard/course-card.ui.tsx",
   "src/app/student/(dashboard)/dashboard/to-do-list.tsx",
   "src/app/student/(dashboard)/dashboard/to-do-row.ui.tsx",
+  ...SHELL_SOURCES,
+];
+const RESULTS_SOURCES = [
+  "src/app/student/(dashboard)/results/page.tsx",
+  "src/app/student/(dashboard)/results/result-row.ui.tsx",
   ...SHELL_SOURCES,
 ];
 const COURSE_SOURCES = [
@@ -222,6 +234,73 @@ test("student: the Your name page", async ({ page }) => {
       ...SHELL_SOURCES,
     ],
   });
+});
+
+/** Titles and scores of the released results the All results snap lists, newest release last. */
+const RELEASED_RESULTS = [
+  { title: "[results] Number patterns quiz", score: 84 },
+  { title: "[results] Sep 13 Test", score: 82 },
+  { title: "[results] Motors and gears check", score: 76 },
+  { title: "[results] Sep 27 Test", score: 91 },
+] as const;
+
+test("student: All results lists every released result", async ({ page }) => {
+  const day = 24 * 60 * 60 * 1000;
+  const testIds: string[] = [];
+  // The student has no released results in the seeded data, so this test adds four and removes them after the snap
+  await withDb(async (db) => {
+    const student = await db
+      .collection("student")
+      .findOne({ username: "visual-student" });
+    const course = await db.collection("course").findOne({ id: COURSE_ID });
+    if (!student || !course)
+      throw new Error("Visual student or course missing");
+    for (const [index, result] of RELEASED_RESULTS.entries()) {
+      // Each result opened one day after the one before it
+      const releasedAt = new Date(
+        Date.now() - (RELEASED_RESULTS.length - index) * day,
+      );
+      const testId = await insertTest(db, COURSE_ID, {
+        title: result.title,
+        showGradeAfterSubmit: false,
+        gradesReleasedAt: releasedAt,
+        schoolId: course.schoolId as string,
+      });
+      testIds.push(testId);
+      const questionId = await insertQuestion(db, testId, {
+        title: "Question",
+      });
+      await insertSubmission(db, {
+        testId,
+        studentId: student.id as string,
+        submittedAt: new Date(releasedAt.getTime() - 2 * 60 * 60 * 1000),
+      });
+      await insertGrade(db, {
+        testId,
+        questionId,
+        studentId: student.id as string,
+        score: result.score,
+        gradedAt: new Date(releasedAt.getTime() - 60 * 60 * 1000),
+      });
+    }
+  });
+  try {
+    await page.goto("/student/results");
+    await expect(
+      page.getByRole("heading", { name: "All results", level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText(RELEASED_RESULTS[3].title)).toBeVisible();
+    await snap(page, "student/results", { sources: RESULTS_SOURCES });
+  } finally {
+    await withDb(async (db) => {
+      for (const collection of ["grade", "test_submission", "question"]) {
+        await db
+          .collection(collection)
+          .deleteMany({ testId: { $in: testIds } });
+      }
+      await db.collection("test").deleteMany({ id: { $in: testIds } });
+    });
+  }
 });
 
 test("student: course detail listing its tests", async ({ page }) => {
