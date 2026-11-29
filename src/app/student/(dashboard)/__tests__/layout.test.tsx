@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { StudentSession } from "src/lib/session";
 import {
   addTestSchool,
@@ -61,13 +62,14 @@ afterEach(async () => {
 });
 
 /**
- * Feature: the student sidebar shows the current school and a switcher
+ * Feature: the student top bar and name menu
  * As a student who belongs to more than one school
- * I want to see which school I'm working in, and switch to another
- * So that I always know, and can change, where I'm working
+ * I want my name and school in the top bar and the account actions in one menu
+ * So that I always know where I'm working and can switch school, rename myself or sign out
  */
-describe("Feature: the student sidebar shows the current school and a switcher", () => {
-  it("shows the active school's name and a switcher for a two-school student", async () => {
+describe("Feature: the student top bar holds the name menu", () => {
+  it("opens a name menu with the username, the school list, Your name and Sign out for a two-school student", async () => {
+    // Given a student in two schools, active in Beta
     const alpha = await addTestSchool("Alpha School");
     const beta = await addTestSchool("Beta School");
     const student = await getTestServices(
@@ -75,7 +77,7 @@ describe("Feature: the student sidebar shows the current school and a switcher",
     ).studentService.createStudentDocument({
       authUserId: "auth-kid",
       username: "kid",
-      name: "Kid",
+      name: "Kid Nguyen",
       createdBy: "admin-1",
     });
     await getTestServices(beta.id).studentService.addToSchool(student.id);
@@ -88,54 +90,27 @@ describe("Feature: the student sidebar shows the current school and a switcher",
       }),
     );
 
-    const ui = await StudentDashboardLayout({ children: <div>Content</div> });
-    render(ui);
+    // When the layout renders and the student opens the name menu
+    render(await StudentDashboardLayout({ children: <div>Content</div> }));
+    const bar = screen.getByRole("banner");
+    const nameButton = within(bar).getByRole("button", { name: /Kid Nguyen/ });
+    expect(nameButton).toHaveTextContent("Beta School");
+    await userEvent.click(nameButton);
 
-    expect(screen.getByTestId("school-switcher-trigger")).toHaveTextContent(
-      beta.name,
-    );
-  });
-});
-
-/**
- * Feature: the student top bar and sidebar footer name the active school
- * As a student in one or more schools
- * I want the current school unmistakable
- * So that I know where my work lands
- */
-describe("Feature: the student shell names the active school", () => {
-  it("shows the active school in the header badge and under the username in the footer", async () => {
-    const alpha = await addTestSchool("Alpha School");
-    const beta = await addTestSchool("Beta School");
-    const student = await getTestServices(
-      alpha.id,
-    ).studentService.createStudentDocument({
-      authUserId: "auth-kid",
-      username: "kid",
-      name: "Kid",
-      createdBy: "admin-1",
-    });
-    await getTestServices(beta.id).studentService.addToSchool(student.id);
-    signInAs(
-      new StudentSession({
-        userId: "auth-kid",
-        username: "kid",
-        studentId: student.id,
-        schoolId: beta.id,
-      }),
-    );
-
-    const ui = await StudentDashboardLayout({ children: <div>Content</div> });
-    render(ui);
-
+    // Then the menu shows the username, both schools with the active one checked, Your name and Sign out
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("@kid")).toBeInTheDocument();
     expect(
-      within(screen.getByRole("banner")).getByTestId("school-badge"),
-    ).toHaveTextContent(beta.name);
-    const footerSchool = screen.getByTestId("sidebar-footer-school");
-    expect(footerSchool).toHaveTextContent(beta.name);
+      within(menu).getByRole("menuitemradio", { name: "Beta School" }),
+    ).toBeChecked();
     expect(
-      screen.getByText("@kid").compareDocumentPosition(footerSchool) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      within(menu).getByRole("menuitemradio", { name: "Alpha School" }),
+    ).not.toBeChecked();
+    expect(
+      within(menu).getByRole("menuitem", { name: "Your name" }),
+    ).toHaveAttribute("href", "/student/profile");
+    expect(
+      within(menu).getByRole("menuitem", { name: "Sign out" }),
+    ).toBeInTheDocument();
   });
 });

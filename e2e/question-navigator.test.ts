@@ -203,6 +203,60 @@ test.describe("Question navigator", () => {
     await context.close();
   });
 
+  for (const { label, questionCount, viewport } of [
+    {
+      label: "3 questions on a desktop",
+      questionCount: 3,
+      viewport: { width: 1280, height: 720 },
+    },
+    {
+      label: "3 questions on a phone",
+      questionCount: 3,
+      viewport: { width: 390, height: 844 },
+    },
+    {
+      label: "30 questions on a desktop",
+      questionCount: 30,
+      viewport: { width: 1280, height: 720 },
+    },
+  ]) {
+    test(`the pinned navigator sits below the top bar and a jumped-to question starts below both: ${label}`, async ({
+      browser,
+    }) => {
+      const ids = await seedTest({ questionCount, answeredOrders: [] });
+      const { context, page } = await openAsStudent(browser, ids, viewport);
+      const topBar = page
+        .getByRole("banner")
+        .filter({ has: page.getByRole("link", { name: "STEM Venture" }) });
+      const bar = page.getByRole("navigation", { name: "Question navigator" });
+      const lastTitle = page.getByText(`[navigator] Q${questionCount}`);
+
+      // While scrolled down the navigator must not slide under the top bar.
+      await page.evaluate(() => window.scrollTo(0, 600));
+      const topBarBox = await topBar.boundingBox();
+      const pinnedBox = await bar.boundingBox();
+      if (!topBarBox || !pinnedBox) throw new Error("bar has no box");
+      expect(pinnedBox.y).toBeGreaterThanOrEqual(
+        topBarBox.y + topBarBox.height,
+      );
+
+      // A jumped-to question's title starts below the navigator, which sits below the top bar.
+      if (viewport.width < 768) {
+        await bar.getByRole("button", { name: "Questions" }).click();
+      }
+      await bar
+        .getByRole("link", { name: `Question ${questionCount}, not answered` })
+        .click();
+      await expect(lastTitle).toBeInViewport();
+      const jumpedBar = await bar.boundingBox();
+      const titleBox = await lastTitle.boundingBox();
+      if (!jumpedBar || !titleBox) throw new Error("bar or title has no box");
+      expect(titleBox.y).toBeGreaterThanOrEqual(jumpedBar.y + jumpedBar.height);
+
+      await context.close();
+    });
+  }
+
   test("on a timed test the time remaining sits in the pinned bar and stays on screen while scrolling", async ({
     browser,
   }) => {

@@ -7,7 +7,7 @@ import { cn } from "src/lib/utils";
 import { useNavigatorFold } from "./question-navigator.state";
 
 /**
- * The bar itself: pinned to the top of the window while the student scrolls.
+ * The bar itself: pinned just under the student top bar while the student scrolls.
  * @param children - The bar's rows (count and timer, then the question boxes).
  */
 export function NavigatorBar({ children }: { children: ReactNode }) {
@@ -16,7 +16,7 @@ export function NavigatorBar({ children }: { children: ReactNode }) {
       aria-label="Question navigator"
       className={cn(
         "rounded-md border bg-background/95 p-3 shadow-sm backdrop-blur",
-        "sticky top-0 z-10 grid gap-2",
+        "sticky top-14 z-10 grid gap-2 md:top-16",
       )}
     >
       {children}

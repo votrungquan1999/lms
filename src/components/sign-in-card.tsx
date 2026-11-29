@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** Brand tile; drawn in CSS because no logo asset exists. */
-function LogoTile({ className }: { className: string }) {
+export function LogoTile({ className }: { className: string }) {
   return <div aria-hidden="true" className={`bg-primary ${className}`} />;
 }
 

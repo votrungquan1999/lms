@@ -13,6 +13,7 @@ identically, so the tour skips the answering steps when it is already there.
 ### Dashboard and course detail
 
 - [T1] student/dashboard-one-course: one enrolled course, the four summary tiles, graded-progress bar
+- [T1] student/name-menu-open: the top bar's name menu open on the dashboard — @username, "Your name" and "Sign out"; the "Switch school" list shows only for a student in 2+ schools, which the seeded student is not
 - [T1] student/course-tests-list: course detail listing its tests with per-test status badges (includes the long-title scratch test the `tests` tour leaves behind)
 
 ### Taking a test (seed-test-visible, 3 questions, untouched)

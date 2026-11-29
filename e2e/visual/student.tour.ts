@@ -57,7 +57,8 @@ const DRILL_ANSWER = `${LONG_ANSWER}\n\nTài liệu tham khảo: ${UNBROKEN}`;
 
 const SHELL_SOURCES = [
   "src/app/student/(dashboard)/layout.tsx",
-  "src/app/student/(dashboard)/student-sidebar.tsx",
+  "src/app/student/(dashboard)/student-top-bar.tsx",
+  "src/app/student/(dashboard)/student-top-bar.ui.tsx",
   "src/app/student/(dashboard)/_ui/page-header.ui.tsx",
 ];
 const DASHBOARD_SOURCES = [
@@ -185,6 +186,17 @@ test("student: dashboard with one enrolled course", async ({ page }) => {
   await snap(page, "student/dashboard-one-course", {
     sources: DASHBOARD_SOURCES,
   });
+});
+
+test("student: name menu open in the top bar", async ({ page }) => {
+  await page.goto("/student/dashboard");
+  const nameButton = page
+    .getByRole("banner")
+    .getByRole("button", { name: /Nguyen Thi Phuong Thao/ });
+  await hydrated(nameButton);
+  await nameButton.click();
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+  await snap(page, "student/name-menu-open", { sources: SHELL_SOURCES });
 });
 
 test("student: course detail listing its tests", async ({ page }) => {
