@@ -82,7 +82,13 @@ describe("Feature: the Release button on a list row", () => {
         json: async () => ({
           ...rosterWith(1),
           students: [
-            { id: "a", name: "Alice", username: "alice", status: "graded" },
+            {
+              id: "a",
+              name: "Alice",
+              storedName: "Alice",
+              username: "alice",
+              status: "graded",
+            },
           ],
         }),
       })),

@@ -1,7 +1,7 @@
 import { type Collection, type Db, MongoServerError } from "mongodb";
 import { assertSchoolId } from "./assert-school-id";
 import type { CourseDocument } from "./course-service";
-import type { StudentDocument } from "./student-service";
+import { type StudentDocument, shownStudentName } from "./student-service";
 
 /**
  * The three states a course join request moves through. A TS enum, never a
@@ -320,7 +320,7 @@ export class CourseJoinRequestService {
       if (!student || !course) continue;
       rows.push({
         id: doc.id,
-        studentName: student.name,
+        studentName: shownStudentName(student),
         studentUsername: student.username,
         courseId: course.id,
         courseTitle: course.title,
@@ -352,7 +352,10 @@ export class CourseJoinRequestService {
   private async lookUpOwners(
     requests: Pick<CourseJoinRequestDocument, "courseId" | "studentId">[],
   ): Promise<{
-    studentById: Map<string, Pick<StudentDocument, "id" | "name" | "username">>;
+    studentById: Map<
+      string,
+      Pick<StudentDocument, "id" | "name" | "displayName" | "username">
+    >;
     courseById: Map<string, Pick<CourseDocument, "id" | "title">>;
   }> {
     const studentIds = [...new Set(requests.map((r) => r.studentId))];
@@ -362,7 +365,9 @@ export class CourseJoinRequestService {
         .collection<StudentDocument>("student")
         .find(
           { id: { $in: studentIds } },
-          { projection: { _id: 0, id: 1, name: 1, username: 1 } },
+          {
+            projection: { _id: 0, id: 1, name: 1, displayName: 1, username: 1 },
+          },
         )
         .toArray(),
       this.db

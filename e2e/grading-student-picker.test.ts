@@ -84,6 +84,59 @@ test.describe("Student picker search", () => {
   }
 });
 
+test.describe("Student picker nicknames", () => {
+  test("shows each student's nickname with the @username that tells two Bens apart", async ({
+    page,
+  }) => {
+    const ids = await withDb(async (db) => {
+      const courseId = await insertCourse(db);
+      const testId = await insertTest(db, courseId);
+      const questionId = await insertQuestion(db, testId, {
+        title: "[nick] One",
+      });
+      const tag = crypto.randomUUID().slice(0, 6);
+      for (const [name, username, hour] of [
+        ["Nguyen Van A", `ben.a.${tag}`, 8],
+        ["Tran Van B", `ben.b.${tag}`, 9],
+      ] as const) {
+        const studentId = await insertStudent(db, {
+          name,
+          username,
+          displayName: "Ben",
+        });
+        await enroll(db, { courseId, studentId });
+        await insertAnswer(db, {
+          testId,
+          questionId,
+          studentId,
+          answer: { type: "free_text", text: "answer" },
+        });
+        await insertSubmission(db, {
+          testId,
+          studentId,
+          submittedAt: new Date(`2026-11-01T0${hour}:00:00Z`),
+        });
+      }
+      return { testId, tag };
+    });
+
+    await page.goto(`/admin/grading/${ids.testId}`);
+    const picker = page.getByRole("button", { name: "Student picker" });
+    await hydrated(picker);
+    await expect(picker).toContainText("Ben");
+    await expect(picker).not.toContainText("Nguyen Van A");
+    await picker.click();
+    for (const username of ["ben.a", "ben.b"]) {
+      const row = page.getByRole("menuitem", {
+        name: new RegExp(`@${username}\\.${ids.tag}`),
+      });
+      await expect(row).toContainText("Ben");
+      await expect(row).not.toContainText("Nguyen Van A");
+      await expect(row).not.toContainText("Tran Van B");
+    }
+  });
+});
+
 test.describe("Student picker next waiting student", () => {
   for (const route of routes) {
     test(`on ${route.name} opens the oldest other waiting student and skips a graded one`, async ({

@@ -144,7 +144,7 @@ function ChecklistRow({
         onCheckedChange={(next) => onToggle(student.id, next === true)}
       />
       <Label htmlFor={id} className="flex flex-1 items-baseline gap-2">
-        <span>{student.name}</span>
+        <bdi>{student.name}</bdi>
         <span className="text-xs font-normal text-muted-foreground">
           @{student.username}
         </span>

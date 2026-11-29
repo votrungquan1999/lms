@@ -281,4 +281,28 @@ describe("Feature: Course Join Request Service", () => {
       },
     );
   });
+
+  describe("Scenario: a student has set a nickname", () => {
+    dbIt("should list the request under the nickname", async ({ db }) => {
+      const service = new CourseJoinRequestService(db, TEST_SCHOOL_ID);
+
+      // Given a student with a typed name and a nickname, and a live course
+      await db.collection("student").insertOne({
+        id: "s-nick",
+        name: "Nguyen Thi Olive",
+        displayName: "Olive",
+        username: "olive",
+      });
+      await db
+        .collection("course")
+        .insertOne({ id: "c-nick", title: "Nick", schoolId: TEST_SCHOOL_ID });
+      await service.createRequest({ courseId: "c-nick", studentId: "s-nick" });
+
+      // When the pending requests are listed
+      const rows = await service.listVisibleByStatus(JoinRequestStatus.Pending);
+
+      // Then the row shows the nickname
+      expect(rows.map((r) => r.studentName)).toEqual(["Olive"]);
+    });
+  });
 });

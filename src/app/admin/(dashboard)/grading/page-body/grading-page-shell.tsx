@@ -166,6 +166,7 @@ export async function GradingPageShell({
   const releaseStudents: ReleaseStudent[] = pickerRows.map((row) => ({
     id: row.id,
     name: row.name,
+    storedName: row.storedName,
     username: row.username,
     status: releaseStatusOfPair(screen.pairs.get(row.id)),
   }));

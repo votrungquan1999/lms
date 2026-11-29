@@ -101,7 +101,7 @@ function StudentRow({
 }
 
 /**
- * The enrolled students with a search box; the search matches the name or the @username.
+ * The enrolled students with a search box; the search matches the name, the typed name or the @username.
  * @param courseId - The course the students are enrolled in.
  */
 export function StudentsList({ courseId }: { courseId: string }) {

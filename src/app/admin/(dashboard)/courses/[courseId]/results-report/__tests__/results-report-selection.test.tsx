@@ -23,12 +23,16 @@ function makeStudents(): Student[] {
       id: "stu-alice",
       username: "alice",
       name: "Alice",
+      storedName: "Alice",
+      createdBy: "admin",
       schoolIds: [TEST_SCHOOL_ID],
     },
     {
       id: "stu-bob",
       username: "bob",
       name: "Bob",
+      storedName: "Bob",
+      createdBy: "admin",
       schoolIds: [TEST_SCHOOL_ID],
     },
   ];

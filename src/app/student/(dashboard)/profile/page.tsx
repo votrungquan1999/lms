@@ -22,7 +22,7 @@ export default async function StudentProfilePage() {
       />
       <ProfileForm
         // The field opens with the nickname or typed name, never the "@username" fallback
-        initialName={student.displayName?.trim() || student.name.trim()}
+        initialName={student.displayName?.trim() || student.storedName.trim()}
         username={session.username}
         signInWay={signInWayOf(session.email, session.username)}
       />

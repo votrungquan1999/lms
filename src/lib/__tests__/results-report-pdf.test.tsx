@@ -9,8 +9,11 @@ import {
   renderResultsReportToBuffer,
 } from "src/lib/results-report-pdf";
 import { TestStatus } from "src/lib/test-status-service";
-import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
+import { TEST_SCHOOL_ID, withTestDb } from "src/tests/create-test-db";
 import { describe, expect, it } from "vitest";
+import { makeAssembler } from "./results-report-assembler.helpers";
+
+const dbIt = withTestDb(it);
 
 /**
  * Recursively collects every rendered text fragment from a React element tree,
@@ -39,6 +42,8 @@ function makeModel(): StudentResultsReport {
       id: "s-1",
       username: "alice",
       name: "Alice",
+      storedName: "Alice",
+      createdBy: "admin",
       schoolIds: [TEST_SCHOOL_ID],
     },
     tests: [
@@ -112,6 +117,25 @@ describe("renderResultsReportToBuffer", () => {
     expect(text).toContain("Capital of France?");
   });
 
+  it("titles the report with the name the teacher typed, not the nickname", () => {
+    // Given a student whose nickname differs from the name the teacher typed
+    const base = makeModel();
+    const model: StudentResultsReport = {
+      ...base,
+      student: {
+        ...base.student,
+        name: "Olive",
+        storedName: "Nguyen Thi Olive",
+      },
+    };
+
+    // When the document tree is rendered
+    const text = collectText(ResultsReportDocument(model));
+
+    // Then the title carries the typed name
+    expect(text.join("")).toContain("Results report — Nguyen Thi Olive");
+  });
+
   it("prints each test's own plain status word next to its title instead of the stored code name", () => {
     // Given one test per status, each with a distinct title.
     const base = makeModel().tests[0];
@@ -170,6 +194,8 @@ describe("renderResultsReportToBuffer", () => {
         id: "s-1",
         username: "alice",
         name: "Alice",
+        storedName: "Alice",
+        createdBy: "admin",
         schoolIds: [TEST_SCHOOL_ID],
       },
       tests: [
@@ -213,4 +239,29 @@ describe("renderResultsReportToBuffer", () => {
     expect(text).toContain("8");
     expect(text).not.toContain("8 (no answer)");
   });
+});
+
+describe("Feature: a report assembled for a student with a nickname", () => {
+  dbIt(
+    "titles the PDF with the typed name, read through the assembler",
+    async ({ db }) => {
+      // Given a student a teacher typed as "Nguyen Thi Olive" who chose the nickname "Olive"
+      const { assembler, studentService } = makeAssembler(db);
+      const student = await studentService.createStudentDocument({
+        authUserId: "auth-olive",
+        username: "olive",
+        name: "Nguyen Thi Olive",
+        createdBy: "admin-1",
+      });
+      await studentService.setDisplayName(student.id, "Olive", student.id);
+
+      // When the report is assembled and its document tree built
+      const report = await assembler.buildReport(student.id, []);
+      const text = collectText(ResultsReportDocument(report));
+
+      // Then the title carries the typed name and not the nickname
+      expect(text.join("")).toContain("Results report — Nguyen Thi Olive");
+      expect(text.join("")).not.toContain("Results report — Olive");
+    },
+  );
 });

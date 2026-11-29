@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { matchesPickerSearch } from "src/app/admin/(dashboard)/grading/page-body/student-picker-rows";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import {
   addTestSchool,
@@ -224,6 +225,27 @@ describe("release roster route", () => {
     ]);
     expect(body.counts.redoRequested).toBe(1);
     expect(body.counts.graded).toBe(0);
+  });
+
+  it("lists a student by nickname, and the checklist search still finds her by the typed name", async () => {
+    // Given an enrolled student whose nickname differs from the typed name
+    const { courseId, testId } = await seedTest();
+    const olive = await enrolledStudent(courseId, "Nguyen Thi Olive");
+    await getTestServices().studentService.setDisplayName(
+      olive,
+      "Olive",
+      olive,
+    );
+
+    // When the roster is asked for
+    const res = await GET(new Request("http://x"), {
+      params: Promise.resolve({ testId }),
+    });
+
+    // Then she is listed as Olive, and searching the typed name keeps her
+    const [student] = (await res.json()).students;
+    expect(student.name).toBe("Olive");
+    expect(matchesPickerSearch(student, "nguyen")).toBe(true);
   });
 
   it("answers 401 without an admin session", async () => {

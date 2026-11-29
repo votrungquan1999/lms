@@ -1,5 +1,9 @@
 import { ensureIndexes } from "src/lib/database";
-import { type StudentDocument, StudentService } from "src/lib/student-service";
+import {
+  type StudentDocument,
+  StudentService,
+  shownStudentName,
+} from "src/lib/student-service";
 import { TEST_SCHOOL_ID, withTestDb } from "src/tests/create-test-db";
 import { describe, expect, it } from "vitest";
 
@@ -149,4 +153,25 @@ describe("Feature: adding a student to a school reports whether the student exis
       expect(stored.schoolIds.sort()).toEqual(["school-a", "school-b"]);
     },
   );
+});
+
+describe("Feature: the name teachers see for a student", () => {
+  it("is the nickname, else the typed name, else the @username, ignoring blanks", () => {
+    expect(
+      shownStudentName({
+        displayName: " Olive ",
+        name: "Nguyen",
+        username: "o",
+      }),
+    ).toBe("Olive");
+    expect(
+      shownStudentName({ displayName: "  ", name: " Nguyen ", username: "o" }),
+    ).toBe("Nguyen");
+    expect(
+      shownStudentName({ displayName: null, name: "Nguyen", username: "o" }),
+    ).toBe("Nguyen");
+    expect(
+      shownStudentName({ displayName: "", name: "  ", username: "olive" }),
+    ).toBe("@olive");
+  });
 });

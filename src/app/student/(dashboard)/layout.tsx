@@ -27,7 +27,7 @@ export default async function StudentDashboardLayout({
   return (
     <TooltipProvider>
       <StudentTopBar
-        name={student?.displayName ?? student?.name ?? session.username}
+        name={student?.name ?? session.username}
         username={session.username}
         school={school}
         schools={schools}

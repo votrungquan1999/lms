@@ -97,10 +97,14 @@ function useSubmissionsListContext(): SubmissionsListContextValue {
   return value;
 }
 
-/** The teacher may type the "@" the row shows, which the stored username lacks; name and username are checked one at a time so a query cannot span both. */
+/** The teacher may type the "@" the row shows, which the stored username lacks; each name is checked one at a time so a query cannot span two. */
 function matchesQuery(row: SubmissionRow, query: string): boolean {
   const needle = query.trim().replace(/^@/, "");
-  return matchesSearch(row.name, needle) || matchesSearch(row.username, needle);
+  return (
+    matchesSearch(row.name, needle) ||
+    matchesSearch(row.storedName, needle) ||
+    matchesSearch(row.username, needle)
+  );
 }
 
 /** The rows the search and chip leave, each status's whole-list count, the ticked students and the current choices. */

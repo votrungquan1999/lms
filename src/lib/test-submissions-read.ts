@@ -5,7 +5,7 @@ import type { PairGradingResult } from "src/lib/grading-count-service";
 import { needsGrade } from "src/lib/needs-grade";
 import type { QuestionDocument } from "src/lib/question-service";
 import { relativeDay } from "src/lib/relative-time";
-import type { StudentDocument } from "src/lib/student-service";
+import type { Student } from "src/lib/student-service";
 import type { TestDocument } from "src/lib/test-service";
 import { TestStatus } from "src/lib/test-status-service";
 import type { TestSubmissionDocument } from "src/lib/test-submission-service";
@@ -14,6 +14,8 @@ import type { TestSubmissionDocument } from "src/lib/test-submission-service";
 export interface SubmissionRow {
   studentId: string;
   name: string;
+  /** The name stored when the account was made; the search also matches it. */
+  storedName: string;
   username: string;
   status:
     | "waiting"
@@ -72,7 +74,7 @@ export interface ReadTestSubmissionsInput {
   >;
   /** The test's live questions. */
   questions: Pick<QuestionDocument, "id" | "type" | "weight" | "order">[];
-  students: Pick<StudentDocument, "id" | "name" | "username">[];
+  students: Pick<Student, "id" | "name" | "storedName" | "username">[];
   /** The school's grading pairs; the ones of other tests are ignored. */
   pairs: PairGradingResult[];
   /** Students whose grade the teacher may release one by one; the caller decides who, since that rule lives in the page layer. */
@@ -314,6 +316,7 @@ export async function readTestSubmissions({
       row: {
         studentId: student.id,
         name: student.name,
+        storedName: student.storedName,
         username: student.username,
         status,
         note,

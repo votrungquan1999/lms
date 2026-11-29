@@ -6,6 +6,8 @@ import { matchesSearch } from "src/lib/search-text";
 export interface StudentRowData {
   id: string;
   name: string;
+  /** The name stored when the account was made; the search also matches it. */
+  storedName: string;
   username: string;
   /** Joined date, already formatted on the server in Vietnam time. */
   joined: string;
@@ -79,6 +81,7 @@ export function useStudentsList() {
     visible: rows.filter(
       (r) =>
         matchesSearch(r.name, state.query) ||
+        matchesSearch(r.storedName, state.query) ||
         matchesSearch(`@${r.username}`, state.query),
     ),
   };

@@ -18,18 +18,21 @@ const students: ReleaseStudent[] = [
   {
     id: "a",
     name: "Alice",
+    storedName: "Alice",
     username: "alice",
     status: ReleaseStudentStatus.Graded,
   },
   {
     id: "b",
     name: "Bob",
+    storedName: "Bob",
     username: "bob",
     status: ReleaseStudentStatus.Graded,
   },
   {
     id: "c",
     name: "Cara",
+    storedName: "Cara",
     username: "cara",
     status: ReleaseStudentStatus.Waiting,
   },

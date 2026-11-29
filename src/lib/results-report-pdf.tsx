@@ -115,7 +115,9 @@ export function ResultsReportDocument(
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <Text style={styles.title}>Results report — {model.student.name}</Text>
+        <Text style={styles.title}>
+          Results report — {model.student.storedName}
+        </Text>
         {model.tests.map((test) => TestSection(test))}
       </Page>
     </Document>

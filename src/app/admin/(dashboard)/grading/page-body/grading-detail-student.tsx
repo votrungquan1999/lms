@@ -224,7 +224,7 @@ export async function GradingDetailStudent({
         <CardHeader>
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <CardTitle className="text-xl min-w-0 wrap-anywhere">
-              {student.name}{" "}
+              <bdi>{student.name}</bdi>{" "}
               <span className="text-sm font-normal text-muted-foreground">
                 @{student.username}
               </span>

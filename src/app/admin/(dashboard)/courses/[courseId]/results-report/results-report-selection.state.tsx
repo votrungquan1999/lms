@@ -1,8 +1,14 @@
 "use client";
 
 import { createContext, useContext, useReducer } from "react";
-import type { Student } from "src/lib/student-service";
 import type { Test } from "src/lib/test-service";
+
+/** The student fields the export picker needs; nothing else reaches the browser. */
+export interface ExportStudent {
+  id: string;
+  storedName: string;
+  username: string;
+}
 
 /**
  * Selection state for the results-report export view: which single student and
@@ -10,7 +16,7 @@ import type { Test } from "src/lib/test-service";
  */
 interface SelectionContextValue {
   courseId: string;
-  students: Student[];
+  students: ExportStudent[];
   tests: Test[];
   selectedStudentId: string | null;
   selectedTestIds: string[];
@@ -64,7 +70,7 @@ export function ResultsReportSelectionProvider({
   children,
 }: {
   courseId: string;
-  students: Student[];
+  students: ExportStudent[];
   tests: Test[];
   children: React.ReactNode;
 }): React.ReactNode {

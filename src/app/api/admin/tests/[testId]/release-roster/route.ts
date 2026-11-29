@@ -61,6 +61,7 @@ export async function GET(
   const students: ReleaseStudent[] = pickerRows.map((row) => ({
     id: row.id,
     name: row.name,
+    storedName: row.storedName,
     username: row.username,
     status: releaseStatusOfPair(
       pairs.find((pair) => pair.studentId === row.id),

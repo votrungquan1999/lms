@@ -26,6 +26,7 @@ const rosterSchema = z.object({
     z.object({
       id: z.string(),
       name: z.string(),
+      storedName: z.string(),
       username: z.string(),
       status: z.nativeEnum(ReleaseStudentStatus),
     }),

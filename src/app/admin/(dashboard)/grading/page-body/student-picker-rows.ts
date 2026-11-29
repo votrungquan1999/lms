@@ -5,6 +5,8 @@ import { TestStatus } from "src/lib/test-status-service";
 export interface StudentPickerRow {
   id: string;
   name: string;
+  /** The name stored when the account was made; the search also matches it. */
+  storedName: string;
   username: string;
   group: StudentPickerGroup;
   /** A short fact shown beside the name, or null. */
@@ -18,7 +20,12 @@ export interface StudentPickerRow {
 
 interface BuildRowsInput {
   /** The course's students; their order does not matter. */
-  students: { id: string; name: string; username: string }[];
+  students: {
+    id: string;
+    name: string;
+    storedName: string;
+    username: string;
+  }[];
   pairs: Map<string, PairGradingResult>;
   /** Latest answers: student id, then question id. */
   answers: Map<string, Map<string, Answer>>;
@@ -86,6 +93,7 @@ export function buildStudentPickerRows(
       row: {
         id: student.id,
         name: student.name,
+        storedName: student.storedName,
         username: student.username,
         group,
         detail:
@@ -131,19 +139,20 @@ function foldForSearch(text: string): string {
 }
 
 /**
- * Whether a typed search matches a student's name or @username.
+ * Whether a typed search matches a student's shown name, typed name or @username.
  * @param row - The picker row.
  * @param query - What the teacher typed; a leading @ is ignored.
- * @returns True when the query is empty or found in the name or username.
+ * @returns True when the query is empty or found in the name, typed name or username.
  */
 export function matchesPickerSearch(
-  row: Pick<StudentPickerRow, "name" | "username">,
+  row: Pick<StudentPickerRow, "name" | "storedName" | "username">,
   query: string,
 ): boolean {
   const needle = foldForSearch(query.trim().replace(/^@/, ""));
   return (
     needle === "" ||
     foldForSearch(row.name).includes(needle) ||
+    foldForSearch(row.storedName).includes(needle) ||
     foldForSearch(row.username).includes(needle)
   );
 }

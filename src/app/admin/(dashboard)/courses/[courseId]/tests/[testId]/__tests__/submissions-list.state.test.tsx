@@ -17,6 +17,7 @@ function row(
   return {
     studentId,
     name: studentId.toUpperCase(),
+    storedName: studentId.toUpperCase(),
     username: studentId,
     status,
     note: "",
@@ -76,6 +77,24 @@ describe("Feature: ticking students on the Submissions list", () => {
     expect([...view.result.current.list.effectiveSelected].sort()).toEqual([
       "a",
       "b",
+    ]);
+  });
+
+  it("a search finds a student by the name the teacher typed as well as by the nickname shown", () => {
+    // Given a student shown by nickname whose typed name differs
+    const nicknamed: SubmissionRow = {
+      ...row("o", "graded", true),
+      name: "Olive",
+      storedName: "Nguyen Thi Olive",
+    };
+    const view = mount([nicknamed, row("z", "graded", true)]);
+
+    // When the teacher searches the typed name, without accents or case
+    act(() => view.result.current.actions.setQuery("NGUYEN"));
+
+    // Then only Olive stays
+    expect(view.result.current.list.visible.map((r) => r.studentId)).toEqual([
+      "o",
     ]);
   });
 

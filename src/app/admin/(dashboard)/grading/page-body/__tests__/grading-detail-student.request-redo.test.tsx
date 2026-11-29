@@ -27,7 +27,7 @@ vi.mock("src/lib/auth-singleton", () => ({
 }));
 
 /** Renders a graded, handed-in student's grading detail and returns what the test needs to look her up. */
-async function renderGradedStudent() {
+async function renderGradedStudent(options: { nickname?: string } = {}) {
   const services = getTestServices();
   const course = await services.courseService.createCourse({
     title: "Course",
@@ -51,6 +51,14 @@ async function renderGradedStudent() {
     name: "Stu",
     createdBy: "admin",
   });
+  if (options.nickname) {
+    await services.studentService.setDisplayName(
+      student.id,
+      options.nickname,
+      student.id,
+    );
+  }
+  const [shown] = await services.studentService.findByIds([student.id]);
   await services.enrollmentService.enrollStudent(
     course.id,
     student.id,
@@ -80,9 +88,9 @@ async function renderGradedStudent() {
     courseId: course.id,
     schoolId: TEST_SCHOOL_ID,
     student: {
-      id: student.id,
-      name: student.name,
-      username: student.username,
+      id: shown.id,
+      name: shown.name,
+      username: shown.username,
     },
     basePath: "/admin/grading/test-1",
     routeKind: GradingRouteKind.Hub,
@@ -141,5 +149,20 @@ describe("Feature: requesting a redo from More", () => {
         ),
       ).not.toBeNull();
     });
+  });
+
+  it("names the student by nickname with the @username beside it", async () => {
+    const user = userEvent.setup();
+    await renderGradedStudent({ nickname: "Ben" });
+
+    await user.click(screen.getByRole("button", { name: /more/i }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: /request redo…/i }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Ask Ben to redo Fractions Test?",
+    });
+    expect(dialog).toHaveTextContent("Ben @stu");
   });
 });

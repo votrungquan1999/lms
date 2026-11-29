@@ -186,6 +186,7 @@ describe("Feature: the finish panel names three graded students, then the rest a
     const students = names.map((name) => ({
       id: name,
       name,
+      storedName: name,
       username: name.toLowerCase(),
       status: ReleaseStudentStatus.Graded,
     }));

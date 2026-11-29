@@ -992,4 +992,42 @@ describe("GradingCountService", () => {
       expect(only.waiting).toBe(1);
     },
   );
+
+  dbIt(
+    "names the oldest waiting student by nickname, falling back to the typed name",
+    async ({ db }) => {
+      // Given two waiting tests: one handed in by a student with a nickname, one by a student without
+      const seed = seeds(db);
+      const course = await seed.course("Course");
+      const nicknamed = await seed.student("Nguyen Thi Olive");
+      await db
+        .collection<StudentDocument>("student")
+        .updateOne({ id: nicknamed }, { $set: { displayName: "Olive" } });
+      const plain = await seed.student("Grace Plain");
+      const tests: Record<string, string> = {};
+      for (const [title, student] of [
+        ["Nick test", nicknamed],
+        ["Plain test", plain],
+      ] as const) {
+        await seed.enroll(course, student);
+        const test = await seed.test(course, { title });
+        const q = await seed.question(test);
+        await seed.answer(test, q, student);
+        await seed.handIn(test, student);
+        tests[title] = test;
+      }
+
+      // When the counts are read
+      const counts = await new GradingCountService(
+        db,
+        TEST_SCHOOL_ID,
+      ).getCounts();
+      const waitingName = (id: string) =>
+        counts.tests.find((t) => t.testId === id)?.oldestWaitingStudentName;
+
+      // Then the nickname shows, and the typed name when there is none
+      expect(waitingName(tests["Nick test"])).toBe("Olive");
+      expect(waitingName(tests["Plain test"])).toBe("Grace Plain");
+    },
+  );
 });

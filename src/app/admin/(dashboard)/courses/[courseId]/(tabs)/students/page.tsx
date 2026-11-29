@@ -62,6 +62,7 @@ export default async function CourseStudentsPage({
     .map((s) => ({
       id: s.id,
       name: s.name,
+      storedName: s.storedName,
       username: s.username,
       joined: formatVietnamDate(joinedById.get(s.id) as Date),
     }))

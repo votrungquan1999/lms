@@ -7,7 +7,10 @@ import type { GradeDocument } from "src/lib/grade-service";
 import { needsGrade } from "src/lib/needs-grade";
 import type { QuestionDocument, QuestionType } from "src/lib/question-service";
 import type { RedoRequestDocument } from "src/lib/redo-request-service";
-import type { StudentDocument } from "src/lib/student-service";
+import {
+  type StudentDocument,
+  shownStudentName,
+} from "src/lib/student-service";
 import type { TestDocument } from "src/lib/test-service";
 import type { TestStartDocument } from "src/lib/test-start-service";
 import { TestStatus } from "src/lib/test-status-service";
@@ -186,10 +189,14 @@ export class GradingCountService {
       db
         .collection<StudentDocument>("student")
         .find({ schoolIds: schoolId })
-        .project<Pick<StudentDocument, "id" | "name">>({
+        .project<
+          Pick<StudentDocument, "id" | "name" | "displayName" | "username">
+        >({
           _id: 0,
           id: 1,
           name: 1,
+          displayName: 1,
+          username: 1,
         })
         .toArray(),
     ]);
@@ -198,7 +205,9 @@ export class GradingCountService {
     // A test whose course is not this school's course list is not shown anywhere
     const liveTests = tests.filter((t) => courseIdSet.has(t.courseId));
     const testIds = liveTests.map((t) => t.id);
-    const studentName = new Map(students.map((s) => [s.id, s.name]));
+    const studentName = new Map(
+      students.map((s) => [s.id, shownStudentName(s)]),
+    );
 
     // Round 2: everything keyed by (test, student), one query per collection
     const byTestId = { testId: { $in: testIds } };

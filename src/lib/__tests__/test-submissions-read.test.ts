@@ -9,7 +9,7 @@ import {
 } from "src/lib/grading-count-service";
 import type { QuestionDocument } from "src/lib/question-service";
 import type { RedoRequestDocument } from "src/lib/redo-request-service";
-import type { StudentDocument } from "src/lib/student-service";
+import { type StudentDocument, toStudent } from "src/lib/student-service";
 import type { TestDocument } from "src/lib/test-service";
 import type { TestStartDocument } from "src/lib/test-start-service";
 import { TestStatus } from "src/lib/test-status-service";
@@ -234,7 +234,7 @@ async function read(
     db,
     test,
     questions,
-    students: studentDocs,
+    students: studentDocs.map(toStudent),
     pairs,
     releasableStudentIds,
     now,
@@ -579,7 +579,7 @@ describe("readTestSubmissions", () => {
         db: monitored.db(db.databaseName),
         test: cls.test,
         questions,
-        students: cls.students,
+        students: cls.students.map(toStudent),
         pairs,
         releasableStudentIds: new Set(),
         now: new Date(),
@@ -868,7 +868,7 @@ describe("readTestSubmissions", () => {
         db,
         test,
         questions,
-        students: [wanda, gina, stella],
+        students: [wanda, gina, stella].map(toStudent),
         pairs,
         releasableStudentIds: new Set(),
         now,
@@ -1017,7 +1017,7 @@ describe("readTestSubmissions", () => {
         db,
         test,
         questions: [question],
-        students,
+        students: students.map(toStudent),
         pairs,
         releasableStudentIds: new Set(),
         now: new Date(),
@@ -1062,7 +1062,7 @@ describe("readTestSubmissions", () => {
       db,
       test,
       questions: [],
-      students: [ann],
+      students: [ann].map(toStudent),
       pairs,
       releasableStudentIds: new Set(),
       now: new Date(),
@@ -1190,7 +1190,7 @@ describe("readTestSubmissions", () => {
           db: monitored.db(db.databaseName),
           test: cls.test,
           questions: [cls.question],
-          students: cls.students,
+          students: cls.students.map(toStudent),
           pairs,
           releasableStudentIds: new Set(),
           now: new Date(),

@@ -15,6 +15,8 @@ export enum ReleaseStudentStatus {
 export interface ReleaseStudent {
   id: string;
   name: string;
+  /** The name stored when the account was made; the checklist search also matches it. */
+  storedName: string;
   username: string;
   status: ReleaseStudentStatus;
 }

@@ -108,6 +108,36 @@ describe("Feature: Admin Students page", () => {
     expect(names).toEqual(["Ánh", "bảo", "Cường", "Dung", "Đức"]);
   });
 
+  it("shows each student's nickname, sorts by it, and still finds a student by the name the teacher typed", async () => {
+    const olive = await createStudent("olive", "Nguyen Thi Olive");
+    const ben = await createStudent("ben", "Anh Tran");
+    const services = getTestServices();
+    await services.studentService.setDisplayName(olive.id, "Olive", olive.id);
+    await services.studentService.setDisplayName(ben.id, "Zed", ben.id);
+
+    // Nickname order is Olive, Zed (typed-name order would be Anh, Nguyen)
+    render(await StudentsPage({ searchParams: Promise.resolve({}) }));
+    expect(
+      screen.getAllByTestId("student-name").map((name) => name.textContent),
+    ).toEqual(["Olive", "Zed"]);
+    cleanup();
+
+    // The typed name finds the student, without accents or case
+    render(
+      await StudentsPage({ searchParams: Promise.resolve({ q: "NGUYEN" }) }),
+    );
+    expect(
+      screen.getAllByTestId("student-name").map((name) => name.textContent),
+    ).toEqual(["Olive"]);
+    cleanup();
+
+    // The nickname finds her too
+    render(await StudentsPage({ searchParams: Promise.resolve({ q: "zed" }) }));
+    expect(
+      screen.getAllByTestId("student-name").map((name) => name.textContent),
+    ).toEqual(["Zed"]);
+  });
+
   it("says '1 student' for one student and '0 students' for none in the subtitle", async () => {
     const empty = render(
       await StudentsPage({ searchParams: Promise.resolve({}) }),

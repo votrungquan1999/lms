@@ -59,6 +59,7 @@ export default async function StudentsPage({
     .filter(
       (student) =>
         matchesSearch(student.name, q) ||
+        matchesSearch(student.storedName, q) ||
         matchesSearch(`@${student.username}`, q),
     )
     .sort(

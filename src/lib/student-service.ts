@@ -27,8 +27,12 @@ export interface StudentDocument {
 export interface Student {
   id: string;
   username: string;
+  /** The shown name: the nickname, else the typed name, else the @username. */
   name: string;
+  /** The name stored when the account was made (typed by the teacher, or at sign-up); formal documents show it. */
+  storedName: string;
   displayName?: string | null;
+  createdBy: string;
   schoolIds: string[];
 }
 
@@ -42,6 +46,24 @@ export interface CreateStudentDocumentInput {
   createdBy: string;
 }
 
+/** Fields the shown student name is chosen from. */
+interface ShownNameSource {
+  displayName?: string | null;
+  name: string;
+  username: string;
+}
+
+/**
+ * The name teachers see: the nickname, else the typed name, else the
+ * @username. Blank or whitespace-only names count as unset.
+ * @param source - The stored name fields of one student.
+ */
+export function shownStudentName(source: ShownNameSource): string {
+  return (
+    source.displayName?.trim() || source.name.trim() || `@${source.username}`
+  );
+}
+
 /**
  * Maps a stored student document to the client-facing student.
  * @param doc - The stored student document.
@@ -50,8 +72,10 @@ export function toStudent(doc: StudentDocument): Student {
   return {
     id: doc.id,
     username: doc.username,
-    name: doc.name,
+    name: shownStudentName(doc),
+    storedName: doc.name,
     displayName: doc.displayName ?? null,
+    createdBy: doc.createdBy,
     schoolIds: doc.schoolIds ?? [],
   };
 }

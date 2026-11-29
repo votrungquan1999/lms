@@ -8,8 +8,25 @@ import {
 } from "src/tests/render-server-page";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ResultsReportPage from "../page";
+import type * as SelectionState from "../results-report-selection.state";
 
 vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
+
+const { providerStudents } = vi.hoisted(() => ({
+  providerStudents: [] as unknown[][],
+}));
+vi.mock("../results-report-selection.state", async (importOriginal) => {
+  const actual = await importOriginal<typeof SelectionState>();
+  return {
+    ...actual,
+    ResultsReportSelectionProvider: (
+      props: Parameters<typeof actual.ResultsReportSelectionProvider>[0],
+    ) => {
+      providerStudents.push(props.students);
+      return actual.ResultsReportSelectionProvider(props);
+    },
+  };
+});
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -64,6 +81,79 @@ describe("Feature: Export results lists the course's students in a stable order"
       "Amy @amy",
       "Bob @bob",
       "Zed @zed",
+    ]);
+  });
+
+  it("lists the name the teacher typed, in typed-name order, even when students have nicknames", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    // Nickname order (Ann, Zoe) is the reverse of typed-name order (Amy, Bob)
+    for (const [name, nickname] of [
+      ["Amy Typed", "Zoe"],
+      ["Bob Typed", "Ann"],
+    ]) {
+      const student = await services.studentService.createStudentDocument({
+        authUserId: `auth-${name}`,
+        username: name.slice(0, 3).toLowerCase(),
+        name,
+        createdBy: "admin",
+      });
+      await services.studentService.setDisplayName(
+        student.id,
+        nickname,
+        student.id,
+      );
+      await services.enrollmentService.enrollStudent(
+        course.id,
+        student.id,
+        "admin",
+      );
+    }
+
+    render(
+      await ResultsReportPage({
+        params: Promise.resolve({ courseId: course.id }),
+      }),
+    );
+
+    const radios = screen.getAllByRole("radio");
+    expect(radios.map((radio) => radio.parentElement?.textContent)).toEqual([
+      "Amy Typed @amy",
+      "Bob Typed @bob",
+    ]);
+  });
+
+  it("sends the browser only each student's id, typed name and username", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-amy",
+      username: "amy",
+      name: "Amy Typed",
+      createdBy: "admin",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin",
+    );
+
+    render(
+      await ResultsReportPage({
+        params: Promise.resolve({ courseId: course.id }),
+      }),
+    );
+
+    expect(providerStudents.at(-1)).toEqual([
+      { id: student.id, storedName: "Amy Typed", username: "amy" },
     ]);
   });
 });

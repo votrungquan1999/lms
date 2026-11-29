@@ -83,9 +83,10 @@ export default async function ResultsReportPage({
     await enrollmentService.listEnrollmentsByCourse(courseId);
 
   const studentService = await getStudentService(session.school.id);
-  // findByIds returns documents in storage order; sort by name, then id so equal names never swap
+  // Sorted by the typed name, which this formal export shows; id breaks ties so equal names never swap
   const students = (await studentService.findByIds(enrolledStudentIds)).sort(
-    (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
+    (a, b) =>
+      a.storedName.localeCompare(b.storedName) || a.id.localeCompare(b.id),
   );
 
   const testService = await getTestService(session.school.id);
@@ -103,7 +104,11 @@ export default async function ResultsReportPage({
 
       <ResultsReportSelectionProvider
         courseId={courseId}
-        students={students}
+        students={students.map(({ id, storedName, username }) => ({
+          id,
+          storedName,
+          username,
+        }))}
         tests={tests}
       >
         <div className="grid w-full max-w-5xl items-start gap-6 md:grid-cols-[300px_minmax(0,1fr)]">

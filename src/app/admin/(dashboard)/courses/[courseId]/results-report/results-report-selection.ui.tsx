@@ -49,7 +49,7 @@ export function StudentChoiceList({
         >
           <RadioGroupItem value={student.id} id={`student-${student.id}`} />
           <span className="min-w-0 wrap-anywhere">
-            <span className="font-medium">{student.name}</span>{" "}
+            <span className="font-medium">{student.storedName}</span>{" "}
             <span className="text-sm text-muted-foreground">
               @{student.username}
             </span>
@@ -117,7 +117,9 @@ export function ExportButton(): React.ReactNode {
     useResultsReportSelection();
 
   const isReady = selectedStudentId !== null && selectedTestIds.length > 0;
-  const studentName = students.find((s) => s.id === selectedStudentId)?.name;
+  const studentName = students.find(
+    (s) => s.id === selectedStudentId,
+  )?.storedName;
 
   function handleExport() {
     if (!isReady || selectedStudentId === null) return;
