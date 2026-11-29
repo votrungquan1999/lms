@@ -198,10 +198,8 @@ test.describe("LMS E2E Flow", () => {
       page.getByRole("heading", { name: "E2E Test Course" }),
     ).toBeVisible();
 
-    // And shows "No tests" since none have been created yet
-    await expect(
-      page.getByText("No tests available for this course yet"),
-    ).toBeVisible();
+    // And says there are no tests, since none have been created yet
+    await expect(page.getByText("No tests yet")).toBeVisible();
 
     await context.close();
   });
@@ -427,8 +425,11 @@ test.describe("LMS E2E Flow", () => {
       page.getByRole("heading", { name: "E2E Test Course" }),
     ).toBeVisible();
 
-    // Click the test (shown with "Not Started" status)
-    await page.getByText("E2E Midterm").click();
+    // Click the test (shown with "To do" status); the To do card repeats it, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: "E2E Midterm" })
+      .click();
     await expect(
       page.getByRole("heading", { name: "E2E Midterm" }),
     ).toBeVisible();
@@ -545,7 +546,10 @@ test.describe("LMS E2E Flow", () => {
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: "My courses" }) });
     await myCourses.getByText("E2E Test Course").click();
-    await page.getByText("E2E Midterm").click();
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: "E2E Midterm" })
+      .click();
     await expect(
       page.getByRole("heading", { name: "E2E Midterm" }),
     ).toBeVisible();

@@ -1,25 +1,24 @@
 import { Badge } from "src/components/ui/badge";
-import { TestStatus } from "src/lib/test-status-service";
+import { StudentWordTone } from "src/lib/student-status-words";
 
-type StatusVariant = "outline" | "warning" | "info" | "success";
-
-interface StatusConfig {
-  label: string;
-  variant: StatusVariant;
-}
-
-const statusConfig: Record<TestStatus, StatusConfig> = {
-  [TestStatus.NotStarted]: { label: "Not Started", variant: "outline" },
-  [TestStatus.InProgress]: { label: "In Progress", variant: "warning" },
-  [TestStatus.Submitted]: { label: "Submitted", variant: "info" },
-  [TestStatus.Graded]: { label: "Graded", variant: "success" },
-};
+const toneVariant = {
+  [StudentWordTone.Grey]: "secondary",
+  [StudentWordTone.Blue]: "info",
+  [StudentWordTone.Amber]: "warning",
+  [StudentWordTone.Green]: "success",
+} as const;
 
 /**
- * Renders a colored badge for a test's status using semantic Badge variants.
- * @param status - The test status to display.
+ * A colored badge for a student status word.
+ * @param label - The status word to show.
+ * @param tone - The word's colour.
  */
-export function StatusBadge({ status }: { status: TestStatus }) {
-  const { label, variant } = statusConfig[status];
-  return <Badge variant={variant}>{label}</Badge>;
+export function StatusBadge({
+  label,
+  tone,
+}: {
+  label: string;
+  tone: StudentWordTone;
+}) {
+  return <Badge variant={toneVariant[tone]}>{label}</Badge>;
 }

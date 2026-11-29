@@ -40,13 +40,14 @@ export async function addTest(
   title: string,
   options: {
     questions?: number;
+    description?: string;
     timeLimitMinutes?: number;
     isPractice?: boolean;
   } = {},
 ) {
   const test = await services.testService.createTest(courseId, {
     title,
-    description: "",
+    description: options.description ?? "",
     createdBy: "admin-1",
     showGradeAfterSubmit: false,
     ...(options.timeLimitMinutes !== undefined && {

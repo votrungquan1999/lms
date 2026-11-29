@@ -130,7 +130,11 @@ test.describe("Answer Reveal — plain mode", () => {
     await expect(
       page.getByRole("heading", { name: COURSE_TITLE }),
     ).toBeVisible();
-    await page.getByText(TEST_TITLE).click();
+    // The To do card repeats a test still to do, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: TEST_TITLE })
+      .click();
 
     await page
       .getByPlaceholder("Type your answer here...")
@@ -191,7 +195,11 @@ test.describe("Answer Reveal — plain mode", () => {
     await expect(
       page.getByRole("heading", { name: COURSE_TITLE }),
     ).toBeVisible();
-    await page.getByText(TEST_TITLE).click();
+    // The To do card repeats a test still to do, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: TEST_TITLE })
+      .click();
 
     // Plain mode: the question's authored Model Answer, written out as text.
     await expect(page.getByText("Correct Answer", { exact: true })).toBeVisible(
@@ -317,7 +325,11 @@ test.describe("Answer Reveal — diff mode", () => {
     await expect(
       page.getByRole("heading", { name: COURSE_TITLE }),
     ).toBeVisible();
-    await page.getByText(TEST_TITLE).click();
+    // The To do card repeats a test still to do, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: TEST_TITLE })
+      .click();
 
     await page
       .getByPlaceholder("Type your answer here...")
@@ -379,7 +391,11 @@ test.describe("Answer Reveal — diff mode", () => {
     await expect(
       page.getByRole("heading", { name: COURSE_TITLE }),
     ).toBeVisible();
-    await page.getByText(TEST_TITLE).click();
+    // The To do card repeats a test still to do, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: TEST_TITLE })
+      .click();
 
     // Diff mode: the student-vs-solution comparison.
     await expect(page.getByText("Diff Comparison")).toBeVisible({

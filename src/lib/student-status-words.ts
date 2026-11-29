@@ -7,11 +7,22 @@ import { TestStatus } from "src/lib/test-status-service";
 export enum StudentWordTone {
   Grey = "grey",
   Blue = "blue",
+  Amber = "amber",
+  Green = "green",
 }
 
 export enum StudentAction {
   Start = "Start",
   Continue = "Continue",
+  Open = "Open",
+  SeeResult = "See result",
+}
+
+/** Which course page count a row falls under; null for a handed-in practice test or a test with no questions. */
+export enum CourseRowGroup {
+  ToDo = "todo",
+  Waiting = "waiting",
+  Graded = "graded",
 }
 
 /** What a student sees on a home row for a test still to do. */
@@ -38,6 +49,17 @@ export function isToDo(
   );
 }
 
+/** Continue for a test in progress, unless its timed start page will show; else Start. */
+function startOrContinue(
+  pair: PairGradingResult,
+  test: TestGradingCounts,
+): StudentAction {
+  const gateShows = test.timeLimitMinutes !== null && !pair.started;
+  return gateShows || pair.status !== TestStatus.InProgress
+    ? StudentAction.Start
+    : StudentAction.Continue;
+}
+
 /**
  * The status word and action of a test the student still has to do.
  * @param pair - The student's pair for the test.
@@ -47,13 +69,11 @@ export function toDoWord(
   pair: PairGradingResult,
   test: TestGradingCounts,
 ): ToDoWord {
-  // A timed test with no start row shows the start page, so its action is Start
-  const gateShows = test.timeLimitMinutes !== null && !pair.started;
   if (pair.status === TestStatus.InProgress) {
     return {
       label: `In progress · ${pair.answeredCount} of ${test.questionCount} answered`,
       tone: StudentWordTone.Blue,
-      action: gateShows ? StudentAction.Start : StudentAction.Continue,
+      action: startOrContinue(pair, test),
     };
   }
   return {
@@ -61,4 +81,116 @@ export function toDoWord(
     tone: StudentWordTone.Grey,
     action: StudentAction.Start,
   };
+}
+
+/** What a student sees in a course page row: status word, score cell, action. */
+export interface CourseRowWord {
+  label: string;
+  tone: StudentWordTone;
+  action: StudentAction;
+  /** "91 / 100", "No grade" or "—". */
+  score: string;
+  group: CourseRowGroup | null;
+}
+
+/**
+ * The words of one course page row. A score shows only when `visibleScore` is
+ * given, which the caller takes from the results the student may see.
+ * @param pair - The student's pair for the test.
+ * @param test - The test's counts.
+ * @param visibleScore - The whole-number score the student may see, or null.
+ */
+export function courseRowWord(
+  pair: PairGradingResult,
+  test: TestGradingCounts,
+  visibleScore: number | null,
+): CourseRowWord {
+  const scoreCell = visibleScore === null ? "—" : `${visibleScore} / 100`;
+  // An open redo beats every other word and keeps the old score only when it was released
+  if (pair.redoRequested) {
+    return {
+      label: "Redo requested",
+      tone: StudentWordTone.Amber,
+      action: startOrContinue(pair, test),
+      score: scoreCell,
+      group: CourseRowGroup.ToDo,
+    };
+  }
+  if (test.questionCount === 0) {
+    return {
+      label: "Not started",
+      tone: StudentWordTone.Grey,
+      action: StudentAction.Open,
+      score: "—",
+      group: null,
+    };
+  }
+  if (pair.submittedAt === null) {
+    const word = toDoWord(pair, test);
+    return {
+      label: word.label.replace(" answered", ""),
+      tone: word.tone,
+      action: word.action,
+      score: "—",
+      group: CourseRowGroup.ToDo,
+    };
+  }
+  if (test.isPractice) {
+    return {
+      label: "Submitted · practice",
+      tone: StudentWordTone.Grey,
+      action: StudentAction.Open,
+      score: "No grade",
+      group: null,
+    };
+  }
+  if (visibleScore !== null) {
+    return {
+      label: "Graded",
+      tone: StudentWordTone.Green,
+      action: StudentAction.SeeResult,
+      score: scoreCell,
+      group: CourseRowGroup.Graded,
+    };
+  }
+  return {
+    label: "Submitted — waiting for grades",
+    tone: StudentWordTone.Amber,
+    action: StudentAction.Open,
+    score: "—",
+    group: CourseRowGroup.Waiting,
+  };
+}
+
+/**
+ * The header badge of a test page: the same words a course row uses, for the
+ * student-facing status.
+ * @param status - The student-facing status (Graded only when grades are visible).
+ * @param isPractice - Whether the test is a practice test.
+ * @param questionCount - The test's live question count.
+ */
+export function headerWord(
+  status: TestStatus,
+  isPractice: boolean,
+  questionCount: number,
+): { label: string; tone: StudentWordTone } {
+  // A test with no questions is never to do, as its course row says
+  if (questionCount === 0) {
+    return { label: "Not started", tone: StudentWordTone.Grey };
+  }
+  switch (status) {
+    case TestStatus.NotStarted:
+      return { label: "To do", tone: StudentWordTone.Grey };
+    case TestStatus.InProgress:
+      return { label: "In progress", tone: StudentWordTone.Blue };
+    case TestStatus.Submitted:
+      return isPractice
+        ? { label: "Submitted · practice", tone: StudentWordTone.Grey }
+        : {
+            label: "Submitted — waiting for grades",
+            tone: StudentWordTone.Amber,
+          };
+    case TestStatus.Graded:
+      return { label: "Graded", tone: StudentWordTone.Green };
+  }
 }

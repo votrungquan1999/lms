@@ -570,7 +570,7 @@ describe("Feature: Student test page — Graded reads as Submitted until grades 
     return { services, course, test, student };
   }
 
-  it("shows the 'Submitted' status badge, not 'Graded', while grades are withheld from the student", async () => {
+  it("shows the 'Submitted — waiting for grades' status badge, not 'Graded', while grades are withheld from the student", async () => {
     const { course, test, student } = await seedInternallyGradedScenario({
       showGradeAfterSubmit: false,
     });
@@ -584,7 +584,9 @@ describe("Feature: Student test page — Graded reads as Submitted until grades 
     });
     render(ui);
 
-    expect(screen.getByText("Submitted")).toBeInTheDocument();
+    expect(
+      screen.getByText("Submitted — waiting for grades"),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Graded")).not.toBeInTheDocument();
   });
 
@@ -607,7 +609,9 @@ describe("Feature: Student test page — Graded reads as Submitted until grades 
     render(ui);
 
     expect(screen.getByText("Graded")).toBeInTheDocument();
-    expect(screen.queryByText("Submitted")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Submitted — waiting for grades"),
+    ).not.toBeInTheDocument();
     expect(screen.getByText(/80\s*\/\s*100/)).toBeInTheDocument();
   });
 });

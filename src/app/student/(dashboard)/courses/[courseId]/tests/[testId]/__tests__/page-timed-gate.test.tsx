@@ -199,7 +199,7 @@ describe("Student timed test — Start gate", () => {
     expect(field?.value).toBe(TEST_SCHOOL_ID);
   });
 
-  it("reads 'In Progress' once a timed test has been started, before the student has answered anything", async () => {
+  it("reads 'In progress' once a timed test has been started, before the student has answered anything", async () => {
     // Given a timed test the student has already started but not answered.
     const { courseId, testId, studentId, s } = await seedTest(30);
     await s.testStartService.recordStart(testId, studentId, new Date());
@@ -211,8 +211,8 @@ describe("Student timed test — Start gate", () => {
     });
     render(ui);
 
-    // Then the status badge reads In Progress, not Not Started.
-    expect(screen.getByText("In Progress")).toBeInTheDocument();
+    // Then the status badge reads In progress, not To do.
+    expect(screen.getByText("In progress")).toBeInTheDocument();
   });
 
   it("renders a live countdown once a timed test has been started", async () => {
@@ -304,7 +304,9 @@ describe("Student timed test — Start gate", () => {
 
     // Then their saved answer and Submitted badge show, with no Start control
     expect(screen.getByText("four")).toBeInTheDocument();
-    expect(screen.getByText("Submitted")).toBeInTheDocument();
+    expect(
+      screen.getByText("Submitted — waiting for grades"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /start/i }),
     ).not.toBeInTheDocument();

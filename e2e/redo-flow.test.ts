@@ -140,7 +140,11 @@ test.describe("Redo Flow", () => {
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: "My courses" }) });
     await myCourses.getByRole("link", { name: /Redo Flow Course/ }).click();
-    await page.getByRole("link", { name: TEST_TITLE_RE }).click();
+    // The To do card repeats a test still to do, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: TEST_TITLE_RE })
+      .click();
     await expect(page.getByRole("heading", { name: TEST_TITLE })).toBeVisible({
       timeout: 10000,
     });
@@ -243,7 +247,11 @@ test.describe("Redo Flow", () => {
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: "My courses" }) });
     await myCourses.getByRole("link", { name: /Redo Flow Course/ }).click();
-    await page.getByRole("link", { name: TEST_TITLE_RE }).click();
+    // The To do card repeats a test under a redo, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: TEST_TITLE_RE })
+      .click();
     await expect(page.getByRole("heading", { name: TEST_TITLE })).toBeVisible({
       timeout: 10000,
     });
@@ -300,7 +308,11 @@ test.describe("Redo Flow", () => {
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: "My courses" }) });
     await myCourses.getByRole("link", { name: /Redo Flow Course/ }).click();
-    await page.getByRole("link", { name: TEST_TITLE_RE }).click();
+    // The To do card repeats a test under a redo, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: TEST_TITLE_RE })
+      .click();
     await expect(page.getByRole("heading", { name: TEST_TITLE })).toBeVisible({
       timeout: 10000,
     });

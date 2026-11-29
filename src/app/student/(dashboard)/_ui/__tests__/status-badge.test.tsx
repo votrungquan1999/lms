@@ -1,28 +1,24 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
-import { TestStatus } from "src/lib/test-status-service";
+import { StudentWordTone } from "src/lib/student-status-words";
 import { describe, expect, it } from "vitest";
 import { StatusBadge } from "../status-badge.ui";
 
-describe("Feature: StatusBadge maps test status to label and color variant", () => {
-  it("should render each status with its label and semantic Badge variant", () => {
+describe("Feature: StatusBadge maps a status word's tone to a color variant", () => {
+  it("should render each tone with its semantic Badge variant", () => {
     const cases = [
+      { tone: StudentWordTone.Grey, label: "To do", variant: "secondary" },
+      { tone: StudentWordTone.Blue, label: "In progress", variant: "info" },
       {
-        status: TestStatus.NotStarted,
-        label: "Not Started",
-        variant: "outline",
-      },
-      {
-        status: TestStatus.InProgress,
-        label: "In Progress",
+        tone: StudentWordTone.Amber,
+        label: "Submitted — waiting for grades",
         variant: "warning",
       },
-      { status: TestStatus.Submitted, label: "Submitted", variant: "info" },
-      { status: TestStatus.Graded, label: "Graded", variant: "success" },
+      { tone: StudentWordTone.Green, label: "Graded", variant: "success" },
     ];
 
-    for (const { status, label, variant } of cases) {
-      const { unmount } = render(<StatusBadge status={status} />);
+    for (const { tone, label, variant } of cases) {
+      const { unmount } = render(<StatusBadge label={label} tone={tone} />);
       const badge = screen.getByText(label);
       expect(badge.getAttribute("data-variant")).toBe(variant);
       unmount();

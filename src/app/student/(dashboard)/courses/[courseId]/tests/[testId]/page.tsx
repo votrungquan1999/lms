@@ -30,6 +30,7 @@ import {
   getTestStatusService,
   getTestSubmissionService,
 } from "src/lib/services-singleton";
+import { headerWord } from "src/lib/student-status-words";
 import { PageHeader } from "../../../../_ui/page-header.ui";
 import { StatusBadge } from "../../../../_ui/status-badge.ui";
 import { TestCountdown } from "./countdown.state";
@@ -281,7 +282,9 @@ export default async function StudentTestDetailPage({
         description={test.description}
       >
         <div className="flex items-center gap-2">
-          <StatusBadge status={displayStatus} />
+          <StatusBadge
+            {...headerWord(displayStatus, test.isPractice, questions.length)}
+          />
         </div>
 
         {activeRedoRequest && (

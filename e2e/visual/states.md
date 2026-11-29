@@ -161,7 +161,8 @@ identically, so the tour skips the answering steps when it is already there.
 - [T1] student/phone-menu-sheet: at 390x844 (own `390x844` folder) the phone top bar's menu button open — the bottom sheet with the name, @username and school, My courses, Your name and Sign out; the Switch school list shows only for a student in 2+ schools, which the seeded student is not
 - [T1] student/profile: the Your name page — name field pre-filled with the name teachers see, read-only username, how the student signs in, the "Your teacher sees" preview, Save and Cancel
 - [T1] student/results: the All results page with four released results, newest release first — breadcrumb "My courses / All results", one row each with score / 100, test name, course and "See result ›" (the tour adds the four results for the snap and removes them)
-- [T1] student/course-tests-list: course detail listing its tests with per-test status badges (includes the long-title scratch test the `tests` tour leaves behind)
+- [T1] student/course-tests-list: course detail with its subtitle counts, the To do card, and All tests rows (title with tags and meta, status word, score, one action); includes the long-title scratch test the `tests` tour leaves behind
+- [T1] student/course-empty: a course with no tests — "0 tests", "No tests yet", the sentence about where a new test shows, and "Back to My courses" (the tour adds the course and removes it)
 
 ### Taking a test (seed-test-visible, 3 questions, untouched)
 

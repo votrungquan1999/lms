@@ -1,54 +1,88 @@
-import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "src/components/ui/badge";
-import { Card, CardHeader, CardTitle } from "src/components/ui/card";
-import type { TestStatus } from "src/lib/test-status-service";
+import { Button } from "src/components/ui/button";
+import type {
+  CourseRowGroup,
+  StudentWordTone,
+} from "src/lib/student-status-words";
 import { StatusBadge } from "../../_ui/status-badge.ui";
 
-/**
- * A single test row in the course detail list: title, question count, optional
- * description, status badge, and (when graded) the average score.
- * @param title - Test title.
- * @param questionCount - Number of questions in the test.
- * @param description - Optional test description.
- * @param status - The student's status for this test.
- * @param averageScore - Average score when graded, otherwise null.
- */
-export function TestRow({
-  title,
-  questionCount,
-  description,
-  status,
-  averageScore,
-}: {
+/** One test of the course as the page lists it. */
+export interface CourseRowData {
+  testId: string;
+  courseId: string;
   title: string;
-  questionCount: number;
-  description?: string | null;
-  status: TestStatus;
-  averageScore: number | null;
-}) {
+  /** "30 questions · 20 single choice · 10 written". */
+  meta: string;
+  timeLimitMinutes: number | null;
+  isPractice: boolean;
+  hasNoQuestions: boolean;
+  label: string;
+  tone: StudentWordTone;
+  action: string;
+  /** "91 / 100", "No grade" or "—". */
+  score: string;
+  group: CourseRowGroup | null;
+}
+
+/** Columns shared by the header and every row: title, status, score, action. */
+export const ROW_COLUMNS = "md:grid-cols-[1fr_236px_88px_120px]";
+
+/**
+ * A test row: the title (the row's one link named by it), its tags and meta, the
+ * status word, the score and the one action link.
+ * @param row - The row's data.
+ */
+export function TestRow({ row }: { row: CourseRowData }) {
+  const href = `/student/courses/${row.courseId}/tests/${row.testId}`;
   return (
-    <Card
-      size="sm"
-      className="transition-all hover:border-primary/40 hover:shadow-sm"
+    <li
+      className={`grid min-h-18 items-center gap-x-4 gap-y-2 px-4 py-3 ${ROW_COLUMNS}`}
     >
-      <CardHeader>
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <CardTitle className="text-lg">{title}</CardTitle>
-            <p className="text-xs text-muted-foreground">
-              {questionCount} question{questionCount !== 1 ? "s" : ""}
-              {description && ` · ${description}`}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <StatusBadge status={status} />
-            {averageScore !== null && (
-              <Badge variant="outline">{averageScore.toFixed(0)}/100</Badge>
-            )}
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </div>
+      <div className="min-w-0 space-y-0.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={href}
+            className="font-medium wrap-anywhere hover:underline"
+          >
+            {row.title}
+          </Link>
+          {row.timeLimitMinutes !== null && (
+            <Badge variant="outline">Timed {row.timeLimitMinutes} min</Badge>
+          )}
+          {row.isPractice && <Badge variant="outline">Practice</Badge>}
+          {row.hasNoQuestions && (
+            <Badge variant="outline">No questions yet</Badge>
+          )}
         </div>
-      </CardHeader>
-    </Card>
+        <p className="text-sm text-muted-foreground">{row.meta}</p>
+      </div>
+      <div>
+        <StatusBadge label={row.label} tone={row.tone} />
+      </div>
+      <p
+        className={`text-sm ${row.score.includes("/") ? "font-semibold" : "text-muted-foreground"}`}
+      >
+        {row.score}
+      </p>
+      <Button asChild className="min-h-11 w-full md:min-w-24">
+        <Link href={href}>{row.action}</Link>
+      </Button>
+    </li>
+  );
+}
+
+/** The column titles above the rows; the phone has no columns, so it hides them. */
+export function TestsColumnHeader({ total }: { total: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`hidden gap-x-4 border-b bg-background px-4 py-2 text-xs font-medium text-muted-foreground uppercase md:grid ${ROW_COLUMNS}`}
+    >
+      <span>Test · All tests ({total})</span>
+      <span>Status</span>
+      <span>Score</span>
+      <span />
+    </div>
   );
 }

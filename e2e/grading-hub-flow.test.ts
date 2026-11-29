@@ -125,7 +125,11 @@ test.describe("Grading Hub Flow", () => {
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: "My courses" }) });
     await myCourses.getByRole("link", { name: /Grading Hub Course/ }).click();
-    await page.getByRole("link", { name: TEST_TITLE_RE }).click();
+    // The To do card repeats the test, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: TEST_TITLE_RE })
+      .click();
     await expect(page.getByRole("heading", { name: TEST_TITLE })).toBeVisible({
       timeout: 10000,
     });

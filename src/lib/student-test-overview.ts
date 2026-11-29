@@ -60,18 +60,21 @@ function newestFirst<T extends { createdAt: Date }>(
  * @param schoolId - The verified session's school.
  * @param studentId - The verified session's student.
  * @param now - The clock for the whole read.
+ * @param courseId - Narrows the read to one course when given.
  */
 export async function loadStudentTestOverview(
   schoolId: string,
   studentId: string,
   now: Date,
+  courseId?: string,
 ): Promise<StudentTestOverview> {
+  const only = { studentId, ...(courseId !== undefined && { courseId }) };
   const [countService, studentService] = await Promise.all([
     getGradingCountService(schoolId),
     getStudentService(schoolId),
   ]);
   let [counts, [student]] = await Promise.all([
-    countService.getCounts(now, { studentId }),
+    countService.getCounts(now, only),
     studentService.findByIds([studentId]),
   ]);
 
@@ -84,7 +87,7 @@ export async function loadStudentTestOverview(
         submissionService.handInIfExpired(p.testId, studentId),
       ),
     );
-    counts = await countService.getCounts(now, { studentId });
+    counts = await countService.getCounts(now, only);
   }
 
   // Only courses the student is enrolled in have a student count
@@ -205,4 +208,19 @@ export function waitingList(
 export const getStudentTestOverview = cache(
   async (schoolId: string, studentId: string): Promise<StudentTestOverview> =>
     loadStudentTestOverview(schoolId, studentId, new Date()),
+);
+
+/**
+ * One course of the student's overview, read once per server render.
+ * @param schoolId - The verified session's school.
+ * @param studentId - The verified session's student.
+ * @param courseId - The course the page shows.
+ */
+export const getStudentCourseOverview = cache(
+  async (
+    schoolId: string,
+    studentId: string,
+    courseId: string,
+  ): Promise<StudentTestOverview> =>
+    loadStudentTestOverview(schoolId, studentId, new Date(), courseId),
 );

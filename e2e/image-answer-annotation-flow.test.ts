@@ -130,7 +130,11 @@ test.describe("Image-answer + annotation flow", () => {
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: "My courses" }) });
     await myCourses.getByRole("link", { name: COURSE_TITLE_RE }).click();
-    await page.getByRole("link", { name: TEST_TITLE_RE }).click();
+    // The To do card repeats the test, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: TEST_TITLE_RE })
+      .click();
 
     // Upload a photo and submit. On success `AnswerForm` flips straight to its
     // read-only view in the same render, so the transient success message

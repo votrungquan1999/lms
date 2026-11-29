@@ -17,6 +17,8 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { chooseAddQuestionItem } from "../add-question-dialog";
 import {
+  enroll,
+  insertCourse,
   insertGrade,
   insertQuestion,
   insertSubmission,
@@ -83,6 +85,7 @@ const RESULTS_SOURCES = [
 const COURSE_SOURCES = [
   "src/app/student/(dashboard)/courses/[courseId]/page.tsx",
   "src/app/student/(dashboard)/courses/[courseId]/test-row.ui.tsx",
+  "src/app/student/(dashboard)/courses/[courseId]/course-to-do.ui.tsx",
   "src/app/student/(dashboard)/_ui/status-badge.ui.tsx",
   ...SHELL_SOURCES,
 ];
@@ -308,9 +311,39 @@ test("student: course detail listing its tests", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Sandbox: Fundamentals", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText(VISIBLE_TEST_TITLE)).toBeVisible();
-  await expect(page.getByText(HIDDEN_TEST_TITLE)).toBeVisible();
+  // A test still to do shows in To do and in All tests, so look in All tests
+  const allTests = page.getByRole("region", { name: /All tests/ });
+  await expect(allTests.getByText(VISIBLE_TEST_TITLE)).toBeVisible();
+  await expect(allTests.getByText(HIDDEN_TEST_TITLE)).toBeVisible();
   await snap(page, "student/course-tests-list", { sources: COURSE_SOURCES });
+});
+
+test("student: a course with no tests says so", async ({ page }) => {
+  // The seeded student has no empty course, so this test adds one and removes it after the snap
+  let courseId = "";
+  await withDb(async (db) => {
+    const student = await db
+      .collection("student")
+      .findOne({ username: "visual-student" });
+    const sandbox = await db.collection("course").findOne({ id: COURSE_ID });
+    if (!student || !sandbox)
+      throw new Error("Visual student or course missing");
+    courseId = await insertCourse(db, {
+      title: "[student] Robotics Club",
+      schoolId: sandbox.schoolId as string,
+    });
+    await enroll(db, { courseId, studentId: student.id as string });
+  });
+  try {
+    await page.goto(`/student/courses/${courseId}`);
+    await expect(page.getByText("No tests yet")).toBeVisible();
+    await snap(page, "student/course-empty", { sources: COURSE_SOURCES });
+  } finally {
+    await withDb(async (db) => {
+      await db.collection("enrollment").deleteMany({ courseId });
+      await db.collection("course").deleteOne({ id: courseId });
+    });
+  }
 });
 
 test("student: test on first open, nothing answered", async ({ page }) => {

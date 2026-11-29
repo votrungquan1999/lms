@@ -128,7 +128,11 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
     await expect(
       page.getByRole("heading", { name: "EC Delayed Course" }),
     ).toBeVisible();
-    await page.getByText("EC Delayed Test").click();
+    // The To do card repeats a test still to do, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: "EC Delayed Test" })
+      .click();
 
     const q1Card = page
       .locator("div[data-slot='card']")
@@ -169,7 +173,11 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
     await expect(
       page.getByRole("heading", { name: "EC Delayed Course" }),
     ).toBeVisible();
-    await page.getByText("EC Delayed Test").click();
+    // The To do card repeats a test still to do, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: "EC Delayed Test" })
+      .click();
 
     // Then: still sees "waiting to be graded" (no score visible)
     await expect(
@@ -227,7 +235,11 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
     await expect(
       page.getByRole("heading", { name: "EC Delayed Course" }),
     ).toBeVisible();
-    await page.getByText("EC Delayed Test").click();
+    // The To do card repeats a test still to do, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: "EC Delayed Test" })
+      .click();
 
     // Then: student now sees the score (100 for correct MC answer)
     await expect(page.getByText("Average Score: 100.0 / 100")).toBeVisible({
@@ -428,7 +440,11 @@ test.describe("MC Edge Cases — Partial correct multi-select", () => {
     await expect(
       page.getByRole("heading", { name: "EC Partial Course" }),
     ).toBeVisible();
-    await page.getByText("EC Partial Test").click();
+    // The To do card repeats a test still to do, so open it from All tests
+    await page
+      .getByRole("region", { name: /All tests/ })
+      .getByRole("link", { name: "EC Partial Test" })
+      .click();
 
     // Then: sees their partial score — 50/100 (1 of 2 correct, no wrong selections)
     await expect(page.getByText("Average Score: 50.0 / 100")).toBeVisible({

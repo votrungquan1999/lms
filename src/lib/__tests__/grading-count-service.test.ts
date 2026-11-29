@@ -209,6 +209,7 @@ function seeds(db: Db) {
       testId: string,
       studentId: string,
       resolvedAt: Date | null = null,
+      fields: Partial<RedoRequestDocument> = {},
     ) {
       await db.collection<RedoRequestDocument>("redo_request").insertOne({
         id: id(),
@@ -217,6 +218,7 @@ function seeds(db: Db) {
         requestedBy: "seed",
         requestedAt: new Date(),
         resolvedAt,
+        ...fields,
       });
     },
   };
@@ -1164,6 +1166,64 @@ describe("GradingCountService", () => {
     },
   );
   dbIt(
+    "sends the same reads for one course of a student with 3 tests as for one with 30",
+    async ({ db }) => {
+      // Given two students, each enrolled in a course whose tests they have answered and handed in
+      const seed = seeds(db);
+      const seedStudent = async (name: string, testCount: number) => {
+        const course = await seed.course(name);
+        const student = await seed.student(name);
+        await seed.enroll(course, student);
+        for (let i = 0; i < testCount; i++) {
+          const test = await seed.test(course, { title: `${name} ${i}` });
+          const q = await seed.question(test);
+          await seed.answer(test, q, student);
+          await seed.handIn(test, student);
+          await seed.grade(test, q, student);
+        }
+        return { student, course };
+      };
+      const few = await seedStudent("Few", 3);
+      const many = await seedStudent("Many", 30);
+      // Few is also in Many's course, so only the course filter keeps her to her 3 tests
+      await seed.enroll(many.course, few.student);
+
+      // When each is counted through a client that counts the commands it sends
+      const monitored = new MongoClient(
+        process.env.MONGODB_URI ?? "mongodb://localhost:27017",
+        { monitorCommands: true },
+      );
+      await monitored.connect();
+      const commandsFor = async (studentId: string, courseId: string) => {
+        const started: string[] = [];
+        // getMore only pages a big result; each query sends one find or aggregate
+        monitored.on("commandStarted", (e) => {
+          if (e.commandName !== "getMore") started.push(e.commandName);
+        });
+        const { pairs } = await new GradingCountService(
+          monitored.db(db.databaseName),
+          TEST_SCHOOL_ID,
+        ).getCounts(new Date(), { studentId, courseId });
+        monitored.removeAllListeners("commandStarted");
+        return { started, pairCount: pairs.length };
+      };
+      let fewRead: Awaited<ReturnType<typeof commandsFor>>;
+      let manyRead: Awaited<ReturnType<typeof commandsFor>>;
+      try {
+        fewRead = await commandsFor(few.student, few.course);
+        manyRead = await commandsFor(many.student, many.course);
+      } finally {
+        await monitored.close();
+      }
+
+      // Then both send the same commands, and only a handful
+      expect(fewRead.pairCount).toBe(3);
+      expect(manyRead.pairCount).toBe(30);
+      expect(manyRead.started.length).toBe(fewRead.started.length);
+      expect(fewRead.started.length).toBeLessThanOrEqual(12);
+    },
+  );
+  dbIt(
     "reads a test saved before time limits existed as untimed",
     async ({ db }) => {
       // Given a test document with no timeLimitMinutes field at all
@@ -1227,65 +1287,53 @@ describe("GradingCountService", () => {
     },
   );
   dbIt(
-    "judges a held hand-in only by the answers saved before it, so a question first answered during the redo cannot drop its score",
+    "gives a held pair the hand-in saved on her newest open redo request, whatever the live grades say, and none for a request saved without one",
     async ({ db }) => {
-      // Given a test with two questions whose grades are released, and a hand-in that left the second blank
+      // Given two handed-in, graded tests with an open redo each
       const seed = seeds(db);
       const course = await seed.course("Course");
-      const released = await seed.test(course, {
-        title: "Released",
-        gradesReleasedAt: new Date(),
-      });
-      const hidden = await seed.test(course, { title: "Hidden" });
-      const ungraded = await seed.test(course, {
-        title: "Ungraded",
-        gradesReleasedAt: new Date(),
-      });
+      const saved = await seed.test(course, { title: "Saved" });
+      const unsaved = await seed.test(course, { title: "Unsaved" });
       const student = await seed.student("Ann");
       await seed.enroll(course, student);
       const handedInAt = new Date(Date.now() - 30 * MINUTE);
-      const beforeHandIn = new Date(Date.now() - 40 * MINUTE);
-      for (const test of [released, hidden, ungraded]) {
-        const q1 = await seed.question(test);
-        const q2 = await seed.question(test, { order: 2 });
-        await seed.answer(test, q1, student, undefined, beforeHandIn);
+      for (const test of [saved, unsaved]) {
+        const q = await seed.question(test);
+        await seed.answer(test, q, student, undefined, handedInAt);
         await seed.handIn(test, student, { submittedAt: handedInAt });
-        if (test !== ungraded)
-          await seed.grade(test, q1, student, { score: 100 });
-        // The redo is open and she answers the question she left blank
-        await seed.redo(test, student);
-        await seed.answer(test, q2, student);
+        await seed.grade(test, q, student, { score: 30 });
       }
+      // And the first test's newest request saved its hand-in at 84, over an older one saved at 50
+      const older = new Date(Date.now() - 20 * MINUTE);
+      const held = (score: number) => ({
+        submittedAt: handedInAt,
+        status: TestStatus.Graded,
+        score,
+      });
+      await seed.redo(saved, student, null, {
+        requestedAt: older,
+        held: held(50),
+      });
+      await seed.redo(saved, student, null, { held: held(84) });
+      // And the second test's request was saved before hand-ins were kept
+      await seed.redo(unsaved, student);
 
       // When the counts are read for her
       const { pairs } = await new GradingCountService(
         db,
         TEST_SCHOOL_ID,
       ).getCounts(new Date(), { studentId: student });
-      const detailOf = (test: string) =>
-        pairs.find((p) => p.testId === test)?.detail;
+      const pairOf = (test: string) => pairs.find((p) => p.testId === test);
 
-      // Then she is back to In progress on each, but the released hand-in still reads Graded and released with its score
-      expect(pairs.map((p) => p.status)).toEqual([
-        TestStatus.InProgress,
-        TestStatus.InProgress,
-        TestStatus.InProgress,
-      ]);
-      expect(detailOf(released)).toMatchObject({
-        heldStatus: TestStatus.Graded,
-        heldReleased: true,
-        score: 50,
+      // Then both read In progress, the first holds the saved 84 and the live 30 stays the live score
+      expect(pairOf(saved)?.status).toBe(TestStatus.InProgress);
+      expect(pairOf(saved)?.detail).toMatchObject({
+        score: 30,
+        held: held(84),
       });
-      // And a held hand-in whose grades were never opened is Graded but not released
-      expect(detailOf(hidden)).toMatchObject({
-        heldStatus: TestStatus.Graded,
-        heldReleased: false,
-      });
-      // And a held hand-in with an answer still waiting for its grade is Submitted
-      expect(detailOf(ungraded)).toMatchObject({
-        heldStatus: TestStatus.Submitted,
-        heldReleased: false,
-      });
+      // And the request without a saved hand-in holds nothing
+      expect(pairOf(unsaved)?.status).toBe(TestStatus.InProgress);
+      expect(pairOf(unsaved)?.detail?.held).toBeNull();
     },
   );
 });
