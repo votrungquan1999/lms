@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
-import { questionAnchorId } from "./question-anchor";
 import { NavigatorFoldProvider } from "./question-navigator.state";
 import {
   NavigatorBar,
-  NavigatorBox,
-  NavigatorBoxes,
   NavigatorCount,
   NavigatorFoldPanel,
   NavigatorFoldToggle,
   NavigatorLegend,
+  NavigatorQuestionBoxes,
   NavigatorSummary,
   NavigatorTitle,
 } from "./question-navigator.ui";
@@ -65,21 +63,12 @@ export function QuestionNavigator({
         </NavigatorSummary>
         <NavigatorFoldPanel>
           <NavigatorLegend />
-          <NavigatorBoxes>
-            {questions.map((q) => {
-              const answered = answeredIds.has(q.id);
-              return (
-                <NavigatorBox
-                  key={q.id}
-                  href={`#${questionAnchorId(q.order)}`}
-                  label={`Question ${q.order}, ${answered ? "answered" : "not answered"}`}
-                  answered={answered}
-                >
-                  {q.order}
-                </NavigatorBox>
-              );
-            })}
-          </NavigatorBoxes>
+          <NavigatorQuestionBoxes
+            questions={questions}
+            answeredIds={questions
+              .filter((q) => answeredIds.has(q.id))
+              .map((q) => q.id)}
+          />
         </NavigatorFoldPanel>
       </NavigatorBar>
     </NavigatorFoldProvider>

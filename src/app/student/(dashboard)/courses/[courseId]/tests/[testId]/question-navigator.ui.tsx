@@ -4,8 +4,16 @@ import { ChevronDown } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { Button } from "src/components/ui/button";
 import { cn } from "src/lib/utils";
-import { usePublishJumpOffset } from "./question-jump-offset.state";
-import { useNavigatorFold } from "./question-navigator.state";
+import { questionAnchorId } from "./question-anchor";
+import {
+  JumpOffsetProvider,
+  useJumpOffset,
+  usePublishJumpOffset,
+} from "./question-jump-offset.state";
+import {
+  useCurrentQuestion,
+  useNavigatorFold,
+} from "./question-navigator.state";
 
 /**
  * The bar itself: pinned under the student top bar while the student scrolls.
@@ -13,7 +21,7 @@ import { useNavigatorFold } from "./question-navigator.state";
  */
 export function NavigatorBar({ children }: { children: ReactNode }) {
   const barRef = useRef<HTMLElement>(null);
-  usePublishJumpOffset(barRef);
+  const offset = usePublishJumpOffset(barRef);
   return (
     <nav
       ref={barRef}
@@ -23,7 +31,7 @@ export function NavigatorBar({ children }: { children: ReactNode }) {
         "sticky top-[var(--student-top-bar-height,0px)] z-10 grid gap-2",
       )}
     >
-      {children}
+      <JumpOffsetProvider value={offset}>{children}</JumpOffsetProvider>
     </nav>
   );
 }
@@ -128,33 +136,78 @@ export function NavigatorBoxes({ children }: { children: ReactNode }) {
 }
 
 /**
- * One question's box: filled once its answer is saved.
+ * One box per question, the one on screen ringed. Reads which question is
+ * current from the page's scroll position.
+ * @param questions - The test's questions, in display order.
+ * @param answeredIds - Ids of the questions whose answer is saved.
+ */
+export function NavigatorQuestionBoxes({
+  questions,
+  answeredIds,
+}: {
+  questions: { id: string; order: number }[];
+  answeredIds: string[];
+}) {
+  const current = useCurrentQuestion(
+    questions.map((q) => q.order),
+    useJumpOffset(),
+  );
+  return (
+    <NavigatorBoxes>
+      {questions.map((q) => {
+        const answered = answeredIds.includes(q.id);
+        const isCurrent = q.order === current;
+        return (
+          <NavigatorBox
+            key={q.id}
+            href={`#${questionAnchorId(q.order)}`}
+            label={`Question ${q.order}, ${answered ? "answered" : "not answered"}${isCurrent ? ", current" : ""}`}
+            answered={answered}
+            current={isCurrent}
+          >
+            {q.order}
+          </NavigatorBox>
+        );
+      })}
+    </NavigatorBoxes>
+  );
+}
+
+/**
+ * One question's box: filled once its answer is saved, ringed while it is the
+ * question on screen.
  * @param href - Link to the question on the page.
- * @param label - Spoken name, saying whether the question is answered.
+ * @param label - Spoken name, saying whether the question is answered and current.
  * @param answered - Whether the question has a saved answer.
+ * @param current - Whether the question is the one on screen.
  * @param children - The question number shown in the box.
  */
 export function NavigatorBox({
   href,
   label,
   answered,
+  current,
   children,
 }: {
   href: string;
   label: string;
   answered: boolean;
+  current: boolean;
   children: ReactNode;
 }) {
   return (
     <a
       href={href}
       aria-label={label}
+      aria-current={current}
       className={cn(
         "rounded-[6px] border text-xs font-medium tabular-nums",
         "grid size-7 place-items-center",
         answered
           ? "border-primary bg-primary text-primary-foreground"
           : "bg-background text-muted-foreground hover:bg-muted",
+        current && "font-bold outline-2 outline-offset-1 outline-primary",
+        current && !answered && "border-primary text-primary",
       )}
     >
       {children}

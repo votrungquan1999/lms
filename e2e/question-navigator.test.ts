@@ -257,6 +257,33 @@ test.describe("Question navigator", () => {
     });
   }
 
+  test("the box of the question on screen is marked current and the mark follows the student", async ({
+    browser,
+  }) => {
+    const ids = await seedTest({ questionCount: 3, answeredOrders: [] });
+    const { context, page } = await openAsStudent(browser, ids);
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+    const box = (order: number) =>
+      bar.getByRole("link", { name: new RegExp(`^Question ${order},`) });
+
+    // The first question is current on arrival.
+    await expect(box(1)).toHaveAttribute("aria-current", "true");
+    await expect(box(1)).toHaveAccessibleName(/, current$/);
+    await expect(box(3)).toHaveAttribute("aria-current", "false");
+
+    // Jumping to question 3 moves the ring to its box.
+    await box(3).click();
+    await expect(box(3)).toHaveAttribute("aria-current", "true");
+    await expect(box(1)).toHaveAttribute("aria-current", "false");
+
+    // Jumping back moves it back.
+    await box(1).click();
+    await expect(box(1)).toHaveAttribute("aria-current", "true");
+    await expect(box(3)).toHaveAttribute("aria-current", "false");
+
+    await context.close();
+  });
+
   test("on a 60-question test the boxes wrap inside the bar and a jump still lands the title below it", async ({
     browser,
   }) => {
