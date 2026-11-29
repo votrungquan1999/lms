@@ -168,12 +168,18 @@ export function courseRowWord(
  * @param status - The student-facing status (Graded only when grades are visible).
  * @param isPractice - Whether the test is a practice test.
  * @param questionCount - The test's live question count.
+ * @param redoRequested - Whether the student has an open redo request.
  */
 export function headerWord(
   status: TestStatus,
   isPractice: boolean,
   questionCount: number,
+  redoRequested = false,
 ): { label: string; tone: StudentWordTone } {
+  // An open redo beats every other word, as on the course row
+  if (redoRequested) {
+    return { label: "Redo requested", tone: StudentWordTone.Amber };
+  }
   // A test with no questions is never to do, as its course row says
   if (questionCount === 0) {
     return { label: "Not started", tone: StudentWordTone.Grey };

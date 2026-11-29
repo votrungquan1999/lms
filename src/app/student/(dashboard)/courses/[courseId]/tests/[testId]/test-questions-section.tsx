@@ -315,9 +315,7 @@ export function TestQuestionsSection({
           );
         })
       ) : (
-        <p className="text-center text-muted-foreground">
-          No questions have been added to this test yet.
-        </p>
+        <p className="text-center text-muted-foreground">No questions yet</p>
       )}
 
       {canAnswer && questions.length > 0 && (

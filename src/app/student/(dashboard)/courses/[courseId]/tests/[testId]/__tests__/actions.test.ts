@@ -202,6 +202,61 @@ describe("startTest action", () => {
     expect(recordStart).not.toHaveBeenCalled();
   });
 
+  it("answers an unexpected failure with the plain retry sentence, never the raw error text", async () => {
+    // Given an enrolled student whose start write fails with a database error.
+    requireStudentSession.mockResolvedValueOnce(STUDENT_IN_A);
+    isEnrolled.mockResolvedValueOnce(true);
+    recordStart.mockRejectedValueOnce(
+      new Error("E11000 duplicate key error collection: lms.test_start"),
+    );
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+
+    // When startTest is invoked.
+    const result = await startTest(null, startFormData());
+
+    // Then the student reads the retry sentence and none of the database text.
+    expect(result).toEqual({
+      success: false,
+      message: "Failed to start test. Please press Start test again.",
+    });
+  });
+
+  it("answers a failed enrollment lookup with the plain retry sentence", async () => {
+    // Given the enrollment read fails before the start is recorded
+    requireStudentSession.mockResolvedValueOnce(STUDENT_IN_A);
+    isEnrolled.mockRejectedValueOnce(new Error("connection reset"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+
+    // When startTest is invoked
+    const result = await startTest(null, startFormData());
+
+    // Then the student reads the retry sentence, and nothing is recorded
+    expect(result).toEqual({
+      success: false,
+      message: "Failed to start test. Please press Start test again.",
+    });
+    expect(recordStart).not.toHaveBeenCalled();
+  });
+
+  it("answers a failed school lookup on a stale form with the plain retry sentence", async () => {
+    // Given a form opened in another school and a school directory read that fails
+    requireStudentSession.mockResolvedValueOnce({
+      ...STUDENT_IN_A,
+      schoolId: "school-b",
+    });
+    findByAuthUserId.mockRejectedValueOnce(new Error("connection reset"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+
+    // When startTest is invoked
+    const result = await startTest(null, startFormData());
+
+    // Then the student reads the retry sentence
+    expect(result).toEqual({
+      success: false,
+      message: "Failed to start test. Please press Start test again.",
+    });
+  });
+
   it("succeeds on a repeated start (idempotency delegated to the service)", async () => {
     // Given an enrolled student who already started.
     requireStudentSession.mockResolvedValue(STUDENT_IN_A);
@@ -419,6 +474,10 @@ describe("submitTestAction — stale school tab", () => {
     expect(result.success).toBe(true);
     expect(deleteSubmission).toHaveBeenCalledWith("test-1", "stu-1");
     expect(submitTest).toHaveBeenCalledWith("test-1", "stu-1");
+    // Deleting after submitting would erase the new hand-in
+    expect(deleteSubmission.mock.invocationCallOrder[0]).toBeLessThan(
+      submitTest.mock.invocationCallOrder[0],
+    );
     expect(resolveRedoRequest).toHaveBeenCalledWith("test-1", "stu-1");
     expect(revalidatePath).toHaveBeenCalledWith("/student/dashboard");
     expect(revalidatePath).toHaveBeenCalledWith("/student/results");

@@ -16,6 +16,10 @@ import {
 import { attachQuestionMediaUrls } from "src/lib/question-media-urls";
 import type { Question } from "src/lib/question-service";
 import {
+  countQuestionTypes,
+  questionTypeBreakdown,
+} from "src/lib/question-type-words";
+import {
   getAnnotationService,
   getAnswerService,
   getCourseService,
@@ -35,6 +39,7 @@ import { PageHeader } from "../../../../_ui/page-header.ui";
 import { StatusBadge } from "../../../../_ui/status-badge.ui";
 import { TestCountdown } from "./countdown.state";
 import { QuestionNavigator } from "./question-navigator";
+import { RedoNotice } from "./redo-notice";
 import { StartTestGate } from "./start-test-gate";
 import { TestQuestionsSection } from "./test-questions-section";
 
@@ -237,8 +242,12 @@ export default async function StudentTestDetailPage({
   // When non-null, the Start gate is shown and carries the (narrowed) limit;
   // null means the test is untimed, already started, or already handed in
   // with no redo (a limit added later must not hide the student's result).
+  // A test with no questions has nothing to start.
   const startGateMinutes =
-    test.timeLimitMinutes !== null && activeStart === null && canAnswer
+    test.timeLimitMinutes !== null &&
+    activeStart === null &&
+    canAnswer &&
+    questions.length > 0
       ? test.timeLimitMinutes
       : null;
 
@@ -250,76 +259,88 @@ export default async function StudentTestDetailPage({
       ? activeStart.startedAt.getTime() + test.timeLimitMinutes * 60_000
       : null;
 
+  const breadcrumb = (
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink asChild>
+            <Link href="/student/dashboard">My courses</Link>
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem className="min-w-0">
+          <BreadcrumbLink asChild className="wrap-anywhere">
+            <Link href={`/student/courses/${courseId}`}>
+              {course?.title ?? "Course"}
+            </Link>
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem className="min-w-0">
+          <BreadcrumbPage className="wrap-anywhere">
+            {test.title}
+          </BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  );
+
+  const badge = (
+    <StatusBadge
+      {...headerWord(
+        displayStatus,
+        test.isPractice,
+        questions.length,
+        !!activeRedoRequest,
+      )}
+    />
+  );
+
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
-      <PageHeader
-        breadcrumb={
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <Link href="/student/dashboard">My Courses</Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem className="min-w-0">
-                <BreadcrumbLink asChild className="wrap-anywhere">
-                  <Link href={`/student/courses/${courseId}`}>
-                    {course?.title ?? "Course"}
-                  </Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem className="min-w-0">
-                <BreadcrumbPage className="wrap-anywhere">
-                  {test.title}
-                </BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        }
-        title={test.title}
-        description={test.description}
-      >
-        <div className="flex items-center gap-2">
-          <StatusBadge
-            {...headerWord(displayStatus, test.isPractice, questions.length)}
-          />
-        </div>
-
-        {activeRedoRequest && (
-          <div className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-foreground">
-            <p className="font-semibold">Redo Required ↩</p>
-            <p className="mt-0.5 text-muted-foreground">
-              Your teacher has requested that you redo this test. Please
-              re-answer the questions and submit again.
-            </p>
-          </div>
-        )}
-
-        {average !== null && (
-          <div className="rounded-md border bg-muted/50 p-3">
-            <p className="text-lg font-semibold">
-              Average Score: {average.toFixed(1)} / 100
-            </p>
-            {overallFeedback && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {overallFeedback}
-              </p>
-            )}
-          </div>
-        )}
-      </PageHeader>
-
       {startGateMinutes !== null ? (
-        <StartTestGate
-          testId={testId}
-          courseId={courseId}
-          schoolId={session.schoolId}
-          timeLimitMinutes={startGateMinutes}
-        />
+        <>
+          {breadcrumb}
+          <StartTestGate
+            testId={testId}
+            courseId={courseId}
+            courseTitle={course?.title ?? "Course"}
+            title={test.title}
+            description={test.description}
+            badge={badge}
+            questionCount={questions.length}
+            typeBreakdown={questionTypeBreakdown(
+              countQuestionTypes(questions.map((q) => q.type)),
+            )}
+            schoolId={session.schoolId}
+            timeLimitMinutes={startGateMinutes}
+          />
+        </>
       ) : (
         <>
+          <PageHeader
+            breadcrumb={breadcrumb}
+            title={test.title}
+            description={test.description}
+          >
+            <div className="flex items-center gap-2">{badge}</div>
+
+            {activeRedoRequest && <RedoNotice />}
+
+            {average !== null && (
+              <div className="rounded-md border bg-muted/50 p-3">
+                <p className="text-lg font-semibold">
+                  Average Score: {average.toFixed(1)} / 100
+                </p>
+                {overallFeedback && (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {overallFeedback}
+                  </p>
+                )}
+              </div>
+            )}
+          </PageHeader>
+
           {/* A timed test keeps the bar even with no questions: the countdown in it auto-submits. */}
           {canAnswer &&
             (questions.length > 0 || countdownDeadlineMs !== null) && (

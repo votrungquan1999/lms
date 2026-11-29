@@ -55,7 +55,7 @@ function mockStudentSession(studentId: string) {
  * Seeds a course + test + 1 question + 1 enrolled student. `timeLimitMinutes`
  * null leaves the test untimed; a number makes it timed.
  */
-async function seedTest(timeLimitMinutes: number | null) {
+async function seedTest(timeLimitMinutes: number | null, withQuestion = true) {
   const s = getTestServices();
   const course = await s.courseService.createCourse({
     title: "Course",
@@ -77,11 +77,13 @@ async function seedTest(timeLimitMinutes: number | null) {
       updatedBy: "admin",
     });
   }
-  await s.questionService.addQuestion(test.id, {
-    title: "What is 2+2?",
-    content: "Answer it.",
-    createdBy: "admin",
-  });
+  if (withQuestion) {
+    await s.questionService.addQuestion(test.id, {
+      title: "What is 2+2?",
+      content: "Answer it.",
+      createdBy: "admin",
+    });
+  }
   const student = await s.studentService.createStudentDocument({
     authUserId: "auth-stu",
     username: "stu",
@@ -113,8 +115,117 @@ describe("Student timed test — Start gate", () => {
     render(ui);
 
     // Then a Start control is visible and the question is NOT shown.
-    expect(screen.getByRole("button", { name: /start/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Start test" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/what is 2\+2/i)).not.toBeInTheDocument();
+  });
+
+  it("lays out the question count, its types, the time limit and the timer rules before the student starts", async () => {
+    // Given a 45-minute test with 2 single choice questions and 1 written one, not started
+    const { courseId, testId, studentId, s } = await seedTest(45);
+    for (const title of ["Pick A", "Pick B"]) {
+      await s.questionService.addQuestion(testId, {
+        title,
+        content: "Pick one",
+        createdBy: "admin",
+        type: "single_select",
+        options: [
+          { text: "Right", isCorrect: true },
+          { text: "Wrong", isCorrect: false },
+        ],
+      });
+    }
+    mockStudentSession(studentId);
+
+    // When the student page renders
+    const ui = await StudentTestDetailPage({
+      params: Promise.resolve({ courseId, testId }),
+    });
+    render(ui);
+
+    // Then the gate shows the facts, the live-count rules and the two actions
+    expect(screen.getByText("To do")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Quiz" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("3 questions")).toBeInTheDocument();
+    expect(screen.getByText("2 single choice · 1 written")).toBeInTheDocument();
+    expect(screen.getByText("45 minutes")).toBeInTheDocument();
+    expect(screen.getByText("time limit")).toBeInTheDocument();
+    expect(
+      screen.getByText("The timer starts when you press Start test."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("All 3 questions are on one page."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Start test" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Not now" })).toHaveAttribute(
+      "href",
+      `/student/courses/${courseId}`,
+    );
+    expect(screen.queryByText(/flag/i)).not.toBeInTheDocument();
+  });
+
+  it("says 'The question is on one page.' for a timed test with a single question", async () => {
+    // Given a timed test with one question, not started
+    const { courseId, testId, studentId } = await seedTest(30);
+    mockStudentSession(studentId);
+
+    // When the student page renders
+    const ui = await StudentTestDetailPage({
+      params: Promise.resolve({ courseId, testId }),
+    });
+    render(ui);
+
+    // Then the rule reads in the singular, not "All 1 questions"
+    expect(
+      screen.getAllByText("The question is on one page.", { exact: false }),
+    ).not.toHaveLength(0);
+    expect(screen.queryByText(/All 1 questions/)).not.toBeInTheDocument();
+  });
+
+  it("badges the gate 'Redo requested' when the teacher asked the student to redo", async () => {
+    // Given a timed test handed in once, then reopened by the teacher for a redo
+    const { courseId, testId, studentId, s } = await seedTest(30);
+    await s.testStartService.recordStart(testId, studentId, new Date());
+    await s.testSubmissionService.submitTest(testId, studentId);
+    await s.redoRequestService.requestRedo(testId, studentId, "admin");
+    await s.testStartService.clearActiveStart(testId, studentId, "admin");
+    mockStudentSession(studentId);
+
+    // When the student page renders
+    const ui = await StudentTestDetailPage({
+      params: Promise.resolve({ courseId, testId }),
+    });
+    render(ui);
+
+    // Then the gate shows with the redo badge and not "To do"
+    expect(
+      screen.getByRole("button", { name: "Start test" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Redo requested")).toBeInTheDocument();
+    expect(screen.queryByText("To do")).not.toBeInTheDocument();
+  });
+
+  it("says 'No questions yet' and offers no Start test for a timed test with no questions", async () => {
+    // Given a timed test the teacher has not added any question to
+    const { courseId, testId, studentId } = await seedTest(30, false);
+    mockStudentSession(studentId);
+
+    // When the student page renders
+    const ui = await StudentTestDetailPage({
+      params: Promise.resolve({ courseId, testId }),
+    });
+    render(ui);
+
+    // Then the page says so and has nothing to start
+    expect(screen.getByText("No questions yet")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Start test" }),
+    ).not.toBeInTheDocument();
   });
 
   it("posts the start with the school the page was opened in", async () => {
@@ -150,7 +261,7 @@ describe("Student timed test — Start gate", () => {
     // Then the question is shown and no Start control is present.
     expect(screen.getByText(/what is 2\+2/i)).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /start/i }),
+      screen.queryByRole("button", { name: "Start test" }),
     ).not.toBeInTheDocument();
   });
 
@@ -269,7 +380,7 @@ describe("Student timed test — Start gate", () => {
     // Then the question is shown straight away and no Start control appears.
     expect(screen.getByText(/what is 2\+2/i)).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /start/i }),
+      screen.queryByRole("button", { name: "Start test" }),
     ).not.toBeInTheDocument();
   });
 
@@ -308,7 +419,7 @@ describe("Student timed test — Start gate", () => {
       screen.getByText("Submitted — waiting for grades"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /start/i }),
+      screen.queryByRole("button", { name: "Start test" }),
     ).not.toBeInTheDocument();
   });
 });

@@ -21,6 +21,13 @@ import {
 } from "src/lib/services-singleton";
 import type { StudentSession } from "src/lib/session";
 import { z } from "zod";
+import {
+  studentCourseHref,
+  studentDashboardHref,
+  studentResultsHref,
+  studentTestHref,
+} from "../../../../href";
+import { START_FAILED_MESSAGE } from "./start-test-messages";
 
 // One wording for every refusal, so a caller can't tell a foreign or missing
 // test from a course they aren't in.
@@ -30,8 +37,8 @@ const HANDED_IN_MESSAGE =
 
 /** Refreshes the pages that list a student's tests, so a start or hand-in shows there at once. */
 function revalidateStudentLists(): void {
-  revalidatePath("/student/dashboard");
-  revalidatePath("/student/results");
+  revalidatePath(studentDashboardHref());
+  revalidatePath(studentResultsHref());
 }
 
 /**
@@ -239,7 +246,7 @@ export async function submitAnswerAction(
           });
         }
 
-        revalidatePath(`/student/courses/${courseId}/tests/${testId}`);
+        revalidatePath(studentTestHref(courseId, testId));
 
         return { success: true, message: "Answer submitted successfully" };
       },
@@ -283,25 +290,27 @@ export async function startTest(
     return { success: false, message: "Unauthorized: student access required" };
   }
   const { studentId, schoolId } = session;
-  const staleRefusal = await staleSchoolRefusal(formData, session);
-  if (staleRefusal) {
-    return staleRefusal;
-  }
 
-  const parsed = startTestSchema.safeParse({
-    testId: formData.get("testId"),
-    courseId: formData.get("courseId"),
-  });
-  if (!parsed.success) {
-    return { success: false, message: parsed.error.issues[0].message };
-  }
-  const { testId, courseId } = parsed.data;
-
-  if (!(await canWorkOnTest(schoolId, studentId, testId, courseId))) {
-    return { success: false, message: NOT_ENROLLED_MESSAGE };
-  }
-
+  // One boundary: any throw, lookups included, ends in the retry sentence, not the framework error page
   try {
+    const refusal = await staleSchoolRefusal(formData, session);
+    if (refusal) {
+      return refusal;
+    }
+
+    const parsed = startTestSchema.safeParse({
+      testId: formData.get("testId"),
+      courseId: formData.get("courseId"),
+    });
+    if (!parsed.success) {
+      return { success: false, message: parsed.error.issues[0].message };
+    }
+    const { testId, courseId } = parsed.data;
+
+    if (!(await canWorkOnTest(schoolId, studentId, testId, courseId))) {
+      return { success: false, message: NOT_ENROLLED_MESSAGE };
+    }
+
     return await withSpan(
       "action.startTest",
       {
@@ -314,7 +323,7 @@ export async function startTest(
         const testStartService = await getTestStartService();
         await testStartService.recordStart(testId, studentId, new Date());
 
-        revalidatePath(`/student/courses/${courseId}/tests/${testId}`);
+        revalidatePath(studentTestHref(courseId, testId));
         revalidateStudentLists();
 
         return { success: true, message: "Test started" };
@@ -322,10 +331,8 @@ export async function startTest(
     );
   } catch (error) {
     console.error(error instanceof Error ? error.stack : JSON.stringify(error));
-    return {
-      success: false,
-      message: error instanceof Error ? error.message : "Failed to start test",
-    };
+    // The refusals above carry their own words; a thrown error's text is not for students
+    return { success: false, message: START_FAILED_MESSAGE };
   }
 }
 
@@ -395,8 +402,8 @@ export async function submitTestAction(
           await testSubmissionService.isTestSubmitted(testId, studentId)
         ) {
           // The server already handed in at the deadline; the browser's late submit is moot.
-          revalidatePath(`/student/courses/${courseId}/tests/${testId}`);
-          revalidatePath(`/student/courses/${courseId}`);
+          revalidatePath(studentTestHref(courseId, testId));
+          revalidatePath(studentCourseHref(courseId));
           revalidateStudentLists();
           return { success: true, message: "Test submitted for grading" };
         }
@@ -408,8 +415,8 @@ export async function submitTestAction(
           await redoRequestService.resolveRedoRequest(testId, studentId);
         }
 
-        revalidatePath(`/student/courses/${courseId}/tests/${testId}`);
-        revalidatePath(`/student/courses/${courseId}`);
+        revalidatePath(studentTestHref(courseId, testId));
+        revalidatePath(studentCourseHref(courseId));
         revalidateStudentLists();
 
         return { success: true, message: "Test submitted for grading" };

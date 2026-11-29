@@ -108,6 +108,9 @@ const SUBMITTED_SOURCES = [
 ];
 const TIMED_SOURCES = [
   "src/app/student/(dashboard)/courses/[courseId]/tests/[testId]/start-test-gate.tsx",
+  "src/app/student/(dashboard)/courses/[courseId]/tests/[testId]/redo-notice.tsx",
+  "src/app/student/(dashboard)/_ui/timed-tag.ui.tsx",
+  "src/lib/question-type-words.ts",
   "src/app/student/(dashboard)/courses/[courseId]/tests/[testId]/countdown.state.tsx",
   ...TEST_PAGE_SOURCES,
 ];
@@ -500,14 +503,14 @@ test.describe("student setup: scratch timed test", () => {
 
 test("student: start gate on a timed test", async ({ page }) => {
   await page.goto(`/student/courses/${COURSE_ID}/tests/${drillTestId}`);
-  await expect(page.getByRole("heading", { name: "Timed test" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: DRILL_TITLE })).toBeVisible();
   await snap(page, "student/timed-start-gate", { sources: TIMED_SOURCES });
 });
 
 test("student: countdown running after Start", async ({ page }) => {
   await page.goto(`/student/courses/${COURSE_ID}/tests/${drillTestId}`);
-  await hydrated(page.getByRole("button", { name: "Start Test" }));
-  await page.getByRole("button", { name: "Start Test" }).click();
+  await hydrated(page.getByRole("button", { name: "Start test" }));
+  await page.getByRole("button", { name: "Start test" }).click();
   await expect(page.getByText("Time remaining:")).toBeVisible({
     timeout: 20000,
   });

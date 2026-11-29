@@ -503,6 +503,11 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
     expect(
       screen.getByText(/submitted and is waiting to be graded/i),
     ).toBeInTheDocument();
+    // And the breadcrumb spells it "My courses", as the top bar does
+    expect(screen.getByRole("link", { name: "My courses" })).toHaveAttribute(
+      "href",
+      "/student/dashboard",
+    );
   });
 });
 
