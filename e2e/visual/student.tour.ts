@@ -25,7 +25,12 @@ import {
   insertTest,
   withDb,
 } from "../seed";
-import { submitWholeTest } from "../submit-whole-test";
+import {
+  isPhone,
+  openSubmitCheck,
+  submitEntryPoint,
+  submitWholeTest,
+} from "../submit-whole-test";
 import { prepareVisualPage, snap } from "./snap";
 
 const ADMIN_STATE = "playwright/.auth/admin.json";
@@ -441,13 +446,14 @@ test("student: options ticked on both MC questions", async ({ page }) => {
 
 test("student: submit confirm with nothing answered", async ({ page }) => {
   await page.goto(`/student/courses/${COURSE_ID}/tests/${VISIBLE_TEST_ID}`);
-  await hydrated(
-    page.getByRole("button", { name: "Submit test", exact: true }),
-  );
-  await page.getByRole("button", { name: "Submit test", exact: true }).click();
-  const dialog = page.getByRole("alertdialog");
+  await hydrated(submitEntryPoint(page));
+  const dialog = await openSubmitCheck(page);
   await expect(
-    dialog.getByText("You answered 0 of 3 questions."),
+    dialog.getByText(
+      isPhone(page)
+        ? "You've answered 0 out of 3 questions."
+        : "You answered 0 of 3 questions.",
+    ),
   ).toBeVisible();
   await snap(page, "student/submit-confirm-unanswered", {
     sources: SUBMIT_SOURCES,
@@ -545,12 +551,15 @@ test("student: submit confirm with every question answered", async ({
   page,
 }) => {
   await page.goto(`/student/courses/${COURSE_ID}/tests/${drillTestId}`);
-  await hydrated(
-    page.getByRole("button", { name: "Submit test", exact: true }),
-  );
-  await page.getByRole("button", { name: "Submit test", exact: true }).click();
-  const dialog = page.getByRole("alertdialog");
-  await expect(dialog.getByText("You answered 1 of 1 question.")).toBeVisible();
+  await hydrated(submitEntryPoint(page));
+  const dialog = await openSubmitCheck(page);
+  await expect(
+    dialog.getByText(
+      isPhone(page)
+        ? "You've answered 1 out of 1 question."
+        : "You answered 1 of 1 question.",
+    ),
+  ).toBeVisible();
   await snap(page, "student/submit-confirm-all-answered", {
     sources: SUBMIT_SOURCES,
   });
@@ -558,9 +567,7 @@ test("student: submit confirm with every question answered", async ({
 
 test("student: the test just after submitting", async ({ page }) => {
   await page.goto(`/student/courses/${COURSE_ID}/tests/${drillTestId}`);
-  await hydrated(
-    page.getByRole("button", { name: "Submit test", exact: true }),
-  );
+  await hydrated(submitEntryPoint(page));
   await submitWholeTest(page);
   await expect(
     page.getByRole("heading", { name: "Your test is submitted" }),
@@ -578,11 +585,10 @@ test("student: submitted test with all result visibility off", async ({
 
   // Submitting is one-way, so this only runs on the first pass; afterwards the
   // seeded row is already in the state being captured.
-  const submitButton = page.getByRole("button", {
-    name: "Submit test",
-    exact: true,
-  });
-  if ((await submitButton.count()) > 0) {
+  const handedIn = page.getByText(
+    "Your test has been submitted and is waiting to be graded.",
+  );
+  if ((await handedIn.count()) === 0) {
     await hydrated(page.getByPlaceholder("Type your answer here..."));
     await page.getByPlaceholder("Type your answer here...").fill(DRILL_ANSWER);
     await freeTextForm(page)

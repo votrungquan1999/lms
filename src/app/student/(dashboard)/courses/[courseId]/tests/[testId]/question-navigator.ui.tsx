@@ -1,8 +1,15 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, XIcon } from "lucide-react";
 import { type MouseEventHandler, type ReactNode, useRef } from "react";
 import { Button } from "src/components/ui/button";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "src/components/ui/sheet";
 import { cn } from "src/lib/utils";
 import { questionAnchorId } from "./question-anchor";
 import {
@@ -12,9 +19,9 @@ import {
 } from "./question-jump-offset.state";
 import {
   useCurrentQuestion,
-  useNavigatorFold,
+  useNavigatorSheet,
 } from "./question-navigator.state";
-import { useFlags } from "./test-taking.state";
+import { useFlags, useSubmitCheck } from "./test-taking.state";
 
 /**
  * The bar itself: pinned under the student top bar while the student scrolls.
@@ -38,8 +45,8 @@ export function NavigatorBar({ children }: { children: ReactNode }) {
 }
 
 /**
- * First row of the bar: test name and course on the left, count, timer and
- * the phone "Questions" button on the right.
+ * The bar's top rows: test name and course, then count, timer and the phone
+ * "Questions" button (the name takes a row of its own on phones).
  * @param children - The row's items.
  */
 export function NavigatorSummary({ children }: { children: ReactNode }) {
@@ -67,7 +74,7 @@ export function NavigatorTitle({
   isPractice: boolean;
 }) {
   return (
-    <div className="min-w-0 flex-1 basis-48">
+    <div className="min-w-0 flex-1 basis-full md:basis-48">
       <div className="flex items-center gap-2">
         <span className="min-w-0 font-semibold wrap-anywhere">{title}</span>
         {isPractice && (
@@ -129,12 +136,33 @@ function LegendItem({
   );
 }
 
+type BoxSize = "bar" | "sheet";
+
 /**
- * Wrapping row of numbered question boxes.
+ * Wrapping row of numbered question boxes; the sheet's 44px boxes fill
+ * as many 44px columns as fit, so a narrow screen shows fewer per row.
+ * @param size - The size of the boxes inside.
  * @param children - One `NavigatorBox` per question.
  */
-export function NavigatorBoxes({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap gap-1">{children}</div>;
+export function NavigatorBoxes({
+  size = "bar",
+  children,
+}: {
+  size?: BoxSize;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={
+        size === "sheet"
+          ? // 4px padding fits the 44px boxes' ring (2px outline, 2px offset) inside the sheet's scroll area.
+            "grid grid-cols-[repeat(auto-fill,44px)] justify-between gap-2.5 p-1"
+          : "flex flex-wrap gap-1"
+      }
+    >
+      {children}
+    </div>
+  );
 }
 
 /**
@@ -142,13 +170,19 @@ export function NavigatorBoxes({ children }: { children: ReactNode }) {
  * current from the page's scroll position.
  * @param questions - The test's questions, in display order.
  * @param answeredIds - Ids of the questions whose answer is saved.
+ * @param size - Box size: the bar's 28px or the sheet's 44px.
+ * @param onPick - Runs with a question's number when its box is clicked, instead of following the link.
  */
 export function NavigatorQuestionBoxes({
   questions,
   answeredIds,
+  size = "bar",
+  onPick,
 }: {
   questions: { id: string; order: number }[];
   answeredIds: string[];
+  size?: BoxSize;
+  onPick?: (order: number) => void;
 }) {
   const current = useCurrentQuestion(
     questions.map((q) => q.order),
@@ -156,7 +190,7 @@ export function NavigatorQuestionBoxes({
   );
   const { isFlagged } = useFlags();
   return (
-    <NavigatorBoxes>
+    <NavigatorBoxes size={size}>
       {questions.map((q) => {
         const answered = answeredIds.includes(q.id);
         const isCurrent = q.order === current;
@@ -169,6 +203,15 @@ export function NavigatorQuestionBoxes({
             answered={answered}
             current={isCurrent}
             flagged={flagged}
+            size={size}
+            onClick={
+              onPick
+                ? (event) => {
+                    event.preventDefault();
+                    onPick(q.order);
+                  }
+                : undefined
+            }
           >
             {q.order}
           </NavigatorBox>
@@ -186,6 +229,7 @@ export function NavigatorQuestionBoxes({
  * @param answered - Whether the question has a saved answer.
  * @param current - Whether the question is the one on screen.
  * @param flagged - Whether the student flagged the question; shown as an amber corner.
+ * @param size - 28px in the bar, 44px in the phone sheet.
  * @param onClick - Runs when the box is clicked, for boxes that do more than jump with the link.
  * @param children - The question number shown in the box.
  */
@@ -195,6 +239,7 @@ export function NavigatorBox({
   answered,
   current,
   flagged,
+  size = "bar",
   onClick,
   children,
 }: {
@@ -203,6 +248,7 @@ export function NavigatorBox({
   answered: boolean;
   current: boolean;
   flagged: boolean;
+  size?: BoxSize;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
   children: ReactNode;
 }) {
@@ -213,12 +259,18 @@ export function NavigatorBox({
       aria-label={label}
       aria-current={current}
       className={cn(
-        "rounded-[6px] border text-xs font-medium tabular-nums",
-        "relative grid size-7 place-items-center overflow-hidden",
+        "relative grid place-items-center overflow-hidden border tabular-nums",
+        size === "sheet"
+          ? "size-11 rounded-lg text-[15px] font-semibold"
+          : "size-7 rounded-[6px] text-xs font-medium",
         answered
           ? "border-primary bg-primary text-primary-foreground"
           : "bg-background text-muted-foreground hover:bg-muted",
-        current && "font-bold outline-2 outline-offset-1 outline-primary",
+        current &&
+          cn(
+            "font-bold outline-2 outline-primary",
+            size === "sheet" ? "outline-offset-2" : "outline-offset-1",
+          ),
         current && !answered && "border-primary text-primary",
       )}
     >
@@ -226,7 +278,12 @@ export function NavigatorBox({
       {flagged && (
         <span
           aria-hidden
-          className="absolute top-0 right-0 size-0 border-t-[9px] border-l-[9px] border-t-amber-400 border-l-transparent"
+          className={cn(
+            "absolute top-0 right-0 size-0 border-l-transparent border-t-amber-400",
+            size === "sheet"
+              ? "border-t-[13px] border-l-[13px]"
+              : "border-t-[9px] border-l-[9px]",
+          )}
         />
       )}
     </a>
@@ -234,43 +291,115 @@ export function NavigatorBox({
 }
 
 /**
- * Phone-only button that shows or hides the question boxes.
- * @param children - The button's label.
+ * The legend and question boxes shown in the bar from tablet width up; phones
+ * reach the boxes through the Questions sheet instead.
+ * @param children - The legend and the boxes.
  */
-export function NavigatorFoldToggle({ children }: { children: ReactNode }) {
-  const { isOpen, toggle } = useNavigatorFold();
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      aria-expanded={isOpen}
-      onClick={toggle}
-      className="md:hidden"
-    >
-      {children}
-      <ChevronDown className={cn("size-4", isOpen && "rotate-180")} />
-    </Button>
-  );
+export function NavigatorBoxesPanel({ children }: { children: ReactNode }) {
+  return <div className="hidden md:block">{children}</div>;
 }
 
 /**
- * The question boxes: always shown from tablet width up, folded on phones
- * until opened. Picking a box folds them again so they don't cover the question.
- * @param children - The boxes.
+ * Phone "Questions" button and the bottom sheet it opens: every question as
+ * a 44px box, the flags note and "Submit test". Picking a box closes the sheet
+ * and then jumps to that question; Submit test closes it and then opens the
+ * submit check.
+ * @param questions - The test's questions, in display order.
+ * @param answeredIds - Ids of the questions whose answer is saved.
  */
-export function NavigatorFoldPanel({ children }: { children: ReactNode }) {
-  const { isOpen, close } = useNavigatorFold();
+export function NavigatorQuestionsSheet({
+  questions,
+  answeredIds,
+}: {
+  questions: { id: string; order: number }[];
+  answeredIds: string[];
+}) {
+  const sheet = useNavigatorSheet();
+  const { setOpen: setSubmitCheckOpen } = useSubmitCheck();
+  const { isFlagged } = useFlags();
+  const flaggedCount = questions.filter((q) => isFlagged(q.id)).length;
+
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: listens for clicks bubbling up from the box links inside
-    // biome-ignore lint/a11y/useKeyWithClickEvents: the links inside already handle Enter
-    <div
-      onClick={(event) => {
-        if ((event.target as HTMLElement).closest("a")) close();
-      }}
-      className={cn(isOpen ? "block" : "hidden", "md:block")}
-    >
-      {children}
-    </div>
+    <Sheet open={sheet.isOpen} onOpenChange={sheet.setOpen}>
+      <SheetTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 px-3 text-[15px] md:hidden"
+        >
+          Questions
+          <ChevronDown
+            className={cn("size-4", !sheet.isOpen && "rotate-180")}
+          />
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        aria-describedby={undefined}
+        className="max-h-[85dvh] rounded-t-2xl px-4 pt-2 pb-5"
+        onCloseAutoFocus={(event) => {
+          const next = sheet.followUp;
+          if (!next) return;
+          // Focus goes to the jumped-to card or the check, not back to the button.
+          event.preventDefault();
+          sheet.followUpDone();
+          if (next.type === "submit") {
+            setSubmitCheckOpen(true);
+            return;
+          }
+          const card = document.getElementById(questionAnchorId(next.order));
+          card?.scrollIntoView({ block: "start" });
+          card?.focus({ preventScroll: true });
+        }}
+      >
+        <div
+          aria-hidden
+          className="mx-auto h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30"
+        />
+        <div className="flex shrink-0 items-start justify-between gap-3">
+          <div>
+            <SheetTitle className="text-lg font-bold">Questions</SheetTitle>
+            <p className="text-sm text-muted-foreground">
+              {answeredIds.length} of {questions.length} answered
+              {flaggedCount > 0 && ` · ${flaggedCount} flagged`}
+            </p>
+          </div>
+          <SheetClose asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              className="size-11"
+              aria-label="Close"
+            >
+              <XIcon />
+            </Button>
+          </SheetClose>
+        </div>
+        <div className="shrink-0 text-[13px]">
+          <NavigatorLegend />
+        </div>
+        <nav aria-label="All questions" className="min-h-0 overflow-y-auto">
+          <NavigatorQuestionBoxes
+            questions={questions}
+            answeredIds={answeredIds}
+            size="sheet"
+            onPick={sheet.pick}
+          />
+        </nav>
+        <div className="grid shrink-0 gap-3 border-t pt-3">
+          <p className="text-[13px] text-muted-foreground">
+            Only you see flags. They clear when you submit.
+          </p>
+          <Button
+            type="button"
+            className="h-[52px] w-full text-[17px] font-semibold"
+            onClick={sheet.submit}
+          >
+            Submit test
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

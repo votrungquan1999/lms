@@ -244,10 +244,15 @@ test.describe("Question navigator", () => {
       );
 
       // A jumped-to question's title starts below the navigator, which sits below the top bar.
+      // On a phone the boxes live in the Questions sheet.
+      let picker = bar;
       if (viewport.width < 768) {
-        await bar.getByRole("button", { name: "Questions" }).click();
+        const toggle = bar.getByRole("button", { name: "Questions" });
+        await hydrated(toggle);
+        await toggle.click();
+        picker = page.getByRole("dialog", { name: "Questions" });
       }
-      await bar
+      await picker
         .getByRole("link", { name: `Question ${questionCount}, not answered` })
         .click();
       await expect(lastTitle).toBeInViewport();
@@ -421,31 +426,196 @@ test.describe("Question navigator", () => {
     await context.close();
   });
 
-  test("on a phone the boxes fold behind a Questions button while the count stays on screen", async ({
+  test("on a phone the Questions button opens a bottom sheet of 44px boxes, six to a row, and a pick closes it and lands on the question", async ({
     browser,
   }) => {
-    const ids = await seedTest({ questionCount: 3, answeredOrders: [2] });
+    const ids = await seedTest({ questionCount: 60, answeredOrders: [2] });
     const { context, page } = await openAsStudent(browser, ids, {
       width: 390,
       height: 844,
     });
     const bar = page.getByRole("navigation", { name: "Question navigator" });
     const toggle = bar.getByRole("button", { name: "Questions" });
-    const q3Box = bar.getByRole("link", { name: "Question 3, not answered" });
+    await hydrated(toggle);
 
-    await expect(bar).toContainText("1 / 3 answered");
-    await expect(q3Box).toBeHidden();
+    // The bar holds the count and the button; no legend, boxes or Submit test.
+    await expect(bar).toContainText("1 / 60 answered");
+    await expect(
+      bar.getByRole("link", { name: "Question 3, not answered" }),
+    ).toBeHidden();
+    await expect(bar.getByRole("button", { name: "Submit test" })).toBeHidden();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(bar.getByRole("link")).toHaveText(["1", "2", "3"]);
+    const sheet = page.getByRole("dialog", { name: "Questions" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toContainText("1 of 60 answered");
+    const boxes = sheet
+      .getByRole("navigation", { name: "All questions" })
+      .getByRole("link");
+    await expect(boxes).toHaveCount(60);
 
-    // Picking a question folds the boxes again so they don't cover it.
-    await q3Box.click();
-    await expect(page.getByText("[navigator] Q3")).toBeInViewport();
-    await expect(q3Box).toBeHidden();
-    await expect(bar).toContainText("1 / 3 answered");
+    // The sheet slides up as it opens, so wait for it to rest on the screen's bottom edge.
+    await expect
+      .poll(async () => {
+        const box = await sheet.boundingBox();
+        return Math.round((box?.y ?? 0) + (box?.height ?? 0));
+      })
+      .toBe(844);
+
+    // Six boxes of 44px share the first row; the seventh starts the next.
+    // One snapshot of all seven, so a late frame of the slide cannot split the row.
+    const rects = await boxes.evaluateAll((links) =>
+      links.slice(0, 7).map((link) => {
+        const { y, width, height } = link.getBoundingClientRect();
+        return { y, width, height };
+      }),
+    );
+    expect(rects).toHaveLength(7);
+    for (const rect of rects) {
+      expect(rect.width).toBe(44);
+      expect(rect.height).toBe(44);
+    }
+    expect(new Set(rects.slice(0, 6).map((r) => r.y)).size).toBe(1);
+    expect(rects[6].y).toBeGreaterThan(rects[0].y);
+
+    // Sixty questions: the sheet stays within 85% of the screen and Submit test stays in view.
+    const sheetBox = await sheet.boundingBox();
+    expect(sheetBox?.height).toBeLessThanOrEqual(844 * 0.85 + 1);
+    await expect(
+      sheet.getByRole("button", { name: "Submit test" }),
+    ).toBeInViewport();
+
+    // Picking a box closes the sheet and lands the title below the bar.
+    await boxes.nth(2).click();
+    await expect(sheet).toHaveCount(0);
+    const title = page.getByText("Question 3: [navigator] Q3");
+    await expect(title).toBeInViewport();
+    const barBox = await bar.boundingBox();
+    const titleBox = await title.boundingBox();
+    if (!barBox || !titleBox) throw new Error("bar or title has no box");
+    expect(titleBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+    await expect(page.locator("#question-3")).toBeFocused();
+
+    // Escape closes the sheet too.
+    await toggle.click();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+
+    await context.close();
+  });
+
+  test("the phone bar keeps its two rows at any number of questions, with the Questions button on screen at the bottom of the page", async ({
+    browser,
+  }) => {
+    const small = await seedTest({ questionCount: 3, answeredOrders: [] });
+    const large = await seedTest({ questionCount: 60, answeredOrders: [] });
+    const phone = { width: 390, height: 844 };
+    const heights: number[] = [];
+    for (const ids of [small, large]) {
+      const { context, page } = await openAsStudent(browser, ids, phone);
+      const bar = page.getByRole("navigation", { name: "Question navigator" });
+      heights.push((await bar.boundingBox())?.height ?? 0);
+      if (ids === large) {
+        await page.keyboard.press("End");
+        await expect(
+          bar.getByRole("button", { name: "Questions" }),
+        ).toBeInViewport();
+      }
+      await context.close();
+    }
+    expect(heights[0]).toBeGreaterThan(0);
+    expect(heights[1]).toBe(heights[0]);
+  });
+
+  for (const width of [390, 320]) {
+    test(`at ${width}px the ring on the current box in the Questions sheet is not cut off by the sheet's scroll area`, async ({
+      browser,
+    }) => {
+      const ids = await seedTest({ questionCount: 30, answeredOrders: [] });
+      const { context, page } = await openAsStudent(browser, ids, {
+        width,
+        height: 700,
+      });
+      const toggle = page
+        .getByRole("navigation", { name: "Question navigator" })
+        .getByRole("button", { name: "Questions" });
+      await hydrated(toggle);
+      await toggle.click();
+      const sheet = page.getByRole("dialog", { name: "Questions" });
+      const current = sheet.locator('a[aria-current="true"]');
+      await expect(current).toHaveCount(1);
+
+      // The sheet slides up as it opens, so wait for it to rest before measuring.
+      await expect
+        .poll(async () => {
+          const box = await sheet.boundingBox();
+          return Math.round((box?.y ?? 0) + (box?.height ?? 0));
+        })
+        .toBe(700);
+
+      // The ring draws outside the box by its width plus offset; it must stay inside the scroll area's visible padding box.
+      const gap = await current.evaluate((box) => {
+        const style = getComputedStyle(box);
+        const reach =
+          Number.parseFloat(style.outlineWidth) +
+          Number.parseFloat(style.outlineOffset);
+        const areaEl = box.parentElement?.parentElement;
+        if (!areaEl) throw new Error("no scroll area");
+        const a = areaEl.getBoundingClientRect();
+        const b = box.getBoundingClientRect();
+        const left = a.left + areaEl.clientLeft;
+        const top = a.top + areaEl.clientTop;
+        return {
+          reach,
+          left: b.left - reach - left,
+          top: b.top - reach - top,
+          right: left + areaEl.clientWidth - (b.right + reach),
+          bottom: top + areaEl.clientHeight - (b.bottom + reach),
+        };
+      });
+      expect(gap.reach).toBeGreaterThan(0);
+      expect(gap.left).toBeGreaterThanOrEqual(0);
+      expect(gap.top).toBeGreaterThanOrEqual(0);
+      expect(gap.right).toBeGreaterThanOrEqual(0);
+      expect(gap.bottom).toBeGreaterThanOrEqual(0);
+
+      await context.close();
+    });
+  }
+
+  test("on a 320px phone the sheet's boxes stay 44px and wrap to fewer per row, and a resize past 768px closes the sheet", async ({
+    browser,
+  }) => {
+    const ids = await seedTest({ questionCount: 30, answeredOrders: [] });
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 320,
+      height: 640,
+    });
+    const toggle = page
+      .getByRole("navigation", { name: "Question navigator" })
+      .getByRole("button", { name: "Questions" });
+    await hydrated(toggle);
+    await toggle.click();
+    const sheet = page.getByRole("dialog", { name: "Questions" });
+    const boxes = sheet.getByRole("link");
+
+    const first = await boxes.nth(0).boundingBox();
+    expect(first?.width).toBe(44);
+    let perRow = 0;
+    for (let i = 0; i < 12; i++) {
+      const rect = await boxes.nth(i).boundingBox();
+      if (rect?.y === first?.y) perRow++;
+    }
+    expect(perRow).toBeLessThan(6);
+    const overflow = await sheet.evaluate(
+      (el) => el.scrollWidth - el.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await page.setViewportSize({ width: 900, height: 700 });
+    await expect(sheet).toHaveCount(0);
 
     await context.close();
   });

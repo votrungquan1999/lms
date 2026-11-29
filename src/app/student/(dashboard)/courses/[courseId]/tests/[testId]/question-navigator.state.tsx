@@ -8,67 +8,95 @@ import {
   useReducer,
   useState,
 } from "react";
+import { ScreenSize, useScreenSize } from "src/hooks/use-screen-size";
 import { questionAnchorId } from "./question-anchor";
 
-interface FoldState {
+type SheetFollowUp = { type: "jump"; order: number } | { type: "submit" };
+
+interface SheetState {
   open: boolean;
+  /** What to do once the sheet has finished closing (focus has moved on). */
+  followUp: SheetFollowUp | null;
 }
 
-type FoldAction = { type: "TOGGLE" } | { type: "CLOSE" };
+type SheetAction =
+  | { type: "OPEN" }
+  | { type: "SET_OPEN"; open: boolean }
+  | { type: "CLOSE_THEN"; followUp: SheetFollowUp }
+  | { type: "FOLLOW_UP_DONE" };
 
-interface FoldContextValue {
-  state: FoldState;
-  dispatch: React.Dispatch<FoldAction>;
+interface SheetContextValue {
+  state: SheetState;
+  dispatch: React.Dispatch<SheetAction>;
 }
 
 /**
- * Opens and closes the phone-size fold of the navigator's question boxes.
- * `createReducerContext` is not in this project, so this is the
- * Context + `useReducer` fallback other state files here use.
- * @param state - Whether the boxes are shown.
- * @param action - Flip the fold, or close it.
- * @returns The next fold state.
+ * Opens and closes the phone-size Questions sheet. A pick or the submit
+ * button closes the sheet first and records what to do next, so the next
+ * layer (a jump, the submit check) starts only once the sheet is gone.
+ * @param state - Whether the sheet is open and what follows its closing.
+ * @param action - Open or close the sheet, close it with a follow-up, or clear the follow-up.
+ * @returns The next sheet state.
  */
-function foldReducer(state: FoldState, action: FoldAction): FoldState {
+function sheetReducer(state: SheetState, action: SheetAction): SheetState {
   switch (action.type) {
-    case "TOGGLE":
-      return { open: !state.open };
-    case "CLOSE":
-      return { open: false };
+    case "OPEN":
+      return { open: true, followUp: null };
+    case "SET_OPEN":
+      return { ...state, open: action.open };
+    case "CLOSE_THEN":
+      return { open: false, followUp: action.followUp };
+    case "FOLLOW_UP_DONE":
+      return { ...state, followUp: null };
   }
 }
 
-const FoldContext = createContext<FoldContextValue | null>(null);
+const SheetContext = createContext<SheetContextValue | null>(null);
 
 /**
- * Holds the fold state for one navigator bar; starts folded.
+ * Holds the Questions sheet state for one navigator bar; starts closed.
  * @param children - The bar.
  */
-export function NavigatorFoldProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(foldReducer, { open: false });
+export function NavigatorSheetProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(sheetReducer, {
+    open: false,
+    followUp: null,
+  });
   return (
-    <FoldContext.Provider value={{ state, dispatch }}>
+    <SheetContext.Provider value={{ state, dispatch }}>
       {children}
-    </FoldContext.Provider>
+    </SheetContext.Provider>
   );
 }
 
 /**
- * The fold's state and actions, for the toggle button and the box panel.
- * @returns Whether the boxes are shown, plus toggle and close actions.
+ * The sheet's state and actions, for the trigger, the sheet and its boxes.
+ * Closes the sheet when the screen grows past the phone width.
+ * @returns Whether the sheet is open, plus the open, pick and submit actions.
  */
-export function useNavigatorFold() {
-  const context = useContext(FoldContext);
+export function useNavigatorSheet() {
+  const context = useContext(SheetContext);
   if (!context) {
     throw new Error(
-      "useNavigatorFold must be used within NavigatorFoldProvider",
+      "useNavigatorSheet must be used within NavigatorSheetProvider",
     );
   }
   const { state, dispatch } = context;
+  const { open } = state;
+  const isPhone = useScreenSize() === ScreenSize.Phone;
+  useEffect(() => {
+    if (open && !isPhone) dispatch({ type: "SET_OPEN", open: false });
+  }, [open, isPhone, dispatch]);
   return {
-    isOpen: state.open,
-    toggle: () => dispatch({ type: "TOGGLE" }),
-    close: () => dispatch({ type: "CLOSE" }),
+    isOpen: open,
+    followUp: state.followUp,
+    setOpen: (next: boolean) =>
+      dispatch(next ? { type: "OPEN" } : { type: "SET_OPEN", open: false }),
+    pick: (order: number) =>
+      dispatch({ type: "CLOSE_THEN", followUp: { type: "jump", order } }),
+    submit: () =>
+      dispatch({ type: "CLOSE_THEN", followUp: { type: "submit" } }),
+    followUpDone: () => dispatch({ type: "FOLLOW_UP_DONE" }),
   };
 }
 

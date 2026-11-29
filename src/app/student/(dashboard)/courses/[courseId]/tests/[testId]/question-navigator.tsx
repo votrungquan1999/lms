@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import { NavigatorFoldProvider } from "./question-navigator.state";
+import { NavigatorSheetProvider } from "./question-navigator.state";
 import {
   NavigatorBar,
+  NavigatorBoxesPanel,
   NavigatorCount,
-  NavigatorFoldPanel,
-  NavigatorFoldToggle,
   NavigatorLegend,
   NavigatorQuestionBoxes,
+  NavigatorQuestionsSheet,
   NavigatorSummary,
   NavigatorTitle,
 } from "./question-navigator.ui";
@@ -32,7 +32,7 @@ interface QuestionNavigatorProps {
 /**
  * Bar pinned to the top of the test page while the student can answer: the
  * answered count and one box per question, filled once its answer is saved.
- * On phones the boxes fold behind a "Questions" button.
+ * On phones the boxes sit behind a "Questions" button that opens a sheet.
  * @param title - The test name.
  * @param courseTitle - The course the test belongs to.
  * @param isPractice - Whether to badge the test as practice.
@@ -50,10 +50,12 @@ export function QuestionNavigator({
   timer,
   submit,
 }: QuestionNavigatorProps) {
-  const answeredCount = questions.filter((q) => answeredIds.has(q.id)).length;
+  const answered = questions
+    .filter((q) => answeredIds.has(q.id))
+    .map((q) => q.id);
 
   return (
-    <NavigatorFoldProvider>
+    <NavigatorSheetProvider>
       <NavigatorBar>
         <NavigatorSummary>
           <NavigatorTitle
@@ -61,21 +63,24 @@ export function QuestionNavigator({
             courseTitle={courseTitle}
             isPractice={isPractice}
           />
-          <NavigatorCount answered={answeredCount} total={questions.length} />
+          <NavigatorCount answered={answered.length} total={questions.length} />
           {timer}
-          {submit}
-          <NavigatorFoldToggle>Questions</NavigatorFoldToggle>
+          {submit && <div className="hidden md:block">{submit}</div>}
+          {questions.length > 0 && (
+            <NavigatorQuestionsSheet
+              questions={questions}
+              answeredIds={answered}
+            />
+          )}
         </NavigatorSummary>
-        <NavigatorFoldPanel>
+        <NavigatorBoxesPanel>
           <NavigatorLegend />
           <NavigatorQuestionBoxes
             questions={questions}
-            answeredIds={questions
-              .filter((q) => answeredIds.has(q.id))
-              .map((q) => q.id)}
+            answeredIds={answered}
           />
-        </NavigatorFoldPanel>
+        </NavigatorBoxesPanel>
       </NavigatorBar>
-    </NavigatorFoldProvider>
+    </NavigatorSheetProvider>
   );
 }
