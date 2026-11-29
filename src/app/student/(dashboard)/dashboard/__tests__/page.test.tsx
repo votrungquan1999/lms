@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { StudentSession } from "src/lib/session";
-import { TEST_SCHOOL, TEST_SCHOOL_ID } from "src/tests/create-test-db";
+import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
   addTestSchool,
   getTestServices,
@@ -11,7 +12,7 @@ import {
   teardownTestDb,
 } from "src/tests/render-server-page";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import StudentDashboardPage from "../page";
+import StudentDashboardPage, { metadata } from "../page";
 
 vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
 vi.mock("next/navigation", () => ({
@@ -36,41 +37,40 @@ afterEach(async () => {
 });
 
 /**
- * Feature: A student sees their school's name on their dashboard
+ * Feature: The home greets the student by the name teachers see
  * As a student
- * I want my own school's name shown on my dashboard
- * So that I know which school's courses I'm looking at
+ * I want my home to say hi with my own name
+ * So that I know it is my page
  */
-describe("Feature: Student dashboard shows the student's school name", () => {
-  it("shows the name of the student's own school, not another school's", async () => {
-    // A non-default school, so a page that named the default school fails.
-    const school = await addTestSchool("Riverside High");
-    const student = await getTestServices(
-      school.id,
-    ).studentService.createStudentDocument({
+describe("Feature: Student dashboard greets the student by name", () => {
+  it('titles the tab with the same "My courses" casing as the top bar', () => {
+    expect(metadata.title).toBe("My courses — LMS");
+  });
+
+  it("says hi with the nickname the student set, not the username", async () => {
+    const { studentService } = getTestServices();
+    const student = await studentService.createStudentDocument({
       authUserId: "auth-1",
       username: "student-1",
-      name: "Student One",
-      createdBy: "self-signup",
+      name: "Nguyen Thi Olive",
+      createdBy: "admin",
     });
+    await studentService.setDisplayName(student.id, "Olive", student.id);
     signInAs(
       new StudentSession({
         email: "student@example.com",
         userId: "auth-1",
         username: "student-1",
         studentId: student.id,
-        schoolId: school.id,
+        schoolId: TEST_SCHOOL_ID,
       }),
     );
 
     render(await StudentDashboardPage());
 
     expect(
-      screen.getByText((content) => content.includes("Riverside High")),
+      screen.getByRole("heading", { level: 1, name: "Hi Olive" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText((content) => content.includes(TEST_SCHOOL.name)),
-    ).not.toBeInTheDocument();
   });
 });
 
@@ -234,100 +234,325 @@ describe("Feature: Student dashboard shows a pending join request", () => {
   });
 });
 
-/**
- * Feature: Student dashboard hides a Graded-but-withheld test from the
- * "Graded" count
- * As a student whose teacher hasn't released a test's grades
- * I want the dashboard summary to count it as awaiting grade, not graded
- * So that the headline numbers never say more than the teacher has released
- */
-describe("Feature: Student dashboard — Graded-but-withheld tests count as awaiting grade", () => {
-  /**
-   * Seeds one enrolled course whose single free-text test the student has
-   * submitted and the teacher has graded, with nothing released yet.
-   */
-  async function seedInternallyGradedTest() {
-    const services = getTestServices();
-    const student = await services.studentService.createStudentDocument({
-      authUserId: "auth-1",
+/** Signs in a fresh student of the default school who is enrolled in one course. */
+async function seedStudentInCourse(courseTitle = "Algebra I") {
+  const services = getTestServices();
+  const student = await services.studentService.createStudentDocument({
+    authUserId: "auth-1",
+    username: "student-1",
+    name: "Student One",
+    createdBy: "self-signup",
+  });
+  signInAs(
+    new StudentSession({
+      email: "student@example.com",
+      userId: "auth-1",
       username: "student-1",
-      name: "Student One",
-      createdBy: "self-signup",
-    });
-    signInAs(
-      new StudentSession({
-        email: "student@example.com",
-        userId: "auth-1",
-        username: "student-1",
-        studentId: student.id,
-        schoolId: TEST_SCHOOL_ID,
+      studentId: student.id,
+      schoolId: TEST_SCHOOL_ID,
+    }),
+  );
+  const course = await services.courseService.createCourse({
+    title: courseTitle,
+    description: "",
+    createdBy: "admin-1",
+  });
+  await services.enrollmentService.enrollStudent(
+    course.id,
+    student.id,
+    "admin-1",
+  );
+  return { services, student, course };
+}
+
+/** Adds a test with `questions` free-text questions to a course. */
+async function addTest(
+  services: ReturnType<typeof getTestServices>,
+  courseId: string,
+  title: string,
+  options: {
+    questions?: number;
+    timeLimitMinutes?: number;
+    isPractice?: boolean;
+  } = {},
+) {
+  const test = await services.testService.createTest(courseId, {
+    title,
+    description: "",
+    createdBy: "admin-1",
+    showGradeAfterSubmit: false,
+    ...(options.timeLimitMinutes !== undefined && {
+      timeLimitMinutes: options.timeLimitMinutes,
+    }),
+    ...(options.isPractice && { isPractice: true }),
+  });
+  const questions = [];
+  for (let i = 0; i < (options.questions ?? 2); i++) {
+    questions.push(
+      await services.questionService.addQuestion(test.id, {
+        title: `Q${i + 1}`,
+        content: "Explain",
+        createdBy: "admin-1",
+        type: "free_text",
       }),
     );
+  }
+  return { test, questions };
+}
 
-    const course = await services.courseService.createCourse({
-      title: "Algebra I",
+/**
+ * Feature: The home lists every test still to do
+ * As a student
+ * I want one list of what I have to do across my courses
+ * So that I never have to open each course to find work
+ */
+describe("Feature: Student dashboard lists the tests still to do", () => {
+  it("lists in-progress tests first, then not-started ones newest first, tagged, and leaves out handed-in tests and tests with no questions", async () => {
+    // Given a course with an in-progress test, two not-started tests (one timed, one practice), a handed-in test and a test with no questions
+    const { services, student, course } = await seedStudentInCourse();
+    await addTest(services, course.id, "Older quiz");
+    await addTest(services, course.id, "Timed exam", {
+      timeLimitMinutes: 45,
+    });
+    await addTest(services, course.id, "Practice drill", { isPractice: true });
+    const started = await addTest(services, course.id, "Half done", {
+      questions: 3,
+    });
+    const handedIn = await addTest(services, course.id, "Handed in");
+    await addTest(services, course.id, "Empty test", { questions: 0 });
+    await services.answerService.submitAnswer({
+      testId: started.test.id,
+      questionId: started.questions[0].id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "partial" },
+    });
+    await services.answerService.submitAnswer({
+      testId: handedIn.test.id,
+      questionId: handedIn.questions[0].id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "done" },
+    });
+    await services.testSubmissionService.submitTest(
+      handedIn.test.id,
+      student.id,
+    );
+
+    // When the home renders
+    render(await StudentDashboardPage());
+
+    // Then To do lists four tests: in progress first, then the rest newest first
+    expect(
+      screen.getByRole("heading", { level: 2, name: "To do · 4" }),
+    ).toBeInTheDocument();
+    const rows = screen.getAllByRole("listitem");
+    expect(
+      rows.map(
+        (r) =>
+          within(r).getByText(
+            /^(Half done|Practice drill|Timed exam|Older quiz)$/,
+          ).textContent,
+      ),
+    ).toEqual(["Half done", "Practice drill", "Timed exam", "Older quiz"]);
+    // And each row carries its words and action
+    expect(
+      within(rows[0]).getByText("In progress · 1 of 3 answered"),
+    ).toBeInTheDocument();
+    expect(
+      within(rows[0]).getByRole("link", { name: "Continue" }),
+    ).toHaveAttribute(
+      "href",
+      `/student/courses/${course.id}/tests/${started.test.id}`,
+    );
+    expect(within(rows[1]).getByText("Practice")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("To do")).toBeInTheDocument();
+    expect(
+      within(rows[1]).getByText("Algebra I · 2 questions"),
+    ).toBeInTheDocument();
+    expect(within(rows[2]).getByText("Timed 45 min")).toBeInTheDocument();
+    expect(
+      within(rows[2]).getByRole("link", { name: "Start" }),
+    ).toBeInTheDocument();
+    // And handed-in and question-less tests stay out
+    expect(screen.queryByText("Handed in")).not.toBeInTheDocument();
+    expect(screen.queryByText("Empty test")).not.toBeInTheDocument();
+  });
+
+  it("puts a test with an open redo first, ahead of a newer test in progress and a newer one not begun", async () => {
+    // Given an old handed-in test with a redo open, then a newer test in progress and a newest one not begun
+    const { services, student, course } = await seedStudentInCourse();
+    const redone = await addTest(services, course.id, "Redo quiz", {
+      questions: 1,
+    });
+    const started = await addTest(services, course.id, "Half done");
+    await addTest(services, course.id, "Fresh quiz");
+    await services.answerService.submitAnswer({
+      testId: redone.test.id,
+      questionId: redone.questions[0].id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "first try" },
+    });
+    await services.testSubmissionService.submitTest(redone.test.id, student.id);
+    await services.redoRequestService.requestRedo(
+      redone.test.id,
+      student.id,
+      "admin-1",
+    );
+    await services.answerService.submitAnswer({
+      testId: started.test.id,
+      questionId: started.questions[0].id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "partial" },
+    });
+
+    // When the home renders
+    render(await StudentDashboardPage());
+
+    // Then the redo comes first, then the test in progress, then the one not begun
+    const toDo = screen
+      .getByRole("heading", { level: 2, name: "To do · 3" })
+      .closest("section") as HTMLElement;
+    expect(
+      within(toDo)
+        .getAllByRole("listitem")
+        .map(
+          (r) =>
+            within(r).getByText(/^(Redo quiz|Half done|Fresh quiz)$/)
+              .textContent,
+        ),
+    ).toEqual(["Redo quiz", "Half done", "Fresh quiz"]);
+  });
+
+  it("shows only the signed-in student's tests, not a classmate's progress", async () => {
+    // Given a classmate who has started a test the signed-in student has not
+    const { services, course } = await seedStudentInCourse();
+    const classmate = await services.studentService.createStudentDocument({
+      authUserId: "auth-2",
+      username: "student-2",
+      name: "Student Two",
+      createdBy: "self-signup",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      classmate.id,
+      "admin-1",
+    );
+    const quiz = await addTest(services, course.id, "Quiz");
+    await services.answerService.submitAnswer({
+      testId: quiz.test.id,
+      questionId: quiz.questions[0].id,
+      studentId: classmate.id,
+      answer: { type: "free_text", text: "theirs" },
+    });
+
+    // When the signed-in student's home renders
+    render(await StudentDashboardPage());
+
+    // Then the test reads To do for them, not In progress
+    const row = screen.getByRole("listitem");
+    expect(within(row).getByText("To do")).toBeInTheDocument();
+    expect(within(row).queryByText(/In progress/)).not.toBeInTheDocument();
+  });
+
+  it("hands in an expired timed attempt when the home opens, listing it nowhere in To do and never offering Continue", async () => {
+    // Given a timed test whose attempt started three hours ago with one answer saved
+    const { services, student, course } = await seedStudentInCourse();
+    const exam = await addTest(services, course.id, "Timed exam", {
+      timeLimitMinutes: 30,
+    });
+    await services.answerService.submitAnswer({
+      testId: exam.test.id,
+      questionId: exam.questions[0].id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "saved" },
+    });
+    const startedAt = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    await services.testStartService.recordStart(
+      exam.test.id,
+      student.id,
+      startedAt,
+    );
+
+    // When the home renders
+    render(await StudentDashboardPage());
+
+    // Then the hand-in is written at the deadline, and the test is not offered
+    const submission = await services.testSubmissionService.getActiveSubmission(
+      exam.test.id,
+      student.id,
+    );
+    expect(submission?.submittedAt).toEqual(
+      new Date(startedAt.getTime() + 30 * 60_000),
+    );
+    expect(
+      screen.queryByRole("link", { name: "Continue" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Nothing to do right now.")).toBeInTheDocument();
+  });
+
+  it("shows the first five rows and reveals the rest with Show all, then folds them back", async () => {
+    // Given seven tests to do
+    const { services, course } = await seedStudentInCourse();
+    for (let i = 1; i <= 7; i++) {
+      await addTest(services, course.id, `Quiz ${i}`);
+    }
+    render(await StudentDashboardPage());
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+
+    // When the student presses Show all 7
+    await userEvent.click(screen.getByRole("button", { name: "Show all 7" }));
+
+    // Then all seven show, and Show fewer folds them back
+    expect(screen.getAllByRole("listitem")).toHaveLength(7);
+    await userEvent.click(screen.getByRole("button", { name: "Show fewer" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+  });
+});
+
+/**
+ * Feature: My courses cards say what is left in each course
+ * As a student
+ * I want each course card to tell me how many tests it has and how many are to do
+ * So that I can pick the course that needs me
+ */
+describe("Feature: Student dashboard course cards", () => {
+  it("says how many tests a course has and how many are to do, and opens the course", async () => {
+    // Given a course with three tests of which one is handed in, and a course with nothing to do
+    const { services, student, course } =
+      await seedStudentInCourse("Stem T-coding");
+    await addTest(services, course.id, "A");
+    await addTest(services, course.id, "B");
+    const done = await addTest(services, course.id, "C");
+    await services.answerService.submitAnswer({
+      testId: done.test.id,
+      questionId: done.questions[0].id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "x" },
+    });
+    await services.testSubmissionService.submitTest(done.test.id, student.id);
+    const bio = await services.courseService.createCourse({
+      title: "Bio",
       description: "",
       createdBy: "admin-1",
     });
     await services.enrollmentService.enrollStudent(
-      course.id,
+      bio.id,
       student.id,
       "admin-1",
     );
 
-    const test = await services.testService.createTest(course.id, {
-      title: "Test",
-      description: "",
-      createdBy: "admin-1",
-      showGradeAfterSubmit: false,
-    });
-    const question = await services.questionService.addQuestion(test.id, {
-      title: "Q1",
-      content: "Explain",
-      createdBy: "admin-1",
-      type: "free_text",
-    });
-    await services.answerService.submitAnswer({
-      testId: test.id,
-      questionId: question.id,
-      studentId: student.id,
-      answer: { type: "free_text", text: "my answer" },
-    });
-    await services.testSubmissionService.submitTest(test.id, student.id);
-    await services.gradeService.gradeQuestion({
-      testId: test.id,
-      questionId: question.id,
-      studentId: student.id,
-      score: 80,
-      feedback: "Good",
-      gradedBy: "admin-1",
-    });
-    return { services, test };
-  }
-
-  /** The number rendered just above a summary card's label. */
-  function summaryValue(label: string) {
-    return screen.getByText(label).previousElementSibling;
-  }
-
-  it("counts a Graded-but-withheld test toward 'Awaiting grade', not 'Graded'", async () => {
-    // Internally Graded, but never released — none of the three reveal
-    // tiers is open.
-    await seedInternallyGradedTest();
-
+    // When the home renders
     render(await StudentDashboardPage());
 
-    expect(summaryValue("Graded")).toHaveTextContent("0");
-    expect(summaryValue("Awaiting grade")).toHaveTextContent("1");
-  });
-
-  it("counts the test as 'Graded' once the teacher releases its grades", async () => {
-    const { services, test } = await seedInternallyGradedTest();
-    await services.testService.releaseGrades(test.id, "admin-1");
-
-    render(await StudentDashboardPage());
-
-    expect(summaryValue("Graded")).toHaveTextContent("1");
-    expect(summaryValue("Awaiting grade")).toHaveTextContent("0");
+    // Then each card carries its counts and its title links to its course
+    expect(screen.getByRole("link", { name: "Stem T-coding" })).toHaveAttribute(
+      "href",
+      `/student/courses/${course.id}`,
+    );
+    expect(screen.getByText("3 tests · 2 to do")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Bio" })).toHaveAttribute(
+      "href",
+      `/student/courses/${bio.id}`,
+    );
+    expect(screen.getByText("0 tests · nothing to do")).toBeInTheDocument();
   });
 });

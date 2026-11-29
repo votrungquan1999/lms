@@ -28,6 +28,12 @@ const NOT_ENROLLED_MESSAGE = "You are not enrolled in this course";
 const HANDED_IN_MESSAGE =
   "This test is handed in. Ask your teacher for a redo to change answers.";
 
+/** Refreshes the pages that list a student's tests, so a start or hand-in shows there at once. */
+function revalidateStudentLists(): void {
+  revalidatePath("/student/dashboard");
+  revalidatePath("/student/results");
+}
+
 /**
  * A student may start, answer or submit a test only when it is their own
  * school's, belongs to `courseId`, and they are enrolled in that course.
@@ -309,6 +315,7 @@ export async function startTest(
         await testStartService.recordStart(testId, studentId, new Date());
 
         revalidatePath(`/student/courses/${courseId}/tests/${testId}`);
+        revalidateStudentLists();
 
         return { success: true, message: "Test started" };
       },
@@ -390,6 +397,7 @@ export async function submitTestAction(
           // The server already handed in at the deadline; the browser's late submit is moot.
           revalidatePath(`/student/courses/${courseId}/tests/${testId}`);
           revalidatePath(`/student/courses/${courseId}`);
+          revalidateStudentLists();
           return { success: true, message: "Test submitted for grading" };
         }
 
@@ -402,6 +410,7 @@ export async function submitTestAction(
 
         revalidatePath(`/student/courses/${courseId}/tests/${testId}`);
         revalidatePath(`/student/courses/${courseId}`);
+        revalidateStudentLists();
 
         return { success: true, message: "Test submitted for grading" };
       },

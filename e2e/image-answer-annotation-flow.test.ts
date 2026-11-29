@@ -124,12 +124,12 @@ test.describe("Image-answer + annotation flow", () => {
       path: path.join(authDir, "annotation-student.json"),
     });
 
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByRole("link", { name: COURSE_TITLE_RE }).click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByRole("link", { name: COURSE_TITLE_RE }).click();
     await page.getByRole("link", { name: TEST_TITLE_RE }).click();
 
     // Upload a photo and submit. On success `AnswerForm` flips straight to its
@@ -207,12 +207,12 @@ test.describe("Image-answer + annotation flow", () => {
     await mockS3Put(page);
 
     await page.goto("/student/dashboard");
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByRole("link", { name: COURSE_TITLE_RE }).click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByRole("link", { name: COURSE_TITLE_RE }).click();
     await page.getByRole("link", { name: TEST_TITLE_RE }).click();
 
     // The graded view shows the student's photo with the grader's stroke over it

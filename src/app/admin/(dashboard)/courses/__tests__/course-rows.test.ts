@@ -29,6 +29,7 @@ function quietTest(
     courseId: course.id,
     createdAt: new Date(createdAt),
     isPractice: false,
+    timeLimitMinutes: null,
     questionCount: 1,
     typeCounts: {
       free_text: 1,
@@ -64,6 +65,7 @@ function countsWith(tests: TestGradingCounts[]): SchoolGradingCounts {
       {
         courseId: course.id,
         title: course.title,
+        createdAt: new Date("2026-01-01"),
         students: 1,
         tests: tests.length,
         waiting: 0,

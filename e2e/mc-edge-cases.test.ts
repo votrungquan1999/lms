@@ -118,12 +118,16 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
     const ctx = await browser.newContext({ storageState: EC_STUDENT_AUTH });
     const page = await ctx.newPage();
     await page.goto(`${BASE_URL}/student/dashboard`);
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByText("EC Delayed Course").click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByText("EC Delayed Course").click();
+    // The home lists the same test title, so wait for the course page first
+    await expect(
+      page.getByRole("heading", { name: "EC Delayed Course" }),
+    ).toBeVisible();
     await page.getByText("EC Delayed Test").click();
 
     const q1Card = page
@@ -155,12 +159,16 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
     const ctx = await browser.newContext({ storageState: EC_STUDENT_AUTH });
     const page = await ctx.newPage();
     await page.goto(`${BASE_URL}/student/dashboard`);
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByText("EC Delayed Course").click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByText("EC Delayed Course").click();
+    // The home lists the same test title, so wait for the course page first
+    await expect(
+      page.getByRole("heading", { name: "EC Delayed Course" }),
+    ).toBeVisible();
     await page.getByText("EC Delayed Test").click();
 
     // Then: still sees "waiting to be graded" (no score visible)
@@ -209,12 +217,16 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
     const ctx = await browser.newContext({ storageState: EC_STUDENT_AUTH });
     const page = await ctx.newPage();
     await page.goto(`${BASE_URL}/student/dashboard`);
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByText("EC Delayed Course").click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByText("EC Delayed Course").click();
+    // The home lists the same test title, so wait for the course page first
+    await expect(
+      page.getByRole("heading", { name: "EC Delayed Course" }),
+    ).toBeVisible();
     await page.getByText("EC Delayed Test").click();
 
     // Then: student now sees the score (100 for correct MC answer)
@@ -406,12 +418,16 @@ test.describe("MC Edge Cases — Partial correct multi-select", () => {
     await page.goto(`${BASE_URL}/student/dashboard`);
 
     // When: student navigates to the partially-answered test.
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByText("EC Partial Course").click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByText("EC Partial Course").click();
+    // The home lists the same test title, so wait for the course page first
+    await expect(
+      page.getByRole("heading", { name: "EC Partial Course" }),
+    ).toBeVisible();
     await page.getByText("EC Partial Test").click();
 
     // Then: sees their partial score — 50/100 (1 of 2 correct, no wrong selections)

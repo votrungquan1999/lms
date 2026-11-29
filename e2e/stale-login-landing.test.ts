@@ -47,7 +47,7 @@ test.describe("Landing from the home page", () => {
     // Then they land on the student dashboard
     await studentPage.waitForURL("**/student/dashboard");
     await expect(
-      studentPage.getByRole("heading", { name: `Welcome, ${username}!` }),
+      studentPage.getByRole("heading", { name: "Hi Landing Student" }),
     ).toBeVisible();
 
     await context.close();

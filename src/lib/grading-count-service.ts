@@ -16,6 +16,13 @@ import type { TestStartDocument } from "src/lib/test-start-service";
 import { TestStatus } from "src/lib/test-status-service";
 import type { TestSubmissionDocument } from "src/lib/test-submission-service";
 
+/** Narrows `getCounts`; every field is optional and filters on its own. */
+export interface GradingCountFilter {
+  testId?: string;
+  courseId?: string;
+  studentId?: string;
+}
+
 /** One enrolled (test, student) pair, with the status `TestStatusService.getStatus` would give it, except that an open redo puts her back to In progress. */
 export interface PairGradingResult {
   testId: string;
@@ -30,6 +37,10 @@ export interface PairGradingResult {
   assumedHandIn: boolean;
   /** The student has an open redo request on this test. */
   redoRequested: boolean;
+  /** Live questions the student has answered. */
+  answeredCount: number;
+  /** A timed attempt is running or was run: a start row exists. */
+  started: boolean;
 }
 
 /** Grading counts for one test of the school. */
@@ -39,6 +50,8 @@ export interface TestGradingCounts {
   courseId: string;
   createdAt: Date;
   isPractice: boolean;
+  /** Minutes allowed; null for an untimed test. */
+  timeLimitMinutes: number | null;
   questionCount: number;
   typeCounts: Record<QuestionType, number>;
   /** Enrolled students per status. */
@@ -66,6 +79,7 @@ export interface TestGradingCounts {
 export interface CourseGradingCounts {
   courseId: string;
   title: string;
+  createdAt: Date;
   /** Students enrolled now, of this school. */
   students: number;
   /** Live tests, practice included. */
@@ -151,20 +165,27 @@ export class GradingCountService {
    * read rounds, plus a third only when an expired timed attempt needs its
    * auto-grade inferred.
    * @param now - The clock used to decide which timed attempts have expired.
-   * @param only - Counts just this test and its course instead of the whole school.
+   * @param only - Narrows the count to a test, a course and/or one student; each field filters on its own, and a field left out filters nothing.
    */
   async getCounts(
     now: Date = new Date(),
-    only?: { testId: string; courseId: string },
+    only: GradingCountFilter = {},
   ): Promise<SchoolGradingCounts> {
     const { db } = this;
     const schoolId = this.schoolId;
+    const { testId, courseId, studentId: onlyStudentId } = only;
 
     // Round 1: the school's live tests, courses and students
     const [tests, courses, students] = await Promise.all([
       db
         .collection<TestDocument>("test")
-        .find({ schoolId, deletedAt: null, ...(only && { id: only.testId }) })
+        .find({
+          schoolId,
+          deletedAt: null,
+          // The driver has no ignoreUndefined, so an unset field must not reach the filter
+          ...(testId !== undefined && { id: testId }),
+          ...(courseId !== undefined && { courseId }),
+        })
         .project<TestRow>({
           _id: 0,
           id: 1,
@@ -176,19 +197,31 @@ export class GradingCountService {
           showGradeAfterSubmit: 1,
           gradesReleasedAt: 1,
         })
-        .toArray(),
+        .toArray()
+        // Tests saved before time limits existed have no field; they are untimed
+        .then((rows) =>
+          rows.map((t) => ({
+            ...t,
+            timeLimitMinutes: t.timeLimitMinutes ?? null,
+          })),
+        ),
       db
         .collection<CourseDocument>("course")
-        .find({ schoolId, ...(only && { id: only.courseId }) })
-        .project<Pick<CourseDocument, "id" | "title">>({
+        .find({ schoolId, ...(courseId !== undefined && { id: courseId }) })
+        .project<Pick<CourseDocument, "id" | "title" | "createdAt">>({
           _id: 0,
           id: 1,
           title: 1,
+          createdAt: 1,
         })
         .toArray(),
       db
         .collection<StudentDocument>("student")
-        .find({ schoolIds: schoolId })
+        .find({
+          // Matching the school here is what keeps another school's student unreadable
+          schoolIds: schoolId,
+          ...(onlyStudentId !== undefined && { id: onlyStudentId }),
+        })
         .project<
           Pick<StudentDocument, "id" | "name" | "displayName" | "username">
         >({
@@ -211,6 +244,9 @@ export class GradingCountService {
 
     // Round 2: everything keyed by (test, student), one query per collection
     const byTestId = { testId: { $in: testIds } };
+    const studentFilter =
+      onlyStudentId !== undefined ? { studentId: onlyStudentId } : {};
+    const byTestAndStudent = { ...byTestId, ...studentFilter };
     const [
       enrollments,
       questions,
@@ -222,7 +258,10 @@ export class GradingCountService {
     ] = await Promise.all([
       db
         .collection<EnrollmentDocument>("enrollment")
-        .find({ courseId: { $in: courseIds } })
+        .find({
+          courseId: { $in: courseIds },
+          ...studentFilter,
+        })
         .project<Pick<EnrollmentDocument, "courseId" | "studentId">>({
           _id: 0,
           courseId: 1,
@@ -241,7 +280,7 @@ export class GradingCountService {
         .toArray(),
       db
         .collection<TestSubmissionDocument>("test_submission")
-        .find({ ...byTestId, deletedAt: null })
+        .find({ ...byTestAndStudent, deletedAt: null })
         .project<
           Pick<
             TestSubmissionDocument,
@@ -256,7 +295,7 @@ export class GradingCountService {
           _id: { t: string; s: string; q: string };
           latestAt: Date;
         }>([
-          { $match: byTestId },
+          { $match: byTestAndStudent },
           {
             $group: {
               _id: { t: "$testId", s: "$studentId", q: "$questionId" },
@@ -267,7 +306,7 @@ export class GradingCountService {
         .toArray(),
       db
         .collection<GradeDocument>("grade")
-        .find(byTestId)
+        .find(byTestAndStudent)
         .project<
           Pick<
             GradeDocument,
@@ -290,14 +329,14 @@ export class GradingCountService {
         .toArray(),
       db
         .collection<TestStartDocument>("test_start")
-        .find({ ...byTestId, deletedAt: null })
+        .find({ ...byTestAndStudent, deletedAt: null })
         .project<Pick<TestStartDocument, "testId" | "studentId" | "startedAt">>(
           { _id: 0, testId: 1, studentId: 1, startedAt: 1 },
         )
         .toArray(),
       db
         .collection<RedoRequestDocument>("redo_request")
-        .find({ ...byTestId, resolvedAt: null })
+        .find({ ...byTestAndStudent, resolvedAt: null })
         .project<Pick<RedoRequestDocument, "testId" | "studentId">>({
           _id: 0,
           testId: 1,
@@ -390,6 +429,7 @@ export class GradingCountService {
         courseId: t.courseId,
         createdAt: t.createdAt,
         isPractice: Boolean(t.isPractice),
+        timeLimitMinutes: t.timeLimitMinutes,
         questionCount: live?.size ?? 0,
         typeCounts,
         statusCounts: emptyStatusCounts(),
@@ -470,6 +510,8 @@ export class GradingCountService {
           gradedHidden,
           assumedHandIn: Boolean(inferred),
           redoRequested: redoPairs.has(key),
+          answeredCount: answeredLive.length,
+          started: startByPair.has(key),
         });
 
         counts.statusCounts[status]++;
@@ -511,6 +553,7 @@ export class GradingCountService {
         {
           courseId: c.id,
           title: c.title,
+          createdAt: c.createdAt,
           students: enrolledByCourse.get(c.id)?.length ?? 0,
           tests: 0,
           waiting: 0,

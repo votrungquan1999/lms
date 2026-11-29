@@ -64,7 +64,8 @@ const SHELL_SOURCES = [
 const DASHBOARD_SOURCES = [
   "src/app/student/(dashboard)/dashboard/page.tsx",
   "src/app/student/(dashboard)/dashboard/course-card.ui.tsx",
-  "src/app/student/(dashboard)/_ui/stat-card.ui.tsx",
+  "src/app/student/(dashboard)/dashboard/to-do-list.tsx",
+  "src/app/student/(dashboard)/dashboard/to-do-row.ui.tsx",
   ...SHELL_SOURCES,
 ];
 const COURSE_SOURCES = [
@@ -179,10 +180,10 @@ test.describe("student setup: reset", () => {
 
 test("student: dashboard with one enrolled course", async ({ page }) => {
   await page.goto("/student/dashboard");
-  const yourCourses = page
+  const myCourses = page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-  await expect(yourCourses.getByText("Sandbox: Fundamentals")).toBeVisible();
+    .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+  await expect(myCourses.getByText("Sandbox: Fundamentals")).toBeVisible();
   await snap(page, "student/dashboard-one-course", {
     sources: DASHBOARD_SOURCES,
   });

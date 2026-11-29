@@ -166,15 +166,14 @@ test.describe("Course Join Request Flow", () => {
     // Then they land on their dashboard and see the course they were approved into
     await page.waitForURL("**/student/dashboard", { timeout: 10000 });
     await expect(
-      page.getByRole("heading", { name: `Welcome, ${STUDENT_USERNAME}!` }),
+      page.getByRole("heading", { name: `Hi ${STUDENT_NAME}` }),
     ).toBeVisible();
-    // Scoped to the "Your courses" section — the sidebar's own course-nav
-    // list repeats the same title, which would otherwise be a strict-mode
-    // (ambiguous match) violation.
-    const yourCourses = page
+    // Scoped to the "My courses" section — the To do rows repeat the course
+    // title, which would otherwise be a strict-mode (ambiguous match) violation.
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await expect(yourCourses.getByText(COURSE_TITLE)).toBeVisible();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await expect(myCourses.getByText(COURSE_TITLE)).toBeVisible();
 
     await context.close();
   });

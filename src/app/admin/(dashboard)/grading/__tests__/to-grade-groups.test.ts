@@ -18,6 +18,7 @@ function course(
   return {
     courseId,
     title: courseId,
+    createdAt: day(1),
     students: 0,
     tests: 0,
     waiting: 1,

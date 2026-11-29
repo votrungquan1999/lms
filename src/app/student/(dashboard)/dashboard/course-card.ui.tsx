@@ -1,67 +1,50 @@
-import { ArrowRight } from "lucide-react";
-import { Badge } from "src/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "src/components/ui/card";
-import { Progress } from "src/components/ui/progress";
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 
 /**
- * Dashboard course tile showing the course title/description, a graded-progress
- * bar, and a "needs action" badge when tests await the student.
+ * Home tile for one enrolled course: its title and how many tests it has and
+ * how many are still to do. The title is the link and covers the whole card,
+ * so the link's name is just the course title.
+ * @param courseId - The course's id.
  * @param title - Course title.
- * @param description - Optional course description.
- * @param total - Total number of tests in the course.
- * @param graded - Number of graded tests.
- * @param toDo - Number of tests needing the student's action.
+ * @param testCount - Live tests in the course.
+ * @param toDoCount - Tests the student still has to do.
  */
 export function CourseCard({
+  courseId,
   title,
-  description,
-  total,
-  graded,
-  toDo,
+  testCount,
+  toDoCount,
 }: {
+  courseId: string;
   title: string;
-  description?: string | null;
-  total: number;
-  graded: number;
-  toDo: number;
+  testCount: number;
+  toDoCount: number;
 }) {
-  const percent = total > 0 ? Math.round((graded / total) * 100) : 0;
-
   return (
-    <Card className="h-full transition-all hover:border-primary/40 hover:shadow-sm">
-      <CardHeader>
-        <div className="flex items-start justify-between gap-2">
-          <CardTitle className="text-lg">{title}</CardTitle>
-          <ArrowRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
-        </div>
-        {description && (
-          <p className="line-clamp-2 text-sm text-muted-foreground">
-            {description}
-          </p>
-        )}
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Badge variant="secondary">
-            {total} test{total !== 1 ? "s" : ""}
-          </Badge>
-          {toDo > 0 && <Badge variant="warning">{toDo} to do</Badge>}
-        </div>
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>
-              {graded} / {total} graded
-            </span>
-            <span className="font-medium">{percent}%</span>
-          </div>
-          <Progress value={percent} />
-        </div>
-      </CardContent>
-    </Card>
+    <div className="relative flex items-center gap-3 rounded-xl border bg-card p-4 transition-all focus-within:border-primary/40 hover:border-primary/40 hover:shadow-sm">
+      <span
+        aria-hidden
+        className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-semibold text-primary"
+      >
+        {title.trim().charAt(0).toUpperCase()}
+      </span>
+      <div className="min-w-0 flex-1">
+        <Link
+          href={`/student/courses/${courseId}`}
+          className="block truncate font-medium after:absolute after:inset-0"
+        >
+          {title}
+        </Link>
+        <p className="text-sm text-muted-foreground">
+          {testCount} test{testCount === 1 ? "" : "s"} ·{" "}
+          {toDoCount > 0 ? `${toDoCount} to do` : "nothing to do"}
+        </p>
+      </div>
+      <ChevronRight
+        aria-hidden
+        className="size-4 shrink-0 text-muted-foreground"
+      />
+    </div>
   );
 }

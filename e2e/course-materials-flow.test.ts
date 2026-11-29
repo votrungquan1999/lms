@@ -200,12 +200,12 @@ test.describe("Course Materials Flow", () => {
     );
 
     await page.goto("/student/dashboard");
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByRole("link", { name: COURSE_TITLE_RE }).click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByRole("link", { name: COURSE_TITLE_RE }).click();
 
     // The Materials section shows a download link for the uploaded file.
     await expect(

@@ -123,9 +123,13 @@ test.describe("Answer Reveal — plain mode", () => {
     const ctx = await browser.newContext({ storageState: STUDENT_AUTH });
     const page = await ctx.newPage();
     await page.goto(`${BASE_URL}/student/dashboard`);
-    // Exact + role="link": the dashboard also echoes the course title inside
-    // the "Your courses" summary card, so a plain text match is ambiguous.
+    // Exact + role="link": the To do rows also name the course in their meta
+    // line, so a plain text match is ambiguous.
     await page.getByRole("link", { name: COURSE_TITLE, exact: true }).click();
+    // The home lists the same test title, so wait for the course page first
+    await expect(
+      page.getByRole("heading", { name: COURSE_TITLE }),
+    ).toBeVisible();
     await page.getByText(TEST_TITLE).click();
 
     await page
@@ -180,9 +184,13 @@ test.describe("Answer Reveal — plain mode", () => {
     const ctx = await browser.newContext({ storageState: STUDENT_AUTH });
     const page = await ctx.newPage();
     await page.goto(`${BASE_URL}/student/dashboard`);
-    // Exact + role="link": the dashboard also echoes the course title inside
-    // the "Your courses" summary card, so a plain text match is ambiguous.
+    // Exact + role="link": the To do rows also name the course in their meta
+    // line, so a plain text match is ambiguous.
     await page.getByRole("link", { name: COURSE_TITLE, exact: true }).click();
+    // The home lists the same test title, so wait for the course page first
+    await expect(
+      page.getByRole("heading", { name: COURSE_TITLE }),
+    ).toBeVisible();
     await page.getByText(TEST_TITLE).click();
 
     // Plain mode: the question's authored Model Answer, written out as text.
@@ -302,9 +310,13 @@ test.describe("Answer Reveal — diff mode", () => {
     const ctx = await browser.newContext({ storageState: STUDENT_AUTH });
     const page = await ctx.newPage();
     await page.goto(`${BASE_URL}/student/dashboard`);
-    // Exact + role="link": the dashboard also echoes the course title inside
-    // the "Your courses" summary card, so a plain text match is ambiguous.
+    // Exact + role="link": the To do rows also name the course in their meta
+    // line, so a plain text match is ambiguous.
     await page.getByRole("link", { name: COURSE_TITLE, exact: true }).click();
+    // The home lists the same test title, so wait for the course page first
+    await expect(
+      page.getByRole("heading", { name: COURSE_TITLE }),
+    ).toBeVisible();
     await page.getByText(TEST_TITLE).click();
 
     await page
@@ -360,9 +372,13 @@ test.describe("Answer Reveal — diff mode", () => {
     const ctx = await browser.newContext({ storageState: STUDENT_AUTH });
     const page = await ctx.newPage();
     await page.goto(`${BASE_URL}/student/dashboard`);
-    // Exact + role="link": the dashboard also echoes the course title inside
-    // the "Your courses" summary card, so a plain text match is ambiguous.
+    // Exact + role="link": the To do rows also name the course in their meta
+    // line, so a plain text match is ambiguous.
     await page.getByRole("link", { name: COURSE_TITLE, exact: true }).click();
+    // The home lists the same test title, so wait for the course page first
+    await expect(
+      page.getByRole("heading", { name: COURSE_TITLE }),
+    ).toBeVisible();
     await page.getByText(TEST_TITLE).click();
 
     // Diff mode: the student-vs-solution comparison.

@@ -1,4 +1,4 @@
-import type { Db } from "mongodb";
+import { type Db, MongoClient } from "mongodb";
 import type { AnswerDocument } from "src/lib/answer-service";
 import type { CourseDocument } from "src/lib/course-service";
 import type { EnrollmentDocument } from "src/lib/enrollment-service";
@@ -271,6 +271,7 @@ async function referenceFor(db: Db, testId: string, studentId: string) {
     answersLeft: status === "submitted" ? answersLeft : 0,
     submittedAt: active?.submittedAt ?? null,
     gradedHidden: status === "graded" && !visible,
+    answeredCount: answers.filter((a) => liveIds.has(a.questionId)).length,
   };
 }
 
@@ -405,6 +406,7 @@ describe("GradingCountService", () => {
           answersLeft: pair.answersLeft,
           submittedAt: pair.submittedAt,
           gradedHidden: pair.gradedHidden,
+          answeredCount: pair.answeredCount,
         }).toEqual(reference);
       }
       // And the timed attempts were read, not written
@@ -1028,6 +1030,158 @@ describe("GradingCountService", () => {
       // Then the nickname shows, and the typed name when there is none
       expect(waitingName(tests["Nick test"])).toBe("Olive");
       expect(waitingName(tests["Plain test"])).toBe("Grace Plain");
+    },
+  );
+  dbIt(
+    "counting for one student gives that student's pairs as the school count does, with no one else's, and nothing from a school they do not belong to",
+    async ({ db }) => {
+      // Given two students in one course with a handed-in test each
+      const seed = seeds(db);
+      const course = await seed.course("Course");
+      const test = await seed.test(course, { title: "Quiz" });
+      const q1 = await seed.question(test);
+      const ann = await seed.student("Ann");
+      const ben = await seed.student("Ben");
+      for (const student of [ann, ben]) {
+        await seed.enroll(course, student);
+        await seed.answer(test, q1, student);
+        await seed.handIn(test, student);
+      }
+      const service = new GradingCountService(db, TEST_SCHOOL_ID);
+      const whole = await service.getCounts();
+
+      // When only Ann is counted
+      const only = await service.getCounts(new Date(), { studentId: ann });
+
+      // Then her pair is the one the school count gives her, and Ben's is absent
+      expect(only.pairs).toEqual(
+        whole.pairs.filter((p) => p.studentId === ann),
+      );
+      expect(only.pairs).toHaveLength(1);
+      expect(only.tests.map((t) => t.testId)).toEqual([test]);
+
+      // And a school that does not hold her cannot read her, even with an enrollment and a hand-in on its own test
+      const otherCourse = await seed.course("Other", OTHER_SCHOOL_ID);
+      const otherTest = await seed.test(otherCourse, {}, OTHER_SCHOOL_ID);
+      const otherQuestion = await seed.question(otherTest);
+      await seed.enroll(otherCourse, ann);
+      await seed.answer(otherTest, otherQuestion, ann);
+      await seed.handIn(otherTest, ann);
+      const otherSchool = new GradingCountService(db, OTHER_SCHOOL_ID);
+      const foreign = await otherSchool.getCounts(new Date(), {
+        studentId: ann,
+      });
+      expect(foreign.tests.map((t) => t.testId)).toEqual([otherTest]);
+      expect(foreign.pairs).toEqual([]);
+    },
+  );
+  dbIt(
+    "tells the home how many live questions a student answered, whether a timed test was started, and the test's time limit",
+    async ({ db }) => {
+      // Given a timed test with three live questions and one deleted one
+      const seed = seeds(db);
+      const course = await seed.course("Course");
+      const test = await seed.test(course, { timeLimitMinutes: 45 });
+      const [q1, q2] = [await seed.question(test), await seed.question(test)];
+      await seed.question(test);
+      const deleted = await seed.question(test, { deletedAt: new Date() });
+      const started = await seed.student("Started");
+      const fresh = await seed.student("Fresh");
+      for (const student of [started, fresh])
+        await seed.enroll(course, student);
+      // Started has answered two live questions and one deleted one
+      await seed.start(test, started, new Date());
+      for (const q of [q1, q2, deleted]) await seed.answer(test, q, started);
+
+      // When the counts are read
+      const { tests, pairs } = await new GradingCountService(
+        db,
+        TEST_SCHOOL_ID,
+      ).getCounts();
+      const pair = (studentId: string) =>
+        pairs.find((p) => p.studentId === studentId);
+
+      // Then only live answers count, and the start shows
+      expect(tests[0].timeLimitMinutes).toBe(45);
+      expect(pair(started)).toMatchObject({ answeredCount: 2, started: true });
+      expect(pair(fresh)).toMatchObject({ answeredCount: 0, started: false });
+    },
+  );
+  dbIt(
+    "sends the same reads for a student with 3 tests as for one with 30",
+    async ({ db }) => {
+      // Given two students, each enrolled in a course whose tests they have answered and handed in
+      const seed = seeds(db);
+      const seedStudent = async (name: string, testCount: number) => {
+        const course = await seed.course(name);
+        const student = await seed.student(name);
+        await seed.enroll(course, student);
+        for (let i = 0; i < testCount; i++) {
+          const test = await seed.test(course, { title: `${name} ${i}` });
+          const q = await seed.question(test);
+          await seed.answer(test, q, student);
+          await seed.handIn(test, student);
+          await seed.grade(test, q, student);
+        }
+        return student;
+      };
+      const few = await seedStudent("Few", 3);
+      const many = await seedStudent("Many", 30);
+
+      // When each is counted through a client that counts the commands it sends
+      const monitored = new MongoClient(
+        process.env.MONGODB_URI ?? "mongodb://localhost:27017",
+        { monitorCommands: true },
+      );
+      await monitored.connect();
+      const commandsFor = async (studentId: string) => {
+        const started: string[] = [];
+        // getMore only pages a big result; each query sends one find or aggregate
+        monitored.on("commandStarted", (e) => {
+          if (e.commandName !== "getMore") started.push(e.commandName);
+        });
+        const { pairs } = await new GradingCountService(
+          monitored.db(db.databaseName),
+          TEST_SCHOOL_ID,
+        ).getCounts(new Date(), { studentId });
+        monitored.removeAllListeners("commandStarted");
+        return { started, pairCount: pairs.length };
+      };
+      let fewRead: Awaited<ReturnType<typeof commandsFor>>;
+      let manyRead: Awaited<ReturnType<typeof commandsFor>>;
+      try {
+        fewRead = await commandsFor(few);
+        manyRead = await commandsFor(many);
+      } finally {
+        await monitored.close();
+      }
+
+      // Then both send the same commands, and only a handful
+      expect(fewRead.pairCount).toBe(3);
+      expect(manyRead.pairCount).toBe(30);
+      expect(manyRead.started.length).toBe(fewRead.started.length);
+      expect(fewRead.started.length).toBeLessThanOrEqual(12);
+    },
+  );
+  dbIt(
+    "reads a test saved before time limits existed as untimed",
+    async ({ db }) => {
+      // Given a test document with no timeLimitMinutes field at all
+      const seed = seeds(db);
+      const course = await seed.course("Course");
+      const test = await seed.test(course);
+      await db
+        .collection<TestDocument>("test")
+        .updateOne({ id: test }, { $unset: { timeLimitMinutes: "" } });
+
+      // When the counts are read
+      const { tests } = await new GradingCountService(
+        db,
+        TEST_SCHOOL_ID,
+      ).getCounts();
+
+      // Then it has no time limit, not an undefined one
+      expect(tests[0].timeLimitMinutes).toBeNull();
     },
   );
 });

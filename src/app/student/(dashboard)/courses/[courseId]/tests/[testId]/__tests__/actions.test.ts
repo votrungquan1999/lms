@@ -10,6 +10,9 @@ const {
   findByAuthUserId,
   submitTest,
   isTestSubmitted,
+  deleteSubmission,
+  getActiveRedoRequest,
+  resolveRedoRequest,
 } = vi.hoisted(() => ({
   requireStudentSession: vi.fn(),
   isEnrolled: vi.fn(),
@@ -20,6 +23,9 @@ const {
   getTest: vi.fn(async () => ({ courseId: "course-1" })),
   submitTest: vi.fn(),
   isTestSubmitted: vi.fn(async () => false),
+  deleteSubmission: vi.fn(),
+  getActiveRedoRequest: vi.fn(async (): Promise<{ id: string } | null> => null),
+  resolveRedoRequest: vi.fn(),
   findByAuthUserId: vi.fn(async () => ({
     schoolIds: ["school-a", "school-b"],
   })),
@@ -38,11 +44,11 @@ vi.mock("src/lib/services-singleton", () => ({
   getTestSubmissionService: vi.fn(async () => ({
     submitTest,
     isTestSubmitted,
-    deleteSubmission: vi.fn(),
+    deleteSubmission,
   })),
   getRedoRequestService: vi.fn(async () => ({
-    getActiveRedoRequest: vi.fn(async () => null),
-    resolveRedoRequest: vi.fn(),
+    getActiveRedoRequest,
+    resolveRedoRequest,
   })),
   getSchoolDirectory: vi.fn(async () => ({ findByAuthUserId })),
   getSchoolService: vi.fn(async () => ({
@@ -95,6 +101,8 @@ describe("startTest action", () => {
     expect(revalidatePath).toHaveBeenCalledWith(
       "/student/courses/course-1/tests/test-1",
     );
+    expect(revalidatePath).toHaveBeenCalledWith("/student/dashboard");
+    expect(revalidatePath).toHaveBeenCalledWith("/student/results");
   });
 
   it("refuses a start from a form opened in another school, naming that school, and records no start", async () => {
@@ -394,6 +402,26 @@ describe("submitTestAction — stale school tab", () => {
     // Then the test is submitted for grading.
     expect(result.success).toBe(true);
     expect(submitTest).toHaveBeenCalledWith("test-1", "stu-1");
+    expect(revalidatePath).toHaveBeenCalledWith("/student/dashboard");
+    expect(revalidatePath).toHaveBeenCalledWith("/student/results");
+  });
+
+  it("hands in a redo in place of the old hand-in and refreshes home and All results", async () => {
+    // Given the teacher opened a redo on the student's handed-in test
+    requireStudentSession.mockResolvedValueOnce(STUDENT_IN_A);
+    isEnrolled.mockResolvedValueOnce(true);
+    getActiveRedoRequest.mockResolvedValueOnce({ id: "redo-1" });
+
+    // When the student hands the redo in
+    const result = await submitTestAction(null, submitTestFormData());
+
+    // Then the old hand-in makes way for the new one, the redo closes, and the lists refresh
+    expect(result.success).toBe(true);
+    expect(deleteSubmission).toHaveBeenCalledWith("test-1", "stu-1");
+    expect(submitTest).toHaveBeenCalledWith("test-1", "stu-1");
+    expect(resolveRedoRequest).toHaveBeenCalledWith("test-1", "stu-1");
+    expect(revalidatePath).toHaveBeenCalledWith("/student/dashboard");
+    expect(revalidatePath).toHaveBeenCalledWith("/student/results");
   });
 
   it("treats a late hand-in as done when the server already handed the test in", async () => {
@@ -417,5 +445,7 @@ describe("submitTestAction — stale school tab", () => {
       "/student/courses/course-1/tests/test-1",
     );
     expect(revalidatePath).toHaveBeenCalledWith("/student/courses/course-1");
+    expect(revalidatePath).toHaveBeenCalledWith("/student/dashboard");
+    expect(revalidatePath).toHaveBeenCalledWith("/student/results");
   });
 });

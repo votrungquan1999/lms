@@ -134,12 +134,12 @@ test.describe("Redo Flow", () => {
 
     await page.goto("/student/dashboard");
     // Card links on student dashboard include extra text — use regex to match.
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByRole("link", { name: /Redo Flow Course/ }).click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByRole("link", { name: /Redo Flow Course/ }).click();
     await page.getByRole("link", { name: TEST_TITLE_RE }).click();
     await expect(page.getByRole("heading", { name: TEST_TITLE })).toBeVisible({
       timeout: 10000,
@@ -237,12 +237,12 @@ test.describe("Redo Flow", () => {
     const page = await context.newPage();
 
     await page.goto("/student/dashboard");
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByRole("link", { name: /Redo Flow Course/ }).click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByRole("link", { name: /Redo Flow Course/ }).click();
     await page.getByRole("link", { name: TEST_TITLE_RE }).click();
     await expect(page.getByRole("heading", { name: TEST_TITLE })).toBeVisible({
       timeout: 10000,
@@ -294,12 +294,12 @@ test.describe("Redo Flow", () => {
     const page = await context.newPage();
 
     await page.goto("/student/dashboard");
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByRole("link", { name: /Redo Flow Course/ }).click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByRole("link", { name: /Redo Flow Course/ }).click();
     await page.getByRole("link", { name: TEST_TITLE_RE }).click();
     await expect(page.getByRole("heading", { name: TEST_TITLE })).toBeVisible({
       timeout: 10000,

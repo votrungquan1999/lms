@@ -19,6 +19,7 @@ export interface CourseRow {
 const emptyCounts = (course: Course): CourseGradingCounts => ({
   courseId: course.id,
   title: course.title,
+  createdAt: course.createdAt,
   students: 0,
   tests: 0,
   waiting: 0,

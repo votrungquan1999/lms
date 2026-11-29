@@ -194,7 +194,7 @@ test.describe("Student sign-in card", () => {
     // Then they land on their student home
     await page.waitForURL("**/student/dashboard");
     await expect(
-      page.getByRole("heading", { name: `Welcome, ${username}!` }),
+      page.getByRole("heading", { name: `Hi ${username}` }),
     ).toBeVisible();
 
     await context.close();

@@ -1,55 +1,28 @@
-import {
-  BookOpen,
-  CheckCircle2,
-  Clock,
-  GraduationCap,
-  ListChecks,
-} from "lucide-react";
-import Link from "next/link";
-import { getRequestContext } from "src/lib/request-context";
-import {
-  getCourseService,
-  getEnrollmentService,
-  getGradeVisibilityService,
-  getPageGuard,
-  getSchoolDirectory,
-  getSchoolService,
-  getTestService,
-  getTestStatusService,
-} from "src/lib/services-singleton";
-import type { TestStatus } from "src/lib/test-status-service";
+import { BookOpen } from "lucide-react";
+import { getPageGuard, getSchoolDirectory } from "src/lib/services-singleton";
+import { isToDo, toDoWord } from "src/lib/student-status-words";
+import { getStudentTestOverview } from "src/lib/student-test-overview";
+import { TestStatus } from "src/lib/test-status-service";
 import { EmptyState } from "../_ui/empty-state.ui";
 import { PageHeader } from "../_ui/page-header.ui";
 import { PendingRequestNotice } from "../_ui/pending-request-notice.ui";
-import { StatCard } from "../_ui/stat-card.ui";
 import { CourseCard } from "./course-card.ui";
-import { summarizeTestStatuses } from "./dashboard-summary";
+import { ToDoList } from "./to-do-list";
+import type { ToDoRowData } from "./to-do-row.ui";
 
 export const metadata = {
-  title: "My Courses — LMS",
+  title: "My courses — LMS",
   description: "View your enrolled courses",
 };
 
 /**
- * Student dashboard: a summary of test progress across all enrolled courses plus
- * a grid of course tiles linking into each course.
+ * Student home: the tests still to do across every enrolled course of the
+ * active school, then the enrolled courses.
  */
 export default async function StudentDashboardPage() {
   const guard = await getPageGuard();
   const session = await guard.requireStudentLogin();
-  const { username, studentId } = session;
-
-  const schoolService = await getSchoolService();
-  const school = await schoolService.getSchool(session.schoolId);
-
-  const enrollmentService = await getEnrollmentService(session.schoolId);
-  const enrollments =
-    await enrollmentService.listEnrollmentsByStudent(studentId);
-
-  const courseService = await getCourseService(session.schoolId);
-  const enrolledCourses = await courseService.getCoursesByIds(
-    enrollments.map((e) => e.courseId),
-  );
+  const { studentId, schoolId } = session;
 
   // Counted across every school: a request for another school's course
   // still counts, whichever school the student is active in.
@@ -57,106 +30,67 @@ export default async function StudentDashboardPage() {
   const pendingRequestCount =
     await schoolDirectory.countPendingJoinRequestsForStudent(studentId);
 
-  const testService = await getTestService(session.schoolId);
-  const testStatusService = await getTestStatusService(session.schoolId);
-  const gradeVisibilityService = await getGradeVisibilityService(
-    session.schoolId,
-  );
-  const ctx = await getRequestContext(session.schoolId);
+  const overview = await getStudentTestOverview(schoolId, studentId);
 
-  // Collect per-course test statuses; flatten for the overall summary.
-  // Each raw status is converted to its student-facing value before
-  // summarizing, so a Graded-but-withheld test counts as awaiting grade, not
-  // graded — summarizeTestStatuses itself stays agnostic to the conversion.
-  const coursesWithSummary = await Promise.all(
-    enrolledCourses.map(async (course) => {
-      const tests = await testService.listTests(course.id);
-      const statuses: TestStatus[] = await Promise.all(
-        tests.map(async (test) => {
-          const questionCount = await ctx.questionCountLoader.load(test.id);
-          const rawStatus = await testStatusService.getStatus(
-            test.id,
-            studentId,
-            questionCount,
-          );
-          return gradeVisibilityService.getStudentFacingStatus(
-            test.id,
-            studentId,
-            rawStatus,
-          );
-        }),
-      );
-      const summary = summarizeTestStatuses(statuses);
-      return { ...course, total: tests.length, ...summary };
-    }),
-  );
-
-  const overall = coursesWithSummary.reduce(
-    (acc, c) => ({
-      toDo: acc.toDo + c.toDo,
-      awaitingGrade: acc.awaitingGrade + c.awaitingGrade,
-      graded: acc.graded + c.graded,
-    }),
-    { toDo: 0, awaitingGrade: 0, graded: 0 },
-  );
+  const toDoEntries = overview.entries.filter((e) => isToDo(e.pair, e.test));
+  // An open redo first, then in progress, then not started; each stays newest test first
+  const rank = (e: (typeof toDoEntries)[number]) => {
+    if (e.pair.redoRequested) return 0;
+    return e.pair.status === TestStatus.InProgress ? 1 : 2;
+  };
+  const toDoRows: ToDoRowData[] = [...toDoEntries]
+    .sort((a, b) => rank(a) - rank(b))
+    .map(({ test, pair, courseTitle }) => {
+      const word = toDoWord(pair, test);
+      return {
+        testId: test.testId,
+        courseId: test.courseId,
+        title: test.title,
+        courseTitle,
+        questionCount: test.questionCount,
+        timeLimitMinutes: test.timeLimitMinutes,
+        isPractice: test.isPractice,
+        label: word.label,
+        tone: word.tone,
+        action: word.action,
+      };
+    });
+  const toDoByCourse = new Map<string, number>();
+  for (const { test } of toDoEntries) {
+    toDoByCourse.set(test.courseId, (toDoByCourse.get(test.courseId) ?? 0) + 1);
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-6">
-      <PageHeader
-        title={`Welcome, ${username}!`}
-        // No school ever resolves to null in practice (schools aren't
-        // deleted), but the line is skipped rather than crashing if it does.
-        description={
-          school
-            ? `${school.name} · Here's where your courses stand.`
-            : "Here's where your courses stand."
-        }
-      />
+      <PageHeader title={`Hi ${overview.studentName ?? session.username}`} />
 
       {pendingRequestCount > 0 && <PendingRequestNotice />}
 
-      {enrolledCourses.length > 0 && (
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard
-            label="Courses"
-            value={enrolledCourses.length}
-            icon={GraduationCap}
-          />
-          <StatCard
-            label="To do"
-            value={overall.toDo}
-            icon={ListChecks}
-            tone="warning"
-          />
-          <StatCard
-            label="Awaiting grade"
-            value={overall.awaitingGrade}
-            icon={Clock}
-            tone="info"
-          />
-          <StatCard
-            label="Graded"
-            value={overall.graded}
-            icon={CheckCircle2}
-            tone="success"
-          />
+      {overview.courses.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-xl font-semibold">To do · {toDoRows.length}</h2>
+          {toDoRows.length > 0 ? (
+            <ToDoList rows={toDoRows} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Nothing to do right now.
+            </p>
+          )}
         </section>
       )}
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold">Your courses</h2>
-        {coursesWithSummary.length > 0 ? (
+        <h2 className="text-xl font-semibold">My courses</h2>
+        {overview.courses.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {coursesWithSummary.map((course) => (
-              <Link key={course.id} href={`/student/courses/${course.id}`}>
-                <CourseCard
-                  title={course.title}
-                  description={course.description}
-                  total={course.total}
-                  graded={course.graded}
-                  toDo={course.toDo}
-                />
-              </Link>
+            {overview.courses.map((course) => (
+              <CourseCard
+                key={course.courseId}
+                courseId={course.courseId}
+                title={course.title}
+                testCount={course.tests}
+                toDoCount={toDoByCourse.get(course.courseId) ?? 0}
+              />
             ))}
           </div>
         ) : (

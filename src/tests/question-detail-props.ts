@@ -49,6 +49,8 @@ export async function questionDetailProps(input: {
           gradedHidden: false,
           assumedHandIn: false,
           redoRequested: false,
+          answeredCount: 0,
+          started: false,
         },
       ],
     ]),

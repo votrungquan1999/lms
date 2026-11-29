@@ -72,9 +72,7 @@ test.describe("LMS E2E Flow", () => {
     // Then redirected to student dashboard
     await studentPage.waitForURL("**/student/dashboard", { timeout: 10000 });
     await expect(
-      studentPage.getByRole("heading", {
-        name: `Welcome, ${STUDENT_USERNAME}!`,
-      }),
+      studentPage.getByRole("heading", { name: `Hi ${STUDENT_NAME}` }),
     ).toBeVisible();
 
     // Save student auth state for later tests
@@ -163,15 +161,15 @@ test.describe("LMS E2E Flow", () => {
 
     // Then the welcome heading is shown
     await expect(
-      page.getByRole("heading", { name: `Welcome, ${STUDENT_USERNAME}!` }),
+      page.getByRole("heading", { name: `Hi ${STUDENT_NAME}` }),
     ).toBeVisible();
 
-    // And the enrolled course appears — scoped to "Your courses": the sidebar
-    // nav repeats the same title, which is otherwise a strict-mode violation.
-    const yourCourses = page
+    // And the enrolled course appears — scoped to "My courses": the To do rows
+    // repeat the course title, which is otherwise a strict-mode violation.
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await expect(yourCourses.getByText("E2E Test Course")).toBeVisible();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await expect(myCourses.getByText("E2E Test Course")).toBeVisible();
 
     await context.close();
   });
@@ -185,15 +183,15 @@ test.describe("LMS E2E Flow", () => {
     });
     const page = await context.newPage();
     await page.goto("/student/dashboard");
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await expect(yourCourses.getByText("E2E Test Course")).toBeVisible();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await expect(myCourses.getByText("E2E Test Course")).toBeVisible();
 
     // When they click on the course
-    await yourCourses.getByText("E2E Test Course").click();
+    await myCourses.getByText("E2E Test Course").click();
 
     // Then the course detail page loads
     await expect(
@@ -419,12 +417,12 @@ test.describe("LMS E2E Flow", () => {
     });
     const page = await context.newPage();
     await page.goto("/student/dashboard");
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByText("E2E Test Course").click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByText("E2E Test Course").click();
     await expect(
       page.getByRole("heading", { name: "E2E Test Course" }),
     ).toBeVisible();
@@ -541,12 +539,12 @@ test.describe("LMS E2E Flow", () => {
     });
     const page = await context.newPage();
     await page.goto("/student/dashboard");
-    // Scoped to "Your courses" — the sidebar nav repeats the same title,
+    // Scoped to the "My courses" section — the To do rows repeat the course title,
     // which is otherwise a strict-mode violation.
-    const yourCourses = page
+    const myCourses = page
       .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Your courses" }) });
-    await yourCourses.getByText("E2E Test Course").click();
+      .filter({ has: page.getByRole("heading", { name: "My courses" }) });
+    await myCourses.getByText("E2E Test Course").click();
     await page.getByText("E2E Midterm").click();
     await expect(
       page.getByRole("heading", { name: "E2E Midterm" }),

@@ -990,6 +990,8 @@ describe("readTestSubmissions", () => {
         gradedHidden: false,
         assumedHandIn: false,
         redoRequested: false,
+        answeredCount: 0,
+        started: false,
         ...fields,
       });
       const pairs = [
@@ -1054,6 +1056,8 @@ describe("readTestSubmissions", () => {
         gradedHidden: false,
         assumedHandIn: false,
         redoRequested: true,
+        answeredCount: 0,
+        started: false,
       },
     ];
 
