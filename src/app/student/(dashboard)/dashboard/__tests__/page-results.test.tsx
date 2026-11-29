@@ -72,6 +72,40 @@ describe("Feature: Student dashboard shows recent results", () => {
       `/student/courses/${course.id}/tests/${added.test.id}`,
     );
   });
+  it("shows a result the teacher released to this student alone, with its score", async () => {
+    // Given a graded test released to her alone, and its twin released to nobody
+    const { services, student, course } = await seedStudentInCourse();
+    const mine = await addTest(services, course.id, "Released to me", {
+      questions: 1,
+    });
+    const nobody = await addTest(services, course.id, "Released to nobody", {
+      questions: 1,
+    });
+    await handInAndGrade(services, student.id, mine, 73);
+    await handInAndGrade(services, student.id, nobody, 61);
+    await services.testSubmissionService.releaseGradeToStudent(
+      mine.test.id,
+      student.id,
+      "admin-1",
+    );
+
+    // When the home renders
+    render(await StudentDashboardPage());
+
+    // Then only the result released to her shows, with its score
+    const section = screen
+      .getByRole("heading", { level: 2, name: "Recent results" })
+      .closest("section") as HTMLElement;
+    const card = within(section).getByRole("link", {
+      name: /Released to me.*See result/,
+    });
+    expect(card).toHaveTextContent(/\D73\/ 100/);
+    expect(
+      within(section).queryByText("Released to nobody"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("61")).not.toBeInTheDocument();
+  });
+
   it("never shows a graded test the teacher has not released, even with an open redo over it", async () => {
     // Given a fully graded test with no release, and a second one with a redo open over it
     const { services, student, course } = await seedStudentInCourse();
@@ -122,6 +156,8 @@ describe("Feature: Student dashboard shows recent results", () => {
     const card = screen.getByRole("link", { name: /Fractions.*See result/ });
     expect(card).toHaveTextContent("84");
     expect(card).toHaveTextContent("Redo requested");
+    // And the phone "· Graded" word is gone, since Redo requested outranks it
+    expect(card).not.toHaveTextContent("Graded");
   });
 
   it("lists no result when a second redo is requested before the first redo's new answers are regraded", async () => {

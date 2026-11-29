@@ -18,7 +18,7 @@ const STEPS = [
 /** Home for a student with no course in the active school: how to get into one. */
 export function HomeEmpty() {
   return (
-    <section className="flex flex-col items-center gap-6 rounded-lg border border-dashed bg-card/50 px-6 py-14 text-center">
+    <section className="flex flex-col items-center gap-6 rounded-lg border border-dashed bg-card/50 px-4 py-8 md:px-6 md:py-14 text-center">
       <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <Link2 className="size-6" />
       </div>

@@ -1,5 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { touchTarget } from "../_ui/touch-target";
+import { studentCourseHref } from "../href";
 
 /**
  * Home tile for one enrolled course: its title and how many tests it has and
@@ -22,7 +24,7 @@ export function CourseCard({
   toDoCount: number;
 }) {
   return (
-    <div className="relative flex items-center gap-3 rounded-xl border bg-card p-4 transition-all focus-within:border-primary/40 hover:border-primary/40 hover:shadow-sm">
+    <div className="relative flex min-h-17 items-center gap-3 rounded-xl border bg-card p-4 transition-all focus-within:border-primary/40 hover:border-primary/40 hover:shadow-sm">
       <span
         aria-hidden
         className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-semibold text-primary"
@@ -31,10 +33,10 @@ export function CourseCard({
       </span>
       <div className="min-w-0 flex-1">
         <Link
-          href={`/student/courses/${courseId}`}
-          className="block truncate font-medium after:absolute after:inset-0"
+          href={studentCourseHref(courseId)}
+          className={`flex items-center font-medium after:absolute after:inset-0 ${touchTarget}`}
         >
-          {title}
+          <span className="truncate">{title}</span>
         </Link>
         <p className="text-sm text-muted-foreground">
           {testCount} test{testCount === 1 ? "" : "s"} ·{" "}

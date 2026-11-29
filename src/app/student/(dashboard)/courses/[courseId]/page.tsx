@@ -21,6 +21,8 @@ import {
 } from "src/lib/student-test-overview";
 import { TestStatus } from "src/lib/test-status-service";
 import { PageHeader } from "../../_ui/page-header.ui";
+import { touchTarget } from "../../_ui/touch-target";
+import { studentDashboardHref } from "../../href";
 import { CourseTestsTable } from "./course-tests-table";
 import { CourseToDo } from "./course-to-do.ui";
 import { MaterialsList } from "./materials-list";
@@ -111,24 +113,32 @@ export default async function StudentCourseDetailPage({
   ].join(" · ");
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-6">
       <PageHeader
         breadcrumb={
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <Link href="/student/dashboard">My courses</Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem className="min-w-0">
-                <BreadcrumbPage className="wrap-anywhere">
-                  {course.title}
-                </BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
+          <>
+            <Link
+              href={studentDashboardHref()}
+              className={`inline-flex items-center text-sm font-medium text-primary md:hidden ${touchTarget}`}
+            >
+              ‹ My courses
+            </Link>
+            <Breadcrumb className="hidden md:block">
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink asChild>
+                    <Link href={studentDashboardHref()}>My courses</Link>
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem className="min-w-0">
+                  <BreadcrumbPage className="wrap-anywhere">
+                    {course.title}
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+          </>
         }
         title={course.title}
         description={course.description}
@@ -158,8 +168,8 @@ export default async function StudentCourseDetailPage({
               When your teacher adds a test to this course, it shows here and
               under To do on your home page.
             </p>
-            <Button asChild className="min-h-11">
-              <Link href="/student/dashboard">Back to My courses</Link>
+            <Button asChild className={touchTarget}>
+              <Link href={studentDashboardHref()}>Back to My courses</Link>
             </Button>
           </div>
         </section>

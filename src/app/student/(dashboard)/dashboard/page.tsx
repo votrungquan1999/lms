@@ -11,7 +11,11 @@ import { PageHeader } from "../_ui/page-header.ui";
 import { PendingRequestNotice } from "../_ui/pending-request-notice.ui";
 import { CourseCard } from "./course-card.ui";
 import { HomeEmpty } from "./home-empty.ui";
-import { RecentResultCard, RecentResultsHeader } from "./recent-results.ui";
+import {
+  RecentResultCard,
+  RecentResultsHeader,
+  RecentResultsSeeAllRow,
+} from "./recent-results.ui";
 import { ToDoList } from "./to-do-list";
 import type { ToDoRowData } from "./to-do-row.ui";
 import { WaitingList, WaitingRow } from "./waiting-for-grades.ui";
@@ -75,7 +79,7 @@ export default async function StudentDashboardPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-4 md:p-6">
       <PageHeader title={`Hi ${overview.studentName ?? session.username}`} />
 
       {pendingRequests.map(({ requestId, courseTitle }) => (
@@ -90,10 +94,11 @@ export default async function StudentDashboardPage() {
             totalCount={results.length}
             shownCount={recentResults.length}
           />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {recentResults.map(({ entry, score, redoOpen }) => (
+          <div className="divide-y rounded-xl border bg-card md:grid md:grid-cols-3 md:gap-4 md:divide-y-0 md:rounded-none md:border-0 md:bg-transparent">
+            {recentResults.map(({ entry, score, redoOpen }, index) => (
               <RecentResultCard
                 key={entry.test.testId}
+                featured={index === 0}
                 result={{
                   testId: entry.test.testId,
                   courseId: entry.test.courseId,
@@ -104,6 +109,10 @@ export default async function StudentDashboardPage() {
                 }}
               />
             ))}
+            <RecentResultsSeeAllRow
+              totalCount={results.length}
+              shownCount={recentResults.length}
+            />
           </div>
         </section>
       )}

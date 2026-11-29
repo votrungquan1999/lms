@@ -157,12 +157,14 @@ identically, so the tour skips the answering steps when it is already there.
 ### Dashboard and course detail
 
 - [T1] student/dashboard-one-course: the home for one enrolled course — "Hi <name>", the To do list (or "Nothing to do right now."), and the My courses card with its test and to-do counts
-- [T1] student/home-empty: the home of a student in no course — "Hi <name>", "You're not in any course yet", the sentence about join links and the three numbered steps, no button (the tour removes the seeded student's enrolments for the snap and puts them back)
+- [T1] student/home-empty: the home of a student in no course — "Hi <name>", "You're not in any course yet", the sentence about join links and the three numbered steps, no button (the tour removes the seeded student's enrolments for the snap and puts them back; student/phone-home-empty is the same page at 390x844)
+- [T1] student/phone-home: at 390x844 the home in one column — to do rows with the title beside a 44px button and the course and status under them, stacked course cards; whichever sections the seeded student has (no results, so the large newest result, the compact result rows and the full-width "See all N results ›" row are checked by `e2e/student-phone.test.ts`)
 - [T1] student/name-menu-open: the top bar's name menu open on the dashboard — @username, "Your name" and "Sign out"; the "Switch school" list shows only for a student in 2+ schools, which the seeded student is not
 - [T1] student/phone-menu-sheet: at 390x844 (own `390x844` folder) the phone top bar's menu button open — the bottom sheet with the name, @username and school, My courses, Your name and Sign out; the Switch school list shows only for a student in 2+ schools, which the seeded student is not
 - [T1] student/profile: the Your name page — name field pre-filled with the name teachers see, read-only username, how the student signs in, the "Your teacher sees" preview, Save and Cancel
 - [T1] student/results: the All results page with four released results, newest release first — breadcrumb "My courses / All results", one row each with score / 100, test name, course and "See result ›" (the tour adds the four results for the snap and removes them)
 - [T1] student/course-tests-list: course detail with its subtitle counts, the To do card, and All tests with its filter chips (counts), search box, pinned column header and rows (title with tags and meta, status word, score, one action); includes the long-title scratch test the `tests` tour leaves behind
+- [T1] student/phone-course-tests-list: at 390x844 the course page with the "‹ My courses" back link instead of the breadcrumb, chips and search at 44px, rows stacked with no bare "—" score, no pinned column header
 - [T1] student/course-empty: a course with no tests — "0 tests", "No tests yet", the sentence about where a new test shows, and "Back to My courses" (the tour adds the course and removes it)
 
 ### Taking a test (seed-test-visible, 3 questions, untouched)

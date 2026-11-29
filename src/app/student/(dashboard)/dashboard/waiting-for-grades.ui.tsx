@@ -1,5 +1,6 @@
 import { Clock } from "lucide-react";
 import Link from "next/link";
+import { studentTestHref } from "../href";
 
 /** One handed-in test whose grades are not visible yet. */
 export interface WaitingRowData {
@@ -13,26 +14,29 @@ export interface WaitingRowData {
 
 /**
  * A quiet, compact row for a test waiting for grades: it never shows a score
- * or says the test was graded, because the grade is not visible yet.
+ * or says the test was graded, because the grade is not visible yet. A phone
+ * drops the status words, as the row's place under the heading already says it.
  * @param row - The row's data.
  */
 export function WaitingRow({ row }: { row: WaitingRowData }) {
   return (
     <li>
       <Link
-        href={`/student/courses/${row.courseId}/tests/${row.testId}`}
-        className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-4 py-2 text-muted-foreground hover:bg-muted/50"
+        href={studentTestHref(row.courseId, row.testId)}
+        className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-4 py-2 text-muted-foreground hover:bg-muted/50"
       >
         <Clock aria-hidden className="size-4 shrink-0" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium text-foreground">
+          <span className="block font-medium text-foreground wrap-anywhere md:truncate">
             {row.title}
           </span>
           <span className="block truncate text-sm">
             {row.courseTitle} · submitted {row.submittedWhen}
           </span>
         </span>
-        <span className="shrink-0 text-sm">Submitted — waiting for grades</span>
+        <span className="hidden shrink-0 text-sm md:inline">
+          Submitted — waiting for grades
+        </span>
       </Link>
     </li>
   );

@@ -6,6 +6,7 @@ import { Input } from "src/components/ui/input";
 import { pluralize } from "src/lib/pluralize";
 import { matchesSearch } from "src/lib/search-text";
 import { CourseChip, inChip } from "src/lib/student-status-words";
+import { touchTarget } from "../../_ui/touch-target";
 import { type CourseRowData, TestRow, TestsColumnHeader } from "./test-row.ui";
 
 const CHIPS = Object.values(CourseChip);
@@ -41,7 +42,7 @@ export function CourseTestsTable({ rows }: { rows: CourseRowData[] }) {
               type="button"
               aria-pressed={chip === item}
               onClick={() => setChip(item)}
-              className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[13px] font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden ${
+              className={`inline-flex ${touchTarget} items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[13px] font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden ${
                 chip === item
                   ? "border-foreground bg-foreground text-background"
                   : "bg-card hover:bg-muted"
@@ -69,7 +70,7 @@ export function CourseTestsTable({ rows }: { rows: CourseRowData[] }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={`Search ${rows.length} ${pluralize(rows.length, "test")}`}
-            className="h-11 pl-8"
+            className={`${touchTarget} pl-8`}
           />
         </div>
       </div>

@@ -226,6 +226,10 @@ test("student: the home of a student in no course", async ({ page }) => {
     await page.goto("/student/dashboard");
     await expect(page.getByText("You're not in any course yet")).toBeVisible();
     await snap(page, "student/home-empty", { sources: DASHBOARD_SOURCES });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await snap(page, "student/phone-home-empty", {
+      sources: DASHBOARD_SOURCES,
+    });
   } finally {
     await withDb(async (db) => {
       if (removed.length > 0) {
@@ -233,6 +237,13 @@ test("student: the home of a student in no course", async ({ page }) => {
       }
     });
   }
+});
+
+test("student: the home on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/student/dashboard");
+  await expect(page.getByText("Sandbox: Fundamentals").first()).toBeVisible();
+  await snap(page, "student/phone-home", { sources: DASHBOARD_SOURCES });
 });
 
 test("student: name menu open in the top bar", async ({ page }) => {
@@ -347,6 +358,15 @@ test("student: course detail listing its tests", async ({ page }) => {
   await expect(allTests.getByText(VISIBLE_TEST_TITLE)).toBeVisible();
   await expect(allTests.getByText(HIDDEN_TEST_TITLE)).toBeVisible();
   await snap(page, "student/course-tests-list", { sources: COURSE_SOURCES });
+});
+
+test("student: course detail on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/student/courses/${COURSE_ID}`);
+  await expect(page.getByRole("link", { name: "‹ My courses" })).toBeVisible();
+  await snap(page, "student/phone-course-tests-list", {
+    sources: COURSE_SOURCES,
+  });
 });
 
 test("student: a course with no tests says so", async ({ page }) => {

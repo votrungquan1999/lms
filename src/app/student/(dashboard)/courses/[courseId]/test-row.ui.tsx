@@ -6,6 +6,7 @@ import type {
   StudentWordTone,
 } from "src/lib/student-status-words";
 import { StatusBadge } from "../../_ui/status-badge.ui";
+import { touchTarget } from "../../_ui/touch-target";
 
 /** One test of the course as the page lists it. */
 export interface CourseRowData {
@@ -43,7 +44,7 @@ export function TestRow({ row }: { row: CourseRowData }) {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={href}
-            className="font-medium wrap-anywhere hover:underline"
+            className={`inline-flex items-center font-medium wrap-anywhere hover:underline ${touchTarget}`}
           >
             {row.title}
           </Link>
@@ -60,12 +61,13 @@ export function TestRow({ row }: { row: CourseRowData }) {
       <div>
         <StatusBadge label={row.label} tone={row.tone} />
       </div>
+      {/* A bare "—" means nothing without the desktop Score column above it */}
       <p
-        className={`text-sm ${row.score.includes("/") ? "font-semibold" : "text-muted-foreground"}`}
+        className={`text-sm ${row.score.includes("/") ? "font-semibold" : "text-muted-foreground"} ${row.score === "—" ? "hidden md:block" : ""}`}
       >
         {row.score}
       </p>
-      <Button asChild className="min-h-11 w-full md:min-w-24">
+      <Button asChild className={`${touchTarget} w-full md:min-w-24`}>
         <Link href={href}>{row.action}</Link>
       </Button>
     </li>
