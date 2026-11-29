@@ -23,6 +23,7 @@ import { type CourseDocument, CourseService } from "../src/lib/course-service";
 import { EnrollmentService } from "../src/lib/enrollment-service";
 import { GradeService } from "../src/lib/grade-service";
 import { GradeVisibilityService } from "../src/lib/grade-visibility-service";
+import { GradingCountService } from "../src/lib/grading-count-service";
 import { QuestionService } from "../src/lib/question-service";
 import { RedoRequestService } from "../src/lib/redo-request-service";
 import { SchoolDirectory } from "../src/lib/school-directory";
@@ -284,7 +285,11 @@ async function main() {
       gradeService,
       testService,
       testStartService,
-      new RedoRequestService(db, testService),
+      new RedoRequestService(
+        db,
+        testService,
+        new GradingCountService(db, schoolId),
+      ),
     );
 
     await ensureTest(db, schoolId);

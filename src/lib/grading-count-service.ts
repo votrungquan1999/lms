@@ -4,9 +4,13 @@ import type { CourseDocument } from "src/lib/course-service";
 import { isPastEnforcementDeadline } from "src/lib/enforcement-deadline";
 import type { EnrollmentDocument } from "src/lib/enrollment-service";
 import type { GradeDocument } from "src/lib/grade-service";
+import { gradesOpenToStudent } from "src/lib/grade-visibility-service";
 import { needsGrade } from "src/lib/needs-grade";
 import type { QuestionDocument, QuestionType } from "src/lib/question-service";
-import type { RedoRequestDocument } from "src/lib/redo-request-service";
+import type {
+  HeldHandIn,
+  RedoRequestDocument,
+} from "src/lib/redo-request-service";
 import {
   type StudentDocument,
   shownStudentName,
@@ -15,12 +19,25 @@ import type { TestDocument } from "src/lib/test-service";
 import type { TestStartDocument } from "src/lib/test-start-service";
 import { TestStatus } from "src/lib/test-status-service";
 import type { TestSubmissionDocument } from "src/lib/test-submission-service";
+import { weightedMeanScore } from "src/lib/weighted-mean-score";
 
 /** Narrows `getCounts`; every field is optional and filters on its own. */
 export interface GradingCountFilter {
   testId?: string;
   courseId?: string;
   studentId?: string;
+}
+
+/** What a student's pages need beyond the status; read only when the count is narrowed to one student. */
+export interface StudentPairDetail {
+  /** The test score from the newest grade of each live question. */
+  score: number;
+  /** When the hand-in was released to her alone; null when it was not, or is inferred. */
+  releasedAt: Date | null;
+  /** The newest grade save on a live question. */
+  latestGradedAt: Date | null;
+  /** The hand-in an open redo holds, as saved when the redo was requested; null when no redo holds one or none was saved. */
+  held: HeldHandIn | null;
 }
 
 /** One enrolled (test, student) pair, with the status `TestStatusService.getStatus` would give it, except that an open redo puts her back to In progress. */
@@ -41,6 +58,8 @@ export interface PairGradingResult {
   answeredCount: number;
   /** A timed attempt is running or was run: a start row exists. */
   started: boolean;
+  /** Present only when the count is narrowed to one student. */
+  detail?: StudentPairDetail;
 }
 
 /** Grading counts for one test of the school. */
@@ -52,6 +71,10 @@ export interface TestGradingCounts {
   isPractice: boolean;
   /** Minutes allowed; null for an untimed test. */
   timeLimitMinutes: number | null;
+  /** Grades are open to every student the moment they hand in. */
+  showGradeAfterSubmit: boolean;
+  /** When the teacher opened the grades to the whole test; null when they have not. */
+  gradesReleasedAt: Date | null;
   questionCount: number;
   typeCounts: Record<QuestionType, number>;
   /** Enrolled students per status. */
@@ -271,11 +294,12 @@ export class GradingCountService {
       db
         .collection<QuestionDocument>("question")
         .find({ ...byTestId, deletedAt: null })
-        .project<Pick<QuestionDocument, "id" | "testId" | "type">>({
+        .project<Pick<QuestionDocument, "id" | "testId" | "type" | "weight">>({
           _id: 0,
           id: 1,
           testId: 1,
           type: 1,
+          weight: 1,
         })
         .toArray(),
       db
@@ -313,6 +337,7 @@ export class GradingCountService {
             | "testId"
             | "studentId"
             | "questionId"
+            | "score"
             | "gradedAt"
             | "updatedAt"
             | "gradedAnswerAt"
@@ -322,6 +347,7 @@ export class GradingCountService {
           testId: 1,
           studentId: 1,
           questionId: 1,
+          score: 1,
           gradedAt: 1,
           updatedAt: 1,
           gradedAnswerAt: 1,
@@ -337,10 +363,13 @@ export class GradingCountService {
       db
         .collection<RedoRequestDocument>("redo_request")
         .find({ ...byTestAndStudent, resolvedAt: null })
-        .project<Pick<RedoRequestDocument, "testId" | "studentId">>({
+        // Newest request first, so the first one seen per pair is the one whose held hand-in counts
+        .sort({ requestedAt: -1, id: -1 })
+        .project<Pick<RedoRequestDocument, "testId" | "studentId" | "held">>({
           _id: 0,
           testId: 1,
           studentId: 1,
+          held: 1,
         })
         .toArray(),
     ]);
@@ -359,6 +388,7 @@ export class GradingCountService {
       live.set(q.id, q.type);
       liveByTest.set(q.testId, live);
     }
+    const weightByQuestion = new Map(questions.map((q) => [q.id, q.weight]));
     const submissionByPair = new Map(
       submissions.map((s) => [pairKey(s.testId, s.studentId), s]),
     );
@@ -379,10 +409,33 @@ export class GradingCountService {
       byQuestion.set(g.questionId, g);
       gradedByPair.set(key, byQuestion);
     }
+    // Newest grade save first (a regrade updates in place), so the first one seen per live question is the one that counts
+    const savedAt = (g: (typeof grades)[number]) => g.updatedAt ?? g.gradedAt;
+    const scoreByPair = new Map<string, Map<string, number>>();
+    const latestGradedAtByPair = new Map<string, Date>();
+    if (onlyStudentId !== undefined) {
+      const newestFirst = [...grades].sort(
+        (a, b) => savedAt(b).getTime() - savedAt(a).getTime(),
+      );
+      for (const g of newestFirst) {
+        if (!liveByTest.get(g.testId)?.has(g.questionId)) continue;
+        const key = pairKey(g.testId, g.studentId);
+        const scores = scoreByPair.get(key) ?? new Map<string, number>();
+        if (!scores.has(g.questionId)) scores.set(g.questionId, g.score);
+        scoreByPair.set(key, scores);
+        if (!latestGradedAtByPair.has(key))
+          latestGradedAtByPair.set(key, savedAt(g));
+      }
+    }
     const startByPair = new Map(
       starts.map((s) => [pairKey(s.testId, s.studentId), s]),
     );
     const redoPairs = new Set(redos.map((r) => pairKey(r.testId, r.studentId)));
+    const heldByPair = new Map<string, HeldHandIn | null>();
+    for (const r of redos) {
+      const key = pairKey(r.testId, r.studentId);
+      if (!heldByPair.has(key)) heldByPair.set(key, r.held ?? null);
+    }
 
     // Expired timed attempts that the next status read would hand in
     const assumed: AssumedHandIn[] = [];
@@ -430,6 +483,8 @@ export class GradingCountService {
         createdAt: t.createdAt,
         isPractice: Boolean(t.isPractice),
         timeLimitMinutes: t.timeLimitMinutes,
+        showGradeAfterSubmit: Boolean(t.showGradeAfterSubmit),
+        gradesReleasedAt: t.gradesReleasedAt ?? null,
         questionCount: live?.size ?? 0,
         typeCounts,
         statusCounts: emptyStatusCounts(),
@@ -497,10 +552,7 @@ export class GradingCountService {
         }
 
         const gradedHidden =
-          status === TestStatus.Graded &&
-          !t.showGradeAfterSubmit &&
-          !t.gradesReleasedAt &&
-          !releasedAt;
+          status === TestStatus.Graded && !gradesOpenToStudent(t, releasedAt);
         pairs.push({
           testId: t.id,
           studentId,
@@ -512,6 +564,21 @@ export class GradingCountService {
           redoRequested: redoPairs.has(key),
           answeredCount: answeredLive.length,
           started: startByPair.has(key),
+          ...(onlyStudentId !== undefined && {
+            detail: {
+              score: weightedMeanScore(
+                [...(live?.keys() ?? [])].map((id) => ({
+                  id,
+                  weight: weightByQuestion.get(id),
+                })),
+                scoreByPair.get(key) ?? new Map(),
+              ),
+              releasedAt,
+              latestGradedAt: latestGradedAtByPair.get(key) ?? null,
+              // An expired attempt hands in over its redo, so nothing is held then
+              held: inferred ? null : (heldByPair.get(key) ?? null),
+            },
+          }),
         });
 
         counts.statusCounts[status]++;

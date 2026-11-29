@@ -30,6 +30,7 @@ import { type CourseDocument, CourseService } from "../src/lib/course-service";
 import { EnrollmentService } from "../src/lib/enrollment-service";
 import { GradeService } from "../src/lib/grade-service";
 import { GradeVisibilityService } from "../src/lib/grade-visibility-service";
+import { GradingCountService } from "../src/lib/grading-count-service";
 import {
   type MultiSelectQuestion,
   QuestionService,
@@ -211,7 +212,11 @@ async function main() {
       gradeVisibilityService,
       testService,
     );
-    const redoRequestService = new RedoRequestService(db, testService);
+    const redoRequestService = new RedoRequestService(
+      db,
+      testService,
+      new GradingCountService(db, school.id),
+    );
     testSubmissionService = new TestSubmissionService(
       db,
       gradeService,

@@ -11,6 +11,7 @@ import {
   signInAs,
   teardownTestDb,
 } from "src/tests/render-server-page";
+import { addTest, seedStudentInCourse } from "src/tests/student-home-seed";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import StudentDashboardPage, { metadata } from "../page";
 
@@ -233,72 +234,6 @@ describe("Feature: Student dashboard shows a pending join request", () => {
     expect(screen.getByText(/pending/i)).toBeInTheDocument();
   });
 });
-
-/** Signs in a fresh student of the default school who is enrolled in one course. */
-async function seedStudentInCourse(courseTitle = "Algebra I") {
-  const services = getTestServices();
-  const student = await services.studentService.createStudentDocument({
-    authUserId: "auth-1",
-    username: "student-1",
-    name: "Student One",
-    createdBy: "self-signup",
-  });
-  signInAs(
-    new StudentSession({
-      email: "student@example.com",
-      userId: "auth-1",
-      username: "student-1",
-      studentId: student.id,
-      schoolId: TEST_SCHOOL_ID,
-    }),
-  );
-  const course = await services.courseService.createCourse({
-    title: courseTitle,
-    description: "",
-    createdBy: "admin-1",
-  });
-  await services.enrollmentService.enrollStudent(
-    course.id,
-    student.id,
-    "admin-1",
-  );
-  return { services, student, course };
-}
-
-/** Adds a test with `questions` free-text questions to a course. */
-async function addTest(
-  services: ReturnType<typeof getTestServices>,
-  courseId: string,
-  title: string,
-  options: {
-    questions?: number;
-    timeLimitMinutes?: number;
-    isPractice?: boolean;
-  } = {},
-) {
-  const test = await services.testService.createTest(courseId, {
-    title,
-    description: "",
-    createdBy: "admin-1",
-    showGradeAfterSubmit: false,
-    ...(options.timeLimitMinutes !== undefined && {
-      timeLimitMinutes: options.timeLimitMinutes,
-    }),
-    ...(options.isPractice && { isPractice: true }),
-  });
-  const questions = [];
-  for (let i = 0; i < (options.questions ?? 2); i++) {
-    questions.push(
-      await services.questionService.addQuestion(test.id, {
-        title: `Q${i + 1}`,
-        content: "Explain",
-        createdBy: "admin-1",
-        type: "free_text",
-      }),
-    );
-  }
-  return { test, questions };
-}
 
 /**
  * Feature: The home lists every test still to do

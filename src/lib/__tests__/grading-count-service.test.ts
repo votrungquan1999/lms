@@ -10,7 +10,7 @@ import type { RedoRequestDocument } from "src/lib/redo-request-service";
 import type { StudentDocument } from "src/lib/student-service";
 import type { TestDocument } from "src/lib/test-service";
 import type { TestStartDocument } from "src/lib/test-start-service";
-import { TestStatusService } from "src/lib/test-status-service";
+import { TestStatus, TestStatusService } from "src/lib/test-status-service";
 import type { TestSubmissionDocument } from "src/lib/test-submission-service";
 import { buildCoreServices } from "src/tests/build-core-services";
 import { TEST_SCHOOL_ID, withTestDb } from "src/tests/create-test-db";
@@ -1053,8 +1053,8 @@ describe("GradingCountService", () => {
       // When only Ann is counted
       const only = await service.getCounts(new Date(), { studentId: ann });
 
-      // Then her pair is the one the school count gives her, and Ben's is absent
-      expect(only.pairs).toEqual(
+      // Then her pair is the one the school count gives her (plus her detail), and Ben's is absent
+      expect(only.pairs.map(({ detail: _detail, ...rest }) => rest)).toEqual(
         whole.pairs.filter((p) => p.studentId === ann),
       );
       expect(only.pairs).toHaveLength(1);
@@ -1182,6 +1182,110 @@ describe("GradingCountService", () => {
 
       // Then it has no time limit, not an undefined one
       expect(tests[0].timeLimitMinutes).toBeNull();
+    },
+  );
+  dbIt(
+    "gives a student's graded pair the score GradeService gives, from the newest grade of each live question, and no score without a student filter",
+    async ({ db }) => {
+      // Given a hand-in with a heavy and a light question, an older grade on the heavy one, and a grade on a deleted question
+      const seed = seeds(db);
+      const course = await seed.course("Course");
+      const test = await seed.test(course, { showGradeAfterSubmit: true });
+      const heavy = await seed.question(test, { weight: 3 });
+      const light = await seed.question(test, { order: 2, weight: 1 });
+      const deleted = await seed.question(test, {
+        order: 3,
+        weight: 10,
+        deletedAt: new Date(),
+      });
+      const student = await seed.student("Ann");
+      await seed.enroll(course, student);
+      for (const q of [heavy, light]) await seed.answer(test, q, student);
+      await seed.handIn(test, student);
+      const old = new Date(Date.now() - 10 * MINUTE);
+      await seed.grade(test, heavy, student, { score: 10, gradedAt: old });
+      await seed.grade(test, heavy, student, { score: 100 });
+      await seed.grade(test, light, student, { score: 50 });
+      await seed.grade(test, deleted, student, { score: 0 });
+      const service = new GradingCountService(db, TEST_SCHOOL_ID);
+
+      // When the counts are read for her, and for the whole school
+      const [pair] = (
+        await service.getCounts(new Date(), { studentId: student })
+      ).pairs;
+      const whole = await service.getCounts();
+
+      // Then her score is the weighted mean of the newest grades, as GradeService says
+      const reference = await buildCoreServices(
+        db,
+      ).gradeService.getAverageScore(test, student);
+      expect(reference).toBe(88);
+      expect(pair.detail?.score).toBe(88);
+      expect(pair.detail?.latestGradedAt).toBeInstanceOf(Date);
+      // And the school-wide read carries no student detail
+      expect(whole.pairs[0].detail).toBeUndefined();
+    },
+  );
+  dbIt(
+    "judges a held hand-in only by the answers saved before it, so a question first answered during the redo cannot drop its score",
+    async ({ db }) => {
+      // Given a test with two questions whose grades are released, and a hand-in that left the second blank
+      const seed = seeds(db);
+      const course = await seed.course("Course");
+      const released = await seed.test(course, {
+        title: "Released",
+        gradesReleasedAt: new Date(),
+      });
+      const hidden = await seed.test(course, { title: "Hidden" });
+      const ungraded = await seed.test(course, {
+        title: "Ungraded",
+        gradesReleasedAt: new Date(),
+      });
+      const student = await seed.student("Ann");
+      await seed.enroll(course, student);
+      const handedInAt = new Date(Date.now() - 30 * MINUTE);
+      const beforeHandIn = new Date(Date.now() - 40 * MINUTE);
+      for (const test of [released, hidden, ungraded]) {
+        const q1 = await seed.question(test);
+        const q2 = await seed.question(test, { order: 2 });
+        await seed.answer(test, q1, student, undefined, beforeHandIn);
+        await seed.handIn(test, student, { submittedAt: handedInAt });
+        if (test !== ungraded)
+          await seed.grade(test, q1, student, { score: 100 });
+        // The redo is open and she answers the question she left blank
+        await seed.redo(test, student);
+        await seed.answer(test, q2, student);
+      }
+
+      // When the counts are read for her
+      const { pairs } = await new GradingCountService(
+        db,
+        TEST_SCHOOL_ID,
+      ).getCounts(new Date(), { studentId: student });
+      const detailOf = (test: string) =>
+        pairs.find((p) => p.testId === test)?.detail;
+
+      // Then she is back to In progress on each, but the released hand-in still reads Graded and released with its score
+      expect(pairs.map((p) => p.status)).toEqual([
+        TestStatus.InProgress,
+        TestStatus.InProgress,
+        TestStatus.InProgress,
+      ]);
+      expect(detailOf(released)).toMatchObject({
+        heldStatus: TestStatus.Graded,
+        heldReleased: true,
+        score: 50,
+      });
+      // And a held hand-in whose grades were never opened is Graded but not released
+      expect(detailOf(hidden)).toMatchObject({
+        heldStatus: TestStatus.Graded,
+        heldReleased: false,
+      });
+      // And a held hand-in with an answer still waiting for its grade is Submitted
+      expect(detailOf(ungraded)).toMatchObject({
+        heldStatus: TestStatus.Submitted,
+        heldReleased: false,
+      });
     },
   );
 });

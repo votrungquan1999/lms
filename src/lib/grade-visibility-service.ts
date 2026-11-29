@@ -2,6 +2,27 @@ import type { TestService } from "./test-service";
 import { TestStatus } from "./test-status-service";
 import type { TestSubmissionService } from "./test-submission-service";
 
+/** The test fields the reveal tiers read. */
+interface ReleaseSettings {
+  showGradeAfterSubmit?: boolean | null;
+  gradesReleasedAt?: Date | null;
+}
+
+/**
+ * Whether any one of the three reveal tiers opens a student's grades: show on
+ * submit, a whole-test release, or a release to her alone.
+ * @param test - The test's release settings.
+ * @param submissionReleasedAt - When her hand-in was released to her alone.
+ */
+export function gradesOpenToStudent(
+  test: ReleaseSettings,
+  submissionReleasedAt: Date | null | undefined,
+): boolean {
+  return Boolean(
+    test.showGradeAfterSubmit || test.gradesReleasedAt || submissionReleasedAt,
+  );
+}
+
 /**
  * GradeVisibilityService — owns the cross-service decision of whether a
  * student's grades for a test should be visible to them.
@@ -45,15 +66,13 @@ export class GradeVisibilityService {
     if (testStatus !== TestStatus.Graded) return false;
     const test = await this.testService.getTest(testId);
     if (!test) return false;
-    if (test.showGradeAfterSubmit) return true;
-    if (test.gradesReleasedAt) return true;
+    if (gradesOpenToStudent(test, null)) return true;
     const testSubmissionService = await this.resolveTestSubmissionService();
     const active = await testSubmissionService.getActiveSubmission(
       testId,
       studentId,
     );
-    if (active?.releasedAt) return true;
-    return false;
+    return gradesOpenToStudent(test, active?.releasedAt);
   }
 
   /**

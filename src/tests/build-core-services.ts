@@ -16,6 +16,7 @@ import { AnswerService } from "src/lib/answer-service";
 import { CourseService } from "src/lib/course-service";
 import { GradeService } from "src/lib/grade-service";
 import { GradeVisibilityService } from "src/lib/grade-visibility-service";
+import { GradingCountService } from "src/lib/grading-count-service";
 import { QuestionChangeLogService } from "src/lib/question-change-log-service";
 import { QuestionService } from "src/lib/question-service";
 import { RedoRequestService } from "src/lib/redo-request-service";
@@ -122,7 +123,11 @@ export function buildCoreServices(
     testService,
   );
   const annotationService = new AnnotationService(db, testService);
-  const redoRequestService = new RedoRequestService(db, testService);
+  const redoRequestService = new RedoRequestService(
+    db,
+    testService,
+    new GradingCountService(db, TEST_SCHOOL_ID),
+  );
   testSubmissionService = new TestSubmissionService(
     db,
     gradeService,

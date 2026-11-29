@@ -567,7 +567,11 @@ export async function getRedoRequestService(
   return forSchool(redoRequestServices, schoolId, async () => {
     const db = await getDatabase();
     return tracedService(
-      new RedoRequestService(db, await getTestService(schoolId)),
+      new RedoRequestService(
+        db,
+        await getTestService(schoolId),
+        await getGradingCountService(schoolId),
+      ),
       "redoRequest",
     );
   });

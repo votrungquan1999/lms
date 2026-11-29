@@ -1,7 +1,8 @@
 /** biome-ignore-all lint/style/noNonNullAssertion: this is for test */
+import { GradingCountService } from "src/lib/grading-count-service";
 import { RedoRequestService } from "src/lib/redo-request-service";
 import { buildTestService } from "src/tests/build-test-service";
-import { withTestDb } from "src/tests/create-test-db";
+import { TEST_SCHOOL_ID, withTestDb } from "src/tests/create-test-db";
 import { insertRawTest } from "src/tests/insert-raw-test";
 import { insertRawCourses } from "src/tests/raw-enrollment-seeds";
 import { describe, expect, it } from "vitest";
@@ -22,7 +23,11 @@ describe("RedoRequestService", () => {
       async ({ db }) => {
         await insertRawCourses(db, ["course-1"]);
         const testService = buildTestService(db);
-        const service = new RedoRequestService(db, testService);
+        const service = new RedoRequestService(
+          db,
+          testService,
+          new GradingCountService(db, TEST_SCHOOL_ID),
+        );
         const test = await testService.createTest("course-1", {
           title: "Test",
           description: "d",
@@ -51,7 +56,11 @@ describe("RedoRequestService", () => {
       async ({ db }) => {
         await insertRawCourses(db, ["course-1"]);
         const testService = buildTestService(db);
-        const service = new RedoRequestService(db, testService);
+        const service = new RedoRequestService(
+          db,
+          testService,
+          new GradingCountService(db, TEST_SCHOOL_ID),
+        );
         const testA = await testService.createTest("course-1", {
           title: "Test A",
           description: "d",
@@ -81,7 +90,11 @@ describe("RedoRequestService", () => {
       "should reject requestRedo for a missing test, creating no redo_request doc",
       async ({ db }) => {
         const testService = buildTestService(db);
-        const service = new RedoRequestService(db, testService);
+        const service = new RedoRequestService(
+          db,
+          testService,
+          new GradingCountService(db, TEST_SCHOOL_ID),
+        );
 
         await expect(
           service.requestRedo("no-such-test", "student-1", "admin-1"),
@@ -99,7 +112,11 @@ describe("RedoRequestService", () => {
       async ({ db }) => {
         await insertRawCourses(db, ["course-1"]);
         const testService = buildTestService(db);
-        const service = new RedoRequestService(db, testService);
+        const service = new RedoRequestService(
+          db,
+          testService,
+          new GradingCountService(db, TEST_SCHOOL_ID),
+        );
         const test = await testService.createTest("course-1", {
           title: "Test",
           description: "d",
@@ -125,7 +142,11 @@ describe("RedoRequestService", () => {
       "resolveRedoRequest should be a no-op when there is no active request",
       async ({ db }) => {
         await insertRawTest(db, "test-1");
-        const service = new RedoRequestService(db, buildTestService(db));
+        const service = new RedoRequestService(
+          db,
+          buildTestService(db),
+          new GradingCountService(db, TEST_SCHOOL_ID),
+        );
 
         // Should not throw even when no request exists
         await expect(
@@ -141,7 +162,11 @@ describe("RedoRequestService", () => {
       async ({ db }) => {
         await insertRawCourses(db, ["course-1"]);
         const testService = buildTestService(db);
-        const service = new RedoRequestService(db, testService);
+        const service = new RedoRequestService(
+          db,
+          testService,
+          new GradingCountService(db, TEST_SCHOOL_ID),
+        );
 
         const practiceTest = await testService.createTest("course-1", {
           title: "Practice Test",
@@ -176,7 +201,11 @@ describe("RedoRequestService", () => {
     async function seed(db: Parameters<typeof insertRawCourses>[0]) {
       await insertRawCourses(db, ["course-1"]);
       const testService = buildTestService(db);
-      const service = new RedoRequestService(db, testService);
+      const service = new RedoRequestService(
+        db,
+        testService,
+        new GradingCountService(db, TEST_SCHOOL_ID),
+      );
       const test = await testService.createTest("course-1", {
         title: "Test",
         description: "d",

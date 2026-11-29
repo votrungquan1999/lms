@@ -1,5 +1,16 @@
 import type { Collection, Db } from "mongodb";
+import type { GradingCountService } from "./grading-count-service";
 import type { TestService } from "./test-service";
+import { TestStatus } from "./test-status-service";
+
+/** The hand-in a redo redoes, as the student's lists read it when the redo was requested; release is left out because it stays live. */
+export interface HeldHandIn {
+  submittedAt: Date;
+  /** Submitted or Graded. */
+  status: TestStatus;
+  /** The score out of 100; null unless Graded. */
+  score: number | null;
+}
 
 /**
  * A redo request document stored in the `redo_request` collection.
@@ -14,6 +25,8 @@ export interface RedoRequestDocument {
   requestedBy: string;
   requestedAt: Date;
   resolvedAt: Date | null;
+  /** The hand-in being redone; null when there was none, absent on requests made before it was saved. */
+  held?: HeldHandIn | null;
 }
 
 /**
@@ -45,6 +58,7 @@ export class RedoRequestService {
   constructor(
     db: Db,
     private readonly testService: TestService,
+    private readonly gradingCountService: GradingCountService,
   ) {
     this.redoRequests = db.collection<RedoRequestDocument>("redo_request");
   }
@@ -52,6 +66,8 @@ export class RedoRequestService {
   /**
    * Creates a new active redo request for the given (testId, studentId) pair.
    * Every call inserts a new request, so a student can hold several active ones; resolving clears them all.
+   * Saves the hand-in being redone on the request, so the student's lists keep it as it is now;
+   * a request over one still open keeps that one's, since the same hand-in is being redone.
    * Rejects for a practice test: redo reopens a graded test for
    * revision, and a practice test has no grades to redo against.
    * @throws "Test not found" when the test isn't this school's.
@@ -73,6 +89,7 @@ export class RedoRequestService {
       requestedBy,
       requestedAt: new Date(),
       resolvedAt: null,
+      held: await this.handInToHold(testId, test.courseId, studentId),
     };
     await this.redoRequests.insertOne(doc);
     return this.toRedoRequest(doc);
@@ -126,6 +143,40 @@ export class RedoRequestService {
     if (!claimed) return false;
     await this.resolveRedoRequest(testId, studentId);
     return true;
+  }
+
+  /**
+   * The hand-in a new redo holds: the newest open request's, or else the student's hand-in as her lists read it now, ignoring release.
+   * @returns Null when she has no hand-in, or only an expired attempt not yet written.
+   */
+  private async handInToHold(
+    testId: string,
+    courseId: string,
+    studentId: string,
+  ): Promise<HeldHandIn | null> {
+    const open = await this.redoRequests.findOne(
+      { testId, studentId, resolvedAt: null },
+      { sort: { requestedAt: -1, id: -1 } },
+    );
+    if (open) return open.held ?? null;
+    const { pairs } = await this.gradingCountService.getCounts(new Date(), {
+      testId,
+      courseId,
+      studentId,
+    });
+    const pair = pairs[0];
+    if (!pair?.submittedAt || pair.assumedHandIn) return null;
+    if (
+      pair.status !== TestStatus.Submitted &&
+      pair.status !== TestStatus.Graded
+    )
+      return null;
+    const graded = pair.status === TestStatus.Graded;
+    return {
+      submittedAt: pair.submittedAt,
+      status: pair.status,
+      score: graded ? (pair.detail?.score ?? null) : null,
+    };
   }
 
   private toRedoRequest(doc: RedoRequestDocument): RedoRequest {

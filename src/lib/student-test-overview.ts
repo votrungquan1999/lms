@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { gradesOpenToStudent } from "src/lib/grade-visibility-service";
 import type {
   CourseGradingCounts,
   PairGradingResult,
@@ -9,12 +10,24 @@ import {
   getStudentService,
   getTestSubmissionService,
 } from "src/lib/services-singleton";
+import { TestStatus } from "src/lib/test-status-service";
 
 /** One test the student is enrolled for, with the student's pair and the course it sits in. */
 export interface StudentTestEntry {
   test: TestGradingCounts;
   pair: PairGradingResult;
   courseTitle: string;
+}
+
+/** A released result the student may see: the test, the score and when it opened to them. */
+export interface StudentResult {
+  entry: StudentTestEntry;
+  /** The whole-number score out of 100. */
+  score: number;
+  /** When the result became visible to the student; orders the lists. */
+  releasedAt: Date;
+  /** An open redo sits over this result, which stays visible with its old score. */
+  redoOpen: boolean;
 }
 
 /** Everything the student's pages read about their tests, from one batched read. */
@@ -90,6 +103,66 @@ export async function loadStudentTestOverview(
   entries.sort((a, b) => newestFirst(a.test, b.test, (e) => e.testId));
 
   return { now, studentName: student?.name ?? null, courses, entries };
+}
+
+/** The score a student may see and when it became visible to them, or null when it is not visible. */
+function visibleResult(
+  entry: StudentTestEntry,
+): { score: number; releasedAt: Date } | null {
+  const { test, pair } = entry;
+  const detail = pair.detail;
+  if (!detail || test.isPractice) return null;
+  let score: number | null = null;
+  if (detail.held) {
+    // Under an open redo only the hand-in saved when it opened counts; its release is read now
+    const { held } = detail;
+    const open =
+      held.status === TestStatus.Graded &&
+      gradesOpenToStudent(test, detail.releasedAt);
+    if (open) score = held.score;
+  } else if (
+    pair.status === TestStatus.Graded &&
+    !pair.gradedHidden &&
+    !pair.assumedHandIn
+  ) {
+    score = detail.score;
+  }
+  if (score === null || !pair.submittedAt) return null;
+
+  // The opening stamp is the earlier of the two release stamps; none under show-on-submit, which opens at hand-in
+  const stamps = [detail.releasedAt, test.gradesReleasedAt].filter(
+    (d): d is Date => d !== null,
+  );
+  const opening =
+    test.showGradeAfterSubmit || stamps.length === 0
+      ? null
+      : new Date(Math.min(...stamps.map((d) => d.getTime())));
+  const times = [opening, pair.submittedAt, detail.latestGradedAt].filter(
+    (d): d is Date => d !== null,
+  );
+  return {
+    score,
+    releasedAt: new Date(Math.max(...times.map((d) => d.getTime()))),
+  };
+}
+
+/**
+ * Every result the student may see, newest release first, ties by test id
+ * descending. Home takes the first three and counts the rest from this one list.
+ * @param overview - The student's overview.
+ */
+export function resultsList(overview: StudentTestOverview): StudentResult[] {
+  const results: StudentResult[] = [];
+  for (const entry of overview.entries) {
+    const result = visibleResult(entry);
+    if (result === null) continue;
+    results.push({ entry, ...result, redoOpen: entry.pair.redoRequested });
+  }
+  return results.sort(
+    (a, b) =>
+      b.releasedAt.getTime() - a.releasedAt.getTime() ||
+      b.entry.test.testId.localeCompare(a.entry.test.testId),
+  );
 }
 
 /**

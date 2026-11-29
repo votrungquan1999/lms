@@ -9,6 +9,7 @@ import type {
 } from "src/lib/question-service";
 import type { TestService } from "src/lib/test-service";
 import type { TestStatus } from "src/lib/test-status-service";
+import { weightedMeanScore } from "src/lib/weighted-mean-score";
 
 /**
  * Grade document stored in the `grade` collection.
@@ -333,19 +334,14 @@ export class GradeService {
     );
     if (freeTextUngraded) return null;
 
-    let totalWeight = 0;
-    let totalWeightedScore = 0;
-
-    for (const q of questions) {
-      const g = grades.find((grade) => grade.questionId === q.id);
-      const w = q.weight ?? 1;
-      totalWeight += w;
-      // Unanswered questions (MC or free-text) have no grade row and count as 0.
-      totalWeightedScore += (g?.score ?? 0) * w;
+    // Unanswered questions have no grade row and count as 0.
+    const scoreByQuestion = new Map<string, number>();
+    for (const g of grades) {
+      if (!scoreByQuestion.has(g.questionId)) {
+        scoreByQuestion.set(g.questionId, g.score);
+      }
     }
-
-    if (totalWeight === 0) return 0;
-    return Math.round(totalWeightedScore / totalWeight);
+    return weightedMeanScore(questions, scoreByQuestion);
   }
 
   /**

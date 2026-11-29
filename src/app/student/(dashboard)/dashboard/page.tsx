@@ -1,14 +1,20 @@
 import { BookOpen } from "lucide-react";
 import { getPageGuard, getSchoolDirectory } from "src/lib/services-singleton";
 import { isToDo, toDoWord } from "src/lib/student-status-words";
-import { getStudentTestOverview } from "src/lib/student-test-overview";
+import {
+  getStudentTestOverview,
+  resultsList,
+} from "src/lib/student-test-overview";
 import { TestStatus } from "src/lib/test-status-service";
 import { EmptyState } from "../_ui/empty-state.ui";
 import { PageHeader } from "../_ui/page-header.ui";
 import { PendingRequestNotice } from "../_ui/pending-request-notice.ui";
 import { CourseCard } from "./course-card.ui";
+import { RecentResultCard, RecentResultsHeader } from "./recent-results.ui";
 import { ToDoList } from "./to-do-list";
 import type { ToDoRowData } from "./to-do-row.ui";
+
+const RECENT_RESULT_COUNT = 3;
 
 export const metadata = {
   title: "My courses — LMS",
@@ -31,6 +37,10 @@ export default async function StudentDashboardPage() {
     await schoolDirectory.countPendingJoinRequestsForStudent(studentId);
 
   const overview = await getStudentTestOverview(schoolId, studentId);
+
+  // Home shows the newest three; the count and the full list come from the same results
+  const results = resultsList(overview);
+  const recentResults = results.slice(0, RECENT_RESULT_COUNT);
 
   const toDoEntries = overview.entries.filter((e) => isToDo(e.pair, e.test));
   // An open redo first, then in progress, then not started; each stays newest test first
@@ -65,6 +75,30 @@ export default async function StudentDashboardPage() {
       <PageHeader title={`Hi ${overview.studentName ?? session.username}`} />
 
       {pendingRequestCount > 0 && <PendingRequestNotice />}
+
+      {recentResults.length > 0 && (
+        <section className="space-y-3">
+          <RecentResultsHeader
+            totalCount={results.length}
+            shownCount={recentResults.length}
+          />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {recentResults.map(({ entry, score, redoOpen }) => (
+              <RecentResultCard
+                key={entry.test.testId}
+                result={{
+                  testId: entry.test.testId,
+                  courseId: entry.test.courseId,
+                  title: entry.test.title,
+                  courseTitle: entry.courseTitle,
+                  score,
+                  redoOpen,
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {overview.courses.length > 0 && (
         <section className="space-y-3">

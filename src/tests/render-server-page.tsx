@@ -277,7 +277,12 @@ function makeSchoolServices(
     gradeVisibilityService,
     testService,
   );
-  const redoRequestService = new RedoRequestService(db, testService);
+  const gradingCountService = new GradingCountService(db, schoolId);
+  const redoRequestService = new RedoRequestService(
+    db,
+    testService,
+    gradingCountService,
+  );
   testSubmissionService = new TestSubmissionService(
     db,
     gradeService,
@@ -311,7 +316,6 @@ function makeSchoolServices(
     gradeService,
     testService,
   );
-  const gradingCountService = new GradingCountService(db, schoolId);
   const testFeedbackService = new TestFeedbackService(db, testService);
 
   return {

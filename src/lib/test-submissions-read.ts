@@ -9,6 +9,7 @@ import type { Student } from "src/lib/student-service";
 import type { TestDocument } from "src/lib/test-service";
 import { TestStatus } from "src/lib/test-status-service";
 import type { TestSubmissionDocument } from "src/lib/test-submission-service";
+import { weightedMeanScore } from "src/lib/weighted-mean-score";
 
 /** What the Submissions table shows for one enrolled student; every cell is preformatted. */
 export interface SubmissionRow {
@@ -294,15 +295,13 @@ export async function readTestSubmissions({
         handGraded = `${handDone.length} of ${handAnswered.length} graded`;
       }
       if (status === "graded" && !pair.assumedHandIn) {
-        // The same weighted mean as GradeService.getAverageScore
-        let weight = 0;
-        let weighted = 0;
-        for (const q of questions) {
-          weight += q.weight ?? 1;
-          weighted +=
-            (scoreByPair.get(`${student.id}|${q.id}`) ?? 0) * (q.weight ?? 1);
-        }
-        total = String(weight === 0 ? 0 : Math.round(weighted / weight));
+        const studentScores = new Map(
+          questions.flatMap((q) => {
+            const score = scoreByPair.get(`${student.id}|${q.id}`);
+            return score === undefined ? [] : [[q.id, score] as const];
+          }),
+        );
+        total = String(weightedMeanScore(questions, studentScores));
       }
       if (status === "graded" && !pair.gradedHidden) {
         studentsSee = answersOpen ? "Grade + answers" : "Grade";

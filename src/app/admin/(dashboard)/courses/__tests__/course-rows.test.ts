@@ -30,6 +30,8 @@ function quietTest(
     createdAt: new Date(createdAt),
     isPractice: false,
     timeLimitMinutes: null,
+    showGradeAfterSubmit: false,
+    gradesReleasedAt: null,
     questionCount: 1,
     typeCounts: {
       free_text: 1,
