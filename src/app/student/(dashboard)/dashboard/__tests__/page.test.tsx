@@ -279,7 +279,10 @@ describe("Feature: Student dashboard lists the tests still to do", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "To do · 4" }),
     ).toBeInTheDocument();
-    const rows = screen.getAllByRole("listitem");
+    const toDo = screen
+      .getByRole("heading", { level: 2, name: "To do · 4" })
+      .closest("section") as HTMLElement;
+    const rows = within(toDo).getAllByRole("listitem");
     expect(
       rows.map(
         (r) =>
@@ -308,8 +311,8 @@ describe("Feature: Student dashboard lists the tests still to do", () => {
       within(rows[2]).getByRole("link", { name: "Start" }),
     ).toBeInTheDocument();
     // And handed-in and question-less tests stay out
-    expect(screen.queryByText("Handed in")).not.toBeInTheDocument();
-    expect(screen.queryByText("Empty test")).not.toBeInTheDocument();
+    expect(within(toDo).queryByText("Handed in")).not.toBeInTheDocument();
+    expect(within(toDo).queryByText("Empty test")).not.toBeInTheDocument();
   });
 
   it("puts a test with an open redo first, ahead of a newer test in progress and a newer one not begun", async () => {
@@ -388,7 +391,7 @@ describe("Feature: Student dashboard lists the tests still to do", () => {
     expect(within(row).queryByText(/In progress/)).not.toBeInTheDocument();
   });
 
-  it("hands in an expired timed attempt when the home opens, listing it nowhere in To do and never offering Continue", async () => {
+  it("hands in an expired timed attempt when the home opens, listing it under Waiting for grades and never offering Continue", async () => {
     // Given a timed test whose attempt started three hours ago with one answer saved
     const { services, student, course } = await seedStudentInCourse();
     const exam = await addTest(services, course.id, "Timed exam", {
@@ -422,6 +425,12 @@ describe("Feature: Student dashboard lists the tests still to do", () => {
       screen.queryByRole("link", { name: "Continue" }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Nothing to do right now.")).toBeInTheDocument();
+    const waiting = screen
+      .getByRole("heading", { level: 2, name: "Waiting for grades · 1" })
+      .closest("section") as HTMLElement;
+    expect(
+      within(waiting).getByRole("link", { name: /Timed exam/ }),
+    ).toHaveTextContent("Submitted — waiting for grades");
   });
 
   it("shows the first five rows and reveals the rest with Show all, then folds them back", async () => {

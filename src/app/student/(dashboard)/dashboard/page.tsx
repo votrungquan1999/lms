@@ -1,9 +1,11 @@
 import { BookOpen } from "lucide-react";
+import { relativeDay } from "src/lib/relative-time";
 import { getPageGuard, getSchoolDirectory } from "src/lib/services-singleton";
 import { isToDo, toDoWord } from "src/lib/student-status-words";
 import {
   getStudentTestOverview,
   resultsList,
+  waitingList,
 } from "src/lib/student-test-overview";
 import { TestStatus } from "src/lib/test-status-service";
 import { EmptyState } from "../_ui/empty-state.ui";
@@ -13,6 +15,7 @@ import { CourseCard } from "./course-card.ui";
 import { RecentResultCard, RecentResultsHeader } from "./recent-results.ui";
 import { ToDoList } from "./to-do-list";
 import type { ToDoRowData } from "./to-do-row.ui";
+import { WaitingList, WaitingRow } from "./waiting-for-grades.ui";
 
 const RECENT_RESULT_COUNT = 3;
 
@@ -22,8 +25,8 @@ export const metadata = {
 };
 
 /**
- * Student home: the tests still to do across every enrolled course of the
- * active school, then the enrolled courses.
+ * Student home for the active school: the newest released results, the tests
+ * still to do, the tests waiting for grades, then the enrolled courses.
  */
 export default async function StudentDashboardPage() {
   const guard = await getPageGuard();
@@ -41,6 +44,8 @@ export default async function StudentDashboardPage() {
   // Home shows the newest three; the count and the full list come from the same results
   const results = resultsList(overview);
   const recentResults = results.slice(0, RECENT_RESULT_COUNT);
+
+  const waiting = waitingList(overview);
 
   const toDoEntries = overview.entries.filter((e) => isToDo(e.pair, e.test));
   // An open redo first, then in progress, then not started; each stays newest test first
@@ -110,6 +115,29 @@ export default async function StudentDashboardPage() {
               Nothing to do right now.
             </p>
           )}
+        </section>
+      )}
+
+      {waiting.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-[15px] font-semibold text-muted-foreground">
+            Waiting for grades · {waiting.length}
+          </h2>
+          <WaitingList>
+            {waiting.map(({ entry, submittedAt }) => (
+              <WaitingRow
+                key={entry.test.testId}
+                row={{
+                  testId: entry.test.testId,
+                  courseId: entry.test.courseId,
+                  title: entry.test.title,
+                  courseTitle: entry.courseTitle,
+                  // One clock for the whole page, so a hand-in near midnight cannot read two ways
+                  submittedWhen: relativeDay(submittedAt, overview.now),
+                }}
+              />
+            ))}
+          </WaitingList>
         </section>
       )}
 

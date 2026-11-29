@@ -96,7 +96,6 @@ describe("Feature: Student dashboard shows recent results", () => {
     expect(
       screen.queryByRole("heading", { name: "Recent results" }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText("Plain unreleased")).not.toBeInTheDocument();
     expect(screen.queryByText(/\/ 100/)).not.toBeInTheDocument();
     // And the redo test is still offered as work to do
     expect(screen.getByText("Redo unreleased")).toBeInTheDocument();
@@ -423,7 +422,16 @@ describe("Feature: Student dashboard shows recent results", () => {
     });
     render(await StudentDashboardPage());
 
-    // Then the result leaves the home
-    expect(screen.queryByText("Open on submit")).not.toBeInTheDocument();
+    // Then the result leaves Recent results, and the test now waits for its grade
+    expect(
+      screen.queryByRole("heading", { name: "Recent results" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("90")).not.toBeInTheDocument();
+    const waiting = screen
+      .getByRole("heading", { level: 2, name: "Waiting for grades · 1" })
+      .closest("section") as HTMLElement;
+    expect(
+      within(waiting).getByRole("link", { name: /Open on submit/ }),
+    ).toBeInTheDocument();
   });
 });

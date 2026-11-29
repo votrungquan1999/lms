@@ -1,15 +1,25 @@
+import type { Db } from "mongodb";
 import type {
   PairGradingResult,
   StudentPairDetail,
   TestGradingCounts,
 } from "src/lib/grading-count-service";
 import {
+  loadStudentTestOverview,
   resultsList,
   type StudentTestEntry,
   type StudentTestOverview,
+  waitingList,
 } from "src/lib/student-test-overview";
 import { TestStatus } from "src/lib/test-status-service";
-import { describe, expect, it } from "vitest";
+import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
+import { setupTestDb, teardownTestDb } from "src/tests/render-server-page";
+import { addTest, seedStudentInCourse } from "src/tests/student-home-seed";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("src/lib/services-singleton", async () =>
+  (await import("src/tests/render-server-page")).servicesSingletonMockFactory(),
+);
 
 const at = (iso: string) => new Date(`2026-11-${iso}:00:00Z`);
 
@@ -170,5 +180,113 @@ describe("resultsList", () => {
     expect(results).toHaveLength(1);
     expect(results[0]).toMatchObject({ score: 77, redoOpen: true });
     expect(results[0].entry.test.testId).toBe("kept");
+  });
+});
+
+describe("waitingList", () => {
+  it("lists tests that are Submitted or Graded with the grade hidden, newest hand-in first with ties by test id descending, and no practice or redo-held test", () => {
+    const overview = overviewOf(
+      entry({
+        id: "old",
+        pair: { status: TestStatus.Submitted, submittedAt: at("02T08") },
+      }),
+      entry({
+        id: "hiddenGrade",
+        pair: { gradedHidden: true, submittedAt: at("05T08") },
+      }),
+      entry({
+        id: "tieLow",
+        pair: { status: TestStatus.Submitted, submittedAt: at("04T08") },
+      }),
+      entry({
+        id: "tieHigh",
+        pair: { status: TestStatus.Submitted, submittedAt: at("04T08") },
+      }),
+      // An expired attempt not written yet sorts by its deadline
+      entry({
+        id: "assumed",
+        pair: {
+          status: TestStatus.Submitted,
+          assumedHandIn: true,
+          submittedAt: at("06T08"),
+        },
+      }),
+      entry({
+        id: "practice",
+        isPractice: true,
+        pair: { status: TestStatus.Submitted },
+      }),
+      entry({ id: "released" }),
+      entry({
+        id: "held",
+        pair: { status: TestStatus.InProgress, redoRequested: true },
+      }),
+    );
+
+    expect(waitingList(overview).map((w) => w.entry.test.testId)).toEqual([
+      "assumed",
+      "hiddenGrade",
+      "tieLow",
+      "tieHigh",
+      "old",
+    ]);
+  });
+});
+
+describe("loadStudentTestOverview", () => {
+  let db: Db;
+
+  beforeEach(async () => {
+    ({ db } = await setupTestDb());
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  it("orders tests and courses created at the same instant by id descending", async () => {
+    // Given two courses and two tests that were all created at one instant
+    const { services, student, course } = await seedStudentInCourse("Algebra");
+    const second = await services.courseService.createCourse({
+      title: "Biology",
+      description: "",
+      createdBy: "admin-1",
+    });
+    await services.enrollmentService.enrollStudent(
+      second.id,
+      student.id,
+      "admin-1",
+    );
+    const t1 = await addTest(services, course.id, "First");
+    const t2 = await addTest(services, course.id, "Second");
+    const instant = new Date("2026-11-01T08:00:00Z");
+    await db
+      .collection("course")
+      .updateMany(
+        { id: { $in: [course.id, second.id] } },
+        { $set: { createdAt: instant } },
+      );
+    await db
+      .collection("test")
+      .updateMany(
+        { id: { $in: [t1.test.id, t2.test.id] } },
+        { $set: { createdAt: instant } },
+      );
+
+    // When the overview is read
+    const overview = await loadStudentTestOverview(
+      TEST_SCHOOL_ID,
+      student.id,
+      at("20T08"),
+    );
+
+    // Then the higher id comes first in both lists
+    const byIdDesc = (ids: string[]) => [...ids].sort().reverse();
+    expect(overview.courses.map((c) => c.courseId)).toEqual(
+      byIdDesc([course.id, second.id]),
+    );
+    expect(overview.entries.map((e) => e.test.testId)).toEqual(
+      byIdDesc([t1.test.id, t2.test.id]),
+    );
   });
 });

@@ -165,6 +165,37 @@ export function resultsList(overview: StudentTestOverview): StudentResult[] {
   );
 }
 
+/** A handed-in test whose grades the student cannot see yet. */
+export interface StudentWaitingEntry {
+  entry: StudentTestEntry;
+  submittedAt: Date;
+}
+
+/**
+ * The tests handed in and not yet visible to the student, newest hand-in
+ * first. Decided by status: Submitted, or Graded with the grade hidden. A
+ * practice test never waits, and a test held by an open redo reads In progress.
+ * @param overview - The student's overview.
+ */
+export function waitingList(
+  overview: StudentTestOverview,
+): StudentWaitingEntry[] {
+  const waiting: StudentWaitingEntry[] = [];
+  for (const entry of overview.entries) {
+    const { test, pair } = entry;
+    if (test.isPractice || !pair.submittedAt) continue;
+    const waits =
+      pair.status === TestStatus.Submitted ||
+      (pair.status === TestStatus.Graded && pair.gradedHidden);
+    if (waits) waiting.push({ entry, submittedAt: pair.submittedAt });
+  }
+  return waiting.sort(
+    (a, b) =>
+      b.submittedAt.getTime() - a.submittedAt.getTime() ||
+      b.entry.test.testId.localeCompare(a.entry.test.testId),
+  );
+}
+
 /**
  * The student's overview, read once per server render. Keyed by both ids as
  * separate strings so one student's read is never served to another.
