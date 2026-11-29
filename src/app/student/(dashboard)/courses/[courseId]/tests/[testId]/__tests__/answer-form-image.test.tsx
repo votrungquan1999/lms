@@ -61,7 +61,7 @@ describe("Feature: student answers an image-answer question", () => {
     await user.upload(screen.getByLabelText("Your photos"), photo);
     expect(screen.getByText("work.png")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Submit Answer" }));
+    await user.click(screen.getByRole("button", { name: "Submit answer" }));
 
     // Then the photo is PUT to its presigned slot and the key is submitted
     await waitFor(() => expect(submitAnswerAction).toHaveBeenCalled());

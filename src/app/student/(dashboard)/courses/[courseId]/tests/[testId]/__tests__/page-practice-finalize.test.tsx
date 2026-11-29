@@ -213,11 +213,11 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
     render(ui);
 
     // canAnswer flips false post-finalize — no whole-test Submit control and
-    // no "Edit Answer" retry affordance should render.
+    // no "Edit answer" retry affordance should render.
     expect(
       screen.queryByRole("button", { name: "Submit Test for Grading" }),
     ).toBeNull();
-    expect(screen.queryByRole("button", { name: "Edit Answer" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit answer" })).toBeNull();
   });
 
   it("says a handed-in practice test is not graded, with no teacher-grading or Recent results words", async () => {

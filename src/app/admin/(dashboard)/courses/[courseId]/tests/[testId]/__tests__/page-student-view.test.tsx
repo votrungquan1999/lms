@@ -143,7 +143,7 @@ describe("Feature: test page Student view", () => {
     expect(student.queryByText(/Model answer/i)).not.toBeInTheDocument();
     expect(student.queryByText(/Explanation/i)).not.toBeInTheDocument();
     expect(
-      student.queryByRole("button", { name: "Submit Answer" }),
+      student.queryByRole("button", { name: "Submit answer" }),
     ).not.toBeInTheDocument();
   });
 

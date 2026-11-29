@@ -11,6 +11,7 @@ import type { StudentOption } from "src/components/student-question-card.ui";
 import { Button } from "src/components/ui/button";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type SubmitAnswerState, submitAnswerAction } from "./actions";
+import { AnswerCardFooter } from "./answer-card-footer";
 import {
   AnswerImagePickerProvider,
   useAnswerImagePickerActions,
@@ -49,6 +50,9 @@ interface ImageProps extends BaseProps {
 }
 
 type AnswerFormProps = FreeTextProps | McProps | ImageProps;
+
+// Taller than the default button on phones so a thumb can hit it.
+const FOOTER_BUTTON_CLASS = "h-11 md:h-10";
 
 // ── Component ────────────────────────────────────────────────────────────────
 
@@ -133,27 +137,42 @@ function AnswerFormInner(props: AnswerFormProps) {
     const saved = selectedIds;
     return (
       <div className="space-y-3">
-        <div className="rounded-md border bg-muted/50 p-3 space-y-2">
-          {options.map((opt) => (
-            <div key={opt.id} className="flex items-center gap-2 text-sm">
-              <span
-                className={`size-3 rounded-full shrink-0 ${
-                  saved.includes(opt.id)
-                    ? "bg-primary"
-                    : "bg-muted-foreground/30 border"
-                }`}
-              />
-              <span
-                className={`min-w-0 wrap-anywhere ${saved.includes(opt.id) ? "font-medium" : ""}`}
+        <ul
+          aria-label="Your submitted answer"
+          className="grid gap-2 md:grid-cols-2"
+        >
+          {options.map((opt) => {
+            const picked = saved.includes(opt.id);
+            return (
+              <li
+                key={opt.id}
+                aria-current={picked}
+                className="flex min-h-[46px] items-center gap-2 rounded-[10px] border bg-muted/50 px-3 py-2 text-sm"
               >
-                {opt.text}
-              </span>
-            </div>
-          ))}
-        </div>
-        <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-          Edit Answer
-        </Button>
+                <span
+                  aria-hidden
+                  className={`size-3 shrink-0 rounded-full ${
+                    picked ? "bg-primary" : "border bg-muted-foreground/30"
+                  }`}
+                />
+                <span
+                  className={`min-w-0 font-mono wrap-anywhere ${picked ? "font-bold" : ""}`}
+                >
+                  {opt.text}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <AnswerCardFooter>
+          <Button
+            variant="outline"
+            className={FOOTER_BUTTON_CLASS}
+            onClick={() => setIsEditing(true)}
+          >
+            Edit answer
+          </Button>
+        </AnswerCardFooter>
       </div>
     );
   }
@@ -166,9 +185,15 @@ function AnswerFormInner(props: AnswerFormProps) {
           {props.existingImageCount} photo
           {props.existingImageCount === 1 ? "" : "s"} submitted.
         </div>
-        <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-          Edit Answer
-        </Button>
+        <AnswerCardFooter>
+          <Button
+            variant="outline"
+            className={FOOTER_BUTTON_CLASS}
+            onClick={() => setIsEditing(true)}
+          >
+            Edit answer
+          </Button>
+        </AnswerCardFooter>
       </div>
     );
   }
@@ -180,19 +205,21 @@ function AnswerFormInner(props: AnswerFormProps) {
         <div className="rounded-md border bg-muted/50 p-3">
           <p className="whitespace-pre-wrap text-sm">{props.existingAnswer}</p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            // The box is controlled now, so re-entering edit mode must reseed
-            // it from the saved answer, or it would still hold whatever was
-            // typed before a prior Cancel.
-            setText(props.existingAnswer);
-            setIsEditing(true);
-          }}
-        >
-          Edit Answer
-        </Button>
+        <AnswerCardFooter>
+          <Button
+            variant="outline"
+            className={FOOTER_BUTTON_CLASS}
+            onClick={() => {
+              // The box is controlled, so re-entering edit mode must reseed
+              // it from the saved answer, or it would still hold whatever was
+              // typed before a prior Cancel.
+              setText(props.existingAnswer);
+              setIsEditing(true);
+            }}
+          >
+            Edit answer
+          </Button>
+        </AnswerCardFooter>
       </div>
     );
   }
@@ -232,9 +259,13 @@ function AnswerFormInner(props: AnswerFormProps) {
         <FreeTextAnswerControl value={text} onChange={setText} />
       )}
 
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={isPending || !canSubmit}>
-          {isPending ? "Submitting..." : "Submit Answer"}
+      <AnswerCardFooter>
+        <Button
+          type="submit"
+          className={FOOTER_BUTTON_CLASS}
+          disabled={isPending || !canSubmit}
+        >
+          {isPending ? "Submitting..." : "Submit answer"}
         </Button>
 
         {(isMC
@@ -245,7 +276,7 @@ function AnswerFormInner(props: AnswerFormProps) {
           <Button
             type="button"
             variant="ghost"
-            size="sm"
+            className={FOOTER_BUTTON_CLASS}
             onClick={() => {
               // The read-only MC view renders from this same state, so
               // Cancel must roll it back to the saved picks — otherwise it
@@ -265,7 +296,7 @@ function AnswerFormInner(props: AnswerFormProps) {
             {state.message}
           </p>
         )}
-      </div>
+      </AnswerCardFooter>
     </form>
   );
 }

@@ -28,40 +28,50 @@ export function McAnswerControls({
   onChange: (nextIds: string[]) => void;
 }) {
   return (
-    <div className="space-y-2">
-      {options.map((opt) => {
-        const checked = selectedIds.includes(opt.id);
-        return (
-          <label
-            key={opt.id}
-            htmlFor={`opt-${opt.id}`}
-            className="flex items-center gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/50 transition-colors"
-          >
-            <input
-              id={`opt-${opt.id}`}
-              type={type === "single_select" ? "radio" : "checkbox"}
-              // A per-question group name: without a surrounding form, a shared
-              // name would make every question's radios one native group.
-              name={`mc-option-${questionId}`}
-              checked={checked}
-              onChange={() => {
-                if (type === "single_select") {
-                  onChange([opt.id]);
-                } else {
-                  onChange(
-                    checked
-                      ? selectedIds.filter((id) => id !== opt.id)
-                      : [...selectedIds, opt.id],
-                  );
-                }
-              }}
-              className="shrink-0"
-            />
-            <span className="text-sm min-w-0 wrap-anywhere">{opt.text}</span>
-          </label>
-        );
-      })}
-    </div>
+    // min-w-0: a fieldset's min-content width would let a long option widen the card.
+    <fieldset className="min-w-0 space-y-2">
+      <legend className="mb-2 text-sm font-medium">
+        {type === "single_select"
+          ? "Choose one answer"
+          : "Choose all that apply"}
+      </legend>
+      <div className="grid grid-cols-2 gap-2">
+        {options.map((opt) => {
+          const checked = selectedIds.includes(opt.id);
+          return (
+            <label
+              key={opt.id}
+              htmlFor={`opt-${opt.id}`}
+              className="flex min-h-[46px] min-w-0 cursor-pointer items-center gap-3 rounded-[10px] border p-3 transition-colors hover:bg-muted/50 has-[:checked]:border-2 has-[:checked]:border-primary has-[:checked]:bg-primary/10"
+            >
+              <input
+                id={`opt-${opt.id}`}
+                type={type === "single_select" ? "radio" : "checkbox"}
+                // A per-question group name: without a surrounding form, a shared
+                // name would make every question's radios one native group.
+                name={`mc-option-${questionId}`}
+                checked={checked}
+                onChange={() => {
+                  if (type === "single_select") {
+                    onChange([opt.id]);
+                  } else {
+                    onChange(
+                      checked
+                        ? selectedIds.filter((id) => id !== opt.id)
+                        : [...selectedIds, opt.id],
+                    );
+                  }
+                }}
+                className="shrink-0"
+              />
+              <span className="min-w-0 font-mono text-sm wrap-anywhere">
+                {opt.text}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
