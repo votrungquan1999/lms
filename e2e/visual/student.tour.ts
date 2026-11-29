@@ -104,6 +104,7 @@ const SUBMIT_SOURCES = [
 ];
 const SUBMITTED_SOURCES = [
   "src/components/mc-answer-chips.tsx",
+  "src/app/student/(dashboard)/courses/[courseId]/tests/[testId]/submitted-notice.tsx",
   ...TEST_PAGE_SOURCES,
 ];
 const TIMED_SOURCES = [
@@ -514,7 +515,7 @@ test("student: countdown running after Start", async ({ page }) => {
   await expect(page.getByText("Time remaining:")).toBeVisible({
     timeout: 20000,
   });
-  await expect(page.getByText("0 / 1 question answered")).toBeVisible();
+  await expect(page.getByText("0 / 1 answered")).toBeVisible();
   await snap(page, "student/timed-countdown", { sources: TIMED_SOURCES });
 });
 
@@ -529,7 +530,7 @@ test("student: a saved answer in its read-only view", async ({ page }) => {
     timeout: 20000,
   });
   await expect(page.getByText(UNBROKEN)).toBeVisible();
-  await expect(page.getByText("1 / 1 question answered")).toBeVisible();
+  await expect(page.getByText("1 / 1 answered")).toBeVisible();
   await snap(page, "student/answer-saved-readonly", {
     sources: TEST_PAGE_SOURCES,
   });
@@ -554,7 +555,7 @@ test("student: the test just after submitting", async ({ page }) => {
   await page.getByRole("button", { name: "Submit Test for Grading" }).click();
   await page.getByRole("button", { name: "Confirm Submission" }).click();
   await expect(
-    page.getByText("Your test has been submitted and is waiting to be graded."),
+    page.getByRole("heading", { name: "Your test is submitted" }),
   ).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await snap(page, "student/submitted-waiting", { sources: SUBMITTED_SOURCES });
@@ -604,7 +605,7 @@ test("student: submitted test with all result visibility off", async ({
   }
 
   await expect(
-    page.getByText("Your test has been submitted and is waiting to be graded."),
+    page.getByRole("heading", { name: "Your test is submitted" }),
   ).toBeVisible({ timeout: 20000 });
   await snap(page, "student/hidden-test-submitted", {
     sources: SUBMITTED_SOURCES,

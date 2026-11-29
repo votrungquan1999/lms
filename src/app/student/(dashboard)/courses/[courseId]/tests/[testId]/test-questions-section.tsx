@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { DiffViewer } from "src/components/diff-viewer";
 import { McAnswerChips } from "src/components/mc-answer-chips";
 import { StudentQuestionCard } from "src/components/student-question-card.ui";
@@ -69,6 +68,9 @@ export function TestQuestionsSection({
 }: TestQuestionsSectionProps) {
   return (
     <section className="w-full space-y-8">
+      {isSubmitted && !hasActiveRedo && !gradesVisible && (
+        <h2 className="text-xl font-semibold">Your answers</h2>
+      )}
       {questions.length > 0 ? (
         questions.map((question) => {
           const grade = gradeMap.get(question.id);
@@ -329,20 +331,6 @@ export function TestQuestionsSection({
             answeredQuestions={answerMap.size}
           />
         </>
-      )}
-
-      {isSubmitted && !hasActiveRedo && !gradesVisible && (
-        <div className="space-y-3">
-          <div className="rounded-md border border-info/30 bg-info/10 p-3 text-sm text-foreground">
-            Your test has been submitted and is waiting to be graded.
-          </div>
-          <Link
-            href={`/student/courses/${courseId}`}
-            className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-          >
-            ← Back to Course
-          </Link>
-        </div>
       )}
     </section>
   );

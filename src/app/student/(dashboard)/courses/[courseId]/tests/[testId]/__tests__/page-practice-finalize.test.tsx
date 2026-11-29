@@ -220,6 +220,47 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
     expect(screen.queryByRole("button", { name: "Edit Answer" })).toBeNull();
   });
 
+  it("says a handed-in practice test is not graded, with no teacher-grading or Recent results words", async () => {
+    // Given a practice test the student answered and handed in
+    const { services, course, test, question, student } =
+      await seedPracticeFreeTextFinalizeScenario();
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "my answer" },
+    });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    mockStudentSession(student.id);
+
+    // When the student opens the test page
+    const ui = await StudentTestDetailPage({
+      params: Promise.resolve({ courseId: course.id, testId: test.id }),
+    });
+    render(ui);
+
+    // Then it reads as a submitted practice test that is not graded
+    expect(
+      screen.getByRole("heading", { name: "Your practice test is submitted" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Submitted today · 1 of 1 answered. Practice tests are not graded.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Go to My courses" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Submitted · practice")).toBeInTheDocument();
+    // And never says it waits for grades, promises a teacher's grade or a place in Recent results
+    expect(screen.queryByText(/waiting for grades/i)).toBeNull();
+    expect(screen.queryByText(/your teacher is grading it/i)).toBeNull();
+    expect(screen.queryByText("Recent results")).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Your test is submitted" }),
+    ).toBeNull();
+  });
+
   it("finalizing a practice test with an MC question creates no grade, and the reveal card (not a grade badge) is shown post-finalize", async () => {
     const {
       services,

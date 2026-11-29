@@ -188,10 +188,12 @@ describe("Feature: Student test page — AI suggestions are isolated (Step 10)",
       screen.getByText(/Explain why the sky is blue/i),
     ).toBeInTheDocument();
 
-    // The page should show the "waiting to be graded" message (test is
-    // Submitted, no grade row, no active redo). This is an additional
-    // positive control proving the page reached the post-submit branch
-    // where, if a leak existed, it would surface.
-    expect(screen.getByText(/waiting to be graded/i)).toBeInTheDocument();
+    // The page should show the submitted notice (test is Submitted, no
+    // grade row, no active redo). This is an additional positive control
+    // proving the page reached the post-submit branch where, if a leak
+    // existed, it would surface.
+    expect(
+      screen.getByRole("heading", { name: "Your test is submitted" }),
+    ).toBeInTheDocument();
   });
 });

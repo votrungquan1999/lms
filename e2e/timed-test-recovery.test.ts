@@ -76,7 +76,7 @@ test.describe("Timed test redo", () => {
       .click();
     await student.getByRole("button", { name: "Confirm Submission" }).click();
     await expect(
-      student.getByText("submitted and is waiting to be graded"),
+      student.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10000 });
 
     // And their clock ran out long ago
@@ -130,7 +130,7 @@ test.describe("Timed test redo", () => {
       .click();
     await student.getByRole("button", { name: "Confirm Submission" }).click();
     await expect(
-      student.getByText("submitted and is waiting to be graded"),
+      student.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10000 });
 
     await studentContext.close();

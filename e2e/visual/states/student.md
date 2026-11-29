@@ -36,7 +36,7 @@ identically, so the tour skips the answering steps when it is already there.
 - [T1] student/timed-countdown: exam screen after Start — live countdown above the question. **The number is a capture artifact**: the browser clock is frozen at 2026-09-23T10:00:00Z while the server stamps `startedAt` from the real clock, so the displayed value is (startedAt + 1500 min − frozen clock), ~500 minutes. The 1500-minute limit is deliberate — anything shorter renders a flat 00:00 under the frozen clock. What is real in this shot is the `mm:ss` format never rolling over into hours (countdown.state.tsx:18-22)
 - [T1] student/answer-saved-readonly: one answer saved — read-only view with Edit Answer, 1 / 1 answered, and the unbroken token running off the right edge of the card
 - [T1] student/submit-confirm-all-answered: the submit dialog's other branch — "You have answered all 1 question"
-- [T1] student/submitted-waiting: straight after Confirm Submission — answer shown read-only, "waiting to be graded", Back to Course
+- [T1] student/submitted-waiting: straight after Confirm Submission — "Your test is submitted" notice with Go to My courses above the read-only answers
 
 ### Result visibility off
 

@@ -149,7 +149,7 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
     ).toBeVisible();
     await page.getByRole("button", { name: "Confirm Submission" }).click();
     await expect(
-      page.getByText("submitted and is waiting to be graded"),
+      page.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10_000 });
     await ctx.close();
   });
@@ -179,9 +179,9 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
       .getByRole("link", { name: "EC Delayed Test" })
       .click();
 
-    // Then: still sees "waiting to be graded" (no score visible)
+    // Then: still sees "Your test is submitted" (no score visible)
     await expect(
-      page.getByText("submitted and is waiting to be graded"),
+      page.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10_000 });
     await ctx.close();
   });

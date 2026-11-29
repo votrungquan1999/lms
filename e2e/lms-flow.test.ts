@@ -475,10 +475,10 @@ test.describe("LMS E2E Flow", () => {
     ).toBeVisible();
     await page.getByRole("button", { name: "Confirm Submission" }).click();
 
-    // Then see the "waiting to be graded" message — Q2 & Q3 are MC (auto-graded) but
+    // Then see the "Your test is submitted" notice — Q2 & Q3 are MC (auto-graded) but
     // Q1 (free-text) still needs manual grading → atomic reveal: no scores shown yet
     await expect(
-      page.getByText("submitted and is waiting to be graded"),
+      page.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10000 });
 
     await context.close();

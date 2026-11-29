@@ -41,6 +41,7 @@ import { TestCountdown } from "./countdown.state";
 import { QuestionNavigator } from "./question-navigator";
 import { RedoNotice } from "./redo-notice";
 import { StartTestGate } from "./start-test-gate";
+import { SubmittedNotice } from "./submitted-notice";
 import { TestQuestionsSection } from "./test-questions-section";
 
 export const metadata = {
@@ -133,10 +134,11 @@ export default async function StudentTestDetailPage({
   const testSubmissionService = await getTestSubmissionService(
     session.schoolId,
   );
-  const isSubmitted = await testSubmissionService.isTestSubmitted(
+  const activeSubmission = await testSubmissionService.getActiveSubmission(
     testId,
     session.studentId,
   );
+  const isSubmitted = activeSubmission !== null;
 
   // Same reveal rule the grade lookups below apply; the blank-question
   // marker has no grade row of its own to be gated through them.
@@ -340,6 +342,15 @@ export default async function StudentTestDetailPage({
               </div>
             )}
           </PageHeader>
+
+          {activeSubmission && !activeRedoRequest && !gradesVisible && (
+            <SubmittedNotice
+              submittedAt={activeSubmission.submittedAt}
+              answeredCount={answerMap.size}
+              questionCount={questions.length}
+              isPractice={test.isPractice}
+            />
+          )}
 
           {/* A timed test keeps the bar even with no questions: the countdown in it auto-submits. */}
           {canAnswer &&

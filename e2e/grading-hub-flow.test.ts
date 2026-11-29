@@ -148,7 +148,7 @@ test.describe("Grading Hub Flow", () => {
     ).toBeVisible();
     await page.getByRole("button", { name: "Confirm Submission" }).click();
     await expect(
-      page.getByText("submitted and is waiting to be graded"),
+      page.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10000 });
 
     await context.close();

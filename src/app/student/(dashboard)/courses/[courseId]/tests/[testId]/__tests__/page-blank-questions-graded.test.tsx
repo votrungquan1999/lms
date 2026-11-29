@@ -63,7 +63,7 @@ describe("Feature: Student sees grades and average for a submitted test with one
     await teardownTestDb();
   });
 
-  it("renders the per-question grade chip and the average score (no longer gated behind the 'waiting to be graded' branch) when a 2-question submitted test has one blank free-text question and the teacher graded the answered one", async () => {
+  it("renders the per-question grade chip and the average score (not hidden behind the submitted notice) when a 2-question submitted test has one blank free-text question and the teacher graded the answered one", async () => {
     // Given: a 2-question test (`showGradeAfterSubmit: true` to open the
     // visibility gate cleanly — this isolates the test from the
     // orthogonal grade-release logic). The student answered Q1 only,
@@ -136,10 +136,13 @@ describe("Feature: Student sees grades and average for a submitted test with one
     expect(screen.getByText(/80\s*\/\s*100/)).toBeInTheDocument();
     expect(screen.getByText(/average score/i)).toBeInTheDocument();
 
-    // And: the "waiting to be graded" block must NOT appear. This is
-    // the inverse of the existing page-ai-suggestions-isolation test —
-    // if Step 1 regressed, the page would land on this branch instead.
-    expect(screen.queryByText(/waiting to be graded/i)).toBeNull();
+    // And: the submitted notice must NOT appear. This is the inverse of
+    // the page-ai-suggestions-isolation test — if grading regressed, the
+    // page would land on the waiting branch instead.
+    expect(
+      screen.queryByRole("heading", { name: "Your test is submitted" }),
+    ).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Your answers" })).toBeNull();
 
     // And: the blank question (Q2) is marked "No answer — 0", matching
     // the teacher's own "No answer — counts as 0" wording and explaining
@@ -214,7 +217,7 @@ describe("Feature: Student sees grades and average for a submitted test with one
     expect(screen.queryByText("No answer — 0")).toBeNull();
   });
 
-  it("does not show the 'waiting to be graded' banner when the submission is entirely blank and grades are visible", async () => {
+  it("does not show the submitted notice when the submission is entirely blank and grades are visible", async () => {
     // Given: a 2-question test the student submits without answering
     // anything — no submitAnswer calls at all, so auto-grading (MC-only)
     // never runs and no real grade rows exist.
@@ -263,9 +266,12 @@ describe("Feature: Student sees grades and average for a submitted test with one
     render(ui);
 
     // Then: the all-blank submission auto-reaches Graded (D5), so the
-    // average (0) renders — and "waiting to be graded" must not also
+    // average (0) renders — and the submitted notice must not also
     // appear, since the two claims contradict each other.
     expect(screen.getByText(/average score/i)).toBeInTheDocument();
-    expect(screen.queryByText(/waiting to be graded/i)).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Your test is submitted" }),
+    ).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Your answers" })).toBeNull();
   });
 });

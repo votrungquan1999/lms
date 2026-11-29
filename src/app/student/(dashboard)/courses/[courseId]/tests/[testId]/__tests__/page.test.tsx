@@ -501,8 +501,26 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
     render(uiAfter);
     expect(screen.queryByText(/redo required/i)).toBeNull();
     expect(
-      screen.getByText(/submitted and is waiting to be graded/i),
+      screen.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Submitted today · 1 of 1 answered. Your teacher is grading it.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Your score, feedback and explanations show on this page/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Recent results")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Go to My courses" }),
+    ).toHaveAttribute("href", "/student/dashboard");
+    expect(
+      screen.getByRole("heading", { name: "Your answers" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/back to course/i)).toBeNull();
     // And the breadcrumb spells it "My courses", as the top bar does
     expect(screen.getByRole("link", { name: "My courses" })).toHaveAttribute(
       "href",
