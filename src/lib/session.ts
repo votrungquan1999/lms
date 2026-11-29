@@ -56,6 +56,8 @@ export class AdminSession extends Session {
 export class StudentSession extends Session {
   readonly role = Role.Student;
   readonly username: string;
+  /** The sign-in account's email; a synthetic `@lms.internal` address for username accounts. */
+  readonly email: string;
   /** Domain student document ID (from the `student` collection). */
   readonly studentId: string;
   /** The student's one school, from their student record. */
@@ -63,11 +65,13 @@ export class StudentSession extends Session {
 
   constructor(input: {
     userId: string;
+    email: string;
     username: string;
     studentId: string;
     schoolId: string;
   }) {
     super(input.userId);
+    this.email = input.email;
     this.username = input.username;
     this.studentId = input.studentId;
     this.schoolId = input.schoolId;

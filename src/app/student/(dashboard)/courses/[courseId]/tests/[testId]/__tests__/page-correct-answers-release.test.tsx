@@ -68,6 +68,7 @@ function capturedFreeTextQuestion(): FreeTextQuestion | undefined {
 
 function mockStudentSession(studentId: string) {
   const session = new StudentSession({
+    email: "student@example.com",
     userId: `auth-${studentId}`,
     username: `u-${studentId}`,
     studentId,

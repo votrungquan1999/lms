@@ -83,6 +83,7 @@ describe("Feature: the student top bar holds the name menu", () => {
     await getTestServices(beta.id).studentService.addToSchool(student.id);
     signInAs(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-kid",
         username: "kid",
         studentId: student.id,
@@ -112,5 +113,32 @@ describe("Feature: the student top bar holds the name menu", () => {
     expect(
       within(menu).getByRole("menuitem", { name: "Sign out" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the nickname in the top bar when the student has set one", async () => {
+    const school = await addTestSchool("Alpha School");
+    const { studentService } = getTestServices(school.id);
+    const student = await studentService.createStudentDocument({
+      authUserId: "auth-kid",
+      username: "kid",
+      name: "Kid Nguyen",
+      createdBy: "admin-1",
+    });
+    await studentService.setDisplayName(student.id, "Kiddo", "auth-kid");
+    signInAs(
+      new StudentSession({
+        userId: "auth-kid",
+        email: "kid@lms.internal",
+        username: "kid",
+        studentId: student.id,
+        schoolId: school.id,
+      }),
+    );
+
+    render(await StudentDashboardLayout({ children: <div>Content</div> }));
+
+    const bar = screen.getByRole("banner");
+    expect(within(bar).getByRole("button", { name: /Kiddo/ })).toBeVisible();
+    expect(within(bar).queryByText("Kid Nguyen")).not.toBeInTheDocument();
   });
 });

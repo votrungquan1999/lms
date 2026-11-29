@@ -55,6 +55,7 @@ describe("Feature: Student dashboard shows the student's school name", () => {
     });
     signInAs(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-1",
         username: "student-1",
         studentId: student.id,
@@ -113,6 +114,7 @@ describe("Feature: Student dashboard shows only the active school's courses", ()
     );
     signInAs(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-1",
         username: "student-1",
         studentId: student.id,
@@ -152,6 +154,7 @@ describe("Feature: Student dashboard shows a pending join request", () => {
     });
     signInAs(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-1",
         username: "student-1",
         studentId: student.id,
@@ -202,6 +205,7 @@ describe("Feature: Student dashboard shows a pending join request", () => {
     });
     signInAs(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-1",
         username: "student-1",
         studentId: student.id,
@@ -252,6 +256,7 @@ describe("Feature: Student dashboard — Graded-but-withheld tests count as awai
     });
     signInAs(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-1",
         username: "student-1",
         studentId: student.id,

@@ -7,6 +7,7 @@ const protectedRoutes = [
   "/admin/courses",
   "/student/dashboard",
   "/student/courses",
+  "/student/profile",
 ];
 
 /** Only this exact path is gated — never a `/api/auth/:path*` wildcard,

@@ -104,6 +104,7 @@ describe("Feature: Student test page — unanswered answer key", () => {
       "admin",
     );
     const session = new StudentSession({
+      email: "student@example.com",
       userId: "auth-1",
       username: "u1",
       studentId: student.id,

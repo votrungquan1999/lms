@@ -199,6 +199,20 @@ test("student: name menu open in the top bar", async ({ page }) => {
   await snap(page, "student/name-menu-open", { sources: SHELL_SOURCES });
 });
 
+test("student: the Your name page", async ({ page }) => {
+  await page.goto("/student/profile");
+  await expect(
+    page.getByRole("heading", { name: "Your name", level: 1 }),
+  ).toBeVisible();
+  await snap(page, "student/profile", {
+    sources: [
+      "src/app/student/(dashboard)/profile/page.tsx",
+      "src/app/student/(dashboard)/profile/profile-form.tsx",
+      ...SHELL_SOURCES,
+    ],
+  });
+});
+
 test("student: course detail listing its tests", async ({ page }) => {
   await page.goto(`/student/courses/${COURSE_ID}`);
   await expect(

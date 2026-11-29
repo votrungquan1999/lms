@@ -10,6 +10,8 @@ export interface StudentDocument {
   authUserId: string;
   username: string;
   name: string;
+  /** Name the student chose for teachers to see; absent until they set one. */
+  displayName?: string | null;
   createdAt: Date;
   createdBy: string;
   updatedAt: Date | null;
@@ -26,6 +28,7 @@ export interface Student {
   id: string;
   username: string;
   name: string;
+  displayName?: string | null;
   schoolIds: string[];
 }
 
@@ -48,6 +51,7 @@ export function toStudent(doc: StudentDocument): Student {
     id: doc.id,
     username: doc.username,
     name: doc.name,
+    displayName: doc.displayName ?? null,
     schoolIds: doc.schoolIds ?? [],
   };
 }
@@ -142,6 +146,21 @@ export class StudentService {
       { $addToSet: { schoolIds: this.schoolId } },
     );
     return result.matchedCount > 0;
+  }
+
+  /**
+   * Sets the name teachers see for one student, matched by id alone because
+   * the student record is shared by every school the student belongs to.
+   */
+  async setDisplayName(
+    studentId: string,
+    displayName: string,
+    updatedBy: string,
+  ): Promise<void> {
+    await this.students.updateOne(
+      { id: studentId },
+      { $set: { displayName, updatedAt: new Date(), updatedBy } },
+    );
   }
 
   /**

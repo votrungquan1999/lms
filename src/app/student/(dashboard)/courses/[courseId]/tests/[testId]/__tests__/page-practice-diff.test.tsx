@@ -55,6 +55,7 @@ vi.mock("src/lib/auth-singleton", () => ({
 
 function mockStudentSession(studentId: string) {
   const session = new StudentSession({
+    email: "student@example.com",
     userId: `auth-${studentId}`,
     username: `u-${studentId}`,
     studentId,

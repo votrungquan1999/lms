@@ -57,6 +57,7 @@ function guardFor(db: Db): PageGuard {
 
 /** A default-school student, as their verified session carries them. */
 const enrolledStudentSession = new StudentSession({
+  email: "student@example.com",
   userId: "user-1",
   username: "john",
   studentId: "student-1",
@@ -98,6 +99,7 @@ describe("PageGuard.requireStudentLogin", () => {
       const guard = guardFor(db);
       mockGetSession.mockResolvedValue(
         new StudentSession({
+          email: "student@example.com",
           userId: "user-1",
           username: "john",
           studentId: "student-1",
@@ -132,6 +134,7 @@ describe("PageGuard.requireAdminLogin", () => {
       const guard = guardFor(db);
       mockGetSession.mockResolvedValue(
         new StudentSession({
+          email: "student@example.com",
           userId: "user-1",
           username: "john",
           studentId: "student-1",
@@ -181,6 +184,7 @@ describe("PageGuard.requireRoleManagerLogin", () => {
       const guard = guardFor(db);
       mockGetSession.mockResolvedValue(
         new StudentSession({
+          email: "student@example.com",
           userId: "user-1",
           username: "john",
           studentId: "student-1",
@@ -267,6 +271,7 @@ describe("PageGuard.requireSchoolAdmin", () => {
       const guard = guardFor(db);
       mockGetSession.mockResolvedValue(
         new StudentSession({
+          email: "student@example.com",
           userId: "user-1",
           username: "john",
           studentId: "student-1",

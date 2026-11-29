@@ -400,6 +400,7 @@ describe("Feature: a signed-in student opening a valid invite link is offered to
     });
     mockGetSession.mockResolvedValue(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-user-1",
         username: "returning-student",
         studentId: student.id,
@@ -467,6 +468,7 @@ describe("Feature: a signed-in student of another school still sees the request-
       });
     mockGetSession.mockResolvedValue(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-user-1",
         username: "school-a-student",
         studentId: student.id,

@@ -346,6 +346,7 @@ export class AuthService {
     }
     return new StudentSession({
       userId: user.id,
+      email: user.email,
       username: student.username,
       studentId: student.id,
       schoolId: school.id,

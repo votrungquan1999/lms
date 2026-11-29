@@ -63,6 +63,7 @@ describe("GET /redirect", () => {
   it("sends a student to the student dashboard", async () => {
     getSession.mockResolvedValueOnce(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-1",
         username: "alice",
         studentId: "student-1",

@@ -798,6 +798,7 @@ describe("Feature: an invite into a course with no school yet never works", () =
       "requireStudentSession",
     ).mockResolvedValue(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-user-2",
         username: student.username,
         studentId: student.id,
@@ -938,6 +939,7 @@ describe("Feature: a student who already has an account can open the invite link
       "requireStudentSession",
     ).mockResolvedValue(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-user-1",
         username: student.username,
         studentId: student.id,
@@ -1044,6 +1046,7 @@ describe("Feature: a student who is already in the course, or already waiting on
       "requireStudentSession",
     ).mockResolvedValue(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-user-1",
         username: student.username,
         studentId: student.id,
@@ -1104,6 +1107,7 @@ describe("Feature: a signed-in student can ask to join a course in another schoo
       "requireStudentSession",
     ).mockResolvedValue(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-user-1",
         username: student.username,
         studentId: student.id,
@@ -1165,6 +1169,7 @@ describe("Feature: a student who already has a pending request is told so, and n
       "requireStudentSession",
     ).mockResolvedValue(
       new StudentSession({
+        email: "student@example.com",
         userId: "auth-user-1",
         username: student.username,
         studentId: student.id,

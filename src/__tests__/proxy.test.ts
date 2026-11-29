@@ -149,3 +149,26 @@ describe("Feature: a stale cookie is cleared, not bounced forever, between / and
     },
   );
 });
+
+/**
+ * Feature: signed-out visitors are sent to the student sign-in from every student page
+ */
+describe("Feature: student pages are protected at the proxy", () => {
+  it.each([
+    "/student/dashboard",
+    "/student/courses/c1",
+    "/student/profile",
+  ])(
+    "sends a visit to %s without a session to the student sign-in",
+    async (path) => {
+      const response = await proxy(
+        new NextRequest(`http://localhost:3000${path}`),
+      );
+
+      expect(response.status).toBe(307);
+      expect(new URL(response.headers.get("location") ?? "").pathname).toBe(
+        "/student/login",
+      );
+    },
+  );
+});
