@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
+import { formatVietnamDayMonth } from "src/lib/format-date";
 import type { McOption } from "src/lib/question-service";
 import { StudentSession } from "src/lib/session";
 import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
@@ -471,13 +472,19 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
 
     mockStudentSession(student.id);
 
-    // The page should now show the test in a submittable state with a
-    // visible "Redo Required" banner.
+    // The page should now show the test in a submittable state with the
+    // redo notice, dated by the request and naming the page's own buttons.
     const uiBefore = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
     });
     const { unmount } = render(uiBefore);
-    expect(screen.getByText(/redo required/i)).toBeInTheDocument();
+    const notice = screen.getByRole("status", {
+      name: "Your teacher asked you to redo this test",
+    });
+    expect(notice).toHaveTextContent(
+      `Requested on ${formatVietnamDayMonth(new Date())}. Your answers from last time are kept. To change one, press Edit Answer, then Submit Answer. When you are done, press Submit Test for Grading again. Your teacher grades the new answers.`,
+    );
+    expect(screen.getByText("Redo requested")).toBeInTheDocument();
 
     // Drive the submit action directly: jsdom doesn't fully execute the
     // useActionState form-submit pathway, but calling the action mirrors
@@ -491,7 +498,7 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
     expect(result.success).toBe(true);
 
     // Re-render the page after the resubmit. The user-observable outcome is
-    // that the "Redo Required" banner disappears and the submitted-waiting
+    // that the redo notice disappears and the submitted-waiting
     // confirmation appears in its place — proving the resubmit cycle replaced
     // the active submission and cleared the redo request.
     unmount();
@@ -499,7 +506,12 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
     });
     render(uiAfter);
-    expect(screen.queryByText(/redo required/i)).toBeNull();
+    expect(
+      screen.queryByRole("status", {
+        name: "Your teacher asked you to redo this test",
+      }),
+    ).toBeNull();
+    expect(screen.queryByText("Redo requested")).toBeNull();
     expect(
       screen.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeInTheDocument();

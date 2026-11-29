@@ -383,6 +383,65 @@ describe("Feature: Student dashboard lists the tests still to do", () => {
     expect(within(toDo).queryByText("Empty test")).not.toBeInTheDocument();
   });
 
+  it("lists a redo for a test the student never handed in as Redo requested, with no score", async () => {
+    // Given a test the student never started, and a teacher who requested a redo anyway
+    const { services, student, course } = await seedStudentInCourse();
+    const added = await addTest(services, course.id, "Never done", {
+      questions: 1,
+    });
+    await services.redoRequestService.requestRedo(
+      added.test.id,
+      student.id,
+      "admin-1",
+    );
+
+    // When the home renders
+    render(await StudentDashboardPage());
+
+    // Then To do shows it as a redo, with no score and no results section
+    const toDo = screen
+      .getByRole("heading", { name: /To do/ })
+      .closest("section") as HTMLElement;
+    const row = within(toDo).getByText("Never done").closest("li");
+    expect(row).toHaveTextContent("Redo requested");
+    expect(row).not.toHaveTextContent("/ 100");
+    expect(
+      screen.queryByRole("heading", { name: "Recent results" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lists a test once when two redo requests are open on it", async () => {
+    // Given a handed-in test with two open redo requests
+    const { services, student, course } = await seedStudentInCourse();
+    const added = await addTest(services, course.id, "Asked twice", {
+      questions: 1,
+    });
+    await services.answerService.submitAnswer({
+      testId: added.test.id,
+      questionId: added.questions[0].id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "mine" },
+    });
+    await services.testSubmissionService.submitTest(added.test.id, student.id);
+    for (let i = 0; i < 2; i++) {
+      await services.redoRequestService.requestRedo(
+        added.test.id,
+        student.id,
+        "admin-1",
+      );
+    }
+
+    // When the home renders
+    render(await StudentDashboardPage());
+
+    // Then To do has one row for it
+    const toDo = screen
+      .getByRole("heading", { name: /To do/ })
+      .closest("section") as HTMLElement;
+    expect(within(toDo).getAllByText("Asked twice")).toHaveLength(1);
+    expect(within(toDo).getAllByRole("listitem")).toHaveLength(1);
+  });
+
   it("puts a test with an open redo first, ahead of a newer test in progress and a newer one not begun", async () => {
     // Given an old handed-in test with a redo open, then a newer test in progress and a newest one not begun
     const { services, student, course } = await seedStudentInCourse();
@@ -426,6 +485,13 @@ describe("Feature: Student dashboard lists the tests still to do", () => {
               .textContent,
         ),
     ).toEqual(["Redo quiz", "Half done", "Fresh quiz"]);
+    // And the redo row says so, instead of reading as in progress
+    const redoRow = within(toDo).getAllByRole("listitem")[0];
+    expect(within(redoRow).getByText("Redo requested")).toBeInTheDocument();
+    expect(within(redoRow).queryByText(/in progress/i)).toBeNull();
+    expect(
+      within(redoRow).getByRole("link", { name: "Continue" }),
+    ).toBeInTheDocument();
   });
 
   it("shows only the signed-in student's tests, not a classmate's progress", async () => {

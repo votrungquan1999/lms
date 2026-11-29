@@ -4,6 +4,13 @@ import { Button } from "src/components/ui/button";
 import { StudentWordTone } from "src/lib/student-status-words";
 import { touchTarget } from "../_ui/touch-target";
 
+const TONE_VARIANT = {
+  [StudentWordTone.Grey]: "secondary",
+  [StudentWordTone.Blue]: "info",
+  [StudentWordTone.Amber]: "warning",
+  [StudentWordTone.Green]: "success",
+} as const;
+
 /** One test still to do, as the home lists it. */
 export interface ToDoRowData {
   testId: string;
@@ -41,7 +48,7 @@ export function ToDoRow({ row }: { row: ToDoRowData }) {
         {row.questionCount === 1 ? "" : "s"}
       </p>
       <Badge
-        variant={row.tone === StudentWordTone.Blue ? "info" : "secondary"}
+        variant={TONE_VARIANT[row.tone]}
         className="justify-self-start [grid-area:status]"
       >
         {row.label}

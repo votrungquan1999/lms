@@ -60,6 +60,44 @@ function startOrContinue(
     : StudentAction.Continue;
 }
 
+/** The pieces of a to-do status word, so each screen words the progress its own way. */
+interface ToDoParts {
+  title: string;
+  /** "2 of 5" for a test in progress; null when there is no progress to show. */
+  progress: string | null;
+  tone: StudentWordTone;
+  action: StudentAction;
+}
+
+function toDoParts(
+  pair: PairGradingResult,
+  test: TestGradingCounts,
+): ToDoParts {
+  // An open redo beats every other word
+  if (pair.redoRequested) {
+    return {
+      title: "Redo requested",
+      progress: null,
+      tone: StudentWordTone.Amber,
+      action: startOrContinue(pair, test),
+    };
+  }
+  if (pair.status === TestStatus.InProgress) {
+    return {
+      title: "In progress",
+      progress: `${pair.answeredCount} of ${test.questionCount}`,
+      tone: StudentWordTone.Blue,
+      action: startOrContinue(pair, test),
+    };
+  }
+  return {
+    title: "To do",
+    progress: null,
+    tone: StudentWordTone.Grey,
+    action: StudentAction.Start,
+  };
+}
+
 /**
  * The status word and action of a test the student still has to do.
  * @param pair - The student's pair for the test.
@@ -69,17 +107,11 @@ export function toDoWord(
   pair: PairGradingResult,
   test: TestGradingCounts,
 ): ToDoWord {
-  if (pair.status === TestStatus.InProgress) {
-    return {
-      label: `In progress · ${pair.answeredCount} of ${test.questionCount} answered`,
-      tone: StudentWordTone.Blue,
-      action: startOrContinue(pair, test),
-    };
-  }
+  const { title, progress, tone, action } = toDoParts(pair, test);
   return {
-    label: "To do",
-    tone: StudentWordTone.Grey,
-    action: StudentAction.Start,
+    label: progress === null ? title : `${title} · ${progress} answered`,
+    tone,
+    action,
   };
 }
 
@@ -126,11 +158,11 @@ export function courseRowWord(
     };
   }
   if (pair.submittedAt === null) {
-    const word = toDoWord(pair, test);
+    const { title, progress, tone, action } = toDoParts(pair, test);
     return {
-      label: word.label.replace(" answered", ""),
-      tone: word.tone,
-      action: word.action,
+      label: progress === null ? title : `${title} · ${progress}`,
+      tone,
+      action,
       score: "—",
       group: CourseRowGroup.ToDo,
     };

@@ -3,6 +3,7 @@ import path from "node:path";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { SchoolService } from "../src/lib/school-service";
 import type { StudentDocument } from "../src/lib/student-service";
+import { TestStatus } from "../src/lib/test-status-service";
 import { hydrated } from "./hydrated";
 import {
   enroll,
@@ -364,10 +365,11 @@ test.describe("Student phone layouts", () => {
       // Four released results, the newest under an open redo
       for (let i = 0; i < 4; i++) {
         const { testId, questionId } = await newTest(`[phone] Result ${i}`);
+        const submittedAt = new Date(Date.now() - (i + 2) * day);
         await insertSubmission(db, {
           testId,
           studentId: student.id,
-          submittedAt: new Date(Date.now() - (i + 2) * day),
+          submittedAt,
         });
         await insertGrade(db, {
           testId,
@@ -378,7 +380,11 @@ test.describe("Student phone layouts", () => {
         });
         // The first two results are under an open redo, so a compact row carries the amber word too
         if (i <= 1) {
-          await insertRedoRequest(db, { testId, studentId: student.id });
+          await insertRedoRequest(db, {
+            testId,
+            studentId: student.id,
+            held: { submittedAt, status: TestStatus.Graded, score: 1 },
+          });
         }
       }
 
@@ -497,9 +503,9 @@ test.describe("Student phone layouts", () => {
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: /^To do/ }) });
 
-    // A long status word and a long unbroken title both leave the title whole
+    // An amber redo word and a long unbroken title both leave the title whole
     for (const [title, action, status] of [
-      ["[phone] Result 0", "Continue", "In progress · 0 of 1 answered"],
+      ["[phone] Result 0", "Continue", "Redo requested"],
       [LONG_TITLE, "Start", "To do"],
     ]) {
       const row = toDo

@@ -230,9 +230,9 @@ test.describe("Redo Flow", () => {
     });
   });
 
-  // ─── Scenario 3: Student sees Redo Required banner ────────────────────────
+  // ─── Scenario 3: Student sees the redo notice ────────────────────────
 
-  test("student sees a 'Redo Required' banner after admin requested a redo", async ({
+  test("student sees the redo notice after admin requested a redo", async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -256,12 +256,12 @@ test.describe("Redo Flow", () => {
       timeout: 10000,
     });
 
-    await expect(page.getByText("Redo Required")).toBeVisible({
-      timeout: 10000,
-    });
     await expect(
-      page.getByText("Your teacher has requested that you redo this test"),
-    ).toBeVisible();
+      page.getByRole("heading", {
+        name: "Your teacher asked you to redo this test",
+      }),
+    ).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/Requested on \d{1,2} \w{3}\./)).toBeVisible();
 
     await context.close();
   });
@@ -317,10 +317,12 @@ test.describe("Redo Flow", () => {
       timeout: 10000,
     });
 
-    // The redo banner should be visible
-    await expect(page.getByText("Redo Required")).toBeVisible({
-      timeout: 10000,
-    });
+    // The redo notice should be visible
+    await expect(
+      page.getByRole("heading", {
+        name: "Your teacher asked you to redo this test",
+      }),
+    ).toBeVisible({ timeout: 10000 });
 
     // Answer forms should be re-enabled despite previous submission
     // The form shows in read-only mode with "Edit Answer" — click it to unlock
@@ -343,8 +345,12 @@ test.describe("Redo Flow", () => {
       page.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10000 });
 
-    // After resubmission, the redo banner should be gone
-    await expect(page.getByText("Redo Required")).not.toBeVisible();
+    // After resubmission, the redo notice should be gone
+    await expect(
+      page.getByRole("heading", {
+        name: "Your teacher asked you to redo this test",
+      }),
+    ).not.toBeVisible();
 
     await context.close();
   });

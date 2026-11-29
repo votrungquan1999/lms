@@ -15,6 +15,8 @@ interface StartTestGateProps {
   description: string | null;
   /** The status badge, drawn by the page from the student status words. */
   badge: ReactNode;
+  /** The redo notice, when a teacher asked for a redo. */
+  notice?: ReactNode;
   questionCount: number;
   /** The question types alone, e.g. "20 single choice · 10 written". */
   typeBreakdown: string;
@@ -54,6 +56,7 @@ export function StartTestGate({
   title,
   description,
   badge,
+  notice,
   questionCount,
   typeBreakdown,
   timeLimitMinutes,
@@ -76,6 +79,8 @@ export function StartTestGate({
         </p>
         {description && <p className="text-sm wrap-anywhere">{description}</p>}
       </div>
+
+      {notice}
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-md border p-3">

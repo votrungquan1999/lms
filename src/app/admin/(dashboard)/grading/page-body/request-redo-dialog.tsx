@@ -62,7 +62,7 @@ export function RequestRedoDialog({
             Ask {student.name} to redo {testTitle}?
           </DialogTitle>
           <DialogDescription>
-            {student.name} @{student.username}
+            <bdi>{student.name}</bdi> @{student.username}
             {submittedAt &&
               ` · submitted ${submittedAt.toLocaleString("en-US", {
                 dateStyle: "medium",
@@ -72,8 +72,9 @@ export function RequestRedoDialog({
         </DialogHeader>
         <div className="space-y-3 text-sm">
           <p>
-            <span className="font-medium">{student.name} sees:</span> Redo
-            Required · Your teacher has requested that you redo this test.
+            <span className="font-medium">{student.name} sees:</span> Your
+            teacher asked you to redo this test, with the date you asked and
+            which buttons to press.
           </p>
           <p>
             <span className="font-medium">What happens:</span> {student.name}{" "}

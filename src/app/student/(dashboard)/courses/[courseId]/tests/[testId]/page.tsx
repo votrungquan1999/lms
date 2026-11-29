@@ -310,6 +310,17 @@ export default async function StudentTestDetailPage({
             title={test.title}
             description={test.description}
             badge={badge}
+            notice={
+              activeRedoRequest && (
+                <RedoNotice
+                  requestedAt={activeRedoRequest.requestedAt}
+                  handedIn={isSubmitted}
+                  onStartPage
+                  answeredCount={answerMap.size}
+                  questionCount={questions.length}
+                />
+              )
+            }
             questionCount={questions.length}
             typeBreakdown={questionTypeBreakdown(
               countQuestionTypes(questions.map((q) => q.type)),
@@ -327,9 +338,18 @@ export default async function StudentTestDetailPage({
           >
             <div className="flex items-center gap-2">{badge}</div>
 
-            {activeRedoRequest && <RedoNotice />}
+            {activeRedoRequest && (
+              <RedoNotice
+                requestedAt={activeRedoRequest.requestedAt}
+                handedIn={isSubmitted}
+                onStartPage={false}
+                answeredCount={answerMap.size}
+                questionCount={questions.length}
+              />
+            )}
 
-            {average !== null && (
+            {/* An open redo hides the old score and comment */}
+            {average !== null && !activeRedoRequest && (
               <div className="rounded-md border bg-muted/50 p-3">
                 <p className="text-lg font-semibold">
                   Average Score: {average.toFixed(1)} / 100

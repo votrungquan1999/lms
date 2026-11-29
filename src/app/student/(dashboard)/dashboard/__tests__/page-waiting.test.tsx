@@ -237,13 +237,66 @@ describe("Feature: Student dashboard lists tests waiting for grades", () => {
     expect(screen.queryByText(/\/ 100/)).not.toBeInTheDocument();
   });
 
-  it("shows a handed-in redo straight in Recent results, not under Waiting, when the whole test is released", async () => {
-    // Given a test released to everyone, then a redo handed in with nothing changed
+  it.each([
+    ["the teacher released it to everyone", "released"],
+    ["the test shows grades on hand-in", "on-submit"],
+  ] as const)(
+    "shows a handed-in redo straight in Recent results, not under Waiting, when %s",
+    async (_, release) => {
+      // Given a test whose grades the whole class sees, then a redo handed in with nothing changed
+      const { services, student, course } = await seedStudentInCourse();
+      const added = await addTest(services, course.id, "Whole-test release", {
+        questions: 1,
+      });
+      await handInAndGrade(services, student.id, added, 88);
+      if (release === "released") {
+        await services.testService.releaseGrades(added.test.id, "admin-1");
+      } else {
+        await services.testService.updateTestSettings(added.test.id, {
+          showGradeAfterSubmit: true,
+          showCorrectAnswerAfterSubmit: false,
+          timeLimitMinutes: null,
+          isPractice: false,
+          answerRevealMode: "diff",
+          updatedBy: "admin-1",
+        });
+      }
+      await services.redoRequestService.requestRedo(
+        added.test.id,
+        student.id,
+        "admin-1",
+      );
+      await services.testSubmissionService.deleteSubmission(
+        added.test.id,
+        student.id,
+      );
+      await services.testSubmissionService.submitTest(
+        added.test.id,
+        student.id,
+      );
+      await services.redoRequestService.resolveRedoRequest(
+        added.test.id,
+        student.id,
+      );
+
+      // When the home renders
+      render(await StudentDashboardPage());
+
+      // Then the new score shows at once
+      expect(waitingSection()).toBeNull();
+      expect(
+        screen.getByRole("link", { name: /Whole-test release.*See result/ }),
+      ).toHaveTextContent("88");
+    },
+  );
+
+  it("keeps a redo under Waiting while a rewritten answer is ungraded, then shows its new score once it is graded", async () => {
+    // Given a test released to everyone, and a redo handed in with a rewritten written answer
     const { services, student, course } = await seedStudentInCourse();
-    const added = await addTest(services, course.id, "Whole-test release", {
+    const added = await addTest(services, course.id, "Rewritten answer", {
       questions: 1,
     });
-    await handInAndGrade(services, student.id, added, 88);
+    await handInAndGrade(services, student.id, added, 60);
     await services.testService.releaseGrades(added.test.id, "admin-1");
     await services.redoRequestService.requestRedo(
       added.test.id,
@@ -254,6 +307,12 @@ describe("Feature: Student dashboard lists tests waiting for grades", () => {
       added.test.id,
       student.id,
     );
+    await services.answerService.submitAnswer({
+      testId: added.test.id,
+      questionId: added.questions[0].id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "a better answer" },
+    });
     await services.testSubmissionService.submitTest(added.test.id, student.id);
     await services.redoRequestService.resolveRedoRequest(
       added.test.id,
@@ -261,12 +320,30 @@ describe("Feature: Student dashboard lists tests waiting for grades", () => {
     );
 
     // When the home renders
-    render(await StudentDashboardPage());
+    const waiting = render(await StudentDashboardPage());
 
-    // Then the grades the teacher already opened show at once
+    // Then it waits, with no score anywhere
+    expect(
+      within(waitingSection() as HTMLElement).getByRole("link", {
+        name: /Rewritten answer/,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/See result/)).not.toBeInTheDocument();
+    waiting.unmount();
+
+    // And once the teacher grades the new answer, the new score shows and nothing waits
+    await services.gradeService.gradeQuestion({
+      testId: added.test.id,
+      questionId: added.questions[0].id,
+      studentId: student.id,
+      score: 91,
+      feedback: "",
+      gradedBy: "admin-1",
+    });
+    render(await StudentDashboardPage());
     expect(waitingSection()).toBeNull();
     expect(
-      screen.getByRole("link", { name: /Whole-test release.*See result/ }),
-    ).toHaveTextContent("88");
+      screen.getByRole("link", { name: /Rewritten answer.*See result/ }),
+    ).toHaveTextContent("91");
   });
 });
