@@ -14,6 +14,7 @@ import {
   useCurrentQuestion,
   useNavigatorFold,
 } from "./question-navigator.state";
+import { useFlags } from "./test-taking.state";
 
 /**
  * The bar itself: pinned under the student top bar while the student scrolls.
@@ -108,6 +109,7 @@ export function NavigatorLegend() {
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
       <LegendItem swatch="border-primary bg-primary">Answered</LegendItem>
       <LegendItem swatch="bg-background">Not answered</LegendItem>
+      <LegendItem swatch="border-amber-400 bg-amber-400">Flagged</LegendItem>
     </p>
   );
 }
@@ -152,18 +154,21 @@ export function NavigatorQuestionBoxes({
     questions.map((q) => q.order),
     useJumpOffset(),
   );
+  const { isFlagged } = useFlags();
   return (
     <NavigatorBoxes>
       {questions.map((q) => {
         const answered = answeredIds.includes(q.id);
         const isCurrent = q.order === current;
+        const flagged = isFlagged(q.id);
         return (
           <NavigatorBox
             key={q.id}
             href={`#${questionAnchorId(q.order)}`}
-            label={`Question ${q.order}, ${answered ? "answered" : "not answered"}${isCurrent ? ", current" : ""}`}
+            label={`Question ${q.order}, ${answered ? "answered" : "not answered"}${flagged ? ", flagged" : ""}${isCurrent ? ", current" : ""}`}
             answered={answered}
             current={isCurrent}
+            flagged={flagged}
           >
             {q.order}
           </NavigatorBox>
@@ -180,6 +185,7 @@ export function NavigatorQuestionBoxes({
  * @param label - Spoken name, saying whether the question is answered and current.
  * @param answered - Whether the question has a saved answer.
  * @param current - Whether the question is the one on screen.
+ * @param flagged - Whether the student flagged the question; shown as an amber corner.
  * @param children - The question number shown in the box.
  */
 export function NavigatorBox({
@@ -187,12 +193,14 @@ export function NavigatorBox({
   label,
   answered,
   current,
+  flagged,
   children,
 }: {
   href: string;
   label: string;
   answered: boolean;
   current: boolean;
+  flagged: boolean;
   children: ReactNode;
 }) {
   return (
@@ -202,7 +210,7 @@ export function NavigatorBox({
       aria-current={current}
       className={cn(
         "rounded-[6px] border text-xs font-medium tabular-nums",
-        "grid size-7 place-items-center",
+        "relative grid size-7 place-items-center overflow-hidden",
         answered
           ? "border-primary bg-primary text-primary-foreground"
           : "bg-background text-muted-foreground hover:bg-muted",
@@ -211,6 +219,12 @@ export function NavigatorBox({
       )}
     >
       {children}
+      {flagged && (
+        <span
+          aria-hidden
+          className="absolute top-0 right-0 size-0 border-t-[9px] border-l-[9px] border-t-amber-400 border-l-transparent"
+        />
+      )}
     </a>
   );
 }

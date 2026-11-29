@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { type ReactNode, useActionState, useState } from "react";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
 import {
   FreeTextAnswerControl,
@@ -25,6 +25,8 @@ interface BaseProps {
   courseId: string;
   questionId: string;
   schoolId: string;
+  /** Pinned to the right of the card's footer row (the flag button). */
+  flagSlot?: ReactNode;
 }
 
 interface FreeTextProps extends BaseProps {
@@ -70,7 +72,8 @@ export function AnswerForm(props: AnswerFormProps) {
 }
 
 function AnswerFormInner(props: AnswerFormProps) {
-  const { testId, courseId, questionId, schoolId, questionType } = props;
+  const { testId, courseId, questionId, schoolId, questionType, flagSlot } =
+    props;
   // Inline discriminant (not the isMcQuestionType helper): this exact aliased
   // form is what lets TS narrow the AnswerFormProps union to the MC variant.
   const isMC =
@@ -164,7 +167,7 @@ function AnswerFormInner(props: AnswerFormProps) {
             );
           })}
         </ul>
-        <AnswerCardFooter>
+        <AnswerCardFooter end={flagSlot}>
           <Button
             variant="outline"
             className={FOOTER_BUTTON_CLASS}
@@ -185,7 +188,7 @@ function AnswerFormInner(props: AnswerFormProps) {
           {props.existingImageCount} photo
           {props.existingImageCount === 1 ? "" : "s"} submitted.
         </div>
-        <AnswerCardFooter>
+        <AnswerCardFooter end={flagSlot}>
           <Button
             variant="outline"
             className={FOOTER_BUTTON_CLASS}
@@ -205,7 +208,7 @@ function AnswerFormInner(props: AnswerFormProps) {
         <div className="rounded-md border bg-muted/50 p-3">
           <p className="whitespace-pre-wrap text-sm">{props.existingAnswer}</p>
         </div>
-        <AnswerCardFooter>
+        <AnswerCardFooter end={flagSlot}>
           <Button
             variant="outline"
             className={FOOTER_BUTTON_CLASS}
@@ -259,7 +262,7 @@ function AnswerFormInner(props: AnswerFormProps) {
         <FreeTextAnswerControl value={text} onChange={setText} />
       )}
 
-      <AnswerCardFooter>
+      <AnswerCardFooter end={flagSlot}>
         <Button
           type="submit"
           className={FOOTER_BUTTON_CLASS}

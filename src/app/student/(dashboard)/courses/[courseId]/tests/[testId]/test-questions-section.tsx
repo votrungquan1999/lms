@@ -11,6 +11,7 @@ import type { AnswerRevealMode } from "src/lib/test-service";
 import type { TestStatus } from "src/lib/test-status-service";
 import { isTextEquivalent } from "src/lib/text-normalization";
 import { AnswerForm } from "./answer-form";
+import { FlagButton } from "./flag-button";
 import { GradedQuestion } from "./graded-question";
 import { questionAnchorId } from "./question-anchor";
 import { SubmitTestButton } from "./submit-test-button";
@@ -166,6 +167,7 @@ export function TestQuestionsSection({
                     courseId={courseId}
                     schoolId={schoolId}
                     questionId={question.id}
+                    flagSlot={<FlagButton questionId={question.id} />}
                     questionType={question.type}
                     options={editOptions}
                     existingSelectedIds={
@@ -180,6 +182,7 @@ export function TestQuestionsSection({
                     courseId={courseId}
                     schoolId={schoolId}
                     questionId={question.id}
+                    flagSlot={<FlagButton questionId={question.id} />}
                     questionType="image_answer"
                     existingImageCount={
                       studentAnswer?.type === "image"
@@ -193,6 +196,7 @@ export function TestQuestionsSection({
                     courseId={courseId}
                     schoolId={schoolId}
                     questionId={question.id}
+                    flagSlot={<FlagButton questionId={question.id} />}
                     questionType="free_text"
                     existingAnswer={
                       studentAnswer?.type === "free_text"

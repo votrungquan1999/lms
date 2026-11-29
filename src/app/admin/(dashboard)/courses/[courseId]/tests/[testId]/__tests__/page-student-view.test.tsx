@@ -145,6 +145,9 @@ describe("Feature: test page Student view", () => {
     expect(
       student.queryByRole("button", { name: "Submit answer" }),
     ).not.toBeInTheDocument();
+    expect(
+      student.queryByRole("button", { name: /flag/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the cards in saved order, with the deleted question's number skipped", async () => {

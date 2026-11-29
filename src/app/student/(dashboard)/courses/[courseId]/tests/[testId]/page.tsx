@@ -44,6 +44,7 @@ import { RedoNotice } from "./redo-notice";
 import { StartTestGate } from "./start-test-gate";
 import { SubmittedNotice } from "./submitted-notice";
 import { TestQuestionsSection } from "./test-questions-section";
+import { TestTakingProvider } from "./test-taking.state";
 
 export const metadata = {
   title: "Test — LMS",
@@ -343,7 +344,7 @@ export default async function StudentTestDetailPage({
           />
         </>
       ) : (
-        <>
+        <TestTakingProvider questionIds={questions.map((q) => q.id)}>
           <PageHeader
             breadcrumb={breadcrumb}
             title={test.title}
@@ -428,7 +429,7 @@ export default async function StudentTestDetailPage({
             revealMap={revealMap}
             attemptCountMap={attemptCountMap}
           />
-        </>
+        </TestTakingProvider>
       )}
     </div>
   );
