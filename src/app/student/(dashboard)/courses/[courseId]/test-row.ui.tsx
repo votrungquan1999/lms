@@ -77,7 +77,8 @@ export function TestsColumnHeader({ total }: { total: number }) {
   return (
     <div
       aria-hidden="true"
-      className={`hidden gap-x-4 border-b bg-background px-4 py-2 text-xs font-medium text-muted-foreground uppercase md:grid ${ROW_COLUMNS}`}
+      data-testid="all-tests-header"
+      className={`hidden gap-x-4 border-b bg-background px-4 py-2 text-xs font-medium text-muted-foreground uppercase md:sticky md:top-16 md:z-10 md:grid ${ROW_COLUMNS}`}
     >
       <span>Test · All tests ({total})</span>
       <span>Status</span>

@@ -86,6 +86,7 @@ const COURSE_SOURCES = [
   "src/app/student/(dashboard)/courses/[courseId]/page.tsx",
   "src/app/student/(dashboard)/courses/[courseId]/test-row.ui.tsx",
   "src/app/student/(dashboard)/courses/[courseId]/course-to-do.ui.tsx",
+  "src/app/student/(dashboard)/courses/[courseId]/course-tests-table.tsx",
   "src/app/student/(dashboard)/_ui/status-badge.ui.tsx",
   ...SHELL_SOURCES,
 ];

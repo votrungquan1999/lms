@@ -18,7 +18,7 @@ export enum StudentAction {
   SeeResult = "See result",
 }
 
-/** Which course page count a row falls under; null for a handed-in practice test or a test with no questions. */
+/** Which course page count and chip a row falls under; null for a handed-in practice test or a test with no questions. */
 export enum CourseRowGroup {
   ToDo = "todo",
   Waiting = "waiting",
@@ -192,5 +192,39 @@ export function headerWord(
           };
     case TestStatus.Graded:
       return { label: "Graded", tone: StudentWordTone.Green };
+  }
+}
+
+/** The filter chips above a course's tests. */
+export enum CourseChip {
+  All = "All",
+  ToDo = "To do",
+  Waiting = "Waiting",
+  Graded = "Graded",
+  Practice = "Practice",
+}
+
+/**
+ * Whether a course row belongs under a chip. Membership follows the row's
+ * words, so a redo that keeps its score is To do and not Graded, and a
+ * submitted practice test is only under Practice.
+ * @param row - The row's group and whether its test is practice.
+ * @param chip - The chip to test.
+ */
+export function inChip(
+  row: { group: CourseRowGroup | null; isPractice: boolean },
+  chip: CourseChip,
+): boolean {
+  switch (chip) {
+    case CourseChip.All:
+      return true;
+    case CourseChip.ToDo:
+      return row.group === CourseRowGroup.ToDo;
+    case CourseChip.Waiting:
+      return row.group === CourseRowGroup.Waiting;
+    case CourseChip.Graded:
+      return row.group === CourseRowGroup.Graded;
+    case CourseChip.Practice:
+      return row.isPractice;
   }
 }

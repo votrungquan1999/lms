@@ -21,9 +21,10 @@ import {
 } from "src/lib/student-test-overview";
 import { TestStatus } from "src/lib/test-status-service";
 import { PageHeader } from "../../_ui/page-header.ui";
+import { CourseTestsTable } from "./course-tests-table";
 import { CourseToDo } from "./course-to-do.ui";
 import { MaterialsList } from "./materials-list";
-import { type CourseRowData, TestRow, TestsColumnHeader } from "./test-row.ui";
+import type { CourseRowData } from "./test-row.ui";
 
 export const metadata = {
   title: "Course — LMS",
@@ -147,24 +148,7 @@ export default async function StudentCourseDetailPage({
       )}
 
       {rows.length > 0 ? (
-        <section aria-labelledby="all-tests-heading" className="space-y-3">
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <h2 id="all-tests-heading" className="text-xl font-semibold">
-              All tests ({rows.length})
-            </h2>
-            <span className="text-[13px] text-muted-foreground">
-              Newest first
-            </span>
-          </div>
-          <div>
-            <TestsColumnHeader total={rows.length} />
-            <ul className="divide-y rounded-xl border bg-card md:rounded-t-none">
-              {rows.map(({ row }) => (
-                <TestRow key={row.testId} row={row} />
-              ))}
-            </ul>
-          </div>
-        </section>
+        <CourseTestsTable rows={rows.map(({ row }) => row)} />
       ) : (
         <section className="space-y-3">
           <h2 className="text-xl font-semibold">Tests</h2>
