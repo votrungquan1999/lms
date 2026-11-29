@@ -17,6 +17,7 @@ import {
 import type { AnswerRevealMode } from "src/lib/test-service";
 import { TestStatus } from "src/lib/test-status-service";
 import { isTextEquivalent } from "src/lib/text-normalization";
+import { cn } from "src/lib/utils";
 import { ExplanationBox } from "./explanation-box";
 import { GradedQuestionShell } from "./graded-question.ui";
 import {
@@ -66,22 +67,28 @@ export function GradedQuestion({
   const studentText =
     studentAnswer?.type === "free_text" ? studentAnswer.text : "";
 
-  // The three derivations below each gate on their own question-type
+  // The derivations below each gate on their own question-type
   // discriminant, never on `!isMC` — `!isMC` is also true for image_answer,
   // whose grade.solution (if a teacher wrote one) isn't diffable/showable
-  // text at all (D36).
+  // text at all.
+
+  // The grader's per-student solution wins over the question's model answer.
+  // Both styles show it only once correct answers are released.
+  const correctAnswerText =
+    question.type === "free_text"
+      ? grade.solution || question.referenceAnswer || undefined
+      : undefined;
 
   // The diff already shows the student's answer on its left side, so when it
   // is displayed we skip the separate "Your answer" panel to avoid
-  // duplication. `correctAnswersVisible` keeps the solution hidden until
-  // correct answers are released.
+  // duplication.
   const showDiff =
     question.type === "free_text" &&
     mode === "diff" &&
     correctAnswersVisible &&
-    !!grade.solution &&
+    !!correctAnswerText &&
     !!studentAnswer &&
-    !isTextEquivalent(studentText, grade.solution);
+    !isTextEquivalent(studentText, correctAnswerText);
 
   // Narrow on the discriminant once (TS needs it to access `.explanation`,
   // which only MC and free_text carry), then gate server-side — like
@@ -94,16 +101,12 @@ export function GradedQuestion({
   const showExplanation = correctAnswersVisible && !!explanationText;
 
   // Plain mode's alternative to the diff: the correct answer written out as
-  // text, gated on `correctAnswersVisible` from birth (no pre-existing leak
-  // to preserve). Falls back to the question's own referenceAnswer when the
-  // AI grader omitted `solution` (a 100% score) — plain mode only; diff mode
-  // keeps D10's no-fallback rule.
-  const correctAnswerText =
-    question.type === "free_text"
-      ? (grade.solution ?? question.referenceAnswer ?? undefined)
-      : undefined;
+  // text beside the student's answer.
   const showCorrectAnswer =
-    mode === "plain" && correctAnswersVisible && !!correctAnswerText;
+    mode === "plain" &&
+    correctAnswersVisible &&
+    !!correctAnswerText &&
+    !!studentAnswer;
 
   return (
     <GradedQuestionShell
@@ -130,78 +133,101 @@ export function GradedQuestion({
         </span>
       }
     >
-      {!showDiff && studentAnswer && (
-        <div className="rounded-md border border-l-2 border-l-muted-foreground/30 bg-muted/40 p-3">
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Your answer
-          </p>
-          {studentAnswer.type === "mc" && isMC ? (
-            <div className="space-y-2">
-              <McAnswerChips
-                selectedIds={studentAnswer.selectedIds}
-                options={options}
-                colorPicks={correctAnswersVisible}
-                showMissedCorrect={correctAnswersVisible}
-              />
-              {grade.score === 100 && (
-                <p className="flex items-center gap-1 text-sm font-medium text-success">
-                  <Check className="size-4" aria-hidden="true" />
-                  Correct
-                </p>
-              )}
-            </div>
-          ) : studentAnswer.type === "free_text" ? (
-            <p className="whitespace-pre-wrap text-sm">{studentText}</p>
-          ) : studentAnswer.type === "image" ? (
-            <div className="grid gap-3">
-              {(answerImages ?? []).map((photo) => {
-                const marks = annotations?.find(
-                  (a) => a.mediaKey === photo.key,
-                );
-                return (
-                  <AnnotationOverlay
-                    key={photo.key}
-                    src={photo.url}
-                    alt="Your submitted work"
-                    strokes={marks?.strokes ?? []}
-                    texts={marks?.texts ?? []}
-                  />
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      )}
+      <div
+        {...(showCorrectAnswer && {
+          role: "group",
+          "aria-label": "Your answer and the correct answer",
+        })}
+        className={cn("grid gap-4", showCorrectAnswer && "md:grid-cols-2")}
+      >
+        {showDiff && correctAnswerText && (
+          <DiffViewer
+            studentAnswer={studentText}
+            solution={correctAnswerText}
+            leftTitle="Your answer"
+            rightTitle="Correct answer"
+          />
+        )}
 
-      {grade.feedback && (
-        <div>
-          <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            <MessageSquare className="size-3.5" aria-hidden="true" />
-            Teacher feedback
-          </p>
-          <p className="whitespace-pre-wrap text-sm">{grade.feedback}</p>
-        </div>
-      )}
+        {!showDiff && studentAnswer && (
+          <div className="rounded-md border border-l-2 border-l-muted-foreground/30 bg-muted/40 p-3 md:col-start-1 md:row-start-1">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Your answer
+            </p>
+            {studentAnswer.type === "mc" && isMC ? (
+              <div className="space-y-2">
+                <McAnswerChips
+                  selectedIds={studentAnswer.selectedIds}
+                  options={options}
+                  colorPicks={correctAnswersVisible}
+                  showMissedCorrect={correctAnswersVisible}
+                />
+                {grade.score === 100 && (
+                  <p className="flex items-center gap-1 text-sm font-medium text-success">
+                    <Check className="size-4" aria-hidden="true" />
+                    Correct
+                  </p>
+                )}
+              </div>
+            ) : studentAnswer.type === "free_text" ? (
+              <p
+                className={cn(
+                  "whitespace-pre-wrap text-sm",
+                  showCorrectAnswer && "overflow-x-auto font-mono",
+                )}
+              >
+                {studentText}
+              </p>
+            ) : studentAnswer.type === "image" ? (
+              <div className="grid gap-3">
+                {(answerImages ?? []).map((photo) => {
+                  const marks = annotations?.find(
+                    (a) => a.mediaKey === photo.key,
+                  );
+                  return (
+                    <AnnotationOverlay
+                      key={photo.key}
+                      src={photo.url}
+                      alt="Your submitted work"
+                      strokes={marks?.strokes ?? []}
+                      texts={marks?.texts ?? []}
+                    />
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+        )}
 
-      {showExplanation && <ExplanationBox text={explanationText} />}
+        {/* col-span-full, not col-span-2: a span of 2 adds a second column to the
+            one-column grid and squeezes the answer beside it. */}
+        {grade.feedback && (
+          <div className="md:col-span-full">
+            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <MessageSquare className="size-3.5" aria-hidden="true" />
+              Teacher feedback
+            </p>
+            <p className="whitespace-pre-wrap text-sm">{grade.feedback}</p>
+          </div>
+        )}
 
-      {showDiff && grade.solution && (
-        <div>
-          <p className="mb-2 text-xs font-medium text-muted-foreground">
-            Diff Comparison
-          </p>
-          <DiffViewer studentAnswer={studentText} solution={grade.solution} />
-        </div>
-      )}
+        {showExplanation && (
+          <div className="md:col-span-full">
+            <ExplanationBox text={explanationText} />
+          </div>
+        )}
 
-      {showCorrectAnswer && (
-        <div>
-          <p className="mb-1 text-xs font-medium text-muted-foreground">
-            Correct Answer
-          </p>
-          <p className="whitespace-pre-wrap text-sm">{correctAnswerText}</p>
-        </div>
-      )}
+        {showCorrectAnswer && (
+          <div className="rounded-md border border-green-200 bg-green-50 p-3 text-green-950 md:col-start-2 md:row-start-1 dark:border-green-900 dark:bg-green-950/40 dark:text-green-100">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-green-800 dark:text-green-300">
+              Correct answer
+            </p>
+            <p className="overflow-x-auto whitespace-pre-wrap font-mono text-sm">
+              {correctAnswerText}
+            </p>
+          </div>
+        )}
+      </div>
     </GradedQuestionShell>
   );
 }

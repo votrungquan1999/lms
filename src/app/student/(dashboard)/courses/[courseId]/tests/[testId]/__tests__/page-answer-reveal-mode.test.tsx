@@ -207,10 +207,7 @@ describe("Feature: Student test page — free-text answer reveal mode after grad
     expect(diffProps).not.toHaveBeenCalled();
   });
 
-  // Regression pin for the untouched arm (Step 7). No production change was
-  // needed for this test — Step 6's `mode === "diff"` conjunct and the
-  // pre-existing `!!grade.solution` check already produce this behavior.
-  it("diff mode: still shows the side-by-side comparison, and does not fall back to referenceAnswer when no solution is set (D10)", async () => {
+  it("diff mode: shows the side-by-side comparison, falling back to the model answer when no solution is set", async () => {
     // Given a diff-mode question graded with a solution differing from the answer
     await renderGradedFreeTextScenario({
       answerRevealMode: "diff",
@@ -232,17 +229,28 @@ describe("Feature: Student test page — free-text answer reveal mode after grad
     await renderGradedFreeTextScenario({
       answerRevealMode: "diff",
       studentText: "Second answer, ungraded solution.",
-      referenceAnswer: "Should never appear anywhere on this page.",
+      referenceAnswer: "The model answer, on the correct side.",
     });
 
-    // Then no comparison is built, D10's no-fallback rule holds (the
-    // referenceAnswer never appears), and the student still sees their own answer
+    // Then the comparison is built against the model answer
+    expect(diffProps).toHaveBeenCalledWith(
+      expect.objectContaining({
+        oldValue: "Second answer, ungraded solution.",
+        newValue: "The model answer, on the correct side.",
+      }),
+    );
+    diffProps.mockClear();
+
+    // Given a third diff-mode question with neither a solution nor a model answer
+    await renderGradedFreeTextScenario({
+      answerRevealMode: "diff",
+      studentText: "Third answer, nothing to compare.",
+    });
+
+    // Then no comparison is built and the student still sees their own answer
     expect(diffProps).not.toHaveBeenCalled();
     expect(
-      screen.queryByText("Should never appear anywhere on this page."),
-    ).toBeNull();
-    expect(
-      screen.getByText("Second answer, ungraded solution."),
+      screen.getByText("Third answer, nothing to compare."),
     ).toBeInTheDocument();
   });
 

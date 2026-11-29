@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { Grade } from "src/lib/grade-service";
 import type {
   FreeTextQuestion,
@@ -103,7 +103,7 @@ describe("GradedQuestion — plain-mode correct-answer panel", () => {
     const { container: imageContainer } = render(
       <GradedQuestion
         question={imageQuestion}
-        studentAnswer={undefined}
+        studentAnswer={{ type: "image", mediaKeys: [] }}
         grade={gradeWithSolutionOnImageQuestion}
         isMC={false}
         options={[]}
@@ -114,18 +114,15 @@ describe("GradedQuestion — plain-mode correct-answer panel", () => {
     );
     // Then the new plain panel must not paint a bogus text block over the
     // annotation display — gated on question.type, never !isMC.
-    expect(within(imageContainer).queryByText("Correct Answer")).toBeNull();
+    expect(within(imageContainer).queryByText("Correct answer")).toBeNull();
     expect(
       within(imageContainer).queryByText(SOLUTION_ON_IMAGE_QUESTION),
     ).toBeNull();
   });
 
-  it("diff mode: does not fall back to the question's referenceAnswer when grade.solution is absent (D10, component-level)", () => {
+  it("diff mode: compares against the question's model answer, titled 'Your answer' and 'Correct answer', when grade.solution is absent", () => {
     // Given a free_text question with an authored referenceAnswer, graded
-    // with no solution, rendered directly in diff mode — bypassing
-    // page.tsx's referenceAnswer scrub so the component's own gate is what's
-    // actually under test (a page-level test can't tell the two apart, since
-    // the scrub already removes referenceAnswer before it reaches here).
+    // with no solution, rendered directly in diff mode
     render(
       <GradedQuestion
         question={freeTextQuestion}
@@ -138,8 +135,70 @@ describe("GradedQuestion — plain-mode correct-answer panel", () => {
         testStatus={TestStatus.Graded}
       />,
     );
-    // Then no comparison is ever constructed from the referenceAnswer
-    expect(diffProps).not.toHaveBeenCalled();
+    // Then the diff is built from the model answer, titled 'Your answer' and 'Correct answer'
+    expect(diffProps).toHaveBeenCalledWith(
+      expect.objectContaining({
+        oldValue: "student's diff attempt",
+        newValue: "The authored model answer.",
+        leftTitle: "Your answer",
+        rightTitle: "Correct answer",
+      }),
+    );
+    // And no separate heading sits above the diff
+    expect(screen.queryByText("Diff Comparison")).toBeNull();
+  });
+});
+
+describe("GradedQuestion — plain comparison", () => {
+  it("puts the student's answer and the grader's solution side by side under 'Your answer' and 'Correct answer', the solution winning over the model answer", () => {
+    // Given a graded written answer with both a grader solution and a model answer
+    render(
+      <GradedQuestion
+        question={freeTextQuestion}
+        studentAnswer={{ type: "free_text", text: "student's own answer" }}
+        grade={{ ...gradeWithoutSolution, solution: "The grader's solution." }}
+        isMC={false}
+        options={[]}
+        mode="plain"
+        correctAnswersVisible={true}
+        testStatus={TestStatus.Graded}
+      />,
+    );
+
+    // Then both answers sit in one labelled comparison
+    const comparison = screen.getByRole("group", {
+      name: "Your answer and the correct answer",
+    });
+    const yours = within(comparison).getByText("Your answer").parentElement;
+    const correct =
+      within(comparison).getByText("Correct answer").parentElement;
+    expect(yours).toHaveTextContent("student's own answer");
+    // And the correct side shows the grader's solution, not the model answer
+    expect(correct).toHaveTextContent("The grader's solution.");
+    expect(correct).not.toHaveTextContent("The authored model answer.");
+  });
+});
+
+describe("GradedQuestion — graded row with no student answer", () => {
+  it("shows no correct answer in plain mode, even with the gate open and a model answer", () => {
+    // Given a stored grade for a written question the student left blank
+    render(
+      <GradedQuestion
+        question={freeTextQuestion}
+        studentAnswer={undefined}
+        grade={{ ...gradeWithoutSolution, solution: "The grader's solution." }}
+        isMC={false}
+        options={[]}
+        mode="plain"
+        correctAnswersVisible={true}
+        testStatus={TestStatus.Graded}
+      />,
+    );
+
+    // Then neither the solution nor the model answer is shown
+    expect(screen.queryByText("Correct answer")).toBeNull();
+    expect(screen.queryByText("The grader's solution.")).toBeNull();
+    expect(screen.queryByText("The authored model answer.")).toBeNull();
   });
 });
 
@@ -166,7 +225,7 @@ describe("GradedQuestion — full-marks card", () => {
       within(container).getByRole("button", { name: "Show question" }),
     ).toHaveAttribute("aria-expanded", "false");
     // And the correct answer is already in the DOM
-    expect(within(container).queryByText("Correct Answer")).not.toBeNull();
+    expect(within(container).queryByText("Correct answer")).not.toBeNull();
     expect(
       within(container).queryByText("The authored model answer."),
     ).not.toBeNull();
@@ -176,7 +235,7 @@ describe("GradedQuestion — full-marks card", () => {
     // Given a free_text question scored 100 in diff mode with no grade.solution
     const { container } = render(
       <GradedQuestion
-        question={freeTextQuestion}
+        question={{ ...freeTextQuestion, referenceAnswer: undefined }}
         studentAnswer={{ type: "free_text", text: "student's own answer" }}
         grade={{ ...gradeWithoutSolution, score: 100 }}
         isMC={false}

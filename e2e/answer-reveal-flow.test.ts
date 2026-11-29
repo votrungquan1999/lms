@@ -11,8 +11,8 @@
  * the question is what "releases" the correct answer here.
  *
  * See `src/app/student/(dashboard)/courses/[courseId]/tests/[testId]/graded-question.tsx`
- * for the rendered strings this spec asserts on ("Correct Answer" / "Diff
- * Comparison"), and `test-settings-panel.tsx` for the reveal-mode radio.
+ * for the rendered words this spec asserts on (the "Your answer and the correct
+ * answer" group and the diff viewer's table), and `test-settings-panel.tsx` for the reveal-mode radio.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -199,13 +199,16 @@ test.describe("Answer Reveal — plain mode", () => {
       .click();
 
     // Plain mode: the question's authored Model Answer, written out as text.
-    await expect(page.getByText("Correct Answer", { exact: true })).toBeVisible(
-      { timeout: 10000 },
-    );
+    await expect(
+      page.getByRole("group", { name: "Your answer and the correct answer" }),
+    ).toBeVisible({ timeout: 10000 });
+    await expect(
+      page.getByText("Correct answer", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText(MODEL_ANSWER)).toBeVisible();
 
-    // And NOT the side-by-side diff — that's the other mode's presentation.
-    await expect(page.getByText("Diff Comparison")).not.toBeVisible();
+    // And NOT the line-by-line diff — its table is the other mode's presentation.
+    await expect(page.getByRole("table")).toHaveCount(0);
 
     await ctx.close();
   });
@@ -225,6 +228,7 @@ test.describe("Answer Reveal — diff mode", () => {
   const STUDENT_ANSWER = "Mitochondria absorb sunlight to make sugar.";
   const GRADED_SOLUTION =
     "Mitochondria convert nutrients into ATP through cellular respiration.";
+  const FEEDBACK = "Mitochondria do not use sunlight.";
   const STUDENT_USERNAME = "reveal-diff-student";
   const STUDENT_PASSWORD = "reveal-diff-password";
   const STUDENT_NAME = "Reveal E2E Diff Student";
@@ -365,6 +369,7 @@ test.describe("Answer Reveal — diff mode", () => {
     await gradeForm
       .getByPlaceholder("Enter the correct solution")
       .fill(GRADED_SOLUTION);
+    await gradeForm.getByLabel("Feedback:", { exact: true }).fill(FEEDBACK);
     await gradeForm.getByRole("button", { name: /^Save & next/ }).click();
     await expect(
       page.getByRole("link", { name: /^Q\d+ graded$/ }).first(),
@@ -391,15 +396,21 @@ test.describe("Answer Reveal — diff mode", () => {
       .click();
 
     // Diff mode: the student-vs-solution comparison.
-    await expect(page.getByText("Diff Comparison")).toBeVisible({
-      timeout: 10000,
-    });
+    await expect(page.getByRole("table")).toBeVisible({ timeout: 10000 });
 
-    // And NOT the plain-mode "Correct Answer" panel — that's the other
-    // mode's presentation.
+    // And the comparison is as wide as the feedback under it (less the viewer's 1px border), not squeezed into a column
+    const diffWidth = (await page.getByRole("table").boundingBox())?.width ?? 0;
+    const feedbackWidth =
+      (await page.getByText(FEEDBACK).boundingBox())?.width ?? 0;
+    expect(feedbackWidth).toBeGreaterThan(0);
+    expect(feedbackWidth - diffWidth).toBeLessThanOrEqual(2);
+
+    // And NOT the plain-mode side-by-side group — that's the other mode's
+    // presentation (the diff viewer reuses the same column titles, so the
+    // group's role and name tell the two apart).
     await expect(
-      page.getByText("Correct Answer", { exact: true }),
-    ).not.toBeVisible();
+      page.getByRole("group", { name: "Your answer and the correct answer" }),
+    ).toHaveCount(0);
 
     await ctx.close();
   });
