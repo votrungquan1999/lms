@@ -81,11 +81,18 @@ type SeedScenario =
 interface SeedStudent {
   username: string;
   name: string;
+  /** Set after creation; also makes the student teacher-made, so the Students pages show 'Set by you'. */
+  nickname?: string;
   scenario: SeedScenario;
 }
 
 const STUDENTS: SeedStudent[] = [
-  { username: "alice", name: "Alice NotStarted", scenario: "not_started" },
+  {
+    username: "alice",
+    name: "Alice NotStarted",
+    nickname: "Ali",
+    scenario: "not_started",
+  },
   { username: "bob", name: "Bob InProgress", scenario: "in_progress" },
   {
     username: "carol",
@@ -280,8 +287,15 @@ async function main() {
         authUserId: `seed-auth-${seedStudent.username}`,
         username: seedStudent.username,
         name: seedStudent.name,
-        createdBy: SEED_AUTHOR,
+        createdBy: seedStudent.nickname ? "admin" : SEED_AUTHOR,
       });
+      if (seedStudent.nickname) {
+        await studentService.setDisplayName(
+          student.id,
+          seedStudent.nickname,
+          SEED_AUTHOR,
+        );
+      }
       console.log(`  ✓ created student ${student.username}`);
 
       // Already-enrolled is a no-op in the service, so any throw is a real refusal.

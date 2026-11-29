@@ -1,6 +1,6 @@
 ## people — students (src/app/admin/(dashboard)/students/page.tsx, create-student-dialog.tsx)
 
-- [T1] people/students-list-seeded: 16 accounts in the card grid — the many-items case, with several very long seeded names ("Hank Submitted (MC autograded, free-text pending)")
+- [T1] people/students-list-seeded: 16 accounts in the card grid — the many-items case, with several very long seeded names ("Hank Submitted (MC autograded, free-text pending)"); `alice` is teacher-made with the nickname "Ali", so her row reads "Ali" with "@alice · Set by you: Alice NotStarted" muted beside it, and the footnote sits under the list
 - [T1] people/create-dialog-blank: Create Student dialog just opened, all three fields empty
 - [T1] people/create-submitted-empty: Create Student clicked with every field blank — native `required` blocks the post, so the only feedback is Chromium's own bubble (page.tsx has no client-side error copy)
 - [T2] people/create-blank-error: fields filled with spaces only (passes `required` + `minLength`), so the server's "All fields are required" refusal renders in the dialog (actions.ts:44)

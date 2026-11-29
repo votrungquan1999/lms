@@ -84,4 +84,47 @@ describe("Feature: the course Students tab shows nicknames", () => {
     );
     expect(shownNames()).toEqual(["Remove Olive from this course"]);
   });
+
+  it("shows 'Set by you' on a teacher-made student's differing nickname and nowhere else", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    for (const [username, name, nickname, createdBy] of [
+      ["olive", "Nguyen Thi Olive", "Olive", "admin"],
+      ["plain", "Plain Student", null, "admin"],
+      ["joiner", "Joiner Typed", "Jo", "google-signup"],
+    ] as const) {
+      const student = await services.studentService.createStudentDocument({
+        authUserId: `auth-${username}`,
+        username,
+        name,
+        createdBy,
+      });
+      if (nickname) {
+        await services.studentService.setDisplayName(
+          student.id,
+          nickname,
+          student.id,
+        );
+      }
+      await services.enrollmentService.enrollStudent(
+        course.id,
+        student.id,
+        "admin",
+      );
+    }
+
+    render(
+      await CourseStudentsPage({
+        params: Promise.resolve({ courseId: course.id }),
+      }),
+    );
+
+    expect(
+      screen.queryAllByTestId("student-set-by").map((el) => el.textContent),
+    ).toEqual(["Set by you: Nguyen Thi Olive"]);
+  });
 });

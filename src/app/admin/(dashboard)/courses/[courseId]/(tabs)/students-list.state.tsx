@@ -8,6 +8,8 @@ export interface StudentRowData {
   name: string;
   /** The name stored when the account was made; the search also matches it. */
   storedName: string;
+  /** The name the teacher typed, when it differs from the nickname shown; else null. */
+  setByYou: string | null;
   username: string;
   /** Joined date, already formatted on the server in Vietnam time. */
   joined: string;

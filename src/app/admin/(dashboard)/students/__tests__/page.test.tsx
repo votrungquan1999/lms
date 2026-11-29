@@ -138,6 +138,42 @@ describe("Feature: Admin Students page", () => {
     ).toEqual(["Zed"]);
   });
 
+  it("shows 'Set by you' only beside a nickname that differs from the name this school's teacher typed, and explains it in a footnote", async () => {
+    const services = getTestServices();
+    const olive = await createStudent("olive", "Nguyen Thi Olive");
+    await services.studentService.setDisplayName(olive.id, "Olive", olive.id);
+    const sameName = await createStudent("same", "Same Name");
+    await services.studentService.setDisplayName(
+      sameName.id,
+      " Same Name ",
+      sameName.id,
+    );
+    await createStudent("plain", "Plain Student");
+    const joiner = await services.studentService.createStudentDocument({
+      authUserId: "auth-joiner",
+      username: "joiner",
+      name: "Joiner Typed",
+      createdBy: "self-signup",
+    });
+    await services.studentService.setDisplayName(joiner.id, "Jo", joiner.id);
+
+    render(await StudentsPage({ searchParams: Promise.resolve({}) }));
+
+    const setByYou = (id: string) =>
+      screen
+        .getByTestId(`student-row-${id}`)
+        .querySelector("[data-testid='student-set-by']")?.textContent ?? null;
+    expect(setByYou(olive.id)).toBe("Set by you: Nguyen Thi Olive");
+    expect(setByYou(sameName.id)).toBeNull();
+    expect(setByYou(joiner.id)).toBeNull();
+    expect(screen.getAllByTestId("student-set-by")).toHaveLength(1);
+    expect(
+      screen.getByText(
+        "Each student's name is the one they set under 'Your name', or the one you typed if they haven't set one. Where they differ, the name you typed shows as 'Set by you'. Students sign in with their @username or Google.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("says '1 student' for one student and '0 students' for none in the subtitle", async () => {
     const empty = render(
       await StudentsPage({ searchParams: Promise.resolve({}) }),

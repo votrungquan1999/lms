@@ -43,6 +43,33 @@ test.describe("People layout", () => {
     await expectNotClipped(row);
   });
 
+  test("a long nickname with a long typed name and its 'Set by you' line never overflow the row", async ({
+    page,
+  }) => {
+    // No hyphens: browsers treat "-" as a soft break point even without a
+    // wrap utility, so a hyphenated string would not reproduce the overflow.
+    const nickname = "[nick] averylongunbrokennicknamethatshouldwrap1234567890";
+    const typedName =
+      "[typed] averylongunbrokentypednamethatshouldwrapinsteadofoverflowing1234567890";
+    await withDb((db) =>
+      insertStudent(db, {
+        createdBy: "admin",
+        displayName: nickname,
+        name: typedName,
+      }),
+    );
+
+    await page.goto("/admin/students");
+    const row = page
+      .locator('[data-testid^="student-row-"]')
+      .filter({ hasText: nickname });
+    await expect(row.getByTestId("student-name")).toHaveText(nickname);
+    await expect(row.getByTestId("student-set-by")).toHaveText(
+      `Set by you: ${typedName}`,
+    );
+    await expectNotClipped(row);
+  });
+
   test("the admin's own row is locked with a note under it, and a long name never overflows the row", async ({
     page,
   }) => {

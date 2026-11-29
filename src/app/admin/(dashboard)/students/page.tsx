@@ -6,6 +6,7 @@ import {
   getPageGuard,
   getStudentService,
 } from "src/lib/services-singleton";
+import { setByYouName } from "src/lib/set-by-you";
 import { AddExistingStudentDialog } from "./add-existing-student-dialog";
 import { BulkImportDialog } from "./bulk-import-dialog";
 import { CreateStudentDialog } from "./create-student-dialog";
@@ -78,6 +79,7 @@ export default async function StudentsPage({
     id: student.id,
     name: student.name,
     username: student.username,
+    setByYou: setByYouName(student, session.school.id),
     courseCount: counts.get(student.id) ?? 0,
   }));
 
@@ -117,6 +119,12 @@ export default async function StudentsPage({
             pageSize={PAGE_SIZE}
             total={matching.length}
           />
+          <p className="text-[13px] text-muted-foreground">
+            Each student's name is the one they set under 'Your name', or the
+            one you typed if they haven't set one. Where they differ, the name
+            you typed shows as 'Set by you'. Students sign in with their
+            @username or Google.
+          </p>
         </>
       ) : students.length > 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">

@@ -108,6 +108,7 @@ test("people: students list with every seeded account", async ({ page }) => {
     page.getByText("Hank Submitted (MC autograded, free-text pending)"),
   ).toBeVisible();
   await expect(page.getByText("@olive")).toBeVisible();
+  await expect(page.getByText("Set by you: Alice NotStarted")).toBeVisible();
   await snap(page, "people/students-list-seeded", {
     sources: STUDENTS_SOURCES,
   });

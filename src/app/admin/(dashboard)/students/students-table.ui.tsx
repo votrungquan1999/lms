@@ -5,6 +5,8 @@ export interface StudentRow {
   id: string;
   name: string;
   username: string;
+  /** The name the teacher typed, when it differs from the nickname shown; else null. */
+  setByYou: string | null;
   courseCount: number;
 }
 
@@ -47,6 +49,14 @@ export function StudentsTable({
               </p>
               <p className="min-w-0 wrap-anywhere text-[13px] text-muted-foreground">
                 @{student.username}
+                {student.setByYou !== null && (
+                  <span className="text-muted-foreground/70">
+                    {" · "}
+                    <span data-testid="student-set-by">
+                      Set by you: {student.setByYou}
+                    </span>
+                  </span>
+                )}
               </p>
             </div>
             <p className="shrink-0 text-sm text-muted-foreground">

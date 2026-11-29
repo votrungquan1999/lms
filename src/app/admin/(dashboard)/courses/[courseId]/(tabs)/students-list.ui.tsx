@@ -41,6 +41,14 @@ function StudentRow({
           <p className="text-[15px] font-semibold">{student.name}</p>
           <p className="text-[13px] text-muted-foreground">
             @{student.username}
+            {student.setByYou !== null && (
+              <span className="text-muted-foreground/70">
+                {" · "}
+                <span data-testid="student-set-by">
+                  Set by you: {student.setByYou}
+                </span>
+              </span>
+            )}
           </p>
         </div>
         <p className="shrink-0 text-sm">{student.joined}</p>

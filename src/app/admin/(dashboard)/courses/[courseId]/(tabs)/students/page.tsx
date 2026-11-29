@@ -10,6 +10,7 @@ import {
   getPageGuard,
   getStudentService,
 } from "src/lib/services-singleton";
+import { setByYouName } from "src/lib/set-by-you";
 import { ManageEnrollmentsDialog } from "../../enroll-student-form";
 import { ShareInviteLink } from "../../share-invite-link";
 import { JoinRequestsCard } from "../join-requests-card";
@@ -63,6 +64,7 @@ export default async function CourseStudentsPage({
       id: s.id,
       name: s.name,
       storedName: s.storedName,
+      setByYou: setByYouName(s, session.school.id),
       username: s.username,
       joined: formatVietnamDate(joinedById.get(s.id) as Date),
     }))
