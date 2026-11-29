@@ -33,11 +33,11 @@ export default async function StudentDashboardPage() {
   const session = await guard.requireStudentLogin();
   const { studentId, schoolId } = session;
 
-  // Counted across every school: a request for another school's course
-  // still counts, whichever school the student is active in.
+  // Read across every school: a request for another school's course
+  // still shows, whichever school the student is active in.
   const schoolDirectory = await getSchoolDirectory();
-  const pendingRequestCount =
-    await schoolDirectory.countPendingJoinRequestsForStudent(studentId);
+  const pendingRequests =
+    await schoolDirectory.listPendingJoinRequestsForStudent(studentId);
 
   const overview = await getStudentTestOverview(schoolId, studentId);
 
@@ -79,7 +79,9 @@ export default async function StudentDashboardPage() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-6">
       <PageHeader title={`Hi ${overview.studentName ?? session.username}`} />
 
-      {pendingRequestCount > 0 && <PendingRequestNotice />}
+      {pendingRequests.map(({ requestId, courseTitle }) => (
+        <PendingRequestNotice key={requestId} courseTitle={courseTitle} />
+      ))}
 
       {recentResults.length > 0 && (
         <section className="space-y-3">

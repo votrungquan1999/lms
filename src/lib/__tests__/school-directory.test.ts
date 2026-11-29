@@ -186,47 +186,128 @@ describe("Feature: students resolve by id, whichever school they are in", () => 
 });
 
 /**
- * Feature: a student's waiting requests are counted in every school
+ * Feature: a student's waiting requests name their course in every school
  * As a student who asked to join a course in another school
- * I want my dashboard to know my request is waiting
+ * I want my home to know which course each request is for
  * So that it is not forgotten just because I am active in a different school
  */
-describe("Feature: a student's waiting requests are counted in every school", () => {
+describe("Feature: a student's waiting requests name their course in every school", () => {
   dbIt(
-    "counts only this student's Pending requests, across schools",
+    "lists only this student's Pending requests with a live course they are not in, newest first, across schools",
     async ({ db }) => {
       const schoolDirectory = new SchoolDirectory(db);
       const requests = (schoolId: string) =>
         new CourseJoinRequestService(db, schoolId);
-      await requests(TEST_SCHOOL_ID).createRequest({
-        courseId: "course-a",
-        studentId: "student-1",
+      const makeCourse = (schoolId: string, title: string) =>
+        new CourseService(db, schoolId).createCourse({
+          title,
+          description: "",
+          createdBy: "admin",
+        });
+      const student = await new StudentService(
+        db,
+        TEST_SCHOOL_ID,
+      ).createStudentDocument({
+        authUserId: "auth-1",
+        username: "student-1",
+        name: "Student One",
+        createdBy: "self-signup",
       });
-      await requests("school-b").createRequest({
-        courseId: "course-b",
-        studentId: "student-1",
-      });
-      await requests("school-b").createRequest({
-        courseId: "course-b",
-        studentId: "student-2",
-      });
-      await requests("school-c").createRequest({
-        courseId: "course-c",
-        studentId: "student-1",
-      });
+      const algebra = await makeCourse(TEST_SCHOOL_ID, "Algebra");
+      const geometry = await makeCourse("school-b", "Geometry");
+      const rejected = await makeCourse("school-c", "Rejected course");
+      const enrolled = await makeCourse(TEST_SCHOOL_ID, "Already in");
+      const deleted = await makeCourse(TEST_SCHOOL_ID, "Deleted course");
+      const othersCourse = await makeCourse("school-b", "Someone else's");
+      const requestFor = (
+        schoolId: string,
+        courseId: string,
+        id = student.id,
+      ) => requests(schoolId).createRequest({ courseId, studentId: id });
+      const algebraRequest = await requestFor(TEST_SCHOOL_ID, algebra.id);
+      const geometryRequest = await requestFor("school-b", geometry.id);
+      const rejectedRequest = await requestFor("school-c", rejected.id);
+      await requestFor(TEST_SCHOOL_ID, enrolled.id);
+      await requestFor(TEST_SCHOOL_ID, deleted.id);
+      await requestFor("school-b", othersCourse.id, "student-2");
       await db
         .collection("course_join_request")
-        .updateMany(
-          { courseId: "course-c" },
+        .updateOne(
+          { id: rejectedRequest.id },
           { $set: { status: JoinRequestStatus.Rejected } },
         );
+      await db.collection("enrollment").insertOne({
+        id: "enr-1",
+        courseId: enrolled.id,
+        studentId: student.id,
+      });
+      await db.collection("course").deleteOne({ id: deleted.id });
+      const requestedAt = (id: string, at: string) =>
+        db
+          .collection("course_join_request")
+          .updateOne({ id }, { $set: { requestedAt: new Date(at) } });
+      await requestedAt(algebraRequest.id, "2026-01-01T00:00:00Z");
+      await requestedAt(geometryRequest.id, "2026-02-01T00:00:00Z");
 
       expect(
-        await schoolDirectory.countPendingJoinRequestsForStudent("student-1"),
-      ).toBe(2);
+        await schoolDirectory.listPendingJoinRequestsForStudent(student.id),
+      ).toEqual([
+        { requestId: geometryRequest.id, courseTitle: "Geometry" },
+        { requestId: algebraRequest.id, courseTitle: "Algebra" },
+      ]);
       expect(
-        await schoolDirectory.countPendingJoinRequestsForStudent("nobody"),
-      ).toBe(0);
+        await schoolDirectory.listPendingJoinRequestsForStudent("nobody"),
+      ).toEqual([]);
+    },
+  );
+});
+
+describe("Feature: waiting requests made at the same moment keep a fixed order", () => {
+  dbIt(
+    "lists requests with equal requestedAt by id, highest first",
+    async ({ db }) => {
+      // Given two pending requests with the very same requestedAt
+      const student = await new StudentService(
+        db,
+        TEST_SCHOOL_ID,
+      ).createStudentDocument({
+        authUserId: "auth-1",
+        username: "student-1",
+        name: "Student One",
+        createdBy: "self-signup",
+      });
+      const courses = new CourseService(db, TEST_SCHOOL_ID);
+      const requests = new CourseJoinRequestService(db, TEST_SCHOOL_ID);
+      const sameInstant = new Date("2026-03-01T00:00:00Z");
+      const requestIds: string[] = [];
+      for (const title of ["Alpha", "Beta"]) {
+        const course = await courses.createCourse({
+          title,
+          description: "",
+          createdBy: "admin",
+        });
+        const request = await requests.createRequest({
+          courseId: course.id,
+          studentId: student.id,
+        });
+        await db
+          .collection("course_join_request")
+          .updateOne(
+            { id: request.id },
+            { $set: { requestedAt: sameInstant } },
+          );
+        requestIds.push(request.id);
+      }
+
+      // When the student's waiting requests are listed
+      const listed = await new SchoolDirectory(
+        db,
+      ).listPendingJoinRequestsForStudent(student.id);
+
+      // Then the one with the higher id comes first
+      expect(listed.map((r) => r.requestId)).toEqual(
+        [...requestIds].sort().reverse(),
+      );
     },
   );
 });

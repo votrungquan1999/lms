@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { Db } from "mongodb";
 import { StudentSession } from "src/lib/session";
 import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
@@ -28,8 +29,10 @@ vi.mock("next/headers", () => ({
   headers: vi.fn().mockResolvedValue(new Map()),
 }));
 
+let db: Db;
+
 beforeEach(async () => {
-  await setupTestDb();
+  ({ db } = await setupTestDb());
 });
 
 afterEach(async () => {
@@ -191,8 +194,14 @@ describe("Feature: Student dashboard shows a pending join request", () => {
     const ui = await StudentDashboardPage();
     render(ui);
 
-    // Then the pending notice still appears
-    expect(screen.getByText(/pending/i)).toBeInTheDocument();
+    // Then the notice names the course
+    const notice = screen.getByRole("status");
+    expect(
+      within(notice).getByText("Join request pending · Geometry"),
+    ).toBeInTheDocument();
+    expect(
+      within(notice).getByText("Waiting for your teacher to approve"),
+    ).toBeInTheDocument();
   });
 
   it("shows the pending notice when the waiting request is for another school's course", async () => {
@@ -230,8 +239,67 @@ describe("Feature: Student dashboard shows a pending join request", () => {
     // When the dashboard renders
     render(await StudentDashboardPage());
 
-    // Then the pending notice appears
-    expect(screen.getByText(/pending/i)).toBeInTheDocument();
+    // Then the notice names that course
+    expect(
+      within(screen.getByRole("status")).getByText(
+        "Join request pending · Geometry",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows one notice per request, newest first, across schools", async () => {
+    const { studentService, courseService, courseJoinRequestService } =
+      getTestServices();
+    const student = await studentService.createStudentDocument({
+      authUserId: "auth-1",
+      username: "student-1",
+      name: "Student One",
+      createdBy: "self-signup",
+    });
+    signInAs(
+      new StudentSession({
+        email: "student@example.com",
+        userId: "auth-1",
+        username: "student-1",
+        studentId: student.id,
+        schoolId: TEST_SCHOOL_ID,
+      }),
+    );
+    const algebra = await courseService.createCourse({
+      title: "Algebra",
+      description: "",
+      createdBy: "admin-1",
+    });
+    await courseJoinRequestService.createRequest({
+      courseId: algebra.id,
+      studentId: student.id,
+    });
+    const schoolB = await addTestSchool("School B");
+    const schoolBServices = getTestServices(schoolB.id);
+    const geometry = await schoolBServices.courseService.createCourse({
+      title: "Geometry",
+      description: "",
+      createdBy: "admin-b",
+    });
+    const geometryRequest =
+      await schoolBServices.courseJoinRequestService.createRequest({
+        courseId: geometry.id,
+        studentId: student.id,
+      });
+    await db
+      .collection("course_join_request")
+      .updateOne(
+        { id: geometryRequest.id },
+        { $set: { requestedAt: new Date(Date.now() + 60_000) } },
+      );
+
+    render(await StudentDashboardPage());
+
+    const notices = screen.getAllByRole("status");
+    expect(notices.map((n) => n.textContent)).toEqual([
+      expect.stringContaining("Join request pending · Geometry"),
+      expect.stringContaining("Join request pending · Algebra"),
+    ]);
   });
 });
 

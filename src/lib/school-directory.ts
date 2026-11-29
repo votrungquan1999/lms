@@ -4,6 +4,7 @@ import {
   JoinRequestStatus,
 } from "./course-join-request-service";
 import { type Course, type CourseDocument, toCourse } from "./course-service";
+import type { EnrollmentDocument } from "./enrollment-service";
 import {
   type Student,
   type StudentDocument,
@@ -26,6 +27,12 @@ export interface AssignedInviteCourse {
   schoolId: string;
 }
 
+/** A pending join request as the student's home names it. */
+export interface PendingJoinRequestNotice {
+  requestId: string;
+  courseTitle: string;
+}
+
 /**
  * SchoolDirectory — the lookups that must see every school: invite links
  * (no session to take a school from), and student usernames and sign-in
@@ -36,6 +43,7 @@ export class SchoolDirectory {
   private readonly courses: Collection<CourseDocument>;
   private readonly students: Collection<StudentDocument>;
   private readonly joinRequests: Collection<CourseJoinRequestDocument>;
+  private readonly enrollments: Collection<EnrollmentDocument>;
 
   constructor(db: Db) {
     this.courses = db.collection<CourseDocument>("course");
@@ -43,6 +51,7 @@ export class SchoolDirectory {
     this.joinRequests = db.collection<CourseJoinRequestDocument>(
       "course_join_request",
     );
+    this.enrollments = db.collection<EnrollmentDocument>("enrollment");
   }
 
   /**
@@ -164,14 +173,39 @@ export class SchoolDirectory {
   }
 
   /**
-   * Counts a student's Pending join requests in every school. Feed it only
-   * the signed-in student's own id.
+   * Lists a student's Pending join requests in every school, newest first,
+   * with only the course title. Feed it only the signed-in student's own id.
    * @param studentId - The student's domain id.
+   * @returns One entry per request; a request whose course is gone, or that
+   * the student is already enrolled in, is left out.
    */
-  async countPendingJoinRequestsForStudent(studentId: string): Promise<number> {
-    return this.joinRequests.countDocuments({
-      studentId,
-      status: JoinRequestStatus.Pending,
+  async listPendingJoinRequestsForStudent(
+    studentId: string,
+  ): Promise<PendingJoinRequestNotice[]> {
+    // Newest first; id breaks ties so equal timestamps keep one order
+    const requests = await this.joinRequests
+      .find({ studentId, status: JoinRequestStatus.Pending })
+      .sort({ requestedAt: -1, id: -1 })
+      .toArray();
+    if (requests.length === 0) return [];
+    const courseIds = requests.map((request) => request.courseId);
+    const courses = await this.courses
+      .find({ id: { $in: courseIds } })
+      .project<{ id: string; title: string }>({ id: 1, title: 1, _id: 0 })
+      .toArray();
+    const titleById = new Map(courses.map((c) => [c.id, c.title]));
+    // An admin enrolling the student directly never resolves the request
+    const enrolments = await this.enrollments
+      .find({ studentId, courseId: { $in: courseIds } })
+      .project<{ courseId: string }>({ courseId: 1, _id: 0 })
+      .toArray();
+    const enrolledIds = new Set(enrolments.map((e) => e.courseId));
+    return requests.flatMap((request) => {
+      const courseTitle = titleById.get(request.courseId);
+      if (courseTitle === undefined || enrolledIds.has(request.courseId)) {
+        return [];
+      }
+      return [{ requestId: request.id, courseTitle }];
     });
   }
 }
