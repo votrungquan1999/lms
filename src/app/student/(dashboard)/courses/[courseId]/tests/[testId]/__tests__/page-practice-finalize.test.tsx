@@ -292,9 +292,9 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
     expect(
       screen.getByTestId(`mc-chip-${correctOption.id}`),
     ).toBeInTheDocument();
-    // … and no numeric score badge (GradedQuestion's "N/100") ever renders,
+    // … and no numeric score badge (GradedQuestion's "N / 100") ever renders,
     // since no Grade doc was ever created (D2/D9).
-    expect(screen.queryByText(/\/100/)).toBeNull();
+    expect(screen.queryByText(/\/\s*100/)).toBeNull();
   });
 
   it("colours the finalized 'Your Answer' chip instead of leaving it neutral, with no duplicate missed-correct chip", async () => {

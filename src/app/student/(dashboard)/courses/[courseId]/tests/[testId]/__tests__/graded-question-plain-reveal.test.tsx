@@ -40,10 +40,6 @@ const freeTextQuestion: FreeTextQuestion = {
   referenceAnswer: "The authored model answer.",
 };
 
-// Score is non-100 so the card's collapsible starts open (see
-// GradedQuestionShell's defaultOpen) and the panel is present in the DOM
-// without needing to simulate a click — D34's real-world trigger is a
-// 100% score omitting `solution`, but that's orthogonal to this fixture.
 const gradeWithoutSolution: Grade = {
   id: "g-1",
   testId: "test-1",
@@ -147,12 +143,11 @@ describe("GradedQuestion — plain-mode correct-answer panel", () => {
   });
 });
 
-describe("GradedQuestion — opens by default when plain mode has a correct answer to show (E2)", () => {
-  it("expands a full-marks card by default so the referenceAnswer fallback is visible without opening anything", () => {
+describe("GradedQuestion — full-marks card", () => {
+  it("folds only the question, so the referenceAnswer fallback is visible without opening anything", () => {
     // Given a free_text question scored 100 — the AI grader omits grade.solution
     // on a perfect score, so the fallback to referenceAnswer is what plain mode
-    // has to show. Before the fix, GradedQuestionShell's defaultOpen checked
-    // only `score !== 100`, which collapsed this exact card.
+    // has to show.
     const { container } = render(
       <GradedQuestion
         question={freeTextQuestion}
@@ -166,21 +161,19 @@ describe("GradedQuestion — opens by default when plain mode has a correct answ
       />,
     );
 
-    // Then the correct answer is already in the DOM — the collapsible removes
-    // its children entirely when closed, so this is direct proof the card
-    // started open, not just that the fallback text exists somewhere.
+    // Then the question is folded
+    expect(
+      within(container).getByRole("button", { name: "Show question" }),
+    ).toHaveAttribute("aria-expanded", "false");
+    // And the correct answer is already in the DOM
     expect(within(container).queryByText("Correct Answer")).not.toBeNull();
     expect(
       within(container).queryByText("The authored model answer."),
     ).not.toBeNull();
   });
 
-  it("collapses a full-marks card when neither disjunct of defaultOpen fires", () => {
-    // Given a free_text question scored 100 in diff mode with no grade.solution:
-    // showDiff is false (no solution to diff) and showCorrectAnswer is false
-    // (not plain mode), so `defaultOpen`'s only live signal is `score !== 100`.
-    // A mutation to `defaultOpen={true}` would pass every other test in this
-    // file, since none of them assert the collapsed state.
+  it("keeps the student's own answer visible in diff mode when there is no solution to diff", () => {
+    // Given a free_text question scored 100 in diff mode with no grade.solution
     const { container } = render(
       <GradedQuestion
         question={freeTextQuestion}
@@ -194,9 +187,11 @@ describe("GradedQuestion — opens by default when plain mode has a correct answ
       />,
     );
 
-    // Then the "Your Answer" panel — which showDiff:false would render into
-    // CollapsibleContent if the card were open — is absent, proving collapse.
-    expect(within(container).queryByText("Your Answer")).toBeNull();
+    // Then the "Your answer" block is shown, not hidden behind a fold
+    expect(within(container).queryByText("Your answer")).not.toBeNull();
+    expect(
+      within(container).queryByText("student's own answer"),
+    ).not.toBeNull();
   });
 });
 

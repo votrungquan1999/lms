@@ -1,42 +1,83 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
+import type { Grade } from "src/lib/grade-service";
+import type { FreeTextQuestion } from "src/lib/question-service";
+import { TestStatus } from "src/lib/test-status-service";
 import { describe, expect, it } from "vitest";
-import { GradedQuestionShell } from "../graded-question.ui";
+import { GradedQuestion } from "../graded-question";
 
-describe("GradedQuestionShell", () => {
-  it("collapses by default when defaultOpen is false, showing the comment preview but hiding the body", () => {
-    render(
-      <GradedQuestionShell
-        questionLabel="Question 1: Fibonacci"
-        headerBadge={<span>100/100</span>}
-        commentPreview="Nice clean recursion."
-        defaultOpen={false}
-      >
-        <div>Graded answer detail</div>
-      </GradedQuestionShell>,
+const question: FreeTextQuestion = {
+  id: "q-1",
+  testId: "test-1",
+  title: "Reverse a string",
+  content: "Write a function that reverses a string.",
+  order: 1,
+  createdAt: new Date("2026-01-01"),
+  weight: 1,
+  media: [],
+  type: "free_text",
+  explanation: "Walk the string from the end.",
+};
+
+const gradeOf = (score: number): Grade => ({
+  id: "g-1",
+  testId: "test-1",
+  questionId: "q-1",
+  studentId: "student-1",
+  score,
+  feedback: "Nice clean loop.",
+  solution: null,
+  gradedAt: new Date("2026-01-02"),
+});
+
+function renderCard(score: number) {
+  return render(
+    <GradedQuestion
+      question={question}
+      studentAnswer={{ type: "free_text", text: "my reversed string code" }}
+      grade={gradeOf(score)}
+      isMC={false}
+      options={[]}
+      mode="plain"
+      correctAnswersVisible={true}
+      testStatus={TestStatus.Graded}
+    />,
+  );
+}
+
+describe("GradedQuestion card", () => {
+  it("on a full-marks card folds only the question and keeps the answer, feedback and explanation in that order", () => {
+    renderCard(100);
+
+    expect(screen.getByText("100 / 100")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Show question" }),
+    ).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByText("Write a function that reverses a string."),
+    ).not.toBeInTheDocument();
+
+    const text = document.body.textContent ?? "";
+    const positions = ["Your answer", "Teacher feedback", "Explanation"].map(
+      (label) => text.indexOf(label),
     );
-
-    expect(screen.getByText("Question 1: Fibonacci")).toBeInTheDocument();
-    expect(screen.getByText("Nice clean recursion.")).toBeInTheDocument();
-    expect(screen.queryByText("Graded answer detail")).not.toBeInTheDocument();
+    expect(positions.every((p) => p >= 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((x, y) => x - y));
+    expect(screen.getByText("Nice clean loop.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Walk the string from the end."),
+    ).toBeInTheDocument();
   });
 
-  it("expands by default when defaultOpen is true, showing the body and not the collapsed comment preview", () => {
-    render(
-      <GradedQuestionShell
-        questionLabel="Question 2: Reverse string"
-        headerBadge={<span>60/100</span>}
-        commentPreview="Off-by-one on the loop bound."
-        defaultOpen={true}
-      >
-        <div>Graded answer detail</div>
-      </GradedQuestionShell>,
-    );
+  it("on a partly-right card keeps the question open", () => {
+    renderCard(60);
 
-    expect(screen.getByText("Graded answer detail")).toBeInTheDocument();
-    // The comment preview line only renders while collapsed.
+    expect(screen.getByText("60 / 100")).toBeInTheDocument();
     expect(
-      screen.queryByText("Off-by-one on the loop bound."),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Hide question" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByText("Write a function that reverses a string."),
+    ).toBeInTheDocument();
   });
 });

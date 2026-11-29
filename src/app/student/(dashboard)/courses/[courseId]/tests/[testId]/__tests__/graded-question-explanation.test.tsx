@@ -40,9 +40,6 @@ const baseFreeTextQuestion: FreeTextQuestion = {
   type: "free_text",
 };
 
-// Score is non-100 so the card's collapsible starts open (see
-// GradedQuestionShell's defaultOpen) and the explanation panel is present
-// in the DOM without needing to simulate a click.
 const grade: Grade = {
   id: "g-1",
   testId: "test-1",

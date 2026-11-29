@@ -250,7 +250,9 @@ test.describe("Re-mark after a changed answer key", () => {
     await studentPage.goto(
       `/student/courses/${seeded.courseId}/tests/${seeded.testId}`,
     );
-    await expect(studentPage.getByText("0/100", { exact: true })).toBeVisible();
+    await expect(
+      studentPage.getByText("0 / 100", { exact: true }),
+    ).toBeVisible();
     await studentCtx.close();
   });
 
@@ -301,7 +303,7 @@ test.describe("Re-mark after a changed answer key", () => {
       `/student/courses/${seeded.courseId}/tests/${seeded.testId}`,
     );
     await expect(
-      studentPage.getByText("100/100", { exact: true }),
+      studentPage.getByText("100 / 100", { exact: true }),
     ).toBeVisible();
     await studentCtx.close();
   });

@@ -449,7 +449,7 @@ test.describe("MC Edge Cases — Partial correct multi-select", () => {
     });
 
     // And the per-question grade also shows 50/100
-    await expect(page.getByText("50/100")).toBeVisible();
+    await expect(page.getByText("50 / 100")).toBeVisible();
 
     await ctx.close();
   });
