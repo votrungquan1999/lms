@@ -1,7 +1,6 @@
 import { Check, MessageSquare } from "lucide-react";
 import { AnnotationOverlay } from "src/components/annotation-overlay";
 import { AnswerCodeText } from "src/components/answer-code-text";
-import { DiffViewer } from "src/components/diff-viewer";
 import { MarkdownContent } from "src/components/markdown-content";
 import { McAnswerChips } from "src/components/mc-answer-chips";
 import { QuestionMedia } from "src/components/question-media.ui";
@@ -20,6 +19,7 @@ import { TestStatus } from "src/lib/test-status-service";
 import { isTextEquivalent } from "src/lib/text-normalization";
 import { cn } from "src/lib/utils";
 import { ExplanationBox } from "./explanation-box";
+import { GradedDiff } from "./graded-diff";
 import { GradedQuestionShell } from "./graded-question.ui";
 import {
   getScoreTone,
@@ -139,14 +139,15 @@ export function GradedQuestion({
           role: "group",
           "aria-label": "Your answer and the correct answer",
         })}
-        className={cn("grid gap-4", showCorrectAnswer && "md:grid-cols-2")}
+        className={cn(
+          "grid grid-cols-1 gap-4",
+          showCorrectAnswer && "md:grid-cols-2",
+        )}
       >
         {showDiff && correctAnswerText && (
-          <DiffViewer
+          <GradedDiff
             studentAnswer={studentText}
             solution={correctAnswerText}
-            leftTitle="Your answer"
-            rightTitle="Correct answer"
           />
         )}
 
@@ -196,12 +197,14 @@ export function GradedQuestion({
         {/* col-span-full, not col-span-2: a span of 2 adds a second column to the
             one-column grid and squeezes the answer beside it. */}
         {grade.feedback && (
-          <div className="md:col-span-full">
+          <div className="min-w-0 rounded-md border border-amber-200 bg-amber-50 p-3 md:col-span-full md:rounded-none md:border-0 md:bg-transparent md:p-0">
             <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               <MessageSquare className="size-3.5" aria-hidden="true" />
               Teacher feedback
             </p>
-            <p className="whitespace-pre-wrap text-sm">{grade.feedback}</p>
+            <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+              {grade.feedback}
+            </p>
           </div>
         )}
 

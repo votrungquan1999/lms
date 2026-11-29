@@ -15,12 +15,14 @@ export function ExplanationBox({ text }: ExplanationBoxProps) {
   if (!text) return null;
 
   return (
-    <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-blue-950 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
+    <div className="min-w-0 rounded-md border border-blue-200 bg-blue-50 p-3 text-blue-950 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
       <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide">
         <Lightbulb className="size-3.5" aria-hidden="true" />
         Explanation
       </p>
-      <p className="whitespace-pre-wrap text-sm">{text}</p>
+      <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+        {text}
+      </p>
     </div>
   );
 }
