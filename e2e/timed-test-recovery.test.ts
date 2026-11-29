@@ -111,7 +111,7 @@ test.describe("Timed test redo", () => {
     await expect(restart).toBeVisible();
     await hydrated(restart);
     await restart.click();
-    await expect(student.getByText(/Time remaining/).first()).toContainText(
+    await expect(student.getByRole("timer").first()).toContainText(
       /(30:00|29:\d\d)/,
       { timeout: 10000 },
     );
@@ -209,7 +209,7 @@ test.describe("Timed test redo", () => {
     await expect(
       student.getByRole("button", { name: "Start Test" }),
     ).toHaveCount(0);
-    await expect(student.getByText(/Time remaining/)).toHaveCount(0);
+    await expect(student.getByRole("timer")).toHaveCount(0);
 
     // And when the teacher opens the grading page, the second student reads as handed in
     await adminPage.goto(`/admin/courses/${courseId}/tests/${testId}/grading`);

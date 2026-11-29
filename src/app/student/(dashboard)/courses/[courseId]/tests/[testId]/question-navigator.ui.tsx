@@ -1,22 +1,26 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { Button } from "src/components/ui/button";
 import { cn } from "src/lib/utils";
+import { usePublishJumpOffset } from "./question-jump-offset.state";
 import { useNavigatorFold } from "./question-navigator.state";
 
 /**
- * The bar itself: pinned just under the student top bar while the student scrolls.
- * @param children - The bar's rows (count and timer, then the question boxes).
+ * The bar itself: pinned under the student top bar while the student scrolls.
+ * @param children - The bar's rows (title and count, then the question boxes).
  */
 export function NavigatorBar({ children }: { children: ReactNode }) {
+  const barRef = useRef<HTMLElement>(null);
+  usePublishJumpOffset(barRef);
   return (
     <nav
+      ref={barRef}
       aria-label="Question navigator"
       className={cn(
-        "rounded-md border bg-background/95 p-3 shadow-sm backdrop-blur",
-        "sticky top-14 z-10 grid gap-2 md:top-16",
+        "border-b bg-background px-2 py-3 shadow-sm",
+        "sticky top-[var(--student-top-bar-height,0px)] z-10 grid gap-2",
       )}
     >
       {children}
@@ -25,23 +29,94 @@ export function NavigatorBar({ children }: { children: ReactNode }) {
 }
 
 /**
- * Top row of the bar: the answered count, and the timer when there is one.
+ * First row of the bar: test name and course on the left, count, timer and
+ * the phone "Questions" button on the right.
  * @param children - The row's items.
  */
 export function NavigatorSummary({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
       {children}
     </div>
   );
 }
 
 /**
- * The "N / M answered" text.
- * @param children - The count text.
+ * The test name, its course and a "Practice" badge on practice tests. Plain
+ * text so the bar's only links are the question boxes.
+ * @param title - The test name.
+ * @param courseTitle - The course the test belongs to.
+ * @param isPractice - Whether to show the "Practice" badge.
  */
-export function NavigatorCount({ children }: { children: ReactNode }) {
-  return <span className="text-muted-foreground">{children}</span>;
+export function NavigatorTitle({
+  title,
+  courseTitle,
+  isPractice,
+}: {
+  title: string;
+  courseTitle: string;
+  isPractice: boolean;
+}) {
+  return (
+    <div className="min-w-0 flex-1 basis-48">
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 font-semibold wrap-anywhere">{title}</span>
+        {isPractice && (
+          <span className="shrink-0 rounded-full border px-2 text-xs">
+            Practice
+          </span>
+        )}
+      </div>
+      <div className="text-xs text-muted-foreground wrap-anywhere">
+        {courseTitle}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The "N / M answered" status line, with the answered number in bold.
+ * @param answered - How many questions have a saved answer.
+ * @param total - How many questions the test has.
+ */
+export function NavigatorCount({
+  answered,
+  total,
+}: {
+  answered: number;
+  total: number;
+}) {
+  return (
+    <output className="text-muted-foreground">
+      <strong className="font-semibold text-foreground">{answered}</strong> /{" "}
+      {total} answered
+    </output>
+  );
+}
+
+/** One muted line saying what a box's fill means. */
+export function NavigatorLegend() {
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <LegendItem swatch="border-primary bg-primary">Answered</LegendItem>
+      <LegendItem swatch="bg-background">Not answered</LegendItem>
+    </p>
+  );
+}
+
+function LegendItem({
+  swatch,
+  children,
+}: {
+  swatch: string;
+  children: ReactNode;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span aria-hidden className={cn("size-3 rounded-sm border", swatch)} />
+      {children}
+    </span>
+  );
 }
 
 /**
@@ -49,7 +124,7 @@ export function NavigatorCount({ children }: { children: ReactNode }) {
  * @param children - One `NavigatorBox` per question.
  */
 export function NavigatorBoxes({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap gap-1.5">{children}</div>;
+  return <div className="flex flex-wrap gap-1">{children}</div>;
 }
 
 /**
@@ -75,8 +150,8 @@ export function NavigatorBox({
       href={href}
       aria-label={label}
       className={cn(
-        "rounded-md border text-xs font-medium tabular-nums",
-        "grid size-8 place-items-center",
+        "rounded-[6px] border text-xs font-medium tabular-nums",
+        "grid size-7 place-items-center",
         answered
           ? "border-primary bg-primary text-primary-foreground"
           : "bg-background text-muted-foreground hover:bg-muted",

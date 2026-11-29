@@ -340,7 +340,7 @@ describe("Student timed test — Start gate", () => {
     render(ui);
 
     // Then a countdown is shown.
-    expect(screen.getByText(/time remaining/i)).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toBeInTheDocument();
   });
 
   it("shows a timed test whose time ran out as handed in on the first render, with no Submit button or countdown", async () => {
@@ -364,7 +364,7 @@ describe("Student timed test — Start gate", () => {
     expect(
       screen.queryByRole("button", { name: "Submit Test for Grading" }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText(/time remaining/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   });
 
   it("shows the questions immediately with no Start control for an untimed test", async () => {

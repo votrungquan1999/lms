@@ -406,7 +406,7 @@ test("student: test on first open, nothing answered", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: VISIBLE_TEST_TITLE, level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText("0 / 3 questions answered")).toBeVisible();
+  await expect(page.getByText("0 / 3 answered")).toBeVisible();
   await snap(page, "student/test-not-started", { sources: TEST_PAGE_SOURCES });
 });
 
@@ -512,7 +512,7 @@ test("student: countdown running after Start", async ({ page }) => {
   await page.goto(`/student/courses/${COURSE_ID}/tests/${drillTestId}`);
   await hydrated(page.getByRole("button", { name: "Start test" }));
   await page.getByRole("button", { name: "Start test" }).click();
-  await expect(page.getByText("Time remaining:")).toBeVisible({
+  await expect(page.getByRole("timer")).toBeVisible({
     timeout: 20000,
   });
   await expect(page.getByText("0 / 1 answered")).toBeVisible();
@@ -579,7 +579,7 @@ test("student: submitted test with all result visibility off", async ({
     await freeTextForm(page)
       .getByRole("button", { name: "Submit Answer" })
       .click();
-    await expect(page.getByText("1 / 3 questions answered")).toBeVisible({
+    await expect(page.getByText("1 / 3 answered")).toBeVisible({
       timeout: 20000,
     });
 
@@ -587,7 +587,7 @@ test("student: submitted test with all result visibility off", async ({
     await singleSelectForm(page)
       .getByRole("button", { name: "Submit Answer" })
       .click();
-    await expect(page.getByText("2 / 3 questions answered")).toBeVisible({
+    await expect(page.getByText("2 / 3 answered")).toBeVisible({
       timeout: 20000,
     });
 
@@ -596,7 +596,7 @@ test("student: submitted test with all result visibility off", async ({
     await multiSelectForm(page)
       .getByRole("button", { name: "Submit Answer" })
       .click();
-    await expect(page.getByText("3 / 3 questions answered")).toBeVisible({
+    await expect(page.getByText("3 / 3 answered")).toBeVisible({
       timeout: 20000,
     });
 

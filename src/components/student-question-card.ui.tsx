@@ -47,7 +47,7 @@ export interface StudentCardQuestion {
 export function StudentQuestionCard({
   question,
   anchorId,
-  scrollMarginClass = "scroll-mt-40",
+  scrollMarginClass = "scroll-mt-[var(--question-jump-offset,10rem)]",
   tabIndex,
   headerActions,
   children,

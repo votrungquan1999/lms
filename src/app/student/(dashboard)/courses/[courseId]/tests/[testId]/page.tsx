@@ -389,15 +389,20 @@ export default async function StudentTestDetailPage({
           {canAnswer &&
             (questions.length > 0 || countdownDeadlineMs !== null) && (
               <QuestionNavigator
+                title={test.title}
+                courseTitle={course?.title ?? "Course"}
+                isPractice={test.isPractice}
                 questions={questions.map((q) => ({ id: q.id, order: q.order }))}
                 answeredIds={new Set(answerMap.keys())}
                 timer={
-                  countdownDeadlineMs !== null && (
+                  countdownDeadlineMs !== null &&
+                  test.timeLimitMinutes !== null && (
                     <TestCountdown
                       deadlineMs={countdownDeadlineMs}
                       testId={testId}
                       courseId={courseId}
                       schoolId={session.schoolId}
+                      timeLimitMinutes={test.timeLimitMinutes}
                     />
                   )
                 }

@@ -8,7 +8,9 @@ import {
   NavigatorCount,
   NavigatorFoldPanel,
   NavigatorFoldToggle,
+  NavigatorLegend,
   NavigatorSummary,
+  NavigatorTitle,
 } from "./question-navigator.ui";
 
 interface NavigatorQuestion {
@@ -17,6 +19,9 @@ interface NavigatorQuestion {
 }
 
 interface QuestionNavigatorProps {
+  title: string;
+  courseTitle: string;
+  isPractice: boolean;
   questions: NavigatorQuestion[];
   /** Questions with a saved answer. */
   answeredIds: Set<string>;
@@ -28,11 +33,17 @@ interface QuestionNavigatorProps {
  * Bar pinned to the top of the test page while the student can answer: the
  * answered count and one box per question, filled once its answer is saved.
  * On phones the boxes fold behind a "Questions" button.
+ * @param title - The test name.
+ * @param courseTitle - The course the test belongs to.
+ * @param isPractice - Whether to badge the test as practice.
  * @param questions - The test's questions, in display order.
  * @param answeredIds - Ids of the questions whose answer is saved.
  * @param timer - The countdown to show beside the count, if the test is timed.
  */
 export function QuestionNavigator({
+  title,
+  courseTitle,
+  isPractice,
   questions,
   answeredIds,
   timer,
@@ -43,13 +54,17 @@ export function QuestionNavigator({
     <NavigatorFoldProvider>
       <NavigatorBar>
         <NavigatorSummary>
-          <NavigatorCount>
-            {answeredCount} / {questions.length} answered
-          </NavigatorCount>
+          <NavigatorTitle
+            title={title}
+            courseTitle={courseTitle}
+            isPractice={isPractice}
+          />
+          <NavigatorCount answered={answeredCount} total={questions.length} />
           {timer}
           <NavigatorFoldToggle>Questions</NavigatorFoldToggle>
         </NavigatorSummary>
         <NavigatorFoldPanel>
+          <NavigatorLegend />
           <NavigatorBoxes>
             {questions.map((q) => {
               const answered = answeredIds.has(q.id);

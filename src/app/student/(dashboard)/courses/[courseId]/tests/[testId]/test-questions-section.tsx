@@ -149,7 +149,7 @@ export function TestQuestionsSection({
               key={question.id}
               anchorId={questionAnchorId(question.order)}
               // Clears the student top bar and the pinned navigator.
-              scrollMarginClass="scroll-mt-56"
+              scrollMarginClass="scroll-mt-[var(--question-jump-offset,14rem)]"
               // Only the card's fields, so the answer key never reaches it.
               question={{
                 order: question.order,

@@ -37,6 +37,7 @@ describe("TestCountdown — display", () => {
         testId="t-1"
         courseId="c-1"
         schoolId="school-a"
+        timeLimitMinutes={45}
       />,
     );
 
@@ -51,6 +52,7 @@ describe("TestCountdown — display", () => {
         testId="t-1"
         courseId="c-1"
         schoolId="school-a"
+        timeLimitMinutes={45}
       />,
     );
 
@@ -67,6 +69,7 @@ describe("TestCountdown — display", () => {
         testId="t-1"
         courseId="c-1"
         schoolId="school-a"
+        timeLimitMinutes={45}
       />,
     );
 
@@ -83,6 +86,7 @@ describe("TestCountdown — display", () => {
         testId="t-1"
         courseId="c-1"
         schoolId="school-a"
+        timeLimitMinutes={45}
       />,
     );
 
@@ -99,6 +103,7 @@ describe("TestCountdown — display", () => {
         testId="t-1"
         courseId="c-1"
         schoolId="school-a"
+        timeLimitMinutes={45}
       />,
     );
 
@@ -115,11 +120,37 @@ describe("TestCountdown — display", () => {
         testId="t-1"
         courseId="c-1"
         schoolId="school-a"
+        timeLimitMinutes={45}
       />,
     );
 
     // Then it shows the hour digit.
     expect(screen.getByText("1:00:00")).toBeInTheDocument();
+  });
+});
+
+describe("TestCountdown — spoken label", () => {
+  it("names the time left and the full limit, and shows the digits with 'left'", () => {
+    // Given 31 minutes 20 seconds left of a 90-minute limit
+    mockNow = DEADLINE - (31 * 60 + 20) * 1000;
+
+    // When the countdown renders
+    render(
+      <TestCountdown
+        deadlineMs={DEADLINE}
+        testId="t-1"
+        courseId="c-1"
+        schoolId="school-a"
+        timeLimitMinutes={90}
+      />,
+    );
+
+    // Then the timer speaks both numbers and shows "31:20 left"
+    const timer = screen.getByRole("timer");
+    expect(timer).toHaveAccessibleName(
+      "Time left 31 minutes 20 seconds, of 1 hour 30 minutes",
+    );
+    expect(timer).toHaveTextContent("31:20 left");
   });
 });
 
@@ -143,6 +174,7 @@ describe("TestCountdown — auto-submit at zero", () => {
         testId="t-1"
         courseId="c-1"
         schoolId="school-a"
+        timeLimitMinutes={45}
       />,
     );
 
@@ -166,6 +198,7 @@ describe("TestCountdown — auto-submit at zero", () => {
         testId="t-1"
         courseId="c-1"
         schoolId="school-a"
+        timeLimitMinutes={45}
       />,
     );
 

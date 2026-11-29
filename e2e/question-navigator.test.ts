@@ -257,7 +257,38 @@ test.describe("Question navigator", () => {
     });
   }
 
-  test("on a timed test the time remaining sits in the pinned bar and stays on screen while scrolling", async ({
+  test("on a 60-question test the boxes wrap inside the bar and a jump still lands the title below it", async ({
+    browser,
+  }) => {
+    const ids = await seedTest({ questionCount: 60, answeredOrders: [] });
+    const { context, page } = await openAsStudent(browser, ids);
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+    const boxes = bar.getByRole("link");
+    await expect(boxes).toHaveCount(60);
+
+    // More than one row of boxes, all inside the bar's width.
+    const barBox = await bar.boundingBox();
+    const first = await boxes.first().boundingBox();
+    const last = await boxes.last().boundingBox();
+    if (!barBox || !first || !last) throw new Error("bar or box has no box");
+    expect(last.y).toBeGreaterThan(first.y);
+    expect(last.x + last.width).toBeLessThanOrEqual(barBox.x + barBox.width);
+
+    // The title of a far question lands below the taller bar.
+    const q60Title = page.getByText("[navigator] Q60");
+    await boxes.last().click();
+    await expect(q60Title).toBeInViewport();
+    const afterJumpBar = await bar.boundingBox();
+    const titleBox = await q60Title.boundingBox();
+    if (!afterJumpBar || !titleBox) throw new Error("bar or title has no box");
+    expect(titleBox.y).toBeGreaterThanOrEqual(
+      afterJumpBar.y + afterJumpBar.height,
+    );
+
+    await context.close();
+  });
+
+  test("on a timed test the time left sits in the pinned bar and stays on screen while scrolling", async ({
     browser,
   }) => {
     const ids = await seedTest({
@@ -269,16 +300,16 @@ test.describe("Question navigator", () => {
     await page.getByRole("button", { name: "Start Test" }).click();
 
     const bar = page.getByRole("navigation", { name: "Question navigator" });
-    await expect(bar).toContainText(/Time remaining: (30:00|29:\d\d)/, {
+    await expect(bar).toContainText(/(30:00|29:\d\d) left/, {
       timeout: 10_000,
     });
-    await expect(page.getByText(/Time remaining/)).toHaveCount(1);
+    await expect(page.getByRole("timer")).toHaveCount(1);
 
     await page.evaluate(() =>
       window.scrollTo(0, document.documentElement.scrollHeight),
     );
     await expect(page.getByText("[navigator] Q1")).not.toBeInViewport();
-    await expect(bar.getByText(/Time remaining/)).toBeInViewport();
+    await expect(bar.getByRole("timer")).toBeInViewport();
 
     await context.close();
   });
