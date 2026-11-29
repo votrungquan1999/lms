@@ -1,4 +1,3 @@
-import { BookOpen } from "lucide-react";
 import { relativeDay } from "src/lib/relative-time";
 import { getPageGuard, getSchoolDirectory } from "src/lib/services-singleton";
 import { isToDo, toDoWord } from "src/lib/student-status-words";
@@ -8,10 +7,10 @@ import {
   waitingList,
 } from "src/lib/student-test-overview";
 import { TestStatus } from "src/lib/test-status-service";
-import { EmptyState } from "../_ui/empty-state.ui";
 import { PageHeader } from "../_ui/page-header.ui";
 import { PendingRequestNotice } from "../_ui/pending-request-notice.ui";
 import { CourseCard } from "./course-card.ui";
+import { HomeEmpty } from "./home-empty.ui";
 import { RecentResultCard, RecentResultsHeader } from "./recent-results.ui";
 import { ToDoList } from "./to-do-list";
 import type { ToDoRowData } from "./to-do-row.ui";
@@ -83,6 +82,8 @@ export default async function StudentDashboardPage() {
         <PendingRequestNotice key={requestId} courseTitle={courseTitle} />
       ))}
 
+      {overview.courses.length === 0 && <HomeEmpty />}
+
       {recentResults.length > 0 && (
         <section className="space-y-3">
           <RecentResultsHeader
@@ -143,9 +144,9 @@ export default async function StudentDashboardPage() {
         </section>
       )}
 
-      <section className="space-y-4">
-        <h2 className="text-xl font-semibold">My courses</h2>
-        {overview.courses.length > 0 ? (
+      {overview.courses.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold">My courses</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {overview.courses.map((course) => (
               <CourseCard
@@ -157,14 +158,8 @@ export default async function StudentDashboardPage() {
               />
             ))}
           </div>
-        ) : (
-          <EmptyState
-            icon={BookOpen}
-            title="No courses yet"
-            message="You are not enrolled in any courses yet."
-          />
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

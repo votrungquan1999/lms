@@ -73,6 +73,7 @@ const SHELL_SOURCES = [
 const DASHBOARD_SOURCES = [
   "src/app/student/(dashboard)/dashboard/page.tsx",
   "src/app/student/(dashboard)/dashboard/course-card.ui.tsx",
+  "src/app/student/(dashboard)/dashboard/home-empty.ui.tsx",
   "src/app/student/(dashboard)/dashboard/to-do-list.tsx",
   "src/app/student/(dashboard)/dashboard/to-do-row.ui.tsx",
   ...SHELL_SOURCES,
@@ -203,6 +204,35 @@ test("student: dashboard with one enrolled course", async ({ page }) => {
   await snap(page, "student/dashboard-one-course", {
     sources: DASHBOARD_SOURCES,
   });
+});
+
+test("student: the home of a student in no course", async ({ page }) => {
+  // The seeded student is enrolled, so this test removes the enrolments for the snap and puts them back
+  let removed: Record<string, unknown>[] = [];
+  await withDb(async (db) => {
+    const student = await db
+      .collection("student")
+      .findOne({ username: "visual-student" });
+    if (!student) throw new Error("Visual student missing");
+    removed = await db
+      .collection("enrollment")
+      .find({ studentId: student.id as string })
+      .toArray();
+    await db
+      .collection("enrollment")
+      .deleteMany({ studentId: student.id as string });
+  });
+  try {
+    await page.goto("/student/dashboard");
+    await expect(page.getByText("You're not in any course yet")).toBeVisible();
+    await snap(page, "student/home-empty", { sources: DASHBOARD_SOURCES });
+  } finally {
+    await withDb(async (db) => {
+      if (removed.length > 0) {
+        await db.collection("enrollment").insertMany(removed);
+      }
+    });
+  }
 });
 
 test("student: name menu open in the top bar", async ({ page }) => {
