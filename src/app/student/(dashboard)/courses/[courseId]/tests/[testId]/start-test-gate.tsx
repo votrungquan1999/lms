@@ -5,7 +5,10 @@ import { type ReactNode, useActionState } from "react";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
 import { Button } from "src/components/ui/button";
 import { pluralize } from "src/lib/pluralize";
+import { TimedTag } from "../../../../_ui/timed-tag.ui";
+import { studentCourseHref } from "../../../../href";
 import { type StartTestState, startTest } from "./actions";
+import { START_FAILED_MESSAGE } from "./start-test-messages";
 
 interface StartTestGateProps {
   testId: string;
@@ -39,7 +42,7 @@ async function startOrRetrySentence(
   } catch {
     return {
       success: false,
-      message: "Failed to start test. Please press Start test again.",
+      message: START_FAILED_MESSAGE,
     };
   }
 }
@@ -66,23 +69,37 @@ export function StartTestGate({
     StartTestState | null,
     FormData
   >(startOrRetrySentence, null);
+  const onePage =
+    questionCount === 1
+      ? "The question is on one page."
+      : `All ${questionCount} questions are on one page.`;
 
   return (
-    <div className="mx-auto flex w-full max-w-[640px] flex-col gap-5 rounded-lg border bg-card p-6 text-card-foreground">
+    <div className="mx-auto flex w-full max-w-[640px] flex-col gap-4 md:gap-5 md:rounded-lg md:border md:bg-card md:p-6 md:text-card-foreground">
       <div className="space-y-2">
-        <div>{badge}</div>
-        <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">
+        <div className="flex flex-wrap items-center gap-2">
+          {badge}
+          <span className="md:hidden">
+            <TimedTag minutes={timeLimitMinutes} />
+          </span>
+        </div>
+        <h1 className="text-2xl font-bold tracking-tight wrap-anywhere md:text-3xl">
           {title}
         </h1>
         <p className="text-sm text-muted-foreground wrap-anywhere">
           {courseTitle}
         </p>
-        {description && <p className="text-sm wrap-anywhere">{description}</p>}
+        {description && (
+          <p className="hidden text-sm wrap-anywhere md:block">{description}</p>
+        )}
       </div>
 
       {notice}
 
-      <div className="grid grid-cols-2 gap-3">
+      <section
+        aria-label="Test facts"
+        className="hidden grid-cols-2 gap-3 md:grid"
+      >
         <div className="rounded-md border p-3">
           <p className="font-semibold">
             {questionCount} {pluralize(questionCount, "question")}
@@ -95,33 +112,70 @@ export function StartTestGate({
           <p className="font-semibold">{timeLimitMinutes} minutes</p>
           <p className="text-sm text-muted-foreground">time limit</p>
         </div>
+      </section>
+
+      <section
+        aria-label="About this test"
+        className="space-y-2 rounded-md border p-3 text-sm md:hidden"
+      >
+        {description && <p className="wrap-anywhere">{description}</p>}
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dt className="text-muted-foreground">Questions</dt>
+          <dd className="font-medium">
+            {[questionCount, typeBreakdown].filter(Boolean).join(" · ")}
+          </dd>
+          <dt className="text-muted-foreground">Time limit</dt>
+          <dd className="font-medium">{timeLimitMinutes} minutes</dd>
+        </dl>
+      </section>
+
+      <div
+        role="note"
+        className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm md:hidden"
+      >
+        <p className="font-semibold">Timed test</p>
+        <p>
+          The countdown starts as soon as you tap Start, and the test submits
+          automatically when time runs out.
+        </p>
       </div>
 
-      <div className="rounded-md border border-info/40 bg-info/10 p-4 text-sm">
+      <div className="hidden rounded-md border border-info/40 bg-info/10 p-4 text-sm md:block">
         <p className="font-semibold">
           The timer starts when you press Start test.
         </p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>Leaving or closing the page does not pause the timer.</li>
           <li>When time runs out, your test is submitted automatically.</li>
-          <li>
-            {questionCount === 1
-              ? "The question is on one page."
-              : `All ${questionCount} questions are on one page.`}
-          </li>
+          <li>{onePage}</li>
           <li>You can change any answer until you submit.</li>
         </ul>
       </div>
+
+      <section
+        aria-label="While you work"
+        className="space-y-1 text-sm md:hidden"
+      >
+        <h2 className="font-semibold">While you work</h2>
+        <p>
+          {onePage} Tap <strong>Questions</strong> to jump to any of them.
+        </p>
+      </section>
 
       <form action={formAction} className="flex gap-3">
         <input type="hidden" name="testId" value={testId} />
         <input type="hidden" name="courseId" value={courseId} />
         <ExpectedSchoolField schoolId={schoolId} />
-        <Button type="submit" size="lg" disabled={isPending}>
+        <Button
+          type="submit"
+          size="lg"
+          disabled={isPending}
+          className="max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:h-[calc(52px+env(safe-area-inset-bottom))] max-md:w-full max-md:rounded-none max-md:pb-[env(safe-area-inset-bottom)] max-md:text-base"
+        >
           {isPending ? "Starting..." : "Start test"}
         </Button>
-        <Button asChild variant="outline" size="lg">
-          <Link href={`/student/courses/${courseId}`}>Not now</Link>
+        <Button asChild variant="outline" size="lg" className="max-md:hidden">
+          <Link href={studentCourseHref(courseId)}>Not now</Link>
         </Button>
       </form>
       {state && !state.success && (

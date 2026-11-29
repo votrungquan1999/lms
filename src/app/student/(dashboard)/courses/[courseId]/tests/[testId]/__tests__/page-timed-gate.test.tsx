@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StudentSession } from "src/lib/session";
 import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
@@ -149,10 +149,11 @@ describe("Student timed test — Start gate", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Quiz" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("3 questions")).toBeInTheDocument();
-    expect(screen.getByText("2 single choice · 1 written")).toBeInTheDocument();
-    expect(screen.getByText("45 minutes")).toBeInTheDocument();
-    expect(screen.getByText("time limit")).toBeInTheDocument();
+    const facts = within(screen.getByRole("region", { name: "Test facts" }));
+    expect(facts.getByText("3 questions")).toBeInTheDocument();
+    expect(facts.getByText("2 single choice · 1 written")).toBeInTheDocument();
+    expect(facts.getByText("45 minutes")).toBeInTheDocument();
+    expect(facts.getByText("time limit")).toBeInTheDocument();
     expect(
       screen.getByText("The timer starts when you press Start test."),
     ).toBeInTheDocument();

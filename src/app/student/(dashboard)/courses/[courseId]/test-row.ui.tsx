@@ -3,10 +3,13 @@ import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import type {
   CourseRowGroup,
+  StudentAction,
   StudentWordTone,
 } from "src/lib/student-status-words";
 import { StatusBadge } from "../../_ui/status-badge.ui";
+import { TimedTag } from "../../_ui/timed-tag.ui";
 import { touchTarget } from "../../_ui/touch-target";
+import { studentTestHref } from "../../href";
 
 /** One test of the course as the page lists it. */
 export interface CourseRowData {
@@ -20,7 +23,7 @@ export interface CourseRowData {
   hasNoQuestions: boolean;
   label: string;
   tone: StudentWordTone;
-  action: string;
+  action: StudentAction;
   /** "91 / 100", "No grade" or "—". */
   score: string;
   group: CourseRowGroup | null;
@@ -35,7 +38,7 @@ export const ROW_COLUMNS = "md:grid-cols-[1fr_236px_88px_120px]";
  * @param row - The row's data.
  */
 export function TestRow({ row }: { row: CourseRowData }) {
-  const href = `/student/courses/${row.courseId}/tests/${row.testId}`;
+  const href = studentTestHref(row.courseId, row.testId);
   return (
     <li
       className={`grid min-h-18 items-center gap-x-4 gap-y-2 px-4 py-3 ${ROW_COLUMNS}`}
@@ -49,7 +52,7 @@ export function TestRow({ row }: { row: CourseRowData }) {
             {row.title}
           </Link>
           {row.timeLimitMinutes !== null && (
-            <Badge variant="outline">Timed {row.timeLimitMinutes} min</Badge>
+            <TimedTag minutes={row.timeLimitMinutes} />
           )}
           {row.isPractice && <Badge variant="outline">Practice</Badge>}
           {row.hasNoQuestions && (

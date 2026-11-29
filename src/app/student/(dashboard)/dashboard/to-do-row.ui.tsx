@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
-import { StudentWordTone } from "src/lib/student-status-words";
+import {
+  type StudentAction,
+  StudentWordTone,
+} from "src/lib/student-status-words";
+import { TimedTag } from "../_ui/timed-tag.ui";
 import { touchTarget } from "../_ui/touch-target";
+import { studentTestHref } from "../href";
 
 const TONE_VARIANT = {
   [StudentWordTone.Grey]: "secondary",
@@ -22,7 +27,7 @@ export interface ToDoRowData {
   isPractice: boolean;
   label: string;
   tone: StudentWordTone;
-  action: string;
+  action: StudentAction;
 }
 
 /**
@@ -39,7 +44,7 @@ export function ToDoRow({ row }: { row: ToDoRowData }) {
           {row.title}
         </span>
         {row.timeLimitMinutes !== null && (
-          <Badge variant="outline">Timed {row.timeLimitMinutes} min</Badge>
+          <TimedTag minutes={row.timeLimitMinutes} />
         )}
         {row.isPractice && <Badge variant="outline">Practice</Badge>}
       </div>
@@ -58,7 +63,7 @@ export function ToDoRow({ row }: { row: ToDoRowData }) {
         variant="default"
         className={`min-w-26 [grid-area:action] ${touchTarget}`}
       >
-        <Link href={`/student/courses/${row.courseId}/tests/${row.testId}`}>
+        <Link href={studentTestHref(row.courseId, row.testId)}>
           {row.action}
         </Link>
       </Button>

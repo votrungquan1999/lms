@@ -37,6 +37,7 @@ import {
 import { headerWord } from "src/lib/student-status-words";
 import { PageHeader } from "../../../../_ui/page-header.ui";
 import { StatusBadge } from "../../../../_ui/status-badge.ui";
+import { studentCourseHref, studentDashboardHref } from "../../../../href";
 import { TestCountdown } from "./countdown.state";
 import { QuestionNavigator } from "./question-navigator";
 import { RedoNotice } from "./redo-notice";
@@ -266,13 +267,13 @@ export default async function StudentTestDetailPage({
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
-            <Link href="/student/dashboard">My courses</Link>
+            <Link href={studentDashboardHref()}>My courses</Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator />
         <BreadcrumbItem className="min-w-0">
           <BreadcrumbLink asChild className="wrap-anywhere">
-            <Link href={`/student/courses/${courseId}`}>
+            <Link href={studentCourseHref(courseId)}>
               {course?.title ?? "Course"}
             </Link>
           </BreadcrumbLink>
@@ -299,10 +300,22 @@ export default async function StudentTestDetailPage({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
+    <div
+      className={`mx-auto flex w-full max-w-5xl flex-col gap-6 p-6 ${
+        startGateMinutes !== null
+          ? "max-md:gap-4 max-md:p-4 max-md:pb-[calc(52px+2rem+env(safe-area-inset-bottom))]"
+          : ""
+      }`}
+    >
       {startGateMinutes !== null ? (
         <>
-          {breadcrumb}
+          <div className="max-md:hidden">{breadcrumb}</div>
+          <Link
+            href={studentDashboardHref()}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground hover:text-foreground md:hidden"
+          >
+            ‹ My courses
+          </Link>
           <StartTestGate
             testId={testId}
             courseId={courseId}
