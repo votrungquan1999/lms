@@ -1,3 +1,4 @@
+import { AnswerCodeText } from "src/components/answer-code-text";
 import { McAnswerChips } from "src/components/mc-answer-chips";
 import { StudentQuestionCard } from "src/components/student-question-card.ui";
 import type { AnnotationEntry } from "src/lib/annotation-service";
@@ -250,9 +251,7 @@ export function TestQuestionsSection({
                       showMissedCorrect={!isPractice && mcRevealOpen}
                     />
                   ) : studentAnswer.type === "free_text" ? (
-                    <p className="whitespace-pre-wrap text-sm">
-                      {studentAnswer.text}
-                    </p>
+                    <AnswerCodeText>{studentAnswer.text}</AnswerCodeText>
                   ) : null}
                 </div>
               )}

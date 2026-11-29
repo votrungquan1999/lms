@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useActionState, useState } from "react";
+import { AnswerCodeText } from "src/components/answer-code-text";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
 import {
   FreeTextAnswerControl,
@@ -246,7 +247,7 @@ function AnswerFormInner(props: AnswerFormProps) {
     return (
       <div className="space-y-3">
         <div className="rounded-md border bg-muted/50 p-3">
-          <p className="whitespace-pre-wrap text-sm">{props.existingAnswer}</p>
+          <AnswerCodeText>{props.existingAnswer}</AnswerCodeText>
         </div>
         {shownReveal}
         <AnswerCardFooter end={flagSlot}>

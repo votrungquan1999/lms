@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { vi } from "vitest";
 import { hardenAiEnvironment } from "./harden-ai-environment";
 
 // jsdom does not implement ResizeObserver. Radix UI primitives (used by shadcn
@@ -26,6 +27,15 @@ if (typeof window !== "undefined" && !window.matchMedia) {
       dispatchEvent: () => false,
     }) as MediaQueryList;
 }
+
+// next/font cannot load under vitest, so the answer box's font module is
+// replaced by one that names the same family.
+vi.mock("src/lib/fonts/answer-mono", () => ({
+  answerMono: {
+    className: "answer-mono",
+    style: { fontFamily: "'JetBrains Mono', monospace" },
+  },
+}));
 
 // Test runs never reach a real AI provider: the environment is hardened and a
 // fetch guard rejects provider hosts.

@@ -151,3 +151,22 @@ describe("Feature: the practice reveal hides while the student edits", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("Feature: a saved written answer shows in the code style", () => {
+  it("shows the saved text in the answer font, keeping indentation and scrolling long lines sideways", () => {
+    render(
+      <AnswerForm
+        testId="test-1"
+        courseId="course-1"
+        schoolId="school-a"
+        questionId="q-1"
+        questionType="free_text"
+        existingAnswer={"def f():\n    return 1"}
+      />,
+    );
+
+    const saved = screen.getByText(/def f\(\):/);
+    expect(saved.style.fontFamily).toContain("JetBrains Mono");
+    expect(saved).toHaveClass("whitespace-pre", "overflow-x-auto");
+  });
+});

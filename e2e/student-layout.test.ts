@@ -7,7 +7,6 @@ import type { TestSubmissionDocument } from "../src/lib/test-submission-service"
 import {
   enroll,
   expectNoPageOverflow,
-  expectNotClipped,
   expectWrapped,
   insertAnswer,
   insertCourse,
@@ -59,7 +58,7 @@ test.describe("Student layout", () => {
     await studentCtx.close();
   });
 
-  test("a 145-character unbroken saved answer never overflows its panel", async ({
+  test("a 145-character unbroken saved answer scrolls inside its own block and never widens the page", async ({
     browser,
   }) => {
     // No hyphens: browsers treat "-" as a soft break point even without a
@@ -96,7 +95,13 @@ test.describe("Student layout", () => {
 
     const panel = page.getByText(unbrokenAddress, { exact: true });
     await expect(panel).toBeVisible();
-    await expectNotClipped(panel);
+    await expect(panel).toHaveCSS("overflow-x", "auto");
+    // The line runs past the block, so the block is what scrolls.
+    const blockScrolls = await panel.evaluate(
+      (el) => el.scrollWidth > el.clientWidth,
+    );
+    expect(blockScrolls).toBe(true);
+    await expectNoPageOverflow(page);
 
     await context.close();
   });

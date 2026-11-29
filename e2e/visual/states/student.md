@@ -26,7 +26,7 @@ identically, so the tour skips the answering steps when it is already there.
 ### Taking a test (seed-test-visible, 3 questions, untouched)
 
 - [T1] student/test-not-started: first open — 0 / 3 answered, all three question types in their empty input form (textarea, radios, checkboxes)
-- [T1] student/free-text-long-typed: a long answer with spaces plus one unbroken 145-char address typed into the textarea — does the fixed 5-row box grow, does the token overflow
+- [T1] student/free-text-long-typed: a long answer with spaces plus one unbroken 145-char address typed into the textarea — does the code box keep its minimum height, does the long token scroll inside the box instead of wrapping or widening the page
 - [T1] student/mc-options-selected: single-select radio picked and two multi-select boxes ticked, nothing saved yet
 - [T1] student/submit-confirm-unanswered: the submit dialog one tap away from a blank submission — "You answered 0 of 3 questions" with all three listed under Not answered
 

@@ -1,5 +1,6 @@
 import { Check, MessageSquare } from "lucide-react";
 import { AnnotationOverlay } from "src/components/annotation-overlay";
+import { AnswerCodeText } from "src/components/answer-code-text";
 import { DiffViewer } from "src/components/diff-viewer";
 import { MarkdownContent } from "src/components/markdown-content";
 import { McAnswerChips } from "src/components/mc-answer-chips";
@@ -170,14 +171,7 @@ export function GradedQuestion({
                 )}
               </div>
             ) : studentAnswer.type === "free_text" ? (
-              <p
-                className={cn(
-                  "whitespace-pre-wrap text-sm",
-                  showCorrectAnswer && "overflow-x-auto font-mono",
-                )}
-              >
-                {studentText}
-              </p>
+              <AnswerCodeText>{studentText}</AnswerCodeText>
             ) : studentAnswer.type === "image" ? (
               <div className="grid gap-3">
                 {(answerImages ?? []).map((photo) => {
@@ -222,9 +216,7 @@ export function GradedQuestion({
             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-green-800 dark:text-green-300">
               Correct answer
             </p>
-            <p className="overflow-x-auto whitespace-pre-wrap font-mono text-sm">
-              {correctAnswerText}
-            </p>
+            <AnswerCodeText>{correctAnswerText}</AnswerCodeText>
           </div>
         )}
       </div>

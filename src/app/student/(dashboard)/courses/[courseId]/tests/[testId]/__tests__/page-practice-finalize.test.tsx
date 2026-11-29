@@ -336,4 +336,29 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
     ).toHaveAttribute("data-state", "missed-correct");
     expect(screen.queryByText("Your Answer:")).toBeNull();
   });
+
+  it("shows the handed-in written answer in the code style", async () => {
+    const { services, course, test, question, student } =
+      await seedPracticeFreeTextFinalizeScenario();
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "def f():\n    return 1" },
+    });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    mockStudentSession(student.id);
+
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    const answer = within(
+      screen.getByText("Your Answer:").closest("div") as HTMLElement,
+    ).getByText(/def f\(\):/);
+    expect(answer.style.fontFamily).toContain("JetBrains Mono");
+    expect(answer).toHaveClass("whitespace-pre");
+  });
 });

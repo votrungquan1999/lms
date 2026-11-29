@@ -322,4 +322,32 @@ describe("Feature: Student test page — practice-mode reveal (free_text)", () =
 
     expect(screen.queryByText(/Practice test: no grades/)).toBeNull();
   });
+
+  it("shows the practice model answer in the code style", async () => {
+    const REFERENCE_ANSWER = "def f():\n    return 1";
+    const { services, course, test, question, student } =
+      await seedPracticeFreeTextScenario({
+        isPractice: true,
+        referenceAnswer: REFERENCE_ANSWER,
+      });
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: REFERENCE_ANSWER },
+    });
+    mockStudentSession(student.id);
+
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    const modelAnswer = within(
+      screen.getByRole("region", { name: "Answer for question 1" }),
+    ).getByText(/def f\(\):/);
+    expect(modelAnswer.style.fontFamily).toContain("JetBrains Mono");
+    expect(modelAnswer).toHaveClass("whitespace-pre");
+  });
 });

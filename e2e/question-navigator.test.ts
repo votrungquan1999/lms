@@ -619,4 +619,84 @@ test.describe("Question navigator", () => {
 
     await context.close();
   });
+
+  test("a written answer types into a monospace code box that scrolls long lines sideways and keeps its indentation", async ({
+    browser,
+  }) => {
+    const ids = await seedTest({ questionCount: 1, answeredOrders: [] });
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 390,
+      height: 844,
+    });
+    const box = page.getByPlaceholder("Type your answer here...");
+    await hydrated(box);
+
+    // The box asks for the code font and keeps spaces, tabs and long lines as typed.
+    const style = await box.evaluate((el) => {
+      const computed = getComputedStyle(el);
+      return {
+        fontFamily: computed.fontFamily,
+        whiteSpace: computed.whiteSpace,
+        tabSize: computed.tabSize,
+        ligatures: computed.fontVariantLigatures,
+        height: el.getBoundingClientRect().height,
+      };
+    });
+    expect(style.fontFamily).toContain("JetBrains Mono");
+    expect(style.whiteSpace).toBe("pre");
+    expect(style.tabSize).toBe("4");
+    expect(style.ligatures).toBe("none");
+    expect(style.height).toBeGreaterThanOrEqual(236);
+
+    // A long line scrolls inside the box; the page never scrolls sideways.
+    await box.fill(`first line\n${"x".repeat(300)}`);
+    const overflow = await box.evaluate((el) => ({
+      boxScrolls: el.scrollWidth > el.clientWidth,
+      pageScrolls:
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+    }));
+    expect(overflow).toEqual({ boxScrolls: true, pageScrolls: false });
+
+    // An indented second line survives the save and a reload (only outer blanks are trimmed).
+    await box.fill("def f():\n    return 1");
+    await page.getByRole("button", { name: "Submit answer" }).click();
+    await expect(
+      page.getByRole("button", { name: "Edit answer" }),
+    ).toBeVisible();
+    await page.reload();
+    await page.getByRole("button", { name: "Edit answer" }).click();
+    await expect(page.getByPlaceholder("Type your answer here...")).toHaveValue(
+      "def f():\n    return 1",
+    );
+
+    await context.close();
+  });
+
+  test("Tab indents in the answer box, Ctrl+Z undoes the indent, and Escape then Tab moves on to Submit answer", async ({
+    browser,
+  }) => {
+    const ids = await seedTest({ questionCount: 1, answeredOrders: [] });
+    const { context, page } = await openAsStudent(browser, ids);
+    const box = page.getByPlaceholder("Type your answer here...");
+    await hydrated(box);
+
+    await box.click();
+    await page.keyboard.type("a");
+    await page.keyboard.press("Tab");
+    await expect(box).toHaveValue("a    ");
+    await expect(box).toBeFocused();
+
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(box).toHaveValue("a");
+
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Tab");
+    await expect(box).toHaveValue("a");
+    await expect(
+      page.getByRole("button", { name: "Submit answer" }),
+    ).toBeFocused();
+
+    await context.close();
+  });
 });

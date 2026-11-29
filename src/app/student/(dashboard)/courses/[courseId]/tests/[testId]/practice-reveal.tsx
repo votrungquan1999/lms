@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { AnswerCodeText } from "src/components/answer-code-text";
 import { DiffViewer } from "src/components/diff-viewer";
+import { answerMono } from "src/lib/fonts/answer-mono";
 import type {
   FreeTextQuestion,
   McOption,
@@ -28,7 +30,7 @@ const OPTION_STYLE: Record<OptionState, string> = {
   "selected-correct":
     "border-green-600 bg-green-50 text-green-900 dark:bg-green-950/40 dark:text-green-100",
   "selected-wrong":
-    "border-red-600 bg-red-50 text-red-900 dark:bg-red-950/40 dark:text-red-100",
+    "border-destructive bg-red-50 text-red-900 dark:bg-red-950/40 dark:text-red-100",
   "missed-correct": "border-dashed border-green-600 text-green-800",
   unselected: "bg-muted/50",
 };
@@ -93,7 +95,7 @@ export function choiceReveal({
               data-state={state}
               className={`flex min-h-[46px] flex-wrap items-center justify-between gap-2 rounded-[10px] border px-3 py-2 text-sm ${OPTION_STYLE[state]}`}
             >
-              <span className="min-w-0 font-mono wrap-anywhere">
+              <span style={answerMono.style} className="min-w-0 wrap-anywhere">
                 {option.text}
               </span>
               {tag && <span className="text-xs font-semibold">{tag}</span>}
@@ -149,7 +151,7 @@ export function writtenReveal({
         ) : (
           <div className="rounded-md border border-green-600 bg-green-50 p-3 text-green-950 dark:bg-green-950/40 dark:text-green-100">
             <p className="mb-1 text-xs font-semibold">Model answer</p>
-            <p className="whitespace-pre-wrap text-sm">{referenceAnswer}</p>
+            <AnswerCodeText>{referenceAnswer}</AnswerCodeText>
           </div>
         ))}
       <ExplanationBox text={explanation} />

@@ -292,3 +292,29 @@ describe("GradedQuestion — image_answer diff guard (D36)", () => {
     expect(diffProps).not.toHaveBeenCalled();
   });
 });
+
+describe("GradedQuestion — written answers in the code style", () => {
+  it("shows the student's answer and the correct answer in the answer font, keeping indentation", () => {
+    render(
+      <GradedQuestion
+        question={freeTextQuestion}
+        studentAnswer={{ type: "free_text", text: "x = 1\n    y = 2" }}
+        grade={{ ...gradeWithoutSolution, solution: "z = 3\n    w = 4" }}
+        isMC={false}
+        options={[]}
+        mode="plain"
+        correctAnswersVisible={true}
+        testStatus={TestStatus.Graded}
+      />,
+    );
+
+    const group = screen.getByRole("group", {
+      name: "Your answer and the correct answer",
+    });
+    for (const text of [/x = 1/, /z = 3/]) {
+      const block = within(group).getByText(text);
+      expect(block.style.fontFamily).toContain("JetBrains Mono");
+      expect(block).toHaveClass("whitespace-pre", "overflow-x-auto");
+    }
+  });
+});
