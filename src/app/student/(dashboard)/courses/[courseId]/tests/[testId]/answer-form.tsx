@@ -10,6 +10,7 @@ import {
 } from "src/components/student-answer-controls.ui";
 import type { StudentOption } from "src/components/student-question-card.ui";
 import { Button } from "src/components/ui/button";
+import { answerMono } from "src/lib/fonts/answer-mono";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type SubmitAnswerState, submitAnswerAction } from "./actions";
 import { AnswerCardFooter } from "./answer-card-footer";
@@ -168,6 +169,8 @@ function AnswerFormInner(props: AnswerFormProps) {
     }
     const result = await submitAnswerAction(_prevState, rawFormData);
     if (result.success) {
+      // The saved photos live on the server; the next edit starts empty.
+      if (isImage) imageActions.reset();
       setIsEditing(false);
     }
     return result;
@@ -199,7 +202,8 @@ function AnswerFormInner(props: AnswerFormProps) {
                     }`}
                   />
                   <span
-                    className={`min-w-0 font-mono wrap-anywhere ${picked ? "font-bold" : ""}`}
+                    style={answerMono.style}
+                    className={`min-w-0 wrap-anywhere ${picked ? "font-bold" : ""}`}
                   >
                     {opt.text}
                   </span>
@@ -289,16 +293,20 @@ function AnswerFormInner(props: AnswerFormProps) {
           onChange={setSelectedIds}
         />
       ) : isImage ? (
-        <ImageAnswerControl
-          questionId={questionId}
-          photos={imagePicker.selectedFiles.map((selected) => ({
-            id: selected.id,
-            name: selected.file.name,
-          }))}
-          error={imagePicker.validationError}
-          onAddFiles={imageActions.addFiles}
-          onRemoveFile={imageActions.removeFile}
-        />
+        <>
+          {props.existingImageCount > 0 && (
+            <p className="text-sm text-muted-foreground">
+              These photos replace the {props.existingImageCount} you submitted
+            </p>
+          )}
+          <ImageAnswerControl
+            questionId={questionId}
+            photos={imagePicker.selectedFiles}
+            error={imagePicker.validationError}
+            onAddFiles={imageActions.addFiles}
+            onRemoveFile={imageActions.removeFile}
+          />
+        </>
       ) : (
         <FreeTextAnswerControl value={text} onChange={setText} />
       )}
@@ -327,6 +335,7 @@ function AnswerFormInner(props: AnswerFormProps) {
               // the answer on screen equals the saved one.
               if (isMC) setSelectedIds(props.existingSelectedIds);
               if (isFreeText) setText(props.existingAnswer);
+              if (isImage) imageActions.reset();
               setIsEditing(false);
             }}
           >

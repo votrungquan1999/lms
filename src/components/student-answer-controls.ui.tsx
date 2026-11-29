@@ -1,10 +1,14 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { Camera, ImagePlus, X } from "lucide-react";
+import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
 import type { StudentOption } from "src/components/student-question-card.ui";
 import { Button } from "src/components/ui/button";
-import { Input } from "src/components/ui/input";
 import { Textarea } from "src/components/ui/textarea";
+import {
+  MAX_ANSWER_IMAGE_SIZE_BYTES,
+  MAX_ANSWER_IMAGES,
+} from "src/lib/answer-photo-rules";
 import { answerMono } from "src/lib/fonts/answer-mono";
 
 /**
@@ -66,7 +70,10 @@ export function McAnswerControls({
                 }}
                 className="shrink-0"
               />
-              <span className="min-w-0 font-mono text-sm wrap-anywhere">
+              <span
+                style={answerMono.style}
+                className="min-w-0 text-sm wrap-anywhere"
+              >
                 {opt.text}
               </span>
             </label>
@@ -223,13 +230,67 @@ export function FreeTextAnswerControl({
 /** A photo the student picked, identified so it can be removed again. */
 export interface PickedPhoto {
   id: string;
-  name: string;
+  file: File;
+}
+
+const PHOTO_TYPES = "image/png,image/jpeg,image/webp";
+const PICKER_LABEL_CLASS =
+  "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-md border bg-background px-4 text-sm font-medium hover:bg-muted/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring";
+
+/**
+ * One picked photo as a thumbnail with its name and a remove button. The blob
+ * URL lives only as long as the thumbnail does.
+ * @param photo - The picked photo.
+ * @param position - 1-based place in the list, used in the remove button's name.
+ * @param onRemove - Called with the photo's id.
+ */
+function PhotoThumbnail({
+  photo,
+  position,
+  onRemove,
+}: {
+  photo: PickedPhoto;
+  position: number;
+  onRemove: (id: string) => void;
+}) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    const blobUrl = URL.createObjectURL(photo.file);
+    setUrl(blobUrl);
+    return () => URL.revokeObjectURL(blobUrl);
+  }, [photo.file]);
+
+  return (
+    <li className="relative min-w-0">
+      {url && (
+        // biome-ignore lint/performance/noImgElement: a local blob URL has nothing for next/image to optimise
+        <img
+          src={url}
+          alt={photo.file.name}
+          className="h-[196px] w-full rounded-lg border object-cover"
+        />
+      )}
+      <Button
+        type="button"
+        variant="secondary"
+        aria-label={`Remove photo ${position}`}
+        className="absolute top-1 right-1 size-11"
+        onClick={() => onRemove(photo.id)}
+      >
+        <X aria-hidden />
+      </Button>
+      <p className="mt-1 truncate text-xs text-muted-foreground">
+        {photo.file.name}
+      </p>
+    </li>
+  );
 }
 
 /**
- * Photo picker for an image-answer question. Controlled: the caller owns the
- * picked files and any validation message.
- * @param questionId - Scopes the input id so several photo questions can share a page.
+ * Photo pickers for an image-answer question: "Take photo" opens the camera
+ * (phone widths only) and "Choose photo" opens the gallery or file picker.
+ * Controlled: the caller owns the picked files and any validation message.
+ * @param questionId - Scopes the input ids so several photo questions can share a page.
  * @param photos - The photos picked so far.
  * @param error - Validation message to show, if any.
  * @param onAddFiles - Called with the files the student just chose.
@@ -248,44 +309,67 @@ export function ImageAnswerControl({
   onAddFiles: (files: File[]) => void;
   onRemoveFile: (id: string) => void;
 }) {
-  const inputId = `answer-photos-${questionId}`;
+  // The input is cleared so picking the same file twice still fires a change.
+  const pick = (event: ChangeEvent<HTMLInputElement>) => {
+    onAddFiles(Array.from(event.target.files ?? []));
+    event.target.value = "";
+  };
   return (
-    <div className="space-y-2">
-      <label htmlFor={inputId} className="text-sm font-medium">
-        Your photos
-      </label>
-      <Input
-        id={inputId}
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        multiple
-        onChange={(event) => {
-          onAddFiles(Array.from(event.target.files ?? []));
-          event.target.value = "";
-        }}
-      />
-      {photos.length > 0 && (
-        <ul className="grid gap-1" aria-label="Selected photos">
-          {photos.map((photo) => (
-            <li
-              key={photo.id}
-              className="flex items-center justify-between gap-2 text-sm"
-            >
-              <span>{photo.name}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`Remove ${photo.name}`}
-                onClick={() => onRemoveFile(photo.id)}
-              >
-                Remove
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="space-y-3">
+      <div className="grid gap-2 md:flex">
+        <label
+          htmlFor={`answer-photo-camera-${questionId}`}
+          className={`${PICKER_LABEL_CLASS} md:hidden`}
+        >
+          <Camera aria-hidden className="size-5" />
+          Take photo
+          <input
+            id={`answer-photo-camera-${questionId}`}
+            type="file"
+            accept={PHOTO_TYPES}
+            capture="environment"
+            className="sr-only"
+            onChange={pick}
+          />
+        </label>
+        <label
+          htmlFor={`answer-photos-${questionId}`}
+          className={PICKER_LABEL_CLASS}
+        >
+          <ImagePlus aria-hidden className="size-5" />
+          Choose photo
+          <input
+            id={`answer-photos-${questionId}`}
+            type="file"
+            accept={PHOTO_TYPES}
+            multiple
+            className="sr-only"
+            onChange={pick}
+          />
+        </label>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Up to {MAX_ANSWER_IMAGES} photos. PNG, JPEG or WebP,{" "}
+        {MAX_ANSWER_IMAGE_SIZE_BYTES / (1024 * 1024)} MB each.
+      </p>
       {error && <p className="text-sm text-destructive">{error}</p>}
+      {photos.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-sm font-medium">
+            Your photos · {photos.length} of {MAX_ANSWER_IMAGES}
+          </p>
+          <ul aria-label="Your photos" className="grid grid-cols-2 gap-2">
+            {photos.map((photo, index) => (
+              <PhotoThumbnail
+                key={photo.id}
+                photo={photo}
+                position={index + 1}
+                onRemove={onRemoveFile}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

@@ -75,6 +75,7 @@ function answerImagePickerReducer(
 interface AnswerImagePickerContextValue extends AnswerImagePickerState {
   addFiles: (files: File[]) => void;
   removeFile: (id: string) => void;
+  reset: () => void;
   uploadSelectedFiles: () => Promise<string[]>;
 }
 
@@ -152,6 +153,7 @@ export function AnswerImagePickerProvider({
     ...state,
     addFiles,
     removeFile: (id) => dispatch({ type: "REMOVE_FILE", id }),
+    reset: () => dispatch({ type: "RESET" }),
     uploadSelectedFiles,
   };
 
@@ -186,6 +188,7 @@ export function useAnswerImagePickerState(): AnswerImagePickerState {
 export function useAnswerImagePickerActions(): {
   addFiles: (files: File[]) => void;
   removeFile: (id: string) => void;
+  reset: () => void;
   uploadSelectedFiles: () => Promise<string[]>;
 } {
   const value = useContext(AnswerImagePickerContext);
@@ -197,6 +200,7 @@ export function useAnswerImagePickerActions(): {
   return {
     addFiles: value.addFiles,
     removeFile: value.removeFile,
+    reset: value.reset,
     uploadSelectedFiles: value.uploadSelectedFiles,
   };
 }

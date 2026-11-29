@@ -132,6 +132,9 @@ describe("Feature: a student sees unanswered questions", () => {
 
     // Image answer: photo picker
     const image = within(cardOf("Question 4: Show your work"));
-    expect(image.getByLabelText("Your photos")).toHaveAttribute("type", "file");
+    expect(image.getByLabelText("Choose photo")).toHaveAttribute(
+      "type",
+      "file",
+    );
   });
 });

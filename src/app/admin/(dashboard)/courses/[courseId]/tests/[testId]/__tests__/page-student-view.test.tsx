@@ -136,7 +136,7 @@ describe("Feature: test page Student view", () => {
     expect(
       student.getByRole("checkbox", { name: "Three" }),
     ).toBeInTheDocument();
-    expect(student.getByLabelText("Your photos")).toBeInTheDocument();
+    expect(student.getByLabelText("Choose photo")).toBeInTheDocument();
     // No answer key, no teacher chrome
     expect(student.queryByText(/\(correct\)/i)).not.toBeInTheDocument();
     expect(student.queryByText(/SECRET-/)).not.toBeInTheDocument();
@@ -171,11 +171,11 @@ describe("Feature: test page Student view", () => {
     const student = await openStudentViewOfSavedQuestions();
 
     await userEvent.upload(
-      student.getByLabelText("Your photos"),
+      student.getByLabelText("Choose photo"),
       new File(["png"], "my-work.png", { type: "image/png" }),
     );
 
-    const picked = student.getByRole("list", { name: "Selected photos" });
+    const picked = student.getByRole("list", { name: "Your photos" });
     expect(within(picked).getByText("my-work.png")).toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
   });

@@ -137,12 +137,23 @@ test.describe("Image-answer + annotation flow", () => {
       .getByRole("link", { name: TEST_TITLE_RE })
       .click();
 
+    // The camera picker is for phone widths only and asks for the back camera.
+    const takePhoto = page.locator("label", { hasText: "Take photo" });
+    await expect(takePhoto).toBeHidden();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(takePhoto).toBeVisible();
+    await expect(takePhoto.locator("input")).toHaveAttribute(
+      "capture",
+      "environment",
+    );
+    await page.setViewportSize({ width: 1280, height: 720 });
+
     // Upload a photo and submit. On success `AnswerForm` flips straight to its
     // read-only view in the same render, so the transient success message
     // never actually mounts — assert the settled state instead ("Edit
     // Answer"), the same signal every other answer-submit test in this suite
     // uses.
-    await page.getByLabel("Your photos").setInputFiles(photoPath);
+    await page.getByLabel("Choose photo").setInputFiles(photoPath);
     await page.getByRole("button", { name: "Submit Answer" }).click();
     await expect(page.getByRole("button", { name: "Edit Answer" })).toBeVisible(
       { timeout: 10000 },

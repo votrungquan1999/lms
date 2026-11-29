@@ -158,7 +158,7 @@ describe("Feature: Submit answer is disabled until there is something to submit"
 
     // When the student picks a photo
     const photo = new File(["x"], "work.png", { type: "image/png" });
-    await user.upload(screen.getByLabelText("Your photos"), photo);
+    await user.upload(screen.getByLabelText("Choose photo"), photo);
 
     // Then Submit answer becomes enabled
     expect(screen.getByRole("button", { name: "Submit answer" })).toBeEnabled();

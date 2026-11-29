@@ -72,7 +72,7 @@ function TryAnswerControls({ question }: { question: StudentCardQuestion }) {
             ...prev,
             ...accepted.map((file) => ({
               id: crypto.randomUUID(),
-              name: file.name,
+              file,
             })),
           ]);
           setPhotoError(error);

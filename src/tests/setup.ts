@@ -28,6 +28,13 @@ if (typeof window !== "undefined" && !window.matchMedia) {
     }) as MediaQueryList;
 }
 
+// jsdom has no blob URLs; photo thumbnails create one per picked file.
+if (typeof URL.createObjectURL === "undefined") {
+  URL.createObjectURL = (blob: Blob | MediaSource) =>
+    `blob:test/${blob instanceof File ? blob.name : "media"}`;
+  URL.revokeObjectURL = () => {};
+}
+
 // next/font cannot load under vitest, so the answer box's font module is
 // replaced by one that names the same family.
 vi.mock("src/lib/fonts/answer-mono", () => ({

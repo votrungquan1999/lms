@@ -36,12 +36,12 @@ describe("Feature: Student view photo picker follows the student's photo rules",
     render(<StudentViewList questions={[photoQuestion("q1", 1)]} />);
 
     await user.upload(
-      screen.getByLabelText("Your photos"),
+      screen.getByLabelText("Choose photo"),
       fileOf("scan.pdf", "application/pdf"),
     );
 
     expect(screen.getByText("Unsupported image type")).toBeVisible();
-    expect(screen.queryByRole("list", { name: "Selected photos" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Your photos" })).toBeNull();
   });
 
   it("rejects a photo over 10 MB", async () => {
@@ -49,14 +49,14 @@ describe("Feature: Student view photo picker follows the student's photo rules",
     render(<StudentViewList questions={[photoQuestion("q1", 1)]} />);
 
     await user.upload(
-      screen.getByLabelText("Your photos"),
+      screen.getByLabelText("Choose photo"),
       fileOf("huge.png", "image/png", 11 * MB),
     );
 
     expect(
       screen.getByText("Each photo must be 10 MB or smaller"),
     ).toBeVisible();
-    expect(screen.queryByRole("list", { name: "Selected photos" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Your photos" })).toBeNull();
   });
 
   it("accepts a photo of exactly 10 MB", async () => {
@@ -64,32 +64,32 @@ describe("Feature: Student view photo picker follows the student's photo rules",
     render(<StudentViewList questions={[photoQuestion("q1", 1)]} />);
 
     await user.upload(
-      screen.getByLabelText("Your photos"),
+      screen.getByLabelText("Choose photo"),
       fileOf("limit.png", "image/png", 10 * MB),
     );
 
     expect(
       screen.queryByText("Each photo must be 10 MB or smaller"),
     ).toBeNull();
-    expect(screen.getByRole("list", { name: "Selected photos" })).toBeVisible();
+    expect(screen.getByRole("list", { name: "Your photos" })).toBeVisible();
   });
 
   it("rejects a fourth photo and keeps the first three", async () => {
     const user = setup();
     render(<StudentViewList questions={[photoQuestion("q1", 1)]} />);
 
-    await user.upload(screen.getByLabelText("Your photos"), [
+    await user.upload(screen.getByLabelText("Choose photo"), [
       fileOf("a.png", "image/png"),
       fileOf("b.png", "image/png"),
       fileOf("c.png", "image/png"),
     ]);
     await user.upload(
-      screen.getByLabelText("Your photos"),
+      screen.getByLabelText("Choose photo"),
       fileOf("d.png", "image/png"),
     );
 
     expect(screen.getByText("You can attach at most 3 photos")).toBeVisible();
-    const list = within(screen.getByRole("list", { name: "Selected photos" }));
+    const list = within(screen.getByRole("list", { name: "Your photos" }));
     expect(list.getAllByRole("listitem")).toHaveLength(3);
     expect(list.queryByText("d.png")).toBeNull();
   });
@@ -98,12 +98,12 @@ describe("Feature: Student view photo picker follows the student's photo rules",
     const user = setup();
     render(<StudentViewList questions={[photoQuestion("q1", 1)]} />);
     await user.upload(
-      screen.getByLabelText("Your photos"),
+      screen.getByLabelText("Choose photo"),
       fileOf("scan.pdf", "application/pdf"),
     );
 
     await user.upload(
-      screen.getByLabelText("Your photos"),
+      screen.getByLabelText("Choose photo"),
       fileOf("ok.png", "image/png"),
     );
 
@@ -114,18 +114,18 @@ describe("Feature: Student view photo picker follows the student's photo rules",
   it("clears the message when a photo is removed", async () => {
     const user = userEvent.setup({ applyAccept: false });
     render(<StudentViewList questions={[photoQuestion("q1", 1)]} />);
-    await user.upload(screen.getByLabelText("Your photos"), [
+    await user.upload(screen.getByLabelText("Choose photo"), [
       fileOf("a.png", "image/png"),
       fileOf("b.png", "image/png"),
       fileOf("c.png", "image/png"),
     ]);
     await user.upload(
-      screen.getByLabelText("Your photos"),
+      screen.getByLabelText("Choose photo"),
       fileOf("d.png", "image/png"),
     );
     expect(screen.getByText("You can attach at most 3 photos")).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Remove a.png" }));
+    await user.click(screen.getByRole("button", { name: "Remove photo 1" }));
 
     expect(screen.queryByText("You can attach at most 3 photos")).toBeNull();
   });
@@ -139,7 +139,7 @@ describe("Feature: several photo questions on one Student view screen", () => {
       />,
     );
 
-    const inputs = screen.getAllByLabelText("Your photos");
+    const inputs = screen.getAllByLabelText("Choose photo");
     expect(inputs).toHaveLength(2);
     expect(new Set(inputs.map((input) => input.id)).size).toBe(2);
   });
@@ -153,13 +153,13 @@ describe("Feature: several photo questions on one Student view screen", () => {
     );
 
     await user.upload(
-      screen.getAllByLabelText("Your photos")[1],
+      screen.getAllByLabelText("Choose photo")[1],
       fileOf("second.png", "image/png"),
     );
 
-    expect(
-      screen.getAllByRole("list", { name: "Selected photos" }),
-    ).toHaveLength(1);
+    expect(screen.getAllByRole("list", { name: "Your photos" })).toHaveLength(
+      1,
+    );
     expect(screen.getByText("second.png")).toBeVisible();
   });
 });
