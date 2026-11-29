@@ -48,9 +48,9 @@ const DRILL_DESCRIPTION =
   "Scratch timed test owned by the student visual tour — safe to delete.";
 /**
  * Long enough that the deadline (server clock + this) still lands past the
- * frozen browser clock (2026-09-23T10:00:00Z), so the countdown renders a live
- * value instead of a flat 00:00. The number it shows is (deadline − frozen
- * clock), not a real remaining time — see states/student.md.
+ * frozen browser clock (today's date at the configured time of day), so the
+ * countdown renders a live value instead of a flat 00:00. The number it shows is
+ * (deadline − frozen clock), not a real remaining time — see states/student.md.
  */
 const DRILL_MINUTES = 1500;
 
@@ -132,7 +132,7 @@ test.describe.configure({ mode: "serial" });
 
 // Must run before any page.goto(): a clock frozen after load shows nonsense timers.
 test.beforeEach(async ({ page }) => {
-  await prepareVisualPage(page);
+  await prepareVisualPage(page, { nearRealDate: true });
 });
 
 /**

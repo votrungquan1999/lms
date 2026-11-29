@@ -212,15 +212,30 @@ const preparedPages = new WeakSet<Page>();
  * Call before the first navigation. The clock must exist before the app's first
  * script runs; freezing it later leaves timestamps from two different timelines.
  */
-export async function prepareVisualPage(page: Page): Promise<void> {
+export async function prepareVisualPage(
+  page: Page,
+  options: { nearRealDate?: boolean } = {},
+): Promise<void> {
   // A fake clock in ordinary e2e runs could break tests that depend on real time.
   if (!isVisualRun()) return;
   preparedPages.add(page);
   const config = await loadConfig();
   if (config.stabilize?.freezeClockAt) {
-    await page.clock.install({
-      time: new Date(config.stabilize.freezeClockAt),
-    });
+    const configured = new Date(config.stabilize.freezeClockAt);
+    // A timer delay above 2^31-1 ms makes the fake clock fire it at once, so a
+    // tour with a server-stamped deadline needs a frozen date within a day of the
+    // real one. It keeps the configured time of day.
+    const frozen = options.nearRealDate
+      ? new Date(
+          new Date().setUTCHours(
+            configured.getUTCHours(),
+            configured.getUTCMinutes(),
+            configured.getUTCSeconds(),
+            configured.getUTCMilliseconds(),
+          ),
+        )
+      : configured;
+    await page.clock.install({ time: frozen });
   }
 }
 
