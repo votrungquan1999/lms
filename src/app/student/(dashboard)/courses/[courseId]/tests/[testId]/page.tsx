@@ -44,7 +44,7 @@ import { RedoNotice } from "./redo-notice";
 import { StartTestGate } from "./start-test-gate";
 import { SubmittedNotice } from "./submitted-notice";
 import { TestQuestionsSection } from "./test-questions-section";
-import { TestTakingProvider } from "./test-taking.state";
+import { ClearFlagsOnMount, TestTakingProvider } from "./test-taking.state";
 
 export const metadata = {
   title: "Test — LMS",
@@ -344,7 +344,13 @@ export default async function StudentTestDetailPage({
           />
         </>
       ) : (
-        <TestTakingProvider questionIds={questions.map((q) => q.id)}>
+        <TestTakingProvider
+          studentId={session.studentId}
+          testId={testId}
+          questionIds={questions.map((q) => q.id)}
+        >
+          {/* Flags are only for answering: a handed-in test with no redo open drops them. */}
+          {!canAnswer && <ClearFlagsOnMount />}
           <PageHeader
             breadcrumb={breadcrumb}
             title={test.title}
