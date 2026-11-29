@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -37,6 +37,15 @@ function renderBar(schools = [alpha]) {
 beforeEach(() => {
   pathname = "/student/dashboard";
   vi.clearAllMocks();
+  Object.defineProperty(window, "matchMedia", {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  });
 });
 
 /**
@@ -73,10 +82,24 @@ describe("Feature: the student top bar", () => {
     else expect(link).not.toHaveAttribute("aria-current");
   });
 
+  it("draws initials without the @ for a student shown by username", () => {
+    render(
+      <StudentTopBar
+        name="@olive"
+        username="olive"
+        school={alpha}
+        schools={[alpha]}
+      />,
+    );
+
+    expect(screen.getAllByText("O").length).toBeGreaterThan(0);
+    expect(screen.queryByText("@", { exact: true })).toBeNull();
+  });
+
   it("offers no school list to a one-school student", async () => {
     renderBar([alpha]);
 
-    await userEvent.click(screen.getByRole("button", { name: /Kid Nguyen/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Kid Nguyen/ }));
 
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByText("@kid")).toBeInTheDocument();
@@ -87,7 +110,7 @@ describe("Feature: the student top bar", () => {
   it("posts the picked school when a two-school student switches", async () => {
     renderBar([alpha, beta]);
 
-    await userEvent.click(screen.getByRole("button", { name: /Kid Nguyen/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Kid Nguyen/ }));
     await userEvent.click(
       await screen.findByRole("menuitemradio", { name: "Beta School" }),
     );
@@ -100,12 +123,94 @@ describe("Feature: the student top bar", () => {
   it("signs out and lands on the student sign-in page", async () => {
     renderBar();
 
-    await userEvent.click(screen.getByRole("button", { name: /Kid Nguyen/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Kid Nguyen/ }));
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Sign out" }),
     );
 
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith("/student/login");
+  });
+
+  describe("on a phone", () => {
+    async function openSheet() {
+      await userEvent.click(
+        screen.getByRole("button", { name: "Menu, signed in as Kid Nguyen" }),
+      );
+      return screen.findByRole("dialog");
+    }
+
+    it("opens a sheet naming the student with My courses, Your name and Sign out, and no school list for one school", async () => {
+      renderBar([alpha]);
+
+      const sheet = await openSheet();
+
+      expect(sheet).toHaveTextContent("Kid Nguyen");
+      expect(sheet).toHaveTextContent("@kid · Alpha School");
+      expect(
+        within(sheet).getByRole("link", { name: "My courses" }),
+      ).toHaveAttribute("aria-current", "page");
+      expect(
+        within(sheet).getByRole("link", { name: "Your name" }),
+      ).toHaveAttribute("href", "/student/profile");
+      expect(
+        within(sheet).getByRole("button", { name: "Sign out" }),
+      ).toBeInTheDocument();
+      expect(
+        within(sheet).queryByText("Switch school"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("lists both schools with the active one marked and posts the picked school, closing the sheet", async () => {
+      renderBar([alpha, beta]);
+
+      const sheet = await openSheet();
+      expect(
+        within(sheet).getByRole("button", { name: "Alpha School" }),
+      ).toHaveAttribute("aria-current", "true");
+      await userEvent.click(
+        within(sheet).getByRole("button", { name: "Beta School" }),
+      );
+
+      expect(switchSchoolAction).toHaveBeenCalledTimes(1);
+      const posted = switchSchoolAction.mock.calls[0][0] as FormData;
+      expect(posted.get("schoolId")).toBe("school-b");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("signs out from the sheet and lands on the student sign-in page", async () => {
+      renderBar();
+
+      const sheet = await openSheet();
+      await userEvent.click(
+        within(sheet).getByRole("button", { name: "Sign out" }),
+      );
+
+      expect(signOut).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledWith("/student/login");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("closes the sheet when the window widens to 768px", async () => {
+      let width = 390;
+      const listeners = new Set<() => void>();
+      window.matchMedia = vi.fn((query: string) => ({
+        matches: width >= Number(/min-width: (\d+)px/.exec(query)?.[1]),
+        media: query,
+        addEventListener: (_: string, listener: () => void) =>
+          listeners.add(listener),
+        removeEventListener: (_: string, listener: () => void) =>
+          listeners.delete(listener),
+      })) as unknown as typeof window.matchMedia;
+      renderBar();
+      await openSheet();
+
+      width = 768;
+      act(() => {
+        for (const listener of listeners) listener();
+      });
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 });

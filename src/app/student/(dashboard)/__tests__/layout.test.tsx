@@ -94,7 +94,7 @@ describe("Feature: the student top bar holds the name menu", () => {
     // When the layout renders and the student opens the name menu
     render(await StudentDashboardLayout({ children: <div>Content</div> }));
     const bar = screen.getByRole("banner");
-    const nameButton = within(bar).getByRole("button", { name: /Kid Nguyen/ });
+    const nameButton = within(bar).getByRole("button", { name: /^Kid Nguyen/ });
     expect(nameButton).toHaveTextContent("Beta School");
     await userEvent.click(nameButton);
 
@@ -138,7 +138,7 @@ describe("Feature: the student top bar holds the name menu", () => {
     render(await StudentDashboardLayout({ children: <div>Content</div> }));
 
     const bar = screen.getByRole("banner");
-    expect(within(bar).getByRole("button", { name: /Kiddo/ })).toBeVisible();
+    expect(within(bar).getByRole("button", { name: /^Kiddo/ })).toBeVisible();
     expect(within(bar).queryByText("Kid Nguyen")).not.toBeInTheDocument();
   });
 });

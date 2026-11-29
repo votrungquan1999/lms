@@ -1,6 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { ScreenSize, useScreenSize } from "src/hooks/use-screen-size";
 import type { UserSchool } from "src/lib/school-service";
 import {
   isMyCoursesCurrent,
@@ -22,6 +24,11 @@ export function StudentTopBar({
 }) {
   const pathname = usePathname();
   const { switchSchool, signOut } = useStudentMenuActions(school?.id);
+  const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
+  const isPhone = useScreenSize() === ScreenSize.Phone;
+
+  // The sheet belongs to the phone layout, so widening past it closes it.
+  if (phoneMenuOpen && !isPhone) setPhoneMenuOpen(false);
 
   return (
     <StudentTopBarUi
@@ -30,8 +37,17 @@ export function StudentTopBar({
       school={school}
       schools={schools}
       myCoursesCurrent={isMyCoursesCurrent(pathname)}
-      onSwitchSchool={switchSchool}
-      onSignOut={signOut}
+      phoneMenuOpen={phoneMenuOpen}
+      onPhoneMenuOpenChange={setPhoneMenuOpen}
+      // The switch and the sign-out redirect inside this same layout, so the sheet closes itself first
+      onSwitchSchool={(schoolId) => {
+        setPhoneMenuOpen(false);
+        switchSchool(schoolId);
+      }}
+      onSignOut={() => {
+        setPhoneMenuOpen(false);
+        return signOut();
+      }}
     />
   );
 }

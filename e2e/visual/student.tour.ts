@@ -199,6 +199,16 @@ test("student: name menu open in the top bar", async ({ page }) => {
   await snap(page, "student/name-menu-open", { sources: SHELL_SOURCES });
 });
 
+test("student: phone menu sheet open", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/student/dashboard");
+  const menuButton = page.getByRole("button", { name: /^Menu, signed in as/ });
+  await hydrated(menuButton);
+  await menuButton.click();
+  await expect(page.getByRole("dialog")).toContainText("Sign out");
+  await snap(page, "student/phone-menu-sheet", { sources: SHELL_SOURCES });
+});
+
 test("student: the Your name page", async ({ page }) => {
   await page.goto("/student/profile");
   await expect(

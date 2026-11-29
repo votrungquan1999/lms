@@ -14,6 +14,7 @@ identically, so the tour skips the answering steps when it is already there.
 
 - [T1] student/dashboard-one-course: one enrolled course, the four summary tiles, graded-progress bar
 - [T1] student/name-menu-open: the top bar's name menu open on the dashboard — @username, "Your name" and "Sign out"; the "Switch school" list shows only for a student in 2+ schools, which the seeded student is not
+- [T1] student/phone-menu-sheet: at 390x844 (own `390x844` folder) the phone top bar's menu button open — the bottom sheet with the name, @username and school, My courses, Your name and Sign out; the Switch school list shows only for a student in 2+ schools, which the seeded student is not
 - [T1] student/profile: the Your name page — name field pre-filled with the name teachers see, read-only username, how the student signs in, the "Your teacher sees" preview, Save and Cancel
 - [T1] student/course-tests-list: course detail listing its tests with per-test status badges (includes the long-title scratch test the `tests` tour leaves behind)
 

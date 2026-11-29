@@ -3,16 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { authClient } from "src/lib/auth-client";
+import { studentDashboardHref, studentResultsHref } from "./href";
 import { switchSchoolAction } from "./switch-school-actions";
-
-export const MY_COURSES_HREF = "/student/dashboard";
-export const YOUR_NAME_HREF = "/student/profile";
 
 /** The pages where "My courses" is the current place: home, All results and one course page (not its tests). */
 export function isMyCoursesCurrent(pathname: string): boolean {
   return (
-    pathname === MY_COURSES_HREF ||
-    pathname === "/student/results" ||
+    pathname === studentDashboardHref() ||
+    pathname === studentResultsHref() ||
     /^\/student\/courses\/[^/]+$/.test(pathname)
   );
 }
