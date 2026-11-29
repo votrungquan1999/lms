@@ -39,6 +39,7 @@ import { PageHeader } from "../../../../_ui/page-header.ui";
 import { StatusBadge } from "../../../../_ui/status-badge.ui";
 import { studentCourseHref, studentDashboardHref } from "../../../../href";
 import { TestCountdown } from "./countdown.state";
+import { PracticeNotice } from "./practice-notice";
 import { QuestionNavigator } from "./question-navigator";
 import { RedoNotice } from "./redo-notice";
 import { StartTestGate } from "./start-test-gate";
@@ -180,9 +181,10 @@ export default async function StudentTestDetailPage({
   // Student can answer if test is not submitted OR if there's an active redo request
   const canAnswer = !isSubmitted || !!activeRedoRequest;
 
-  // Scrub the authored referenceAnswer/explanation off any free_text question
-  // whose reveal gate is closed, before it reaches any client component —
-  // mirrors the MC isCorrect/safeOptions scrub in test-questions-section.tsx.
+  // Scrub the authored referenceAnswer/explanation off any written question,
+  // and the explanation off any choice question, whose reveal gate is closed,
+  // before it reaches any client component — mirrors the MC
+  // isCorrect/safeOptions scrub in test-questions-section.tsx.
   // Bare `correctAnswersVisible` alone would leak the model answer before the
   // student even submits — it defaults to true from test creation. Three
   // paths open it:
@@ -199,16 +201,19 @@ export default async function StudentTestDetailPage({
     gradesVisible &&
     correctAnswersVisible;
   const revealedQuestions = questions.map((q) => {
-    if (q.type !== "free_text") return q;
+    if (q.type === "image_answer") return q;
     if (
       practiceRevealOpen(q) ||
       (hasGrade(q) && !canAnswer && correctAnswersVisible)
     ) {
       return q;
     }
-    return blankExplanationOpen(q)
-      ? { ...q, referenceAnswer: undefined }
-      : { ...q, referenceAnswer: undefined, explanation: undefined };
+    if (blankExplanationOpen(q)) {
+      return q.type === "free_text" ? { ...q, referenceAnswer: undefined } : q;
+    }
+    return q.type === "free_text"
+      ? { ...q, referenceAnswer: undefined, explanation: undefined }
+      : { ...q, explanation: undefined };
   });
 
   // Mint photo URLs for image answers whose grade is revealed, plus the
@@ -439,6 +444,9 @@ export default async function StudentTestDetailPage({
               deadlineMs={countdownDeadlineMs}
               isPractice={test.isPractice}
             />
+          )}
+          {test.isPractice && canAnswer && questions.length > 0 && (
+            <PracticeNotice />
           )}
           <TestQuestionsSection
             testId={testId}

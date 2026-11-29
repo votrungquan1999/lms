@@ -17,6 +17,27 @@ const mockGetSession = vi.fn();
 const mockRequireStudentSession = vi.fn();
 // What the server hands the client answer form, as a client bundle would receive it.
 const formOptions: StudentOption[][] = [];
+const formReveals: {
+  questionId: string;
+  hasReveal: boolean;
+  keys: string[];
+}[] = [];
+
+/** Every prop key reachable in a value, walking into React elements' props. */
+function collectKeys(value: unknown, keys: Set<string>) {
+  if (Array.isArray(value)) {
+    for (const item of value) collectKeys(item, keys);
+    return;
+  }
+  if (typeof value !== "object" || value === null) return;
+  const node = value as Record<string, unknown>;
+  const children = "$$typeof" in node ? node.props : node;
+  if (typeof children !== "object" || children === null) return;
+  for (const [key, inner] of Object.entries(children)) {
+    keys.add(key);
+    collectKeys(inner, keys);
+  }
+}
 
 vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
 vi.mock("next/navigation", () => ({
@@ -43,10 +64,21 @@ vi.mock("src/lib/auth-singleton", () => ({
   }),
 }));
 vi.mock("../answer-form", () => ({
-  AnswerForm: ({ options }: { options?: StudentOption[] }) => {
-    if (options) {
-      formOptions.push(JSON.parse(JSON.stringify(options)));
+  AnswerForm: (props: {
+    questionId: string;
+    options?: StudentOption[];
+    reveal?: unknown;
+  }) => {
+    if (props.options) {
+      formOptions.push(JSON.parse(JSON.stringify(props.options)));
     }
+    const keys = new Set<string>();
+    collectKeys(props, keys);
+    formReveals.push({
+      questionId: props.questionId,
+      hasReveal: props.reveal !== undefined,
+      keys: [...keys],
+    });
     return null;
   },
 }));
@@ -61,6 +93,7 @@ describe("Feature: Student test page — unanswered answer key", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     formOptions.length = 0;
+    formReveals.length = 0;
     await setupTestDb();
   });
 
@@ -160,5 +193,70 @@ describe("Feature: Student test page — unanswered answer key", () => {
       ["id", "text"],
       ["id", "text"],
     ]);
+  });
+  it("hands the revealed question a ready view with no answer key and its unanswered sibling no reveal, in a practice test", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+      isPractice: true,
+    });
+    const addQuestion = (title: string) =>
+      services.questionService.addQuestion(test.id, {
+        title,
+        content: "Pick one",
+        createdBy: "admin",
+        type: "single_select",
+        explanation: `${title} explained`,
+        options: [
+          { text: `${title} right`, isCorrect: true },
+          { text: `${title} wrong`, isCorrect: false },
+        ],
+      });
+    const revealed = await addQuestion("Q1");
+    const unrevealed = await addQuestion("Q2");
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-1",
+      username: "u1",
+      name: "Stu",
+      createdBy: "admin",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin",
+    );
+    const session = new StudentSession({
+      email: "student@example.com",
+      userId: "auth-1",
+      username: "u1",
+      studentId: student.id,
+      schoolId: TEST_SCHOOL_ID,
+    });
+    signInAs(session);
+    mockGetSession.mockResolvedValue(session);
+    mockRequireStudentSession.mockResolvedValue(session);
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: revealed.id,
+      studentId: student.id,
+      answer: { type: "mc", selectedIds: [revealed.options?.[1].id ?? ""] },
+    });
+
+    await renderStudentPage(course.id, test.id);
+
+    const forQ1 = formReveals.find((r) => r.questionId === revealed.id);
+    const forQ2 = formReveals.find((r) => r.questionId === unrevealed.id);
+    expect(forQ1?.hasReveal).toBe(true);
+    // The walker reaches the marked options, so the missing key means something.
+    expect(forQ1?.keys).toContain("data-state");
+    expect(forQ1?.keys).not.toContain("isCorrect");
+    expect(forQ2?.hasReveal).toBe(false);
   });
 });

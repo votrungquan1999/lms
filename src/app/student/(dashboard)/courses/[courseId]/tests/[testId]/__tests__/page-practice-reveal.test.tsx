@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { StudentSession } from "src/lib/session";
 import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
@@ -250,14 +250,20 @@ describe("Feature: Student test page — practice-mode reveal (free_text)", () =
     });
     render(ui);
 
-    // Card is shown with the model answer; the Explanation sub-section is absent.
-    expect(screen.getByText("Practice Reveal")).toBeInTheDocument();
-    expect(screen.getByText(REFERENCE_ANSWER)).toBeInTheDocument();
-    expect(screen.getByText("Model Answer")).toBeInTheDocument();
-    expect(screen.queryByText("Explanation")).toBeNull();
+    // The region shows the model answer; the Explanation box is absent.
+    const region = screen.getByRole("region", {
+      name: "Answer for question 1",
+    });
+    expect(
+      within(region).getByText("Compare with the model answer"),
+    ).toBeInTheDocument();
+    expect(within(region).getByText("Model answer")).toBeInTheDocument();
+    expect(within(region).getByText(REFERENCE_ANSWER)).toBeInTheDocument();
+    expect(within(region).getByText("Attempt 1")).toBeInTheDocument();
+    expect(within(region).queryByText("Explanation")).toBeNull();
   });
 
-  it("R4 no-card: renders no Practice Reveal card at all when the answered free_text question has neither a model answer nor an explanation authored", async () => {
+  it("R4 no-card: renders no answer region at all when the answered free_text question has neither a model answer nor an explanation authored", async () => {
     const { services, course, test, question, student } =
       await seedPracticeFreeTextScenario({
         isPractice: true,
@@ -278,7 +284,42 @@ describe("Feature: Student test page — practice-mode reveal (free_text)", () =
     });
     render(ui);
 
-    // Answered, practice, but nothing to reveal → no empty card.
-    expect(screen.queryByText("Practice Reveal")).toBeNull();
+    // Answered, practice, but nothing to reveal → no answer region at all.
+    expect(
+      screen.queryByRole("region", { name: "Answer for question 1" }),
+    ).toBeNull();
+  });
+
+  const PRACTICE_NOTICE =
+    "Practice test: no grades. When you submit an answer, the right answer and its explanation show under it. Press Edit answer to change it and try again.";
+
+  it("explains the practice rules above the questions of an answerable practice test", async () => {
+    const { course, test, student } = await seedPracticeFreeTextScenario({
+      isPractice: true,
+    });
+    mockStudentSession(student.id);
+
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    expect(screen.getByText(PRACTICE_NOTICE)).toBeInTheDocument();
+  });
+
+  it("shows no practice notice on a normal test", async () => {
+    const { course, test, student } = await seedPracticeFreeTextScenario({
+      isPractice: false,
+    });
+    mockStudentSession(student.id);
+
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    expect(screen.queryByText(/Practice test: no grades/)).toBeNull();
   });
 });

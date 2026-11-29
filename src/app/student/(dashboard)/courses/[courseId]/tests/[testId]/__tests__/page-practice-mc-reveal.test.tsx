@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { McOption } from "src/lib/question-service";
 import { StudentSession } from "src/lib/session";
 import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
@@ -75,6 +75,7 @@ async function seedPracticeMcScenario() {
     content: "Pick one",
     createdBy: "admin",
     type: "single_select",
+    explanation: "A is right because it names the capital.",
     options: [
       { text: "A (correct)", isCorrect: true },
       { text: "B (wrong)", isCorrect: false },
@@ -85,6 +86,7 @@ async function seedPracticeMcScenario() {
     content: "Pick one",
     createdBy: "admin",
     type: "single_select",
+    explanation: "C is right because it is the larger one.",
     options: [
       { text: "C (correct)", isCorrect: true },
       { text: "D (wrong)", isCorrect: false },
@@ -129,6 +131,170 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
     await teardownTestDb();
   });
 
+  it("marks a wrong pick 'Not quite' with the right option and the explanation in the question's answer region", async () => {
+    const {
+      services,
+      course,
+      test,
+      question1,
+      correctOption1,
+      wrongOption1,
+      student,
+    } = await seedPracticeMcScenario();
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question1.id,
+      studentId: student.id,
+      answer: { type: "mc", selectedIds: [wrongOption1.id] },
+    });
+    mockStudentSession(student.id);
+
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    const region = screen.getByRole("region", {
+      name: "Answer for question 1",
+    });
+    expect(within(region).getByText("Not quite")).toBeInTheDocument();
+    expect(
+      within(region).getByText("Press Edit answer to try again."),
+    ).toBeInTheDocument();
+    const wrong = within(region).getByTestId(`mc-option-${wrongOption1.id}`);
+    expect(wrong).toHaveAttribute("data-state", "selected-wrong");
+    expect(wrong).toHaveTextContent("Your answer");
+    const right = within(region).getByTestId(`mc-option-${correctOption1.id}`);
+    expect(right).toHaveAttribute("data-state", "missed-correct");
+    expect(right).toHaveTextContent("Correct answer");
+    expect(
+      within(region).getByText("A is right because it names the capital."),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves out the 'Press Edit answer' hint under a wrong pick once the practice test is handed in, where the card has no Edit answer button", async () => {
+    // Given a practice test handed in with a wrong pick on question 1
+    const { services, course, test, question1, wrongOption1, student } =
+      await seedPracticeMcScenario();
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question1.id,
+      studentId: student.id,
+      answer: { type: "mc", selectedIds: [wrongOption1.id] },
+    });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    mockStudentSession(student.id);
+
+    // When the student opens the handed-in test
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    // Then the verdict still shows, with no Edit answer button and no hint pointing at one
+    const region = screen.getByRole("region", {
+      name: "Answer for question 1",
+    });
+    expect(within(region).getByText("Not quite")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /edit answer/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Press Edit answer to try again."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says Correct for a multiple-choice question only when the picks equal the right options, and Not quite for a partial pick", async () => {
+    const { services, course, test, student } = await seedPracticeMcScenario();
+    const addMulti = (title: string) =>
+      services.questionService.addQuestion(test.id, {
+        title,
+        content: "Pick all that apply",
+        createdBy: "admin",
+        type: "multi_select",
+        mcGradingStrategy: "all_or_nothing",
+        options: [
+          { text: `${title} one (correct)`, isCorrect: true },
+          { text: `${title} two (correct)`, isCorrect: true },
+          { text: `${title} three (wrong)`, isCorrect: false },
+        ],
+      });
+    const exact = await addMulti("Q3");
+    const partial = await addMulti("Q4");
+    const [exactOne, exactTwo] = exact.options as McOption[];
+    const [partialOne] = partial.options as McOption[];
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: exact.id,
+      studentId: student.id,
+      answer: { type: "mc", selectedIds: [exactOne.id, exactTwo.id] },
+    });
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: partial.id,
+      studentId: student.id,
+      answer: { type: "mc", selectedIds: [partialOne.id] },
+    });
+    mockStudentSession(student.id);
+
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    const exactRegion = screen.getByRole("region", {
+      name: "Answer for question 3",
+    });
+    expect(within(exactRegion).getByText("Correct")).toBeInTheDocument();
+    expect(within(exactRegion).queryByText("Not quite")).toBeNull();
+    const partialRegion = screen.getByRole("region", {
+      name: "Answer for question 4",
+    });
+    expect(within(partialRegion).getByText("Not quite")).toBeInTheDocument();
+  });
+
+  it("says Not quite for a multiple-choice pick that holds every right option plus a wrong one", async () => {
+    const { services, course, test, student } = await seedPracticeMcScenario();
+    const question = await services.questionService.addQuestion(test.id, {
+      title: "Q3",
+      content: "Pick all that apply",
+      createdBy: "admin",
+      type: "multi_select",
+      mcGradingStrategy: "all_or_nothing",
+      options: [
+        { text: "Q3 one (correct)", isCorrect: true },
+        { text: "Q3 two (correct)", isCorrect: true },
+        { text: "Q3 three (wrong)", isCorrect: false },
+      ],
+    });
+    const [rightOne, rightTwo, wrong] = question.options as McOption[];
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: {
+        type: "mc",
+        selectedIds: [rightOne.id, rightTwo.id, wrong.id],
+      },
+    });
+    mockStudentSession(student.id);
+
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    const region = screen.getByRole("region", {
+      name: "Answer for question 3",
+    });
+    expect(within(region).getByText("Not quite")).toBeInTheDocument();
+    expect(within(region).queryByText("Correct")).toBeNull();
+  });
+
   it("reveals whether the MC answer was correct right after submitting that question, while the whole test stays unsubmitted", async () => {
     const {
       services,
@@ -155,12 +321,13 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
     });
     render(ui);
 
-    // The missed-correct chip must be visible immediately — no whole-test
-    // submit occurred, so this proves the reveal is per-question, not gated
-    // on isSubmitted.
+    // Revealed with no whole-test submit, so the reveal is per-question.
+    const region = screen.getByRole("region", {
+      name: "Answer for question 1",
+    });
     expect(
-      screen.getByTestId(`mc-chip-${correctOption1.id}`),
-    ).toBeInTheDocument();
+      within(region).getByTestId(`mc-option-${correctOption1.id}`),
+    ).toHaveAttribute("data-state", "missed-correct");
     // The whole-test Submit control must still be present (D4) — finalize
     // stays optional, this isn't tested exhaustively here (Step 14's job),
     // just confirmed as a sanity check that we're in the pre-finalize state.
@@ -196,12 +363,23 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
     });
     render(ui);
 
-    // Q1 is answered — its reveal is open (proven above in Step 11's test;
-    // re-asserted here to prove this is a per-question gate, not per-test).
+    // Q1 is answered, so its region shows the key.
     expect(
-      screen.getByTestId(`mc-chip-${correctOption1.id}`),
+      within(
+        screen.getByRole("region", { name: "Answer for question 1" }),
+      ).getByTestId(`mc-option-${correctOption1.id}`),
     ).toBeInTheDocument();
-    // Q2 is unanswered — no chip claiming its correctness may render.
-    expect(screen.queryByTestId(`mc-chip-${correctOption2.id}`)).toBeNull();
+    // Q2 is unanswered: its card carries no marks, tags or explanation.
+    const q2Card = document.getElementById("question-2") as HTMLElement;
+    expect(q2Card).not.toBeNull();
+    expect(
+      screen.queryByRole("region", { name: "Answer for question 2" }),
+    ).toBeNull();
+    expect(within(q2Card).queryByText("Correct answer")).toBeNull();
+    expect(within(q2Card).queryByText("Your answer · Correct")).toBeNull();
+    expect(
+      screen.queryByText("C is right because it is the larger one."),
+    ).toBeNull();
+    expect(screen.queryByTestId(`mc-option-${correctOption2.id}`)).toBeNull();
   });
 });

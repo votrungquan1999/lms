@@ -47,4 +47,4 @@ identically, so the tour skips the answering steps when it is already there.
 - [skip] student/image-answer: the image-answer question type is real (answer-form.tsx:212-254) but no seeded question uses it — the seed only authors free_text / single_select / multi_select (scripts/seed-test-states.ts:387-409). Reaching it means authoring an image question and uploading a photo through S3
 - [skip] student/graded-question: the graded read-only card (graded-question.tsx) needs an admin to grade this student's submission first; the grading tour owns that flow
 - [skip] student/redo-banner: the "Your teacher asked you to redo this test" notice (redo-notice.tsx) needs an admin redo request against this student
-- [skip] student/practice-reveal: the Practice Reveal panel needs `isPractice` on the test (test-questions-section.tsx:227-289); practice and a time limit are mutually exclusive, so it cannot share the scratch test
+- [skip] student/practice-reveal: the answer region of a practice question needs `isPractice` on the test (practice-reveal.tsx); practice and a time limit are mutually exclusive, so it cannot share the scratch test

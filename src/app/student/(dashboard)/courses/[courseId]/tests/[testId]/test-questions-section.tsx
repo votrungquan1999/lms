@@ -1,4 +1,3 @@
-import { DiffViewer } from "src/components/diff-viewer";
 import { McAnswerChips } from "src/components/mc-answer-chips";
 import { StudentQuestionCard } from "src/components/student-question-card.ui";
 import type { AnnotationEntry } from "src/lib/annotation-service";
@@ -8,11 +7,11 @@ import type { Grade } from "src/lib/grade-service";
 import { isMcQuestion, type Question } from "src/lib/question-service";
 import type { AnswerRevealMode } from "src/lib/test-service";
 import type { TestStatus } from "src/lib/test-status-service";
-import { isTextEquivalent } from "src/lib/text-normalization";
 import { AnswerForm } from "./answer-form";
 import { BlankQuestionNote } from "./blank-question-note";
 import { FlagButton } from "./flag-button";
 import { GradedQuestion } from "./graded-question";
+import { choiceReveal, writtenReveal } from "./practice-reveal";
 import { questionAnchorId } from "./question-anchor";
 
 interface TestQuestionsSectionProps {
@@ -112,6 +111,19 @@ export function TestQuestionsSection({
             revealMap.get(question.id) === true &&
             studentAnswer?.type === "mc";
 
+          // Marked view of a practice choice answer; null when the gate is closed.
+          const mcReveal =
+            hasMcReveal &&
+            studentAnswer?.type === "mc" &&
+            isMcQuestion(question)
+              ? choiceReveal({
+                  question,
+                  selectedIds: studentAnswer.selectedIds,
+                  attempt: attemptCountMap.get(question.id) ?? 0,
+                  canRetry: canAnswer,
+                })
+              : null;
+
           // Free_text reveal gate. Asserts `revealMap` directly (like
           // `hasMcReveal`) rather than trusting the page-level scrub — so a
           // future caller that skips the scrub can't leak the model answer.
@@ -122,6 +134,18 @@ export function TestQuestionsSection({
             revealMap.get(question.id) === true &&
             !!studentAnswer &&
             !!(question.referenceAnswer || question.explanation);
+
+          const textReveal =
+            hasFreeTextReveal &&
+            question.type === "free_text" &&
+            studentAnswer?.type === "free_text"
+              ? writtenReveal({
+                  question,
+                  studentText: studentAnswer.text,
+                  mode,
+                  attempt: attemptCountMap.get(question.id) ?? 0,
+                })
+              : null;
 
           // Read-only graded view: collapsible card tinted by score band.
           // (During a redo, canAnswer is true so the answer form is shown
@@ -169,6 +193,7 @@ export function TestQuestionsSection({
                     schoolId={schoolId}
                     questionId={question.id}
                     flagSlot={<FlagButton questionId={question.id} />}
+                    reveal={mcReveal ?? undefined}
                     questionType={question.type}
                     options={editOptions}
                     existingSelectedIds={
@@ -198,6 +223,7 @@ export function TestQuestionsSection({
                     schoolId={schoolId}
                     questionId={question.id}
                     flagSlot={<FlagButton questionId={question.id} />}
+                    reveal={textReveal ?? undefined}
                     questionType="free_text"
                     existingAnswer={
                       studentAnswer?.type === "free_text"
@@ -208,7 +234,8 @@ export function TestQuestionsSection({
                 ))}
 
               {/* ── Submitted answer display ── */}
-              {isSubmitted && !hasActiveRedo && studentAnswer && (
+              {isSubmitted && !hasActiveRedo && mcReveal}
+              {isSubmitted && !hasActiveRedo && studentAnswer && !mcReveal && (
                 <div className="rounded-md border bg-muted/50 p-3">
                   <p className="text-xs font-medium text-muted-foreground mb-1">
                     Your Answer:
@@ -218,10 +245,8 @@ export function TestQuestionsSection({
                       selectedIds={studentAnswer.selectedIds}
                       options={safeOptions}
                       colorPicks={mcRevealOpen}
-                      // Practice's own missed-correct chip is the
-                      // dedicated "Practice Reveal" block below
-                      // (hasMcReveal) — don't also show it here once the
-                      // test is finalized, or the chip doubles up.
+                      // A practice answer is shown as the marked view
+                      // above, so this box never shows its missed option.
                       showMissedCorrect={!isPractice && mcRevealOpen}
                     />
                   ) : studentAnswer.type === "free_text" ? (
@@ -248,83 +273,9 @@ export function TestQuestionsSection({
                 />
               )}
 
-              {/* ── Practice-mode reveal (free_text and MC) ──
-                    free_text: `question.referenceAnswer`/`.explanation` only
-                    survive the page-level scrub when the reveal gate is
-                    open, so presence here already implies isPractice +
-                    answered. Graceful partial (R4): render whichever
-                    field(s) are authored; render nothing if neither is (no
-                    card at all — frozen decision, doesn't extend to MC since
-                    MC's chip content always exists once answered).
-                    MC: `hasMcReveal` gates a NEW surface (D5) — the existing
-                    "Submitted answer display" chips above are gated on the
-                    whole-test `isSubmitted` flag, which stays false
-                    throughout the practice pre-finalize loop, so they can't
-                    serve as this reveal. */}
-              {(hasFreeTextReveal || hasMcReveal) && (
-                <div className="rounded-md border bg-muted/40 p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Practice Reveal
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Attempt {attemptCountMap.get(question.id) ?? 0}
-                    </p>
-                  </div>
-                  {hasFreeTextReveal && (
-                    <>
-                      {question.type === "free_text" &&
-                        question.referenceAnswer && (
-                          <div>
-                            <p className="mb-1 text-xs font-medium text-muted-foreground">
-                              Model Answer
-                            </p>
-                            {mode === "diff" &&
-                            studentAnswer?.type === "free_text" &&
-                            !isTextEquivalent(
-                              studentAnswer.text,
-                              question.referenceAnswer,
-                            ) ? (
-                              <DiffViewer
-                                studentAnswer={studentAnswer.text}
-                                solution={question.referenceAnswer}
-                                rightTitle="Model Answer"
-                              />
-                            ) : (
-                              <p className="whitespace-pre-wrap text-sm">
-                                {question.referenceAnswer}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      {question.type === "free_text" &&
-                        question.explanation && (
-                          <div>
-                            <p className="mb-1 text-xs font-medium text-muted-foreground">
-                              Explanation
-                            </p>
-                            <p className="whitespace-pre-wrap text-sm">
-                              {question.explanation}
-                            </p>
-                          </div>
-                        )}
-                    </>
-                  )}
-                  {hasMcReveal && studentAnswer?.type === "mc" && (
-                    <div>
-                      <p className="mb-1 text-xs font-medium text-muted-foreground">
-                        Result
-                      </p>
-                      <McAnswerChips
-                        selectedIds={studentAnswer.selectedIds}
-                        options={safeOptions}
-                        colorPicks={true}
-                        showMissedCorrect={true}
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
+              {/* The practice reveal sits inside the answer form while the student
+                  can answer; once the test is handed in there is no form. */}
+              {!canAnswer && textReveal}
             </StudentQuestionCard>
           );
         })

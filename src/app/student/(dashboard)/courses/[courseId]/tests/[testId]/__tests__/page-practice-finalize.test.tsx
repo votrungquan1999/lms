@@ -288,16 +288,18 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
     });
     render(ui);
 
-    // The practice reveal chip is still shown (Card branch, not GradedQuestion) …
+    // The marked answer region is still shown (card branch, not GradedQuestion) …
     expect(
-      screen.getByTestId(`mc-chip-${correctOption.id}`),
+      within(
+        screen.getByRole("region", { name: "Answer for question 1" }),
+      ).getByTestId(`mc-option-${correctOption.id}`),
     ).toBeInTheDocument();
     // … and no numeric score badge (GradedQuestion's "N / 100") ever renders,
     // since no Grade doc was ever created (D2/D9).
     expect(screen.queryByText(/\/\s*100/)).toBeNull();
   });
 
-  it("colours the finalized 'Your Answer' chip instead of leaving it neutral, with no duplicate missed-correct chip", async () => {
+  it("shows the finalized practice answer as one marked view, with the right option tagged and no second 'Your Answer' box", async () => {
     const {
       services,
       course,
@@ -323,18 +325,15 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
     });
     render(ui);
 
-    // Scope to the "Your Answer" block specifically — the wrong pick's chip
-    // also appears inside the Practice Reveal panel's Result block.
-    const yourAnswer = screen
-      .getByText("Your Answer:")
-      .closest("div") as HTMLElement;
+    const region = screen.getByRole("region", {
+      name: "Answer for question 1",
+    });
     expect(
-      within(yourAnswer).getByTestId(`mc-chip-${wrongOption.id}`),
+      within(region).getByTestId(`mc-option-${wrongOption.id}`),
     ).toHaveAttribute("data-state", "selected-wrong");
-    // The correct option's missed-correct chip stays owned by the Practice
-    // Reveal block below — it must not also appear here.
     expect(
-      within(yourAnswer).queryByTestId(`mc-chip-${correctOption.id}`),
-    ).not.toBeInTheDocument();
+      within(region).getByTestId(`mc-option-${correctOption.id}`),
+    ).toHaveAttribute("data-state", "missed-correct");
+    expect(screen.queryByText("Your Answer:")).toBeNull();
   });
 });

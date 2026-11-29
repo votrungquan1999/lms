@@ -60,10 +60,18 @@ vi.mock("src/lib/auth-singleton", () => ({
   }),
 }));
 
-/** The scenario's single free_text question, as captured from the last render. */
-function capturedFreeTextQuestion(): FreeTextQuestion | undefined {
-  const q = capturedQuestions.at(-1)?.[0];
-  return q?.type === "free_text" ? q : undefined;
+/**
+ * The scenario's single free_text question, as captured from the last render.
+ * Fails when nothing was captured, so a "stays hidden" check cannot pass on an empty capture.
+ */
+function capturedFreeTextQuestion(): FreeTextQuestion {
+  const questions = capturedQuestions.at(-1);
+  expect(questions).toHaveLength(1);
+  const q = questions?.[0];
+  if (q?.type !== "free_text") {
+    throw new Error(`expected a captured free_text question, got ${q?.type}`);
+  }
+  return q;
 }
 
 function mockStudentSession(studentId: string) {
@@ -175,8 +183,8 @@ describe("Feature: Student test page — the model-answer reveal gate cannot be 
     expect(screen.queryByText(EXPLANATION)).toBeNull();
 
     const q = capturedFreeTextQuestion();
-    expect(q?.referenceAnswer).toBeUndefined();
-    expect(q?.explanation).toBeUndefined();
+    expect(q.referenceAnswer).toBeUndefined();
+    expect(q.explanation).toBeUndefined();
   });
 
   it("reveals the model answer and explanation once the question is graded and correct answers are visible", async () => {
@@ -214,8 +222,8 @@ describe("Feature: Student test page — the model-answer reveal gate cannot be 
 
     // And the scrub actually let both fields through into the payload.
     const q = capturedFreeTextQuestion();
-    expect(q?.referenceAnswer).toBe(REFERENCE_ANSWER);
-    expect(q?.explanation).toBe(EXPLANATION);
+    expect(q.referenceAnswer).toBe(REFERENCE_ANSWER);
+    expect(q.explanation).toBe(EXPLANATION);
   });
 
   it("stays hidden when grades are released but correct answers are not (the two visibility flags are independent)", async () => {
@@ -251,8 +259,8 @@ describe("Feature: Student test page — the model-answer reveal gate cannot be 
     expect(screen.queryByText(EXPLANATION)).toBeNull();
 
     const q = capturedFreeTextQuestion();
-    expect(q?.referenceAnswer).toBeUndefined();
-    expect(q?.explanation).toBeUndefined();
+    expect(q.referenceAnswer).toBeUndefined();
+    expect(q.explanation).toBeUndefined();
   });
 
   it("stays hidden when correct answers are released but grades are not (hasGrade is forced false)", async () => {
@@ -290,8 +298,8 @@ describe("Feature: Student test page — the model-answer reveal gate cannot be 
     expect(screen.queryByText(EXPLANATION)).toBeNull();
 
     const q = capturedFreeTextQuestion();
-    expect(q?.referenceAnswer).toBeUndefined();
-    expect(q?.explanation).toBeUndefined();
+    expect(q.referenceAnswer).toBeUndefined();
+    expect(q.explanation).toBeUndefined();
   });
 
   it("stays hidden during an active redo, even with a stale grade from the student's prior submission", async () => {
@@ -332,8 +340,8 @@ describe("Feature: Student test page — the model-answer reveal gate cannot be 
     expect(screen.queryByText(EXPLANATION)).toBeNull();
 
     const q = capturedFreeTextQuestion();
-    expect(q?.referenceAnswer).toBeUndefined();
-    expect(q?.explanation).toBeUndefined();
+    expect(q.referenceAnswer).toBeUndefined();
+    expect(q.explanation).toBeUndefined();
   });
 });
 
@@ -424,8 +432,17 @@ describe("Feature: Student test page — a blank written question's explanation 
     return { course, test, student };
   }
 
-  function capturedBlankQuestion() {
-    return capturedQuestions.at(-1)?.find((q) => q.title === "Blank");
+  /** The blank question as last handed to the section; fails when nothing was captured. */
+  function capturedBlankQuestion(): FreeTextQuestion {
+    const questions = capturedQuestions.at(-1);
+    expect(questions).toHaveLength(2);
+    const q = questions?.find((candidate) => candidate.title === "Blank");
+    if (q?.type !== "free_text") {
+      throw new Error(
+        `expected a captured blank free_text question, got ${q?.type}`,
+      );
+    }
+    return q;
   }
 
   it("lets the explanation through, but not the model answer, for a blank written question once grades and correct answers are visible", async () => {
@@ -437,8 +454,8 @@ describe("Feature: Student test page — a blank written question's explanation 
 
     // Then the explanation reaches the page payload and the model answer does not
     const q = capturedBlankQuestion();
-    expect(q?.type === "free_text" && q.explanation).toBe(EXPLANATION);
-    expect(q?.type === "free_text" && q.referenceAnswer).toBeUndefined();
+    expect(q.explanation).toBe(EXPLANATION);
+    expect(q.referenceAnswer).toBeUndefined();
   });
 
   it("keeps the explanation and the model answer out of the payload while grades are visible but correct answers are withheld", async () => {
@@ -449,8 +466,8 @@ describe("Feature: Student test page — a blank written question's explanation 
     await renderStudentPage(course.id, test.id, student.id);
 
     const q = capturedBlankQuestion();
-    expect(q?.type === "free_text" && q.explanation).toBeUndefined();
-    expect(q?.type === "free_text" && q.referenceAnswer).toBeUndefined();
+    expect(q.explanation).toBeUndefined();
+    expect(q.referenceAnswer).toBeUndefined();
     expect(screen.queryByText(EXPLANATION)).toBeNull();
   });
 
@@ -463,8 +480,8 @@ describe("Feature: Student test page — a blank written question's explanation 
     await renderStudentPage(course.id, test.id, student.id);
 
     const q = capturedBlankQuestion();
-    expect(q?.type === "free_text" && q.explanation).toBeUndefined();
-    expect(q?.type === "free_text" && q.referenceAnswer).toBeUndefined();
+    expect(q.explanation).toBeUndefined();
+    expect(q.referenceAnswer).toBeUndefined();
     expect(screen.queryByText(EXPLANATION)).toBeNull();
   });
 
@@ -474,8 +491,109 @@ describe("Feature: Student test page — a blank written question's explanation 
     await renderStudentPage(course.id, test.id, student.id);
 
     const q = capturedBlankQuestion();
-    expect(q?.type === "free_text" && q.explanation).toBeUndefined();
-    expect(q?.type === "free_text" && q.referenceAnswer).toBeUndefined();
+    expect(q.explanation).toBeUndefined();
+    expect(q.referenceAnswer).toBeUndefined();
     expect(screen.queryByText(EXPLANATION)).toBeNull();
+  });
+});
+
+describe("Feature: Student test page — a choice question's explanation passes the same server filter as a written one", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    capturedQuestions.length = 0;
+    await setupTestDb();
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  /** The scenario's single question's explanation, as last handed to the section; fails when nothing was captured. */
+  function capturedChoiceExplanation() {
+    const questions = capturedQuestions.at(-1);
+    expect(questions).toHaveLength(1);
+    const q = questions?.[0];
+    if (q?.type !== "single_select") {
+      throw new Error(
+        `expected a captured single_select question, got ${q?.type}`,
+      );
+    }
+    return q.explanation;
+  }
+
+  const CHOICE_EXPLANATION = "Paris is the capital of France.";
+
+  /** Seeds one single-choice question authored with an explanation. */
+  async function seedChoiceScenario(opts: {
+    isPractice?: boolean;
+    showGradeAfterSubmit?: boolean;
+  }) {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin-1",
+      ...(opts.isPractice !== undefined ? { isPractice: opts.isPractice } : {}),
+      ...(opts.showGradeAfterSubmit !== undefined
+        ? { showGradeAfterSubmit: opts.showGradeAfterSubmit }
+        : {}),
+    });
+    const question = await services.questionService.addQuestion(test.id, {
+      title: "Capital",
+      content: "Capital of France?",
+      createdBy: "admin-1",
+      type: "single_select",
+      explanation: CHOICE_EXPLANATION,
+      options: [
+        { text: "Paris", isCorrect: true },
+        { text: "Lyon", isCorrect: false },
+      ],
+    });
+    const student = await services.studentService.createStudentDocument({
+      authUserId: `auth-${test.id}`,
+      username: `u-${test.id}`,
+      name: "Stu",
+      createdBy: "admin-1",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin-1",
+    );
+    return { services, course, test, question, student };
+  }
+
+  it("keeps the explanation of an unanswered practice choice question out of the payload and the page", async () => {
+    const { course, test, student } = await seedChoiceScenario({
+      isPractice: true,
+    });
+
+    await renderStudentPage(course.id, test.id, student.id);
+
+    expect(capturedChoiceExplanation()).toBeUndefined();
+    expect(screen.queryByText(CHOICE_EXPLANATION)).toBeNull();
+  });
+
+  it("keeps a choice explanation out of the payload on a handed-in test whose grades are still withheld, though correct answers are visible", async () => {
+    const { services, course, test, question, student } =
+      await seedChoiceScenario({ showGradeAfterSubmit: false });
+    const paris = question.options?.[0];
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "mc", selectedIds: [paris?.id ?? ""] },
+    });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+
+    await renderStudentPage(course.id, test.id, student.id);
+
+    expect(capturedChoiceExplanation()).toBeUndefined();
+    expect(screen.queryByText(CHOICE_EXPLANATION)).toBeNull();
   });
 });

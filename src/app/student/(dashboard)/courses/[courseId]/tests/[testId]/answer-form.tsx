@@ -28,6 +28,8 @@ interface BaseProps {
   schoolId: string;
   /** Pinned to the right of the card's footer row (the flag button). */
   flagSlot?: ReactNode;
+  /** Server-built answer reveal (practice tests), shown in the read-only view. */
+  reveal?: ReactNode;
 }
 
 interface FreeTextProps extends BaseProps {
@@ -83,8 +85,15 @@ export function AnswerForm(props: AnswerFormProps) {
 }
 
 function AnswerFormInner(props: AnswerFormProps) {
-  const { testId, courseId, questionId, schoolId, questionType, flagSlot } =
-    props;
+  const {
+    testId,
+    courseId,
+    questionId,
+    schoolId,
+    questionType,
+    flagSlot,
+    reveal,
+  } = props;
   // Inline discriminant (not the isMcQuestionType helper): this exact aliased
   // form is what lets TS narrow the AnswerFormProps union to the MC variant.
   const isMC =
@@ -128,6 +137,13 @@ function AnswerFormInner(props: AnswerFormProps) {
         : isFreeText && text.trim() !== props.existingAnswer.trim());
   useReportUnsaved(questionId, isUnsaved);
 
+  // The reveal was built from the saved answer; right after a save the page
+  // has not refreshed yet, so a reveal for an older answer must stay hidden.
+  const revealMatchesAnswer = isMC
+    ? sameIds(selectedIds, props.existingSelectedIds)
+    : isFreeText && text.trim() === props.existingAnswer.trim();
+  const shownReveal = revealMatchesAnswer ? reveal : undefined;
+
   const [state, formAction, isPending] = useActionState<
     SubmitAnswerState | null,
     FormData
@@ -162,33 +178,35 @@ function AnswerFormInner(props: AnswerFormProps) {
     const saved = selectedIds;
     return (
       <div className="space-y-3">
-        <ul
-          aria-label="Your submitted answer"
-          className="grid gap-2 md:grid-cols-2"
-        >
-          {options.map((opt) => {
-            const picked = saved.includes(opt.id);
-            return (
-              <li
-                key={opt.id}
-                aria-current={picked}
-                className="flex min-h-[46px] items-center gap-2 rounded-[10px] border bg-muted/50 px-3 py-2 text-sm"
-              >
-                <span
-                  aria-hidden
-                  className={`size-3 shrink-0 rounded-full ${
-                    picked ? "bg-primary" : "border bg-muted-foreground/30"
-                  }`}
-                />
-                <span
-                  className={`min-w-0 font-mono wrap-anywhere ${picked ? "font-bold" : ""}`}
+        {shownReveal ?? (
+          <ul
+            aria-label="Your submitted answer"
+            className="grid gap-2 md:grid-cols-2"
+          >
+            {options.map((opt) => {
+              const picked = saved.includes(opt.id);
+              return (
+                <li
+                  key={opt.id}
+                  aria-current={picked}
+                  className="flex min-h-[46px] items-center gap-2 rounded-[10px] border bg-muted/50 px-3 py-2 text-sm"
                 >
-                  {opt.text}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+                  <span
+                    aria-hidden
+                    className={`size-3 shrink-0 rounded-full ${
+                      picked ? "bg-primary" : "border bg-muted-foreground/30"
+                    }`}
+                  />
+                  <span
+                    className={`min-w-0 font-mono wrap-anywhere ${picked ? "font-bold" : ""}`}
+                  >
+                    {opt.text}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <AnswerCardFooter end={flagSlot}>
           <Button
             variant="outline"
@@ -230,14 +248,14 @@ function AnswerFormInner(props: AnswerFormProps) {
         <div className="rounded-md border bg-muted/50 p-3">
           <p className="whitespace-pre-wrap text-sm">{props.existingAnswer}</p>
         </div>
+        {shownReveal}
         <AnswerCardFooter end={flagSlot}>
           <Button
             variant="outline"
             className={FOOTER_BUTTON_CLASS}
             onClick={() => {
-              // The box is controlled, so re-entering edit mode must reseed
-              // it from the saved answer, or it would still hold whatever was
-              // typed before a prior Cancel.
+              // The box is controlled, so re-entering edit mode reseeds it
+              // from the saved answer, which the save trimmed.
               setText(props.existingAnswer);
               setIsEditing(true);
             }}
@@ -303,10 +321,11 @@ function AnswerFormInner(props: AnswerFormProps) {
             variant="ghost"
             className={FOOTER_BUTTON_CLASS}
             onClick={() => {
-              // The read-only MC view renders from this same state, so
-              // Cancel must roll it back to the saved picks — otherwise it
-              // would show the unsaved edit instead.
+              // Roll back to the saved answer: the read-only MC view renders
+              // from these picks, and the practice reveal shows only while
+              // the answer on screen equals the saved one.
               if (isMC) setSelectedIds(props.existingSelectedIds);
+              if (isFreeText) setText(props.existingAnswer);
               setIsEditing(false);
             }}
           >
