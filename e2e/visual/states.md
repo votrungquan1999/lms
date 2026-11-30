@@ -180,11 +180,11 @@ identically, so the tour skips the answering steps when it is already there.
 - [T1] student/timed-countdown: exam screen after Start — live countdown above the question. **The number is a capture artifact**: the browser clock is frozen at today's date at 10:00Z while the server stamps `startedAt` from the real clock, so the displayed value is (startedAt + 1500 min − frozen clock), about 1500 minutes plus or minus the real time of day. The 1500-minute limit is deliberate — anything shorter renders a flat 00:00 under the frozen clock. What is real in this shot is the `mm:ss` format never rolling over into hours (countdown.state.tsx:18-22)
 - [T1] student/answer-saved-readonly: one answer saved — read-only view with Edit answer, 1 / 1 answered, and the unbroken token running off the right edge of the card
 - [T1] student/submit-confirm-all-answered: the submit check's other branch — "You answered 1 of 1 question", no lists
-- [T1] student/submitted-waiting: straight after Submit test in the check — "Your test is submitted" notice with Go to My courses above the read-only answers
+- [T1] student/submitted-waiting: straight after Submit test in the check — the pinned bar (title, course, "Not graded yet" legend, Back to course, one grey box per question), then the "Your test is submitted" notice with Go to My courses above the read-only answers
 
 ### Result visibility off
 
-- [T1] student/hidden-test-submitted: `seed-test-hidden` after submitting, with every reveal switch off — free-text answer echoed back, and each MC selection rendered as a chip with the answer key scrubbed out
+- [T1] student/hidden-test-submitted: `seed-test-hidden` after submitting, with every reveal switch off — the pinned bar of grey boxes, the free-text answer echoed back, and each MC selection rendered as a chip with the answer key scrubbed out
 
 ### Not captured
 

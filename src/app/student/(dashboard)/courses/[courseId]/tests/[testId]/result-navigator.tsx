@@ -10,6 +10,9 @@ import {
   ResultBoxes,
   ResultLegend,
   ResultScore,
+  WaitingBoxes,
+  WaitingLegend,
+  type WaitingQuestion,
 } from "./result-navigator.ui";
 
 interface ResultNavigatorProps {
@@ -75,6 +78,58 @@ export function ResultNavigator({
           />
         </div>
         <ResultBoxes results={results} />
+      </div>
+    </NavigatorBar>
+  );
+}
+
+interface WaitingNavigatorProps {
+  title: string;
+  courseTitle: string;
+  courseId: string;
+  badge: ReactNode;
+  questions: WaitingQuestion[];
+}
+
+/**
+ * Bar pinned to the top of a handed-in test whose grades are not out. It takes
+ * only question numbers and whether each was answered, so nothing about
+ * grading can reach it.
+ * @param title - The test name.
+ * @param courseTitle - The course the test belongs to.
+ * @param courseId - The course to link back to.
+ * @param badge - The test's status badge.
+ * @param questions - Each question's number and whether it was answered.
+ */
+export function WaitingNavigator({
+  title,
+  courseTitle,
+  courseId,
+  badge,
+  questions,
+}: WaitingNavigatorProps) {
+  return (
+    <NavigatorBar>
+      <NavigatorSummary>
+        {/* A phone's strip is the legend and the boxes; the header keeps the name. */}
+        <div className="max-md:hidden md:contents">
+          <NavigatorTitle
+            title={title}
+            courseTitle={courseTitle}
+            isPractice={false}
+            badge={badge}
+          />
+        </div>
+        <div className="max-md:hidden">
+          <BackToCourseLink courseId={courseId} />
+        </div>
+      </NavigatorSummary>
+      <div className="grid gap-2">
+        <WaitingLegend
+          showNotGradedYet={questions.some((q) => q.answered)}
+          showLeftBlank={questions.some((q) => !q.answered)}
+        />
+        <WaitingBoxes questions={questions} />
       </div>
     </NavigatorBar>
   );

@@ -111,6 +111,8 @@ const SUBMIT_SOURCES = [
 const SUBMITTED_SOURCES = [
   "src/components/mc-answer-chips.tsx",
   "src/app/student/(dashboard)/courses/[courseId]/tests/[testId]/submitted-notice.tsx",
+  "src/app/student/(dashboard)/courses/[courseId]/tests/[testId]/result-navigator.tsx",
+  "src/app/student/(dashboard)/courses/[courseId]/tests/[testId]/result-navigator.ui.tsx",
   ...TEST_PAGE_SOURCES,
 ];
 const TIMED_SOURCES = [
@@ -585,9 +587,9 @@ test("student: submitted test with all result visibility off", async ({
 
   // Submitting is one-way, so this only runs on the first pass; afterwards the
   // seeded row is already in the state being captured.
-  const handedIn = page.getByText(
-    "Your test has been submitted and is waiting to be graded.",
-  );
+  const handedIn = page.getByRole("heading", {
+    name: "Your test is submitted",
+  });
   if ((await handedIn.count()) === 0) {
     await hydrated(page.getByPlaceholder("Type your answer here..."));
     await page.getByPlaceholder("Type your answer here...").fill(DRILL_ANSWER);

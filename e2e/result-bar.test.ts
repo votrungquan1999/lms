@@ -81,6 +81,41 @@ async function seedResult(
 }
 
 /**
+ * Seeds a hand-in whose grades are not out: three answered questions and a
+ * fourth left blank, with no grade and no release.
+ * @param names - The test and course titles.
+ * @returns The course and test ids to open.
+ */
+async function seedWaiting(names: { test: string; course: string }) {
+  return withDb(async (db) => {
+    const student = await db
+      .collection<StudentDocument>("student")
+      .findOne({ username: STUDENT_USERNAME });
+    if (!student) throw new Error("Student not found after UI creation");
+
+    const courseId = await insertCourse(db, { title: names.course });
+    await enroll(db, { courseId, studentId: student.id });
+    const testId = await insertTest(db, courseId, { title: names.test });
+    for (const order of [1, 2, 3, 4]) {
+      const questionId = await insertQuestion(db, testId, {
+        order,
+        title: `[result-bar] Q${order}`,
+        content: LONG_CONTENT,
+      });
+      if (order === 4) continue;
+      await insertAnswer(db, {
+        testId,
+        questionId,
+        studentId: student.id,
+        answer: { type: "free_text", text: `answer ${order}` },
+      });
+    }
+    await insertSubmission(db, { testId, studentId: student.id });
+    return { courseId, testId };
+  });
+}
+
+/**
  * Opens the result as the result-bar student at the given screen size.
  * @param browser - The Playwright browser.
  * @param ids - The course and test to open.
@@ -291,7 +326,7 @@ test.describe("Result bar", () => {
     const boxes = bar.getByRole("link", { name: /^Question \d/ });
     const area = boxes.first().locator("../..");
 
-    // 3 rows of 28px boxes with 4px gaps is 92px; the area stops there and scrolls.
+    // 3 rows of 28px boxes with 4px gaps is 92px, plus 3px padding each side for the ring; the area stops there and scrolls.
     const { clientHeight, scrollHeight } = await area.evaluate((node) => ({
       clientHeight: node.clientHeight,
       scrollHeight: node.scrollHeight,
@@ -341,14 +376,68 @@ test.describe("Result bar", () => {
       const currentBox = await current.boundingBox();
       if (!areaBox || !currentBox) return false;
       return (
-        currentBox.y >= areaBox.y &&
-        currentBox.y + currentBox.height <= areaBox.y + areaBox.height
+        currentBox.y - 3 >= areaBox.y &&
+        currentBox.y + currentBox.height + 3 <= areaBox.y + areaBox.height
       );
     };
     await expect.poll(currentInsideArea).toBe(true);
 
     await context.close();
   });
+
+  for (const width of [390, 320]) {
+    for (const kind of ["graded", "waiting"] as const) {
+      test(`at ${width}px the ring on the current box of the ${kind} strip is not cut off by the strip's scroll area`, async ({
+        browser,
+      }) => {
+        const names = {
+          test: `[result-bar] Ring ${kind} ${width}`,
+          course: `[result-bar] Ring ${kind} ${width} course`,
+        };
+        const ids =
+          kind === "graded"
+            ? await seedResult(names, 4)
+            : await seedWaiting(names);
+        const { context, page } = await openAsStudent(browser, ids, {
+          width,
+          height: 700,
+        });
+        const bar = page.getByRole("navigation", {
+          name: "Question navigator",
+        });
+        const current = bar.locator('a[aria-current="true"]');
+        await expect(current).toHaveCount(1);
+
+        // The ring draws outside the box by its width plus offset; it must stay inside the area's visible padding box.
+        const gap = await current.evaluate((box) => {
+          const style = getComputedStyle(box);
+          const reach =
+            Number.parseFloat(style.outlineWidth) +
+            Number.parseFloat(style.outlineOffset);
+          const areaEl = box.parentElement?.parentElement;
+          if (!areaEl) throw new Error("no scroll area");
+          const a = areaEl.getBoundingClientRect();
+          const b = box.getBoundingClientRect();
+          const left = a.left + areaEl.clientLeft;
+          const top = a.top + areaEl.clientTop;
+          return {
+            reach,
+            left: b.left - reach - left,
+            top: b.top - reach - top,
+            right: left + areaEl.clientWidth - (b.right + reach),
+            bottom: top + areaEl.clientHeight - (b.bottom + reach),
+          };
+        });
+        expect(gap.reach).toBeGreaterThan(0);
+        expect(gap.left).toBeGreaterThanOrEqual(0);
+        expect(gap.top).toBeGreaterThanOrEqual(0);
+        expect(gap.right).toBeGreaterThanOrEqual(0);
+        expect(gap.bottom).toBeGreaterThanOrEqual(0);
+
+        await context.close();
+      });
+    }
+  }
 
   test("on a phone a box lands its graded question below the strip, also when tapped from the unpinned strip at the top", async ({
     browser,
@@ -383,6 +472,94 @@ test.describe("Result bar", () => {
     const earlierBox = await earlier.boundingBox();
     if (!pinned || !earlierBox) throw new Error("bar or title has no box");
     expect(earlierBox.y).toBeGreaterThanOrEqual(pinned.y + pinned.height);
+
+    await context.close();
+  });
+
+  test("on a computer the waiting bar pins under the top bar above the submitted message, and a box lands its answer card below it", async ({
+    browser,
+  }) => {
+    const ids = await seedWaiting({
+      test: "[result-bar] Waiting",
+      course: "[result-bar] Waiting course",
+    });
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 1280,
+      height: 720,
+    });
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+
+    // The bar holds grey boxes and Back to course, and no score.
+    await expect(bar.getByText("Not graded yet")).toBeVisible();
+    await expect(
+      bar.getByRole("link", { name: "Back to course" }),
+    ).toBeVisible();
+    await expect(
+      bar.getByRole("link", { name: "Question 4, left blank" }),
+    ).toBeVisible();
+    await expect(bar.getByText("/ 100")).toHaveCount(0);
+
+    // It sits above the message, and stays right under the top bar at the bottom.
+    const barBox = await bar.boundingBox();
+    const messageBox = await page
+      .getByRole("heading", { name: "Your test is submitted" })
+      .boundingBox();
+    if (!barBox || !messageBox) throw new Error("no box");
+    expect(barBox.y).toBeLessThan(messageBox.y);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const topBar = page
+      .getByRole("banner")
+      .filter({ has: page.getByRole("link", { name: "STEM Venture" }) });
+    const topBarBox = await topBar.boundingBox();
+    const pinned = await bar.boundingBox();
+    if (!topBarBox || !pinned) throw new Error("bar has no box");
+    expect(pinned.y).toBe(topBarBox.y + topBarBox.height);
+
+    // A box lands its answer card's title below the bar.
+    await bar
+      .getByRole("link", { name: /^Question 3, answered, not graded yet/ })
+      .click();
+    const title = page.getByText("Question 3: [result-bar] Q3");
+    await expect(title).toBeInViewport();
+    const afterBar = await bar.boundingBox();
+    const titleBox = await title.boundingBox();
+    if (!afterBar || !titleBox) throw new Error("bar or title has no box");
+    expect(titleBox.y).toBeGreaterThanOrEqual(afterBar.y + afterBar.height);
+
+    await context.close();
+  });
+
+  test("on a phone the waiting strip is the legend and the grey boxes, pinned under the top bar, with no score", async ({
+    browser,
+  }) => {
+    const ids = await seedWaiting({
+      test: "[result-bar] Waiting phone",
+      course: "[result-bar] Waiting phone course",
+    });
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 390,
+      height: 844,
+    });
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+
+    await expect(bar.getByText("Not graded yet")).toBeVisible();
+    await expect(bar.getByRole("link", { name: /^Question \d/ })).toHaveCount(
+      4,
+    );
+    await expect(
+      bar.getByRole("link", { name: "Back to course" }),
+    ).toBeHidden();
+    await expect(page.getByText("/ 100")).toHaveCount(0);
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const topBar = page
+      .getByRole("banner")
+      .filter({ has: page.getByRole("link", { name: "STEM Venture" }) });
+    const topBarBox = await topBar.boundingBox();
+    const pinned = await bar.boundingBox();
+    if (!topBarBox || !pinned) throw new Error("bar has no box");
+    expect(pinned.y).toBe(topBarBox.y + topBarBox.height);
+    await expectNoPageOverflow(page);
 
     await context.close();
   });

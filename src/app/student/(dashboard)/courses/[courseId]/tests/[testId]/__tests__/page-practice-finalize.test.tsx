@@ -253,6 +253,11 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
     // And never says it waits for grades, promises a teacher's grade or a place in Recent results
     expect(screen.queryByText(/waiting for grades/i)).toBeNull();
     expect(screen.queryByText(/your teacher is grading it/i)).toBeNull();
+    // And a handed-in practice test has no pinned bar and no way back through it
+    expect(
+      screen.queryByRole("navigation", { name: "Question navigator" }),
+    ).toBeNull();
+    expect(screen.queryByRole("link", { name: "Back to course" })).toBeNull();
     expect(screen.queryByText("Recent results")).toBeNull();
     expect(
       screen.queryByRole("heading", { name: "Your test is submitted" }),

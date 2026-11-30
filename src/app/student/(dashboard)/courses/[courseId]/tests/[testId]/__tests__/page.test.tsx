@@ -375,9 +375,7 @@ describe("Feature: Student test page — 3-tier grade visibility gate", () => {
 
     // Grade-revealing UI must be absent.
     expect(screen.queryByRole("region", { name: "Your score" })).toBeNull();
-    expect(
-      screen.queryByRole("navigation", { name: "Question navigator" }),
-    ).toBeNull();
+    expect(screen.queryByText("Full marks")).toBeNull();
     expect(screen.queryByText(/\/\s*100/)).toBeNull();
   });
 
@@ -537,7 +535,12 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
     expect(
       screen.getByRole("heading", { name: "Your answers" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/back to course/i)).toBeNull();
+    expect(
+      screen.getAllByRole("link", { name: "Back to course" }),
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole("link", { name: "Back to course" }),
+    ).toHaveAttribute("href", expect.stringMatching(/^\/student\/courses\//));
     // And the breadcrumb spells it "My courses", as the top bar does
     expect(screen.getByRole("link", { name: "My courses" })).toHaveAttribute(
       "href",
@@ -624,9 +627,15 @@ describe("Feature: Student test page — Graded reads as Submitted until grades 
     });
     render(ui);
 
+    // The badge shows in the waiting bar (from 768px) and in the header (phones)
     expect(
-      screen.getByText("Submitted — waiting for grades"),
+      within(
+        screen.getByRole("navigation", { name: "Question navigator" }),
+      ).getByText("Submitted — waiting for grades"),
     ).toBeInTheDocument();
+    expect(screen.getAllByText("Submitted — waiting for grades")).toHaveLength(
+      2,
+    );
     expect(screen.queryByText("Graded")).not.toBeInTheDocument();
   });
 

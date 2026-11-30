@@ -2,6 +2,7 @@ import type { QuestionType } from "src/lib/question-service";
 import { questionTypeWord } from "src/lib/question-type-words";
 import { cn } from "src/lib/utils";
 import type { ResultSummary, TypeSummary } from "./question-results";
+import { LegendItem, RESULT_BOX_CLASS } from "./result-navigator.ui";
 
 interface ScoreCardProps {
   /** The test score, a whole number out of 100. */
@@ -39,9 +40,15 @@ export function ScoreCard({
         {summary.byType.map(typeLine).join(" · ")}
       </p>
       <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <span>{summary.full} full marks</span>
-        <span>{summary.partial} partly right</span>
-        <span>{summary.wrong} wrong</span>
+        <LegendItem swatch={RESULT_BOX_CLASS.full}>
+          {summary.full} full marks
+        </LegendItem>
+        <LegendItem swatch={RESULT_BOX_CLASS.partial}>
+          {summary.partial} partly right
+        </LegendItem>
+        <LegendItem swatch={RESULT_BOX_CLASS.wrong}>
+          {summary.wrong} wrong
+        </LegendItem>
       </p>
       {feedback && (
         <div className="mt-3 border-t pt-3">

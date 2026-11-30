@@ -52,3 +52,37 @@ describe("Score card: how each question type went", () => {
     expect(screen.getByText("1 wrong")).toBeInTheDocument();
   });
 });
+
+describe("Score card: the result row", () => {
+  it("puts a swatch in the box colour of each result next to its count", () => {
+    // Given a card with one question of each result
+    const questions = [
+      { id: "a", order: 1, type: "free_text" },
+      { id: "b", order: 2, type: "free_text" },
+      { id: "c", order: 3, type: "free_text" },
+    ];
+    const scores = new Map([
+      ["a", 100],
+      ["b", 60],
+      ["c", 0],
+    ]);
+
+    // When the card is drawn
+    render(
+      <ScoreCard
+        score={53}
+        summary={summarizeResults(
+          buildQuestionResults(questions, new Set(["a", "b", "c"]), scores),
+        )}
+        feedback={null}
+      />,
+    );
+
+    // Then each count holds a hidden swatch in the success, warning or destructive colour
+    const swatchOf = (text: string) =>
+      screen.getByText(text).querySelector("[aria-hidden]");
+    expect(swatchOf("1 full marks")).toHaveClass("bg-success");
+    expect(swatchOf("1 partly right")).toHaveClass("bg-warning");
+    expect(swatchOf("1 wrong")).toHaveClass("bg-destructive");
+  });
+});

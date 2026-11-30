@@ -215,9 +215,7 @@ describe("Feature: Student sees grades and average for a submitted test with one
     // Then: no score of any kind reaches the student — neither the
     // test score nor the blank question's 0.
     expect(screen.queryByRole("region", { name: "Your score" })).toBeNull();
-    expect(
-      screen.queryByRole("navigation", { name: "Question navigator" }),
-    ).toBeNull();
+    expect(screen.queryByText("Full marks")).toBeNull();
     expect(screen.queryByText(/\/\s*100/)).toBeNull();
     expect(screen.queryByText("No answer — 0")).toBeNull();
   });

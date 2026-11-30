@@ -18,12 +18,15 @@ const RESULT_WORDS: Record<QuestionResultKind, string> = {
 };
 
 // Full class strings so Tailwind's JIT keeps them.
-const RESULT_BOX_CLASS: Record<QuestionResultKind, string> = {
+export const RESULT_BOX_CLASS: Record<QuestionResultKind, string> = {
   full: "border-success bg-success text-success-foreground",
   partial: "border-warning bg-warning text-warning-foreground",
   wrong: "border-destructive bg-destructive text-white",
   "not-graded-yet": "bg-muted text-muted-foreground",
 };
+
+// A blank question is dashed so it reads apart from an answered, ungraded one.
+const BLANK_BOX_CLASS = "border-dashed bg-background text-muted-foreground";
 
 /**
  * The test score as the number and "/ 100" in two pieces. Testing-library's
@@ -63,34 +66,33 @@ export function ResultLegend({
 }) {
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      <LegendItem kind="full">Full marks</LegendItem>
-      <LegendItem kind="partial">Partly right</LegendItem>
-      <LegendItem kind="wrong">Wrong</LegendItem>
+      <LegendItem swatch={RESULT_BOX_CLASS.full}>Full marks</LegendItem>
+      <LegendItem swatch={RESULT_BOX_CLASS.partial}>Partly right</LegendItem>
+      <LegendItem swatch={RESULT_BOX_CLASS.wrong}>Wrong</LegendItem>
       {showNotGradedYet && (
-        <LegendItem kind="not-graded-yet">Not graded yet</LegendItem>
+        <LegendItem swatch={RESULT_BOX_CLASS["not-graded-yet"]}>
+          Not graded yet
+        </LegendItem>
       )}
     </p>
   );
 }
 
 /**
- * One legend entry: a swatch in the result's box colour and its name.
- * @param kind - The result the swatch stands for.
- * @param children - The result's name.
+ * One entry: a swatch in a box colour and its name.
+ * @param swatch - The box classes the swatch copies.
+ * @param children - The name of what the colour means.
  */
-function LegendItem({
-  kind,
+export function LegendItem({
+  swatch,
   children,
 }: {
-  kind: QuestionResultKind;
+  swatch: string;
   children: ReactNode;
 }) {
   return (
     <span className="inline-flex items-center gap-1">
-      <span
-        aria-hidden
-        className={cn("size-3 rounded-sm border", RESULT_BOX_CLASS[kind])}
-      />
+      <span aria-hidden className={cn("size-3 rounded-sm border", swatch)} />
       {children}
     </span>
   );
@@ -111,26 +113,8 @@ export function ResultBoxes({
     results.map((r) => r.order),
     useJumpOffset(),
   );
-  const areaRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // Moves the area's own scroll, never the window's.
-    const area = areaRef.current;
-    const box = area?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (!area || !box) return;
-    if (box.offsetTop < area.scrollTop) {
-      area.scrollTop = box.offsetTop;
-    } else if (
-      box.offsetTop + box.offsetHeight >
-      area.scrollTop + area.clientHeight
-    ) {
-      area.scrollTop = box.offsetTop + box.offsetHeight - area.clientHeight;
-    }
-  }, [current]);
   return (
-    <div
-      ref={areaRef}
-      className="relative max-md:max-h-[92px] max-md:overflow-y-auto"
-    >
+    <BoxStrip>
       <NavigatorBoxes>
         {results.map(({ id, order, score, result }) => {
           const spoken =
@@ -157,6 +141,115 @@ export function ResultBoxes({
           );
         })}
       </NavigatorBoxes>
+    </BoxStrip>
+  );
+}
+
+/**
+ * Holds a bar's boxes: on a phone it stops at about 3 rows and scrolls inside,
+ * keeping the ringed box in view.
+ * @param children - The boxes, re-rendered whenever the ringed one changes.
+ */
+function BoxStrip({ children }: { children: ReactNode }) {
+  const areaRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Runs after every render so a new ringed box is brought into view; moves the area's own scroll, never the window's.
+    const area = areaRef.current;
+    const box = area?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!area || !box) return;
+    // Keeps the ring's 3px reach inside the area, not just the box.
+    const ring = 3;
+    if (box.offsetTop - ring < area.scrollTop) {
+      area.scrollTop = box.offsetTop - ring;
+    } else if (
+      box.offsetTop + box.offsetHeight + ring >
+      area.scrollTop + area.clientHeight
+    ) {
+      area.scrollTop =
+        box.offsetTop + box.offsetHeight + ring - area.clientHeight;
+    }
+  });
+  return (
+    <div
+      ref={areaRef}
+      // 3px padding lets the ring outside the boxes show; 98px is 3 rows of 28px boxes with 4px gaps plus that padding.
+      className="relative max-md:max-h-[98px] max-md:overflow-y-auto max-md:p-[3px]"
+    >
+      {children}
     </div>
+  );
+}
+
+/** One question as the waiting bar draws it: its number and whether it was answered. */
+export interface WaitingQuestion {
+  order: number;
+  answered: boolean;
+}
+
+/**
+ * One line saying what a waiting box's look means; each entry is listed only
+ * when a box looks that way.
+ * @param showNotGradedYet - Whether an answered question is waiting.
+ * @param showLeftBlank - Whether a box was left blank.
+ */
+export function WaitingLegend({
+  showNotGradedYet,
+  showLeftBlank,
+}: {
+  showNotGradedYet: boolean;
+  showLeftBlank: boolean;
+}) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {showNotGradedYet && (
+        <LegendItem swatch={RESULT_BOX_CLASS["not-graded-yet"]}>
+          Not graded yet
+        </LegendItem>
+      )}
+      {showLeftBlank && (
+        <LegendItem swatch={BLANK_BOX_CLASS}>Left blank</LegendItem>
+      )}
+    </p>
+  );
+}
+
+/**
+ * One grey box per question, a dashed one for a blank question, the one on
+ * screen ringed. Draws only whether a question was answered.
+ * @param questions - Each question's number and whether it was answered.
+ */
+export function WaitingBoxes({ questions }: { questions: WaitingQuestion[] }) {
+  const current = useCurrentQuestion(
+    questions.map((q) => q.order),
+    useJumpOffset(),
+  );
+  return (
+    <BoxStrip>
+      <NavigatorBoxes>
+        {questions.map(({ order, answered }) => {
+          const spoken = answered
+            ? `Question ${order}, answered, not graded yet`
+            : `Question ${order}, left blank`;
+          const isCurrent = order === current;
+          return (
+            <a
+              key={order}
+              href={`#${questionAnchorId(order)}`}
+              aria-label={isCurrent ? `${spoken}, current` : spoken}
+              aria-current={isCurrent}
+              title={spoken}
+              className={cn(
+                "grid size-7 place-items-center rounded-[6px] border text-xs font-medium tabular-nums",
+                answered ? RESULT_BOX_CLASS["not-graded-yet"] : BLANK_BOX_CLASS,
+                isCurrent &&
+                  "font-bold outline-2 outline-offset-1 outline-primary",
+              )}
+            >
+              {order}
+            </a>
+          );
+        })}
+      </NavigatorBoxes>
+    </BoxStrip>
   );
 }

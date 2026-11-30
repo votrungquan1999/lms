@@ -166,19 +166,22 @@ describe("Feature: a graded result shows a pinned result bar", () => {
     ]);
   });
 
-  it("shows no result bar and no score anywhere while the grades are not released to the student", async () => {
+  it("shows no result bar, score or result word anywhere while the grades are not released to the student", async () => {
     // Given a graded hand-in whose grades the teacher has not released
     const { course, test } = await seedHandedInTest({ released: false });
 
     // When the student opens the test
     await renderTestPage(course.id, test.id);
 
-    // Then there is no bar and nothing says "/ 100"
-    expect(
-      screen.queryByRole("navigation", { name: "Question navigator" }),
-    ).toBeNull();
+    // Then nothing says "/ 100" and the bar, which only waits, has no result word
     expect(screen.queryByText(/\/\s*100/)).toBeNull();
-    expect(screen.queryByRole("link", { name: "Back to course" })).toBeNull();
+    expect(screen.queryByText("Full marks")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Your score" })).toBeNull();
+    expect(
+      within(
+        screen.getByRole("navigation", { name: "Question navigator" }),
+      ).getByText("Not graded yet"),
+    ).toBeInTheDocument();
   });
 
   it("shows the taking bar and no result bar or score while a redo is open over a released result", async () => {
@@ -221,11 +224,14 @@ describe("Feature: a graded result shows a pinned result bar", () => {
     });
     await renderTestPage(course.id, test.id);
 
-    // Then there is no bar and no score
-    expect(
-      screen.queryByRole("navigation", { name: "Question navigator" }),
-    ).toBeNull();
+    // Then the bar only waits: no score and no result word
     expect(screen.queryByText(/\/\s*100/)).toBeNull();
+    expect(screen.queryByText("Full marks")).toBeNull();
+    expect(
+      within(
+        screen.getByRole("navigation", { name: "Question navigator" }),
+      ).getByText("Not graded yet"),
+    ).toBeInTheDocument();
   });
 
   it("shows no result bar on a handed-in practice test", async () => {

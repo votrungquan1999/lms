@@ -43,7 +43,7 @@ import { PracticeNotice } from "./practice-notice";
 import { QuestionNavigator } from "./question-navigator";
 import { buildQuestionResults, summarizeResults } from "./question-results";
 import { RedoNotice } from "./redo-notice";
-import { ResultNavigator } from "./result-navigator";
+import { ResultNavigator, WaitingNavigator } from "./result-navigator";
 import { ScoreCard } from "./score-card";
 import { StartTestGate } from "./start-test-gate";
 import { SubmitCheck, SubmitTestTrigger } from "./submit-test-button";
@@ -274,6 +274,14 @@ export default async function StudentTestDetailPage({
         }
       : null;
 
+  // The waiting bar draws only for a handed-in, non-practice test whose grades are out of sight.
+  const waitingForGrades =
+    isSubmitted &&
+    !activeRedoRequest &&
+    !gradesVisible &&
+    !test.isPractice &&
+    questions.length > 0;
+
   // ── Timed-test Start gate ────────────────────────────────────────────────
   // A timed test (timeLimitMinutes != null) that the student has not yet
   // started shows a Start gate instead of the questions.
@@ -395,9 +403,9 @@ export default async function StudentTestDetailPage({
             title={test.title}
             description={test.description}
           >
-            {/* The result bar carries the badge from 768px up, so the header copy is for phones. */}
+            {/* A result or waiting bar carries the badge from 768px up, so the header copy is for phones. */}
             <div
-              className={`flex items-center gap-2 ${gradedResult ? "md:hidden" : ""}`}
+              className={`flex items-center gap-2 ${gradedResult || waitingForGrades ? "md:hidden" : ""}`}
             >
               {badge}
             </div>
@@ -412,6 +420,19 @@ export default async function StudentTestDetailPage({
               />
             )}
           </PageHeader>
+
+          {waitingForGrades && (
+            <WaitingNavigator
+              title={test.title}
+              courseTitle={course?.title ?? "Course"}
+              courseId={courseId}
+              badge={badge}
+              questions={questions.map((q) => ({
+                order: q.order,
+                answered: answerMap.has(q.id),
+              }))}
+            />
+          )}
 
           {activeSubmission && !activeRedoRequest && !gradesVisible && (
             <SubmittedNotice

@@ -427,9 +427,9 @@ describe("Student timed test — Start gate", () => {
 
     // Then their saved answer and Submitted badge show, with no Start control
     expect(screen.getByText("four")).toBeInTheDocument();
-    expect(
-      screen.getByText("Submitted — waiting for grades"),
-    ).toBeInTheDocument();
+    expect(screen.getAllByText("Submitted — waiting for grades")).toHaveLength(
+      2,
+    );
     expect(
       screen.queryByRole("button", { name: "Start test" }),
     ).not.toBeInTheDocument();
