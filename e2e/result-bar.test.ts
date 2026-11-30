@@ -5,12 +5,15 @@ import type { StudentDocument } from "../src/lib/student-service";
 import {
   enroll,
   expectNoPageOverflow,
+  expectWrapped,
   insertAnswer,
   insertCourse,
   insertGrade,
   insertQuestion,
+  insertRedoRequest,
   insertSubmission,
   insertTest,
+  insertTestStart,
   withDb,
 } from "./seed";
 
@@ -235,6 +238,71 @@ test.describe("Result bar", () => {
       ).toBeInViewport();
       await context.close();
     }
+  });
+
+  test("at 320px a timed redo with a long name shows Redo requested once, in the bar, without covering the count or the timer or widening the page", async ({
+    browser,
+  }) => {
+    const long = Array.from({ length: 12 }, () => "Unbreakable").join("");
+    const name = `[result-bar] ${long}`;
+    const ids = await withDb(async (db) => {
+      const student = await db
+        .collection<StudentDocument>("student")
+        .findOne({ username: STUDENT_USERNAME });
+      if (!student) throw new Error("Student not found after UI creation");
+      const courseId = await insertCourse(db, {
+        title: "[result-bar] Redo course",
+      });
+      await enroll(db, { courseId, studentId: student.id });
+      const testId = await insertTest(db, courseId, {
+        title: name,
+        timeLimitMinutes: 30,
+      });
+      const questionId = await insertQuestion(db, testId, {
+        order: 1,
+        title: "[result-bar] Q1",
+      });
+      await insertAnswer(db, {
+        testId,
+        questionId,
+        studentId: student.id,
+        answer: { type: "free_text", text: "answer 1" },
+      });
+      await insertSubmission(db, { testId, studentId: student.id });
+      await insertRedoRequest(db, { testId, studentId: student.id });
+      await insertTestStart(db, {
+        testId,
+        studentId: student.id,
+        startedAt: new Date(),
+      });
+      return { courseId, testId };
+    });
+
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 320,
+      height: 640,
+    });
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+    const badge = bar.getByText("Redo requested", { exact: true });
+    await expect(badge).toBeInViewport();
+    await expect(
+      page
+        .getByText("Redo requested", { exact: true })
+        .filter({ visible: true }),
+    ).toHaveCount(1);
+    await expectWrapped(bar.getByText(name, { exact: true }));
+    await expectNoPageOverflow(page);
+
+    // The badge shares the title row; the count and timer sit on their own line below it.
+    const badgeBox = await badge.boundingBox();
+    if (!badgeBox) throw new Error("badge has no box");
+    for (const other of [bar.getByRole("status"), bar.getByRole("timer")]) {
+      const box = await other.boundingBox();
+      if (!box) throw new Error("count or timer has no box");
+      expect(box.y).toBeGreaterThanOrEqual(badgeBox.y + badgeBox.height);
+    }
+
+    await context.close();
   });
 
   test("on a phone the strip shows the score and every box, pins under the top bar and has no title row, legend or Back to course", async ({

@@ -23,6 +23,8 @@ interface QuestionNavigatorProps {
   questions: NavigatorQuestion[];
   /** Questions with a saved answer. */
   answeredIds: Set<string>;
+  /** The status badge shown beside the name, at every width. */
+  badge?: ReactNode;
   /** The live countdown, on a timed test. */
   timer?: ReactNode;
   /** The "Submit test" button, while the student can still answer. */
@@ -38,6 +40,7 @@ interface QuestionNavigatorProps {
  * @param isPractice - Whether to badge the test as practice.
  * @param questions - The test's questions, in display order.
  * @param answeredIds - Ids of the questions whose answer is saved.
+ * @param badge - The status badge to show beside the test name.
  * @param timer - The countdown to show beside the count, if the test is timed.
  * @param submit - The "Submit test" button to show beside the timer.
  */
@@ -47,6 +50,7 @@ export function QuestionNavigator({
   isPractice,
   questions,
   answeredIds,
+  badge,
   timer,
   submit,
 }: QuestionNavigatorProps) {
@@ -62,6 +66,8 @@ export function QuestionNavigator({
             title={title}
             courseTitle={courseTitle}
             isPractice={isPractice}
+            badge={badge}
+            badgeOnPhone
           />
           <NavigatorCount answered={answered.length} total={questions.length} />
           {timer}

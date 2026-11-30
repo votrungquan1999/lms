@@ -7,7 +7,7 @@ interface RedoNoticeProps {
   handedIn: boolean;
   /** The timed start page says how to begin; the test page says how to answer. */
   onStartPage: boolean;
-  /** How many live questions have a saved answer; their cards show Edit Answer, blank ones show Submit Answer. */
+  /** How many live questions have a saved answer; their cards show Edit answer, blank ones show Submit answer. */
   answeredCount: number;
   questionCount: number;
 }
@@ -40,26 +40,26 @@ export function RedoNotice({
         ) : handedIn ? (
           <>
             Your answers from last time are kept. To change one, press{" "}
-            <strong>Edit Answer</strong>, then <strong>Submit Answer</strong>.
-            When you are done, press <strong>Submit Test for Grading</strong>{" "}
-            again. Your teacher grades the new answers.
+            <strong>Edit answer</strong>, then <strong>Submit answer</strong>.
+            When you are done, press <strong>Submit test</strong> again. Your
+            teacher grades the new answers.
           </>
         ) : (
           <>
             {answeredCount < questionCount && (
               <>
-                To answer a question, press <strong>Submit Answer</strong>.{" "}
+                To answer a question, press <strong>Submit answer</strong>.{" "}
               </>
             )}
             {answeredCount > 0 && (
               <>
                 To change an answer you saved, press{" "}
-                <strong>Edit Answer</strong>, then{" "}
-                <strong>Submit Answer</strong>.{" "}
+                <strong>Edit answer</strong>, then{" "}
+                <strong>Submit answer</strong>.{" "}
               </>
             )}
-            When you are done, press <strong>Submit Test for Grading</strong>.
-            Your teacher grades your answers.
+            When you are done, press <strong>Submit test</strong>. Your teacher
+            grades your answers.
           </>
         )}
       </p>

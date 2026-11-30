@@ -310,6 +310,12 @@ export default async function StudentTestDetailPage({
       ? activeStart.startedAt.getTime() + test.timeLimitMinutes * 60_000
       : null;
 
+  // A timed test keeps the bar even with no questions: the countdown in it auto-submits.
+  const takingBar =
+    canAnswer && (questions.length > 0 || countdownDeadlineMs !== null);
+  // A redo's badge sits in the taking bar, so the header drops its copy.
+  const redoBadgeInBar = takingBar && !!activeRedoRequest;
+
   const breadcrumb = (
     <Breadcrumb>
       <BreadcrumbList>
@@ -404,11 +410,13 @@ export default async function StudentTestDetailPage({
             description={test.description}
           >
             {/* A result or waiting bar carries the badge from 768px up, so the header copy is for phones. */}
-            <div
-              className={`flex items-center gap-2 ${gradedResult || waitingForGrades ? "md:hidden" : ""}`}
-            >
-              {badge}
-            </div>
+            {!redoBadgeInBar && (
+              <div
+                className={`flex items-center gap-2 ${gradedResult || waitingForGrades ? "md:hidden" : ""}`}
+              >
+                {badge}
+              </div>
+            )}
 
             {activeRedoRequest && (
               <RedoNotice
@@ -472,30 +480,29 @@ export default async function StudentTestDetailPage({
             />
           )}
 
-          {/* A timed test keeps the bar even with no questions: the countdown in it auto-submits. */}
-          {canAnswer &&
-            (questions.length > 0 || countdownDeadlineMs !== null) && (
-              <QuestionNavigator
-                title={test.title}
-                courseTitle={course?.title ?? "Course"}
-                isPractice={test.isPractice}
-                questions={questions.map((q) => ({ id: q.id, order: q.order }))}
-                answeredIds={new Set(answerMap.keys())}
-                submit={questions.length > 0 && <SubmitTestTrigger />}
-                timer={
-                  countdownDeadlineMs !== null &&
-                  test.timeLimitMinutes !== null && (
-                    <TestCountdown
-                      deadlineMs={countdownDeadlineMs}
-                      testId={testId}
-                      courseId={courseId}
-                      schoolId={session.schoolId}
-                      timeLimitMinutes={test.timeLimitMinutes}
-                    />
-                  )
-                }
-              />
-            )}
+          {takingBar && (
+            <QuestionNavigator
+              title={test.title}
+              courseTitle={course?.title ?? "Course"}
+              isPractice={test.isPractice}
+              questions={questions.map((q) => ({ id: q.id, order: q.order }))}
+              answeredIds={new Set(answerMap.keys())}
+              badge={redoBadgeInBar ? badge : undefined}
+              submit={questions.length > 0 && <SubmitTestTrigger />}
+              timer={
+                countdownDeadlineMs !== null &&
+                test.timeLimitMinutes !== null && (
+                  <TestCountdown
+                    deadlineMs={countdownDeadlineMs}
+                    testId={testId}
+                    courseId={courseId}
+                    schoolId={session.schoolId}
+                    timeLimitMinutes={test.timeLimitMinutes}
+                  />
+                )
+              }
+            />
+          )}
           {canAnswer && questions.length > 0 && (
             <SubmitCheck
               testId={testId}

@@ -171,6 +171,44 @@ describe("Feature: Student test page under an open redo", () => {
     expect(screen.queryByRole("status", { name: /redo/i })).toBeNull();
   });
 
+  it("shows the Redo requested badge in the pinned bar beside the test name, and only there", async () => {
+    // Given a test the student has answered and a teacher who asked for a redo
+    const { s, course, test, question, student } = await seedReleasedTest();
+    await s.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "linear time" },
+    });
+    await s.redoRequestService.requestRedo(test.id, student.id, "admin");
+    mockStudentSession(student.id);
+
+    // When the student opens the test
+    await renderTestPage(course.id, test.id);
+
+    // Then the bar holds the badge and the page shows the word once
+    const bar = screen.getByRole("navigation", { name: "Question navigator" });
+    expect(within(bar).getByText("Redo requested")).toBeInTheDocument();
+    expect(screen.getAllByText("Redo requested")).toHaveLength(1);
+  });
+
+  it("keeps the Redo requested badge in the page header when the test draws no bar", async () => {
+    // Given an untimed test whose only question was deleted, and a redo request
+    const { s, course, test, question, student } = await seedReleasedTest();
+    await s.questionService.deleteQuestion(test.id, question.id, "admin");
+    await s.redoRequestService.requestRedo(test.id, student.id, "admin");
+    mockStudentSession(student.id);
+
+    // When the student opens the test
+    await renderTestPage(course.id, test.id);
+
+    // Then no bar is drawn and the header still shows the badge, once
+    expect(
+      screen.queryByRole("navigation", { name: "Question navigator" }),
+    ).toBeNull();
+    expect(screen.getAllByText("Redo requested")).toHaveLength(1);
+  });
+
   it("words the notice for a student who never handed the test in, without 'last time' or 'again'", async () => {
     // Given a student who answered nothing, and a teacher who asked for a redo anyway
     const { s, course, test, student } = await seedReleasedTest();
@@ -185,18 +223,18 @@ describe("Feature: Student test page under an open redo", () => {
       name: "Your teacher asked you to redo this test",
     });
     expect(notice).toHaveTextContent(
-      "To answer a question, press Submit Answer. When you are done, press Submit Test for Grading. Your teacher grades your answers.",
+      "To answer a question, press Submit answer. When you are done, press Submit test. Your teacher grades your answers.",
     );
-    expect(notice).not.toHaveTextContent(/last time|again|Edit Answer/);
+    expect(notice).not.toHaveTextContent(/last time|again|Edit answer/);
     expect(screen.getByText("Redo requested")).toBeInTheDocument();
-    // And the page has the button the notice names, and no Edit Answer
+    // And the page has the button the notice names, and no Edit answer
     expect(
       screen.getByRole("button", { name: "Submit answer" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit answer" })).toBeNull();
   });
 
-  it("names Edit Answer for a saved answer and Submit Answer for a blank one when the student never handed in", async () => {
+  it("names Edit answer for a saved answer and Submit answer for a blank one when the student never handed in", async () => {
     // Given two questions, one answered and saved, no hand-in, and a redo request
     const { s, course, test, question, student } = await seedReleasedTest();
     await s.questionService.addQuestion(test.id, {
@@ -223,7 +261,7 @@ describe("Feature: Student test page under an open redo", () => {
         name: "Your teacher asked you to redo this test",
       }),
     ).toHaveTextContent(
-      "To answer a question, press Submit Answer. To change an answer you saved, press Edit Answer, then Submit Answer. When you are done, press Submit Test for Grading. Your teacher grades your answers.",
+      "To answer a question, press Submit answer. To change an answer you saved, press Edit answer, then Submit answer. When you are done, press Submit test. Your teacher grades your answers.",
     );
     expect(
       screen.getByRole("button", { name: "Edit answer" }),

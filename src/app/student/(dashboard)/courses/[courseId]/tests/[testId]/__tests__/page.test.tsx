@@ -485,7 +485,7 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
       name: "Your teacher asked you to redo this test",
     });
     expect(notice).toHaveTextContent(
-      `Requested on ${formatVietnamDayMonth(new Date())}. Your answers from last time are kept. To change one, press Edit Answer, then Submit Answer. When you are done, press Submit Test for Grading again. Your teacher grades the new answers.`,
+      `Requested on ${formatVietnamDayMonth(new Date())}. Your answers from last time are kept. To change one, press Edit answer, then Submit answer. When you are done, press Submit test again. Your teacher grades the new answers.`,
     );
     expect(screen.getByText("Redo requested")).toBeInTheDocument();
 
