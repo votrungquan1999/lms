@@ -63,15 +63,18 @@ export function NavigatorSummary({ children }: { children: ReactNode }) {
  * @param title - The test name.
  * @param courseTitle - The course the test belongs to.
  * @param isPractice - Whether to show the "Practice" badge.
+ * @param badge - A status badge to show after the name, from 768px up.
  */
 export function NavigatorTitle({
   title,
   courseTitle,
   isPractice,
+  badge,
 }: {
   title: string;
   courseTitle: string;
   isPractice: boolean;
+  badge?: ReactNode;
 }) {
   return (
     <div className="min-w-0 flex-1 basis-full md:basis-48">
@@ -82,6 +85,7 @@ export function NavigatorTitle({
             Practice
           </span>
         )}
+        {badge && <span className="hidden md:inline-flex">{badge}</span>}
       </div>
       <div className="text-xs text-muted-foreground wrap-anywhere">
         {courseTitle}

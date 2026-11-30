@@ -21,6 +21,7 @@ import { cn } from "src/lib/utils";
 import { ExplanationBox } from "./explanation-box";
 import { GradedDiff } from "./graded-diff";
 import { GradedQuestionShell } from "./graded-question.ui";
+import { questionAnchorId } from "./question-anchor";
 import {
   getScoreTone,
   SCORE_BADGE_VARIANT,
@@ -111,6 +112,7 @@ export function GradedQuestion({
 
   return (
     <GradedQuestionShell
+      anchorId={questionAnchorId(question.order)}
       questionLabel={`Question ${question.order}: ${question.title}`}
       toneClass={SCORE_BORDER_CLASS[tone]}
       promptDefaultOpen={grade.score !== 100}

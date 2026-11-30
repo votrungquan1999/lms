@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { formatVietnamDayMonth } from "src/lib/format-date";
 import type { McOption } from "src/lib/question-service";
 import { StudentSession } from "src/lib/session";
@@ -643,7 +643,13 @@ describe("Feature: Student test page — Graded reads as Submitted until grades 
     });
     render(ui);
 
-    expect(screen.getByText("Graded")).toBeInTheDocument();
+    // The badge shows in the result bar (from 768px) and in the header (phones)
+    expect(
+      within(
+        screen.getByRole("navigation", { name: "Question navigator" }),
+      ).getByText("Graded"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Graded")).toHaveLength(2);
     expect(
       screen.queryByText("Submitted — waiting for grades"),
     ).not.toBeInTheDocument();

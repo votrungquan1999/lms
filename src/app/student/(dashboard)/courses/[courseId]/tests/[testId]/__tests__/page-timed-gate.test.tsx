@@ -365,7 +365,13 @@ describe("Student timed test — Start gate", () => {
     render(ui);
 
     // Then this very render already shows the blank hand-in as graded
-    expect(screen.getByText("Graded")).toBeInTheDocument();
+    // The badge shows in the result bar (from 768px) and in the header (phones)
+    expect(
+      within(
+        screen.getByRole("navigation", { name: "Question navigator" }),
+      ).getByText("Graded"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Graded")).toHaveLength(2);
     expect(
       screen.queryByRole("button", { name: "Submit test" }),
     ).not.toBeInTheDocument();

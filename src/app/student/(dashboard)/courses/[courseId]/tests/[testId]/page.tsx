@@ -41,7 +41,9 @@ import { studentCourseHref, studentDashboardHref } from "../../../../href";
 import { TestCountdown } from "./countdown.state";
 import { PracticeNotice } from "./practice-notice";
 import { QuestionNavigator } from "./question-navigator";
+import { buildQuestionResults } from "./question-results";
 import { RedoNotice } from "./redo-notice";
+import { ResultNavigator } from "./result-navigator";
 import { StartTestGate } from "./start-test-gate";
 import { SubmitCheck, SubmitTestTrigger } from "./submit-test-button";
 import { SubmittedNotice } from "./submitted-notice";
@@ -251,6 +253,26 @@ export default async function StudentTestDetailPage({
     session.studentId,
   );
 
+  // Results are worked out only for a released graded result: a redo keeps the
+  // status Graded, so computing them anywhere else would carry the old scores
+  // into a page the student can answer. A practice test never shows a result,
+  // even when it was graded before the teacher switched it to practice.
+  const gradedResult =
+    !canAnswer &&
+    !test.isPractice &&
+    gradesVisible &&
+    average !== null &&
+    questions.length > 0
+      ? {
+          score: average,
+          entries: buildQuestionResults(
+            questions,
+            new Set(answerMap.keys()),
+            new Map(grades.map((g) => [g.questionId, g.score])),
+          ),
+        }
+      : null;
+
   // ── Timed-test Start gate ────────────────────────────────────────────────
   // A timed test (timeLimitMinutes != null) that the student has not yet
   // started shows a Start gate instead of the questions.
@@ -372,7 +394,12 @@ export default async function StudentTestDetailPage({
             title={test.title}
             description={test.description}
           >
-            <div className="flex items-center gap-2">{badge}</div>
+            {/* The result bar carries the badge from 768px up, so the header copy is for phones. */}
+            <div
+              className={`flex items-center gap-2 ${gradedResult ? "md:hidden" : ""}`}
+            >
+              {badge}
+            </div>
 
             {activeRedoRequest && (
               <RedoNotice
@@ -405,6 +432,25 @@ export default async function StudentTestDetailPage({
               answeredCount={answerMap.size}
               questionCount={questions.length}
               isPractice={test.isPractice}
+            />
+          )}
+
+          {gradedResult && (
+            <ResultNavigator
+              title={test.title}
+              courseTitle={course?.title ?? "Course"}
+              courseId={courseId}
+              isPractice={test.isPractice}
+              badge={badge}
+              score={gradedResult.score}
+              results={gradedResult.entries.map(
+                ({ id, order, score, result }) => ({
+                  id,
+                  order,
+                  score,
+                  result,
+                }),
+              )}
             />
           )}
 

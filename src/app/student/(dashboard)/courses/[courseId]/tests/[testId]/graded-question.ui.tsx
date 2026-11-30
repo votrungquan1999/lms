@@ -12,6 +12,8 @@ import {
 import { cn } from "src/lib/utils";
 
 interface GradedQuestionShellProps {
+  /** Element id the question's box in the pinned bar links to. */
+  anchorId: string;
   /** Header line, e.g. "Question 3: Reverse string". */
   questionLabel: string;
   /** Trailing header content: the score badge and the auto-graded note. */
@@ -33,6 +35,7 @@ interface GradedQuestionShellProps {
  * @param props - See {@link GradedQuestionShellProps}.
  */
 export function GradedQuestionShell({
+  anchorId,
   questionLabel,
   headerBadge,
   toneClass,
@@ -43,7 +46,15 @@ export function GradedQuestionShell({
   const [promptOpen, setPromptOpen] = useState(promptDefaultOpen);
 
   return (
-    <Card className={cn("border-l-4", toneClass)}>
+    <Card
+      id={anchorId}
+      // Focusable so a jump from the bar can move focus to the card.
+      tabIndex={-1}
+      className={cn(
+        "border-l-4 scroll-mt-[var(--question-jump-offset,14rem)]",
+        toneClass,
+      )}
+    >
       <Collapsible open={promptOpen} onOpenChange={setPromptOpen}>
         <CardHeader className="space-y-2">
           <div className="flex items-start justify-between gap-3">
