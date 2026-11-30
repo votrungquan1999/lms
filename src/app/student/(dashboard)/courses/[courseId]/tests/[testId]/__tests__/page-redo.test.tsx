@@ -148,7 +148,7 @@ describe("Feature: Student test page under an open redo", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Edit Answer" }),
+      screen.getByRole("button", { name: "Edit answer" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Average Score/)).toBeNull();
     expect(screen.queryByText("Well done overall")).toBeNull();
@@ -183,9 +183,9 @@ describe("Feature: Student test page under an open redo", () => {
     expect(screen.getByText("Redo requested")).toBeInTheDocument();
     // And the page has the button the notice names, and no Edit Answer
     expect(
-      screen.getByRole("button", { name: "Submit Answer" }),
+      screen.getByRole("button", { name: "Submit answer" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit Answer" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit answer" })).toBeNull();
   });
 
   it("names Edit Answer for a saved answer and Submit Answer for a blank one when the student never handed in", async () => {
@@ -218,10 +218,10 @@ describe("Feature: Student test page under an open redo", () => {
       "To answer a question, press Submit Answer. To change an answer you saved, press Edit Answer, then Submit Answer. When you are done, press Submit Test for Grading. Your teacher grades your answers.",
     );
     expect(
-      screen.getByRole("button", { name: "Edit Answer" }),
+      screen.getByRole("button", { name: "Edit answer" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Submit Answer" }),
+      screen.getByRole("button", { name: "Submit answer" }),
     ).toBeInTheDocument();
   });
 

@@ -243,6 +243,26 @@ test.describe("Question navigator", () => {
         topBarBox.y + topBarBox.height,
       );
 
+      // The window must be the scroller: sticky bars break under any scrolling ancestor.
+      const scroll = await bar.evaluate((el) => {
+        let scrollingAncestors = 0;
+        for (let node = el.parentElement; node; node = node.parentElement) {
+          const style = getComputedStyle(node);
+          if (style.overflowX !== "visible" || style.overflowY !== "visible") {
+            scrollingAncestors += 1;
+          }
+        }
+        return {
+          windowScrollTop: document.scrollingElement?.scrollTop ?? 0,
+          scrollingAncestors,
+          pinnedTop: Number.parseFloat(getComputedStyle(el).top),
+        };
+      });
+      expect(scroll.windowScrollTop).toBeGreaterThan(0);
+      expect(scroll.scrollingAncestors).toBe(0);
+      // The declared height variable the bar pins to equals the top bar's real height.
+      expect(scroll.pinnedTop).toBe(topBarBox.height);
+
       // A jumped-to question's title starts below the navigator, which sits below the top bar.
       // On a phone the boxes live in the Questions sheet.
       let picker = bar;
@@ -421,7 +441,11 @@ test.describe("Question navigator", () => {
       "data-scroll-locked",
       /.+/,
     );
-    await expect(page.getByRole("link", { name: "My Courses" })).toBeEnabled();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "My courses" }),
+    ).toBeEnabled();
 
     await context.close();
   });
@@ -585,7 +609,7 @@ test.describe("Question navigator", () => {
     await openCheck();
     await check.getByRole("button", { name: "Submit test" }).click();
     await expect(
-      page.getByText("submitted and is waiting to be graded"),
+      page.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeVisible({ timeout: 10_000 });
 
     await context.close();
@@ -622,7 +646,7 @@ test.describe("Question navigator", () => {
     await expect(check).toContainText("You answered 1 of 3 questions.");
     await expect(check.getByRole("button", { name: "Cancel" })).toBeVisible();
     await expect(
-      page.getByText("submitted and is waiting to be graded"),
+      page.getByRole("heading", { name: "Your test is submitted" }),
     ).toHaveCount(0);
 
     await context.close();
