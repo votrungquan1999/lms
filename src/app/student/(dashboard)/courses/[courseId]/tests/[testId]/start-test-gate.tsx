@@ -149,6 +149,7 @@ export function StartTestGate({
           <li>When time runs out, your test is submitted automatically.</li>
           <li>{onePage}</li>
           <li>You can change any answer until you submit.</li>
+          <li>Flag a question to come back to it. Only you see flags.</li>
         </ul>
       </div>
 
@@ -159,6 +160,10 @@ export function StartTestGate({
         <h2 className="font-semibold">While you work</h2>
         <p>
           {onePage} Tap <strong>Questions</strong> to jump to any of them.
+        </p>
+        <p>
+          Flag a question to come back to it. Only you see flags. They clear
+          when you submit.
         </p>
       </section>
 

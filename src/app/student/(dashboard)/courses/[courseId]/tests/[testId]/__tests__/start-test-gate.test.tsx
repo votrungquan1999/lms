@@ -39,4 +39,34 @@ describe("StartTestGate", () => {
     );
     expect(screen.getByRole("button", { name: "Start test" })).toBeEnabled();
   });
+
+  it("tells the student they can flag a question to come back to it and that only they see flags, on a computer and on a phone", () => {
+    // Given the start page of a timed test
+    render(
+      <StartTestGate
+        testId="t1"
+        courseId="c1"
+        courseTitle="Algebra"
+        title="Quiz"
+        description={null}
+        badge={null}
+        questionCount={3}
+        typeBreakdown="3 written"
+        timeLimitMinutes={30}
+        schoolId="s1"
+      />,
+    );
+
+    // Then the computer box and the phone section each carry the tip, once
+    expect(
+      screen.getByText(
+        "Flag a question to come back to it. Only you see flags.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Flag a question to come back to it. Only you see flags. They clear when you submit.",
+      ),
+    ).toBeInTheDocument();
+  });
 });

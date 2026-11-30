@@ -167,7 +167,11 @@ describe("Student timed test — Start gate", () => {
       "href",
       `/student/courses/${courseId}`,
     );
-    expect(screen.queryByText(/flag/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Flag a question to come back to it. Only you see flags.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("says 'The question is on one page.' for a timed test with a single question", async () => {
