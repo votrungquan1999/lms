@@ -303,7 +303,7 @@ describe("Feature: a graded result shows a pinned result bar", () => {
     // When the student opens the test
     await renderTestPage(course.id, test.id);
 
-    // Then no result bar, score card or overall score shows; the graded cards keep their own scores
+    // Then no result bar, score card or overall score shows
     expect(
       screen.queryByRole("navigation", { name: "Question navigator" }),
     ).toBeNull();
@@ -311,6 +311,28 @@ describe("Feature: a graded result shows a pinned result bar", () => {
     expect(screen.queryByText("Your score")).toBeNull();
     expect(screen.queryByText("45")).toBeNull();
     expect(screen.queryByText("/ 100")).toBeNull();
+  });
+
+  it("hides each graded card's score badge on a graded test the teacher then switched to practice, as it hides the total", async () => {
+    // Given a released result with cards graded 100, 80 and 0 that the teacher then turns into a practice test
+    const { s, course, test } = await seedHandedInTest({ released: true });
+    await s.testService.updateTestSettings(test.id, {
+      showGradeAfterSubmit: true,
+      showCorrectAnswerAfterSubmit: true,
+      timeLimitMinutes: null,
+      isPractice: true,
+      answerRevealMode: "diff",
+      updatedBy: "admin",
+    });
+
+    // When the student opens the test
+    await renderTestPage(course.id, test.id);
+
+    // Then each graded card still shows, with no "N / 100" badge on it
+    expect(screen.getByText("Question 1: Alpha")).toBeInTheDocument();
+    expect(screen.queryByText("100 / 100")).toBeNull();
+    expect(screen.queryByText("80 / 100")).toBeNull();
+    expect(screen.queryByText("0 / 100")).toBeNull();
   });
 
   it("lets each box land on its graded card, a focusable card that clears both bars", async () => {

@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MediaContentType, type Question } from "src/lib/question-service";
 import { TestStatus } from "src/lib/test-status-service";
 import { describe, expect, it, vi } from "vitest";
+import { TestPageView } from "../test-page-view";
 import { TestQuestionsSection } from "../test-questions-section";
 
 vi.mock("../actions", () => ({
@@ -95,11 +96,9 @@ describe("Feature: a student sees unanswered questions", () => {
         answerImagesMap={new Map()}
         annotationsMap={new Map()}
         testStatus={TestStatus.InProgress}
-        isSubmitted={false}
-        hasActiveRedo={false}
-        canAnswer
+        view={TestPageView.Taking}
         correctAnswersVisible={false}
-        gradesVisible={false}
+        choiceKeyOpenMap={new Map()}
         answerRevealModeMap={new Map()}
         isPractice={false}
         revealMap={new Map()}

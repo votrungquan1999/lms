@@ -14,7 +14,7 @@ import {
   attachAnswerImageUrls,
 } from "src/lib/answer-image-urls";
 import { attachQuestionMediaUrls } from "src/lib/question-media-urls";
-import type { Question } from "src/lib/question-service";
+import { isMcQuestion, type Question } from "src/lib/question-service";
 import {
   countQuestionTypes,
   questionTypeBreakdown,
@@ -51,6 +51,14 @@ import { ScoreCard } from "./score-card";
 import { StartTestGate } from "./start-test-gate";
 import { SubmitCheck, SubmitTestTrigger } from "./submit-test-button";
 import { SubmittedNotice } from "./submitted-notice";
+import {
+  awaitsGradesIn,
+  canAnswerIn,
+  gradesReleasedIn,
+  hasHandedInBar,
+  TestPageView,
+  testPageView,
+} from "./test-page-view";
 import { TestQuestionsSection } from "./test-questions-section";
 import { TestTakingProvider } from "./test-taking.state";
 
@@ -184,33 +192,64 @@ export default async function StudentTestDetailPage({
     session.studentId,
   );
 
-  // Student can answer if test is not submitted OR if there's an active redo request
-  const canAnswer = !isSubmitted || !!activeRedoRequest;
+  const average = await gradeService.getStudentAverageScore(
+    testId,
+    session.studentId,
+    testStatus,
+  );
 
-  // Scrub the authored referenceAnswer/explanation off any written question,
-  // and the explanation off any choice question, whose reveal gate is closed,
-  // before it reaches any client component — mirrors the MC
-  // isCorrect/safeOptions scrub in test-questions-section.tsx.
-  // Bare `correctAnswersVisible` alone would leak the model answer before the
-  // student even submits — it defaults to true from test creation. Three
-  // paths open it:
-  // - the practice reveal, for a question the student answered;
-  // - the graded view, once the question is graded, the student can no longer
-  //   change their answer, and correct answers are visible;
-  // - a blank question on a visible graded result with correct answers
-  //   visible, which opens the explanation only (never the model answer).
+  const testStartService = await getTestStartService();
+  const activeStart = await testStartService.getActiveStart(
+    testId,
+    session.studentId,
+  );
+
+  // Every show/hide gate below reads this one state.
+  const view = testPageView({
+    isSubmitted,
+    hasActiveRedo: !!activeRedoRequest,
+    isPractice: test.isPractice,
+    gradesVisible,
+    hasAverage: average !== null,
+    questionCount: questions.length,
+    timedAndNotStarted: test.timeLimitMinutes !== null && activeStart === null,
+  });
+  const canAnswer = canAnswerIn(view);
+  const gradesReleased = gradesReleasedIn(view);
+
+  // Scrub the answer key off every question whose reveal gate is closed,
+  // before it reaches any component: a choice question's isCorrect marks, a
+  // written question's referenceAnswer and either one's explanation.
+  // Bare `correctAnswersVisible` alone would leak the key before the student
+  // even submits — it defaults to true from test creation.
   const practiceRevealOpen = (q: Question) => revealMap.get(q.id) ?? false;
   const hasGrade = (q: Question) => gradeMap.has(q.id);
+  // Choice marks open for a practice question once answered; on any other test
+  // only on a released result with correct answers visible, so never in a redo.
+  const choiceKeyOpen = (q: Question) =>
+    practiceRevealOpen(q) ||
+    (!test.isPractice && gradesReleased && correctAnswersVisible);
+  const choiceKeyOpenMap = new Map(
+    questions.map((q) => [q.id, choiceKeyOpen(q)]),
+  );
+  const withChoiceKeyGate = (q: Question): Question =>
+    isMcQuestion(q) && !choiceKeyOpen(q)
+      ? { ...q, options: q.options.map((o) => ({ ...o, isCorrect: false })) }
+      : q;
+  // The explanation and model answer open on three paths:
+  // - the practice reveal, for a question the student answered;
+  // - the graded view, once the question is graded, grades are released to
+  //   the student, and correct answers are visible;
+  // - a blank question on a released result with correct answers visible,
+  //   which opens the explanation only (never the model answer).
   const blankExplanationOpen = (q: Question) =>
-    !answerMap.has(q.id) &&
-    !canAnswer &&
-    gradesVisible &&
-    correctAnswersVisible;
-  const revealedQuestions = questions.map((q) => {
+    !answerMap.has(q.id) && gradesReleased && correctAnswersVisible;
+  const revealedQuestions = questions.map((question) => {
+    const q = withChoiceKeyGate(question);
     if (q.type === "image_answer") return q;
     if (
       practiceRevealOpen(q) ||
-      (hasGrade(q) && !canAnswer && correctAnswersVisible)
+      (hasGrade(q) && gradesReleased && correctAnswersVisible)
     ) {
       return q;
     }
@@ -245,12 +284,6 @@ export default async function StudentTestDetailPage({
     }
   }
 
-  const average = await gradeService.getStudentAverageScore(
-    testId,
-    session.studentId,
-    testStatus,
-  );
-
   const testFeedbackService = await getTestFeedbackService(session.schoolId);
   const overallFeedback = await testFeedbackService.getTestFeedback(
     testId,
@@ -259,14 +292,9 @@ export default async function StudentTestDetailPage({
 
   // Results are worked out only for a released graded result: a redo keeps the
   // status Graded, so computing them anywhere else would carry the old scores
-  // into a page the student can answer. A practice test never shows a result,
-  // even when it was graded before the teacher switched it to practice.
+  // into a page the student can answer.
   const gradedResult =
-    !canAnswer &&
-    !test.isPractice &&
-    gradesVisible &&
-    average !== null &&
-    questions.length > 0
+    view === TestPageView.GradedResult && average !== null
       ? {
           score: Math.round(average),
           entries: buildQuestionResults(
@@ -277,33 +305,9 @@ export default async function StudentTestDetailPage({
         }
       : null;
 
-  // The waiting bar draws only for a handed-in, non-practice test whose grades are out of sight.
-  const waitingForGrades =
-    isSubmitted &&
-    !activeRedoRequest &&
-    !gradesVisible &&
-    !test.isPractice &&
-    questions.length > 0;
-
-  // ── Timed-test Start gate ────────────────────────────────────────────────
-  // A timed test (timeLimitMinutes != null) that the student has not yet
-  // started shows a Start gate instead of the questions.
-  const testStartService = await getTestStartService();
-  const activeStart = await testStartService.getActiveStart(
-    testId,
-    session.studentId,
-  );
-  // When non-null, the Start gate is shown and carries the (narrowed) limit;
-  // null means the test is untimed, already started, or already handed in
-  // with no redo (a limit added later must not hide the student's result).
-  // A test with no questions has nothing to start.
+  // The Start page carries the limit; a limit added after hand-in never hides the result.
   const startGateMinutes =
-    test.timeLimitMinutes !== null &&
-    activeStart === null &&
-    canAnswer &&
-    questions.length > 0
-      ? test.timeLimitMinutes
-      : null;
+    view === TestPageView.StartGate ? test.timeLimitMinutes : null;
 
   // Once a timed test is started and still answerable, show a live countdown to
   // the true deadline (startedAt + limit). Null otherwise (untimed, not yet
@@ -317,13 +321,13 @@ export default async function StudentTestDetailPage({
   const takingBar =
     canAnswer && (questions.length > 0 || countdownDeadlineMs !== null);
   // A redo's badge sits in the taking bar, so the header drops its copy.
-  const redoBadgeInBar = takingBar && !!activeRedoRequest;
+  const redoBadgeInBar = takingBar && view === TestPageView.TakingRedo;
 
   // Whichever bar is drawn names the test, so the header title only stays for screen readers.
   // The result and waiting strips have no title row on a phone, so they hide it from 768px up.
   let titleVisibility = PageTitleVisibility.Visible;
   if (takingBar) titleVisibility = PageTitleVisibility.Hidden;
-  else if (gradedResult || waitingForGrades)
+  else if (hasHandedInBar(view))
     titleVisibility = PageTitleVisibility.HiddenFromMd;
 
   const breadcrumb = (
@@ -423,7 +427,7 @@ export default async function StudentTestDetailPage({
             {/* A result or waiting bar carries the badge from 768px up, so the header copy is for phones. */}
             {!redoBadgeInBar && (
               <div
-                className={`flex items-center gap-2 ${gradedResult || waitingForGrades ? "md:hidden" : ""}`}
+                className={`flex items-center gap-2 ${hasHandedInBar(view) ? "md:hidden" : ""}`}
               >
                 {badge}
               </div>
@@ -440,7 +444,7 @@ export default async function StudentTestDetailPage({
             )}
           </PageHeader>
 
-          {waitingForGrades && (
+          {view === TestPageView.WaitingForGrades && (
             <WaitingNavigator
               title={test.title}
               courseTitle={course?.title ?? "Course"}
@@ -453,7 +457,7 @@ export default async function StudentTestDetailPage({
             />
           )}
 
-          {activeSubmission && !activeRedoRequest && !gradesVisible && (
+          {activeSubmission && awaitsGradesIn(view) && (
             <SubmittedNotice
               submittedAt={activeSubmission.submittedAt}
               answeredCount={answerMap.size}
@@ -540,16 +544,16 @@ export default async function StudentTestDetailPage({
             answerImagesMap={answerImagesMap}
             annotationsMap={annotationsMap}
             testStatus={testStatus}
-            isSubmitted={isSubmitted}
-            hasActiveRedo={!!activeRedoRequest}
-            canAnswer={canAnswer}
+            view={view}
             correctAnswersVisible={correctAnswersVisible}
-            gradesVisible={gradesVisible}
+            choiceKeyOpenMap={choiceKeyOpenMap}
             answerRevealModeMap={answerRevealModeMap}
             isPractice={test.isPractice}
             revealMap={revealMap}
             attemptCountMap={attemptCountMap}
-            className={gradedResult ? "max-md:order-3" : undefined}
+            className={
+              view === TestPageView.GradedResult ? "max-md:order-3" : undefined
+            }
           />
         </TestTakingProvider>
       )}

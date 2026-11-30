@@ -35,6 +35,8 @@ interface GradedQuestionProps {
   isMC: boolean;
   /** Client-safe option list for MC questions (empty for free-text). */
   options: McOption[];
+  /** Whether the "N / 100" badge shows; a practice test hides every score. */
+  showScore?: boolean;
   /** Effective free-text reveal mode: question override, or the test default. */
   mode: AnswerRevealMode;
   correctAnswersVisible: boolean;
@@ -59,6 +61,7 @@ export function GradedQuestion({
   grade,
   isMC,
   options,
+  showScore = true,
   mode,
   correctAnswersVisible,
   testStatus,
@@ -127,12 +130,14 @@ export function GradedQuestion({
           {isMC && testStatus === TestStatus.Graded && (
             <span className="text-xs text-muted-foreground">Auto-graded</span>
           )}
-          <Badge
-            variant={SCORE_BADGE_VARIANT[tone]}
-            className="text-sm font-semibold"
-          >
-            {`${grade.score} / 100`}
-          </Badge>
+          {showScore && (
+            <Badge
+              variant={SCORE_BADGE_VARIANT[tone]}
+              className="text-sm font-semibold"
+            >
+              {`${grade.score} / 100`}
+            </Badge>
+          )}
         </span>
       }
     >

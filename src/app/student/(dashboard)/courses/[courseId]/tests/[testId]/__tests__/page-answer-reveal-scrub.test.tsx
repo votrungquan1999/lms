@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
-import type { FreeTextQuestion, Question } from "src/lib/question-service";
+import type {
+  FreeTextQuestion,
+  Question,
+  SingleSelectQuestion,
+} from "src/lib/question-service";
 import { StudentSession } from "src/lib/session";
 import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
@@ -508,8 +512,8 @@ describe("Feature: Student test page — a choice question's explanation passes 
     await teardownTestDb();
   });
 
-  /** The scenario's single question's explanation, as last handed to the section; fails when nothing was captured. */
-  function capturedChoiceExplanation() {
+  /** The scenario's single choice question, as last handed to the section; fails when nothing was captured. */
+  function capturedChoiceQuestion(): SingleSelectQuestion {
     const questions = capturedQuestions.at(-1);
     expect(questions).toHaveLength(1);
     const q = questions?.[0];
@@ -518,7 +522,7 @@ describe("Feature: Student test page — a choice question's explanation passes 
         `expected a captured single_select question, got ${q?.type}`,
       );
     }
-    return q.explanation;
+    return q;
   }
 
   const CHOICE_EXPLANATION = "Paris is the capital of France.";
@@ -575,7 +579,7 @@ describe("Feature: Student test page — a choice question's explanation passes 
 
     await renderStudentPage(course.id, test.id, student.id);
 
-    expect(capturedChoiceExplanation()).toBeUndefined();
+    expect(capturedChoiceQuestion().explanation).toBeUndefined();
     expect(screen.queryByText(CHOICE_EXPLANATION)).toBeNull();
   });
 
@@ -593,7 +597,44 @@ describe("Feature: Student test page — a choice question's explanation passes 
 
     await renderStudentPage(course.id, test.id, student.id);
 
-    expect(capturedChoiceExplanation()).toBeUndefined();
+    expect(capturedChoiceQuestion().explanation).toBeUndefined();
     expect(screen.queryByText(CHOICE_EXPLANATION)).toBeNull();
+  });
+
+  it("marks no option correct in the payload while a redo is open over a released result, though correct answers are visible", async () => {
+    // Given a graded, released choice answer the teacher then reopened for a redo
+    const { services, course, test, question, student } =
+      await seedChoiceScenario({});
+    const paris = question.options?.[0];
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "mc", selectedIds: [paris?.id ?? ""] },
+    });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    await services.gradeService.gradeQuestion({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      score: 100,
+      feedback: "",
+      gradedBy: "admin-1",
+    });
+    await services.redoRequestService.requestRedo(
+      test.id,
+      student.id,
+      "admin-1",
+    );
+
+    // When the student opens the test to answer again
+    await renderStudentPage(course.id, test.id, student.id);
+
+    // Then both options reach the section, and neither carries the answer key
+    const q = capturedChoiceQuestion();
+    expect(q.options.map((o) => [o.text, o.isCorrect])).toEqual([
+      ["Paris", false],
+      ["Lyon", false],
+    ]);
   });
 });

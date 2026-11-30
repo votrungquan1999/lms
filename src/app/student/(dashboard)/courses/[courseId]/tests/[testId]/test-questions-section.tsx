@@ -15,6 +15,12 @@ import { FlagButton } from "./flag-button";
 import { GradedQuestion } from "./graded-question";
 import { choiceReveal, writtenReveal } from "./practice-reveal";
 import { questionAnchorId } from "./question-anchor";
+import {
+  awaitsGradesIn,
+  canAnswerIn,
+  gradesReleasedIn,
+  TestPageView,
+} from "./test-page-view";
 
 interface TestQuestionsSectionProps {
   testId: string;
@@ -26,15 +32,14 @@ interface TestQuestionsSectionProps {
   answerImagesMap: Map<string, AnswerImage[]>;
   annotationsMap: Map<string, AnnotationEntry[]>;
   testStatus: TestStatus;
-  isSubmitted: boolean;
-  hasActiveRedo: boolean;
-  canAnswer: boolean;
+  /** The page state worked out once by the page; every gate below reads it. */
+  view: TestPageView;
   correctAnswersVisible: boolean;
-  /** Whether this student may see their grades yet (the grade-reveal rule). */
-  gradesVisible: boolean;
+  /** Per-question choice-key gate; the page already scrubbed closed questions' isCorrect marks. */
+  choiceKeyOpenMap: Map<string, boolean>;
   /** Effective free-text reveal mode per question: override, or the test default. */
   answerRevealModeMap: Map<string, AnswerRevealMode>;
-  /** Whole-test practice flag — drives the MC reveal-gate branch below. */
+  /** Whole-test practice flag; a practice choice answer shows the marked view, so its chips skip the missed option. */
   isPractice: boolean;
   /** Per-question practice reveal gate: isPractice && this question answered. */
   revealMap: Map<string, boolean>;
@@ -59,20 +64,19 @@ export function TestQuestionsSection({
   answerImagesMap,
   annotationsMap,
   testStatus,
-  isSubmitted,
-  hasActiveRedo,
-  canAnswer,
+  view,
   correctAnswersVisible,
-  gradesVisible,
+  choiceKeyOpenMap,
   answerRevealModeMap,
   isPractice,
   revealMap,
   attemptCountMap,
   className,
 }: TestQuestionsSectionProps) {
+  const canAnswer = canAnswerIn(view);
   return (
     <section className={cn("w-full space-y-8", className)}>
-      {isSubmitted && !hasActiveRedo && !gradesVisible && (
+      {awaitsGradesIn(view) && (
         <h2 className="text-xl font-semibold">Your answers</h2>
       )}
       {questions.length > 0 ? (
@@ -85,13 +89,9 @@ export function TestQuestionsSection({
           // net, not a real default.
           const mode = answerRevealModeMap.get(question.id) ?? "diff";
 
-          // MC reveal gate: in practice, per-question (overrides the per-test
-          // flag per D5); outside practice, the existing per-test flag.
-          // `revealMap` is always false when !isPractice, so the two arms
-          // can't be collapsed into one shared boolean.
-          const mcRevealOpen = isPractice
-            ? (revealMap.get(question.id) ?? false)
-            : correctAnswersVisible;
+          // Whether this question's choice options carry the real key; a coloured
+          // pick or the key never shows before the page opens it.
+          const choiceKeyOpen = choiceKeyOpenMap.get(question.id) ?? false;
 
           // The answer-editing form never draws correctness, so it only gets
           // each option's id and text — the gate only governs answered views.
@@ -99,18 +99,13 @@ export function TestQuestionsSection({
             ? question.options.map((o) => ({ id: o.id, text: o.text }))
             : [];
 
-          // Option list safe to ship to the client: with the gate closed every
-          // option is marked wrong, so the key never reaches the browser. Chip
-          // colouring is gated separately by `colorPicks`.
-          const safeOptions = isMcQuestion(question)
-            ? mcRevealOpen
-              ? question.options
-              : question.options.map((o) => ({ ...o, isCorrect: false }))
-            : [];
+          // Already scrubbed by the page: with the gate closed every option is
+          // marked wrong, so the key never reaches the browser.
+          const safeOptions = isMcQuestion(question) ? question.options : [];
 
           // Practice-only MC reveal: `revealMap` already encodes
           // isPractice && answered, so no separate isPractice check needed
-          // here (unlike mcRevealOpen above, which also serves non-practice).
+          // here (unlike choiceKeyOpen above, which also serves non-practice).
           const hasMcReveal =
             isMC &&
             revealMap.get(question.id) === true &&
@@ -164,6 +159,8 @@ export function TestQuestionsSection({
                 grade={grade}
                 isMC={isMC}
                 options={safeOptions}
+                // A practice test hides every score, even one graded before the switch.
+                showScore={view !== TestPageView.PracticeReleased}
                 mode={mode}
                 correctAnswersVisible={correctAnswersVisible}
                 testStatus={testStatus}
@@ -239,8 +236,8 @@ export function TestQuestionsSection({
                 ))}
 
               {/* ── Submitted answer display ── */}
-              {isSubmitted && !hasActiveRedo && mcReveal}
-              {isSubmitted && !hasActiveRedo && studentAnswer && !mcReveal && (
+              {!canAnswer && mcReveal}
+              {!canAnswer && studentAnswer && !mcReveal && (
                 <div className="rounded-md border bg-muted/50 p-3">
                   <p className="text-xs font-medium text-muted-foreground mb-1">
                     Your Answer:
@@ -249,10 +246,10 @@ export function TestQuestionsSection({
                     <McAnswerChips
                       selectedIds={studentAnswer.selectedIds}
                       options={safeOptions}
-                      colorPicks={mcRevealOpen}
+                      colorPicks={choiceKeyOpen}
                       // A practice answer is shown as the marked view
                       // above, so this box never shows its missed option.
-                      showMissedCorrect={!isPractice && mcRevealOpen}
+                      showMissedCorrect={!isPractice && choiceKeyOpen}
                     />
                   ) : studentAnswer.type === "free_text" ? (
                     <AnswerCodeText>{studentAnswer.text}</AnswerCodeText>
@@ -265,7 +262,7 @@ export function TestQuestionsSection({
                   average already counts this as 0, so the student sees
                   why instead of a silently missing answer. Withheld
                   grades hide this 0 like every other score. */}
-              {!canAnswer && !studentAnswer && gradesVisible && (
+              {gradesReleasedIn(view) && !studentAnswer && (
                 <BlankQuestionNote
                   explanation={
                     correctAnswersVisible &&

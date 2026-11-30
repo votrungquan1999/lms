@@ -237,16 +237,15 @@ describe("Feature: Student test page — MC correct-answer visibility gate", () 
     ).toBeInTheDocument();
   });
 
-  it("colors the student's own correct pick once the answer key is released, even while the score itself is still hidden", async () => {
+  it("shows the student's own correct pick plainly while the score is still hidden, even though the answer key is released", async () => {
     const { services, course, test, question, correctOption, student } =
       await seedMcScenario({
         showGradeAfterSubmit: false,
         showCorrectAnswerAfterSubmit: true,
       });
 
-    // Student picks the correct option, then submits. The key is released
-    // (showCorrectAnswerAfterSubmit), but the score/grade is not — the two
-    // reveal gates are independent settings.
+    // Student picks the correct option, then submits. The key setting is on,
+    // but the score is not out, so a coloured pick would give the score away.
     await services.answerService.submitAnswer({
       testId: test.id,
       questionId: question.id,
@@ -262,9 +261,43 @@ describe("Feature: Student test page — MC correct-answer visibility gate", () 
     });
     render(ui);
 
-    // The key is out, so the student's own correct pick may be colored.
     const chip = screen.getByTestId(`mc-chip-${correctOption.id}`);
-    expect(chip).toHaveAttribute("data-state", "selected-correct");
+    expect(chip).toHaveAttribute("data-state", "selected-neutral");
+  });
+
+  it("shows no missed-correct option and no wrong-pick colour while the score is hidden, even though the answer key is released", async () => {
+    const {
+      services,
+      course,
+      test,
+      question,
+      correctOption,
+      wrongOption,
+      student,
+    } = await seedMcScenario({
+      showGradeAfterSubmit: false,
+      showCorrectAnswerAfterSubmit: true,
+    });
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "mc", selectedIds: [wrongOption.id] },
+    });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    mockStudentSession(student.id);
+
+    const ui = await StudentTestDetailPage({
+      params: Promise.resolve({ courseId: course.id, testId: test.id }),
+    });
+    render(ui);
+
+    // The pick is plain and the correct option is not shown at all.
+    expect(screen.getByTestId(`mc-chip-${wrongOption.id}`)).toHaveAttribute(
+      "data-state",
+      "selected-neutral",
+    );
+    expect(screen.queryByTestId(`mc-chip-${correctOption.id}`)).toBeNull();
   });
 
   it("shows the student's own pick as a neutral chip, not selected-wrong, while both the score and the answer key are withheld", async () => {
