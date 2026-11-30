@@ -8,6 +8,7 @@ import type { Grade } from "src/lib/grade-service";
 import { isMcQuestion, type Question } from "src/lib/question-service";
 import type { AnswerRevealMode } from "src/lib/test-service";
 import type { TestStatus } from "src/lib/test-status-service";
+import { cn } from "src/lib/utils";
 import { AnswerForm } from "./answer-form";
 import { BlankQuestionNote } from "./blank-question-note";
 import { FlagButton } from "./flag-button";
@@ -39,6 +40,8 @@ interface TestQuestionsSectionProps {
   revealMap: Map<string, boolean>;
   /** Per-question submission counts, for the practice "Attempt N" indicator. */
   attemptCountMap: Map<string, number>;
+  /** Extra classes for the section's root, e.g. a phone order. */
+  className?: string;
 }
 
 /**
@@ -65,9 +68,10 @@ export function TestQuestionsSection({
   isPractice,
   revealMap,
   attemptCountMap,
+  className,
 }: TestQuestionsSectionProps) {
   return (
-    <section className="w-full space-y-8">
+    <section className={cn("w-full space-y-8", className)}>
       {isSubmitted && !hasActiveRedo && !gradesVisible && (
         <h2 className="text-xl font-semibold">Your answers</h2>
       )}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "src/components/ui/button";
 import { cn } from "src/lib/utils";
 import { questionAnchorId } from "./question-anchor";
@@ -97,7 +97,9 @@ function LegendItem({
 }
 
 /**
- * One box per question, coloured by its result, the one on screen ringed.
+ * One box per question, coloured by its result, the one on screen ringed. On a
+ * phone the boxes stop at about 3 rows and scroll inside, keeping the ringed
+ * box in view.
  * @param results - Each question's order, score and result.
  */
 export function ResultBoxes({
@@ -109,32 +111,52 @@ export function ResultBoxes({
     results.map((r) => r.order),
     useJumpOffset(),
   );
+  const areaRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Moves the area's own scroll, never the window's.
+    const area = areaRef.current;
+    const box = area?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!area || !box) return;
+    if (box.offsetTop < area.scrollTop) {
+      area.scrollTop = box.offsetTop;
+    } else if (
+      box.offsetTop + box.offsetHeight >
+      area.scrollTop + area.clientHeight
+    ) {
+      area.scrollTop = box.offsetTop + box.offsetHeight - area.clientHeight;
+    }
+  }, [current]);
   return (
-    <NavigatorBoxes>
-      {results.map(({ id, order, score, result }) => {
-        const spoken =
-          score === null
-            ? `Question ${order}, ${RESULT_WORDS[result]}`
-            : `Question ${order}: ${score} / 100, ${RESULT_WORDS[result]}`;
-        const isCurrent = order === current;
-        return (
-          <a
-            key={id}
-            href={`#${questionAnchorId(order)}`}
-            aria-label={isCurrent ? `${spoken}, current` : spoken}
-            aria-current={isCurrent}
-            title={spoken}
-            className={cn(
-              "grid size-7 place-items-center rounded-[6px] border text-xs font-medium tabular-nums",
-              RESULT_BOX_CLASS[result],
-              isCurrent &&
-                "font-bold outline-2 outline-offset-1 outline-primary",
-            )}
-          >
-            {order}
-          </a>
-        );
-      })}
-    </NavigatorBoxes>
+    <div
+      ref={areaRef}
+      className="relative max-md:max-h-[92px] max-md:overflow-y-auto"
+    >
+      <NavigatorBoxes>
+        {results.map(({ id, order, score, result }) => {
+          const spoken =
+            score === null
+              ? `Question ${order}, ${RESULT_WORDS[result]}`
+              : `Question ${order}: ${score} / 100, ${RESULT_WORDS[result]}`;
+          const isCurrent = order === current;
+          return (
+            <a
+              key={id}
+              href={`#${questionAnchorId(order)}`}
+              aria-label={isCurrent ? `${spoken}, current` : spoken}
+              aria-current={isCurrent}
+              title={spoken}
+              className={cn(
+                "grid size-7 place-items-center rounded-[6px] border text-xs font-medium tabular-nums",
+                RESULT_BOX_CLASS[result],
+                isCurrent &&
+                  "font-bold outline-2 outline-offset-1 outline-primary",
+              )}
+            >
+              {order}
+            </a>
+          );
+        })}
+      </NavigatorBoxes>
+    </div>
   );
 }

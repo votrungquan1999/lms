@@ -430,6 +430,7 @@ export default async function StudentTestDetailPage({
               isPractice={test.isPractice}
               badge={badge}
               score={gradedResult.score}
+              className="max-md:order-2"
               results={gradedResult.entries.map(
                 ({ id, order, score, result }) => ({
                   id,
@@ -446,6 +447,7 @@ export default async function StudentTestDetailPage({
               score={gradedResult.score}
               summary={summarizeResults(gradedResult.entries)}
               feedback={overallFeedback}
+              className="max-md:order-1"
             />
           )}
 
@@ -508,6 +510,7 @@ export default async function StudentTestDetailPage({
             isPractice={test.isPractice}
             revealMap={revealMap}
             attemptCountMap={attemptCountMap}
+            className={gradedResult ? "max-md:order-3" : undefined}
           />
         </TestTakingProvider>
       )}

@@ -26,8 +26,15 @@ import { useFlags, useSubmitCheck } from "./test-taking.state";
 /**
  * The bar itself: pinned under the student top bar while the student scrolls.
  * @param children - The bar's rows (title and count, then the question boxes).
+ * @param className - Extra classes for the bar's root.
  */
-export function NavigatorBar({ children }: { children: ReactNode }) {
+export function NavigatorBar({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   const barRef = useRef<HTMLElement>(null);
   const offset = usePublishJumpOffset(barRef);
   return (
@@ -37,6 +44,7 @@ export function NavigatorBar({ children }: { children: ReactNode }) {
       className={cn(
         "border-b bg-background px-2 py-3 shadow-sm",
         "sticky top-[var(--student-top-bar-height,0px)] z-10 grid gap-2",
+        className,
       )}
     >
       <JumpOffsetProvider value={offset}>{children}</JumpOffsetProvider>

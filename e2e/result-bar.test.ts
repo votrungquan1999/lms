@@ -27,12 +27,16 @@ const LONG_CONTENT = Array.from(
 ).join("\n\n");
 
 /**
- * Seeds a released result: scores 100, 60 and 0 on the first three questions
- * and a fourth left blank.
+ * Seeds a released result: scores 100, 60 and 0 on the first three questions,
+ * a fourth left blank and 100 on any further ones.
  * @param names - The test and course titles, so a spec can seed long ones.
+ * @param questionCount - How many questions the test has, at least 4.
  * @returns The course and test ids to open.
  */
-async function seedResult(names: { test: string; course: string }) {
+async function seedResult(
+  names: { test: string; course: string },
+  questionCount = 4,
+) {
   return withDb(async (db) => {
     const student = await db
       .collection<StudentDocument>("student")
@@ -45,7 +49,10 @@ async function seedResult(names: { test: string; course: string }) {
       title: names.test,
       gradesReleasedAt: new Date(),
     });
-    const scores = [100, 60, 0, null];
+    const firstScores = [100, 60, 0, null];
+    const scores = Array.from({ length: questionCount }, (_, i) =>
+      i < firstScores.length ? firstScores[i] : 100,
+    );
     for (const [i, score] of scores.entries()) {
       const order = i + 1;
       const questionId = await insertQuestion(db, testId, {
@@ -193,5 +200,190 @@ test.describe("Result bar", () => {
       ).toBeInViewport();
       await context.close();
     }
+  });
+
+  test("on a phone the strip shows the score and every box, pins under the top bar and has no title row, legend or Back to course", async ({
+    browser,
+  }) => {
+    const ids = await seedResult(
+      { test: "[result-bar] Phone", course: "[result-bar] Phone course" },
+      30,
+    );
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 390,
+      height: 844,
+    });
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+
+    // The strip holds the score and all 30 boxes, with nothing else.
+    await expect(bar.getByText("/ 100")).toBeVisible();
+    const boxes = bar.getByRole("link", { name: /^Question \d/ });
+    await expect(boxes).toHaveCount(30);
+    await expect(boxes.last()).toBeVisible();
+    await expect(
+      bar.getByRole("link", { name: "Back to course" }),
+    ).toBeHidden();
+    await expect(bar.getByText("Full marks")).toBeHidden();
+    await expect(bar.getByText("[result-bar] Phone course")).toBeHidden();
+
+    // Scrolled far down it still sits right under the phone top bar.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const topBar = page
+      .getByRole("banner")
+      .filter({ has: page.getByRole("link", { name: "STEM Venture" }) });
+    const topBarBox = await topBar.boundingBox();
+    const pinned = await bar.boundingBox();
+    if (!topBarBox || !pinned) throw new Error("bar has no box");
+    expect(pinned.y).toBe(topBarBox.y + topBarBox.height);
+    await expectNoPageOverflow(page);
+
+    await context.close();
+  });
+
+  test("on a phone the score card sits above the strip, and the strip stays pinned down to the last question", async ({
+    browser,
+  }) => {
+    const ids = await seedResult(
+      { test: "[result-bar] Order", course: "[result-bar] Order course" },
+      30,
+    );
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 390,
+      height: 844,
+    });
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+    const card = page.getByRole("region", { name: "Your score" });
+    const firstQuestion = page.getByText("Question 1: [result-bar] Q1");
+
+    // Before scrolling: header, then the card, then the strip, then the questions.
+    const cardBox = await card.boundingBox();
+    const barBox = await bar.boundingBox();
+    const questionBox = await firstQuestion.boundingBox();
+    if (!cardBox || !barBox || !questionBox) throw new Error("no box");
+    expect(cardBox.y).toBeLessThan(barBox.y);
+    expect(barBox.y).toBeLessThan(questionBox.y);
+
+    // The strip is still pinned under the top bar at the last question.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const topBar = page
+      .getByRole("banner")
+      .filter({ has: page.getByRole("link", { name: "STEM Venture" }) });
+    const topBarBox = await topBar.boundingBox();
+    const pinned = await bar.boundingBox();
+    if (!topBarBox || !pinned) throw new Error("bar has no box");
+    expect(pinned.y).toBe(topBarBox.y + topBarBox.height);
+
+    await context.close();
+  });
+
+  test("on a small phone with 60 questions the strip is about 3 rows tall, scrolls inside, and keeps the current box in view", async ({
+    browser,
+  }) => {
+    const ids = await seedResult(
+      { test: "[result-bar] Many", course: "[result-bar] Many course" },
+      60,
+    );
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 320,
+      height: 568,
+    });
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+    const boxes = bar.getByRole("link", { name: /^Question \d/ });
+    const area = boxes.first().locator("../..");
+
+    // 3 rows of 28px boxes with 4px gaps is 92px; the area stops there and scrolls.
+    const { clientHeight, scrollHeight } = await area.evaluate((node) => ({
+      clientHeight: node.clientHeight,
+      scrollHeight: node.scrollHeight,
+    }));
+    expect(clientHeight).toBeGreaterThanOrEqual(88);
+    expect(clientHeight).toBeLessThanOrEqual(100);
+    expect(scrollHeight).toBeGreaterThan(clientHeight);
+    // A swipe scrolls only an auto or scroll overflow; a hidden one clips the boxes out of reach.
+    const overflowY = await area.evaluate(
+      (node) => getComputedStyle(node).overflowY,
+    );
+    expect(["auto", "scroll"]).toContain(overflowY);
+    // The page scrolls first so the pinned strip is on screen.
+    await page.evaluate(() => window.scrollTo(0, 300));
+    // The area really scrolls: one that let the boxes spill out would keep scrollTop at 0.
+    const scrolledTo = await area.evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+      return node.scrollTop;
+    });
+    expect(scrolledTo).toBeGreaterThan(0);
+    await expect(boxes.last()).toBeInViewport();
+    await expectNoPageOverflow(page);
+
+    // Back at the top of the strip, box 50 sits below the area's visible rows.
+    await area.evaluate((node) => {
+      node.scrollTop = 0;
+    });
+    const box50 = bar.getByRole("link", { name: /^Question 50: / });
+    const topAreaBox = await area.boundingBox();
+    const hiddenBox = await box50.boundingBox();
+    if (!topAreaBox || !hiddenBox) throw new Error("no box");
+    expect(hiddenBox.y).toBeGreaterThanOrEqual(
+      topAreaBox.y + topAreaBox.height,
+    );
+
+    // Scrolling the page to question 50 moves the ring there and the strip scrolls itself to show that box.
+    await page
+      .getByText("Question 50: [result-bar] Q50")
+      .scrollIntoViewIfNeeded();
+    const current = bar.getByRole("link", {
+      name: /^Question 50: .*, current$/,
+    });
+    await expect(current).toHaveAttribute("aria-current", "true");
+    // The strip scrolls in an effect after the ring moves, so the check retries until it has.
+    const currentInsideArea = async () => {
+      const areaBox = await area.boundingBox();
+      const currentBox = await current.boundingBox();
+      if (!areaBox || !currentBox) return false;
+      return (
+        currentBox.y >= areaBox.y &&
+        currentBox.y + currentBox.height <= areaBox.y + areaBox.height
+      );
+    };
+    await expect.poll(currentInsideArea).toBe(true);
+
+    await context.close();
+  });
+
+  test("on a phone a box lands its graded question below the strip, also when tapped from the unpinned strip at the top", async ({
+    browser,
+  }) => {
+    const ids = await seedResult(
+      { test: "[result-bar] Jump", course: "[result-bar] Jump course" },
+      30,
+    );
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 390,
+      height: 844,
+    });
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+    const title = page.getByText("Question 26: [result-bar] Q26");
+
+    // Tapped from the strip's place at the top of the page, before it is pinned.
+    await bar.getByRole("link", { name: /^Question 26: / }).click();
+    await expect(title).toBeInViewport();
+    const barBox = await bar.boundingBox();
+    const titleBox = await title.boundingBox();
+    if (!barBox || !titleBox) throw new Error("bar or title has no box");
+    expect(titleBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+    await expect(
+      bar.getByRole("link", { name: /^Question 26: .*, current$/ }),
+    ).toHaveAttribute("aria-current", "true");
+
+    // Tapped again from the pinned strip, further up the list.
+    await bar.getByRole("link", { name: /^Question 5: / }).click();
+    const earlier = page.getByText("Question 5: [result-bar] Q5");
+    await expect(earlier).toBeInViewport();
+    const pinned = await bar.boundingBox();
+    const earlierBox = await earlier.boundingBox();
+    if (!pinned || !earlierBox) throw new Error("bar or title has no box");
+    expect(earlierBox.y).toBeGreaterThanOrEqual(pinned.y + pinned.height);
+
+    await context.close();
   });
 });

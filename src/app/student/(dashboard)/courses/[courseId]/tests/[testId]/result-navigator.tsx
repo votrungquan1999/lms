@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import {
   NavigatorBar,
-  NavigatorBoxesPanel,
   NavigatorSummary,
   NavigatorTitle,
 } from "./question-navigator.ui";
@@ -24,6 +23,8 @@ interface ResultNavigatorProps {
   score: number;
   /** Only what the boxes draw; never the question or the answer. */
   results: Pick<QuestionResult, "id" | "order" | "score" | "result">[];
+  /** Extra classes for the bar's root, e.g. a phone order. */
+  className?: string;
 }
 
 /**
@@ -36,6 +37,7 @@ interface ResultNavigatorProps {
  * @param badge - The test's status badge.
  * @param score - The test score out of 100.
  * @param results - Each question's order, score and result.
+ * @param className - Extra classes for the bar's root.
  */
 export function ResultNavigator({
   title,
@@ -45,25 +47,35 @@ export function ResultNavigator({
   badge,
   score,
   results,
+  className,
 }: ResultNavigatorProps) {
   return (
-    <NavigatorBar>
+    <NavigatorBar className={className}>
       <NavigatorSummary>
-        <NavigatorTitle
-          title={title}
-          courseTitle={courseTitle}
-          isPractice={isPractice}
-          badge={badge}
-        />
+        {/* A phone's strip is the score and the boxes; the header keeps the name. */}
+        <div className="max-md:hidden md:contents">
+          <NavigatorTitle
+            title={title}
+            courseTitle={courseTitle}
+            isPractice={isPractice}
+            badge={badge}
+          />
+        </div>
         <ResultScore score={score} />
-        <BackToCourseLink courseId={courseId} />
+        <div className="max-md:hidden">
+          <BackToCourseLink courseId={courseId} />
+        </div>
       </NavigatorSummary>
-      <NavigatorBoxesPanel>
-        <ResultLegend
-          showNotGradedYet={results.some((r) => r.result === "not-graded-yet")}
-        />
+      <div className="grid gap-2">
+        <div className="max-md:hidden">
+          <ResultLegend
+            showNotGradedYet={results.some(
+              (r) => r.result === "not-graded-yet",
+            )}
+          />
+        </div>
         <ResultBoxes results={results} />
-      </NavigatorBoxesPanel>
+      </div>
     </NavigatorBar>
   );
 }
