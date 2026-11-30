@@ -110,11 +110,14 @@ const VISIBLE_BELOW_BAR_PX = 64;
  * previous one stays current while no card qualifies, so exactly one is current.
  * @param orders - The question numbers, in display order.
  * @param topOffsetPx - How far down the pinned bar reaches.
+ * @param firstWhenUnscrollable - On a page too short to scroll, keep the first
+ * question current instead of the last one in view (the result and waiting bars).
  * @returns The current question's number.
  */
 export function useCurrentQuestion(
   orders: number[],
   topOffsetPx: number,
+  firstWhenUnscrollable = false,
 ): number | undefined {
   const [current, setCurrent] = useState<number | undefined>(orders[0]);
   // Keyed on the joined orders: a new array of the same questions keeps the observer.
@@ -133,9 +136,11 @@ export function useCurrentQuestion(
 
     const evaluate = () => {
       if (inView.size === 0) return;
+      const scrollHeight = document.documentElement.scrollHeight;
+      const canScroll = scrollHeight > window.innerHeight + 2;
       const atBottom =
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 2;
+        (canScroll || !firstWhenUnscrollable) &&
+        window.innerHeight + window.scrollY >= scrollHeight - 2;
       const sorted = [...inView].sort((a, b) => a - b);
       setCurrent(atBottom ? sorted[sorted.length - 1] : sorted[0]);
     };
@@ -159,7 +164,7 @@ export function useCurrentQuestion(
       observer.disconnect();
       window.removeEventListener("scroll", evaluate);
     };
-  }, [ordersKey, topOffsetPx]);
+  }, [ordersKey, topOffsetPx, firstWhenUnscrollable]);
 
   return current;
 }

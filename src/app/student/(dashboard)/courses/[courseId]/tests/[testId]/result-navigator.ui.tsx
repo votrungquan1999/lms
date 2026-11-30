@@ -7,22 +7,15 @@ import { cn } from "src/lib/utils";
 import { questionAnchorId } from "./question-anchor";
 import { useJumpOffset } from "./question-jump-offset.state";
 import { useCurrentQuestion } from "./question-navigator.state";
-import { NavigatorBoxes } from "./question-navigator.ui";
+import { NavigatorBoxes, QuestionBox } from "./question-navigator.ui";
 import type { QuestionResult, QuestionResultKind } from "./question-results";
+import { RESULT_BOX_CLASS } from "./result-box-class";
 
 const RESULT_WORDS: Record<QuestionResultKind, string> = {
   full: "full marks",
   partial: "partly right",
   wrong: "wrong",
   "not-graded-yet": "not graded yet",
-};
-
-// Full class strings so Tailwind's JIT keeps them.
-export const RESULT_BOX_CLASS: Record<QuestionResultKind, string> = {
-  full: "border-success bg-success text-success-foreground",
-  partial: "border-warning bg-warning text-warning-foreground",
-  wrong: "border-destructive bg-destructive text-white",
-  "not-graded-yet": "bg-muted text-muted-foreground",
 };
 
 // A blank question is dashed so it reads apart from an answered, ungraded one.
@@ -112,6 +105,7 @@ export function ResultBoxes({
   const current = useCurrentQuestion(
     results.map((r) => r.order),
     useJumpOffset(),
+    true,
   );
   return (
     <BoxStrip>
@@ -123,21 +117,16 @@ export function ResultBoxes({
               : `Question ${order}: ${score} / 100, ${RESULT_WORDS[result]}`;
           const isCurrent = order === current;
           return (
-            <a
+            <QuestionBox
               key={id}
               href={`#${questionAnchorId(order)}`}
-              aria-label={isCurrent ? `${spoken}, current` : spoken}
-              aria-current={isCurrent}
+              label={isCurrent ? `${spoken}, current` : spoken}
               title={spoken}
-              className={cn(
-                "grid size-7 place-items-center rounded-[6px] border text-xs font-medium tabular-nums",
-                RESULT_BOX_CLASS[result],
-                isCurrent &&
-                  "font-bold outline-2 outline-offset-1 outline-primary",
-              )}
+              current={isCurrent}
+              toneClass={RESULT_BOX_CLASS[result]}
             >
               {order}
-            </a>
+            </QuestionBox>
           );
         })}
       </NavigatorBoxes>
@@ -222,6 +211,7 @@ export function WaitingBoxes({ questions }: { questions: WaitingQuestion[] }) {
   const current = useCurrentQuestion(
     questions.map((q) => q.order),
     useJumpOffset(),
+    true,
   );
   return (
     <BoxStrip>
@@ -232,21 +222,18 @@ export function WaitingBoxes({ questions }: { questions: WaitingQuestion[] }) {
             : `Question ${order}, left blank`;
           const isCurrent = order === current;
           return (
-            <a
+            <QuestionBox
               key={order}
               href={`#${questionAnchorId(order)}`}
-              aria-label={isCurrent ? `${spoken}, current` : spoken}
-              aria-current={isCurrent}
+              label={isCurrent ? `${spoken}, current` : spoken}
               title={spoken}
-              className={cn(
-                "grid size-7 place-items-center rounded-[6px] border text-xs font-medium tabular-nums",
-                answered ? RESULT_BOX_CLASS["not-graded-yet"] : BLANK_BOX_CLASS,
-                isCurrent &&
-                  "font-bold outline-2 outline-offset-1 outline-primary",
-              )}
+              current={isCurrent}
+              toneClass={
+                answered ? RESULT_BOX_CLASS["not-graded-yet"] : BLANK_BOX_CLASS
+              }
             >
               {order}
-            </a>
+            </QuestionBox>
           );
         })}
       </NavigatorBoxes>

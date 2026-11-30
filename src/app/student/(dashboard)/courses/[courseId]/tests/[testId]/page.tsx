@@ -35,7 +35,10 @@ import {
   getTestSubmissionService,
 } from "src/lib/services-singleton";
 import { headerWord } from "src/lib/student-status-words";
-import { PageHeader } from "../../../../_ui/page-header.ui";
+import {
+  PageHeader,
+  PageTitleVisibility,
+} from "../../../../_ui/page-header.ui";
 import { StatusBadge } from "../../../../_ui/status-badge.ui";
 import { studentCourseHref, studentDashboardHref } from "../../../../href";
 import { TestCountdown } from "./countdown.state";
@@ -316,6 +319,13 @@ export default async function StudentTestDetailPage({
   // A redo's badge sits in the taking bar, so the header drops its copy.
   const redoBadgeInBar = takingBar && !!activeRedoRequest;
 
+  // Whichever bar is drawn names the test, so the header title only stays for screen readers.
+  // The result and waiting strips have no title row on a phone, so they hide it from 768px up.
+  let titleVisibility = PageTitleVisibility.Visible;
+  if (takingBar) titleVisibility = PageTitleVisibility.Hidden;
+  else if (gradedResult || waitingForGrades)
+    titleVisibility = PageTitleVisibility.HiddenFromMd;
+
   const breadcrumb = (
     <Breadcrumb>
       <BreadcrumbList>
@@ -408,6 +418,7 @@ export default async function StudentTestDetailPage({
             breadcrumb={breadcrumb}
             title={test.title}
             description={test.description}
+            titleVisibility={titleVisibility}
           >
             {/* A result or waiting bar carries the badge from 768px up, so the header copy is for phones. */}
             {!redoBadgeInBar && (

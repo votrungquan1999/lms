@@ -7,7 +7,7 @@ describe("buildQuestionResults", () => {
     const questions = [1, 2, 3, 4, 5].map((order) => ({
       id: `q${order}`,
       order,
-      type: "free_text",
+      type: "free_text" as const,
     }));
     const answered = new Set(["q1", "q2", "q3", "q5"]);
     const scores = new Map([

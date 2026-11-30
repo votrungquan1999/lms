@@ -110,9 +110,9 @@ export function WaitingNavigator({
 }: WaitingNavigatorProps) {
   return (
     <NavigatorBar>
-      <NavigatorSummary>
-        {/* A phone's strip is the legend and the boxes; the header keeps the name. */}
-        <div className="max-md:hidden md:contents">
+      {/* A phone's strip is the legend and the boxes; the header keeps the name. The whole row hides so it leaves no gap above the legend. */}
+      <NavigatorSummary className="max-md:hidden">
+        <div className="md:contents">
           <NavigatorTitle
             title={title}
             courseTitle={courseTitle}
@@ -120,7 +120,7 @@ export function WaitingNavigator({
             badge={badge}
           />
         </div>
-        <div className="max-md:hidden">
+        <div>
           <BackToCourseLink courseId={courseId} />
         </div>
       </NavigatorSummary>

@@ -1,3 +1,4 @@
+import type { QuestionType } from "src/lib/question-service";
 import { QUESTION_TYPES_IN_ORDER } from "src/lib/question-type-words";
 import { getScoreTone, ScoreTone } from "./score-tone";
 
@@ -12,7 +13,7 @@ export type QuestionResultKind =
 export interface QuestionResult {
   id: string;
   order: number;
-  type: string;
+  type: QuestionType;
   /** Null when the question has an answer but no grade yet. */
   score: number | null;
   result: QuestionResultKind;
@@ -33,7 +34,7 @@ const RESULT_BY_TONE: Record<ScoreTone, QuestionResultKind> = {
  * @returns One result per question, in the order given.
  */
 export function buildQuestionResults(
-  questions: { id: string; order: number; type: string }[],
+  questions: { id: string; order: number; type: QuestionType }[],
   answeredIds: Set<string>,
   scoreById: Map<string, number>,
 ): QuestionResult[] {
@@ -57,7 +58,7 @@ export function buildQuestionResults(
 
 /** How many questions of one type reached each graded result. */
 export interface TypeSummary {
-  type: string;
+  type: QuestionType;
   /** Questions of this type that have a grade or were left blank. */
   graded: number;
   full: number;
@@ -82,7 +83,7 @@ export function summarizeResults(
   results: Pick<QuestionResult, "type" | "result">[],
 ): ResultSummary {
   const summary: ResultSummary = { full: 0, partial: 0, wrong: 0, byType: [] };
-  const byType = new Map<string, TypeSummary>();
+  const byType = new Map<QuestionType, TypeSummary>();
   for (const { type, result } of results) {
     if (result === "not-graded-yet") continue;
     const typeSummary = byType.get(type) ?? {
@@ -103,10 +104,8 @@ export function summarizeResults(
     }
     byType.set(type, typeSummary);
   }
-  const known: string[] = QUESTION_TYPES_IN_ORDER;
-  const unknown = [...byType.keys()].filter((type) => !known.includes(type));
-  summary.byType = [...known, ...unknown]
-    .map((type) => byType.get(type))
-    .filter((entry): entry is TypeSummary => entry !== undefined);
+  summary.byType = QUESTION_TYPES_IN_ORDER.map((type) =>
+    byType.get(type),
+  ).filter((entry): entry is TypeSummary => entry !== undefined);
   return summary;
 }

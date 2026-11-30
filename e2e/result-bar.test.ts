@@ -33,12 +33,14 @@ const LONG_CONTENT = Array.from(
  * Seeds a released result: scores 100, 60 and 0 on the first three questions,
  * a fourth left blank and 100 on any further ones.
  * @param names - The test and course titles, so a spec can seed long ones.
- * @param questionCount - How many questions the test has, at least 4.
+ * @param questionCount - How many questions the test has.
+ * @param content - The question text; the default is tall enough to scroll.
  * @returns The course and test ids to open.
  */
 async function seedResult(
   names: { test: string; course: string },
   questionCount = 4,
+  content = LONG_CONTENT,
 ) {
   return withDb(async (db) => {
     const student = await db
@@ -61,7 +63,7 @@ async function seedResult(
       const questionId = await insertQuestion(db, testId, {
         order,
         title: `[result-bar] Q${order}`,
-        content: LONG_CONTENT,
+        content,
       });
       if (score === null) continue;
       await insertAnswer(db, {
@@ -87,9 +89,13 @@ async function seedResult(
  * Seeds a hand-in whose grades are not out: three answered questions and a
  * fourth left blank, with no grade and no release.
  * @param names - The test and course titles.
+ * @param content - The question text; the default is tall enough to scroll.
  * @returns The course and test ids to open.
  */
-async function seedWaiting(names: { test: string; course: string }) {
+async function seedWaiting(
+  names: { test: string; course: string },
+  content = LONG_CONTENT,
+) {
   return withDb(async (db) => {
     const student = await db
       .collection<StudentDocument>("student")
@@ -103,7 +109,7 @@ async function seedWaiting(names: { test: string; course: string }) {
       const questionId = await insertQuestion(db, testId, {
         order,
         title: `[result-bar] Q${order}`,
-        content: LONG_CONTENT,
+        content,
       });
       if (order === 4) continue;
       await insertAnswer(db, {
@@ -630,5 +636,142 @@ test.describe("Result bar", () => {
     await expectNoPageOverflow(page);
 
     await context.close();
+  });
+
+  test("on a phone the waiting strip's legend sits at the bar's top padding, with no empty row above it", async ({
+    browser,
+  }) => {
+    const ids = await seedWaiting({
+      test: "[result-bar] Waiting gap",
+      course: "[result-bar] Waiting gap course",
+    });
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 390,
+      height: 844,
+    });
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+
+    const gap = await bar.evaluate((el) => {
+      const paddingTop = Number.parseFloat(getComputedStyle(el).paddingTop);
+      const legend = [...el.querySelectorAll("p")].find((p) =>
+        p.textContent?.includes("Not graded yet"),
+      );
+      if (!legend) throw new Error("legend not found");
+      return (
+        legend.getBoundingClientRect().top -
+        (el.getBoundingClientRect().top + paddingTop)
+      );
+    });
+    expect(gap).toBe(0);
+
+    await context.close();
+  });
+
+  for (const kind of ["graded", "waiting"] as const) {
+    test(`on a ${kind} page too short to scroll the ring starts on question 1`, async ({
+      browser,
+    }) => {
+      const names = {
+        test: `[result-bar] Short ${kind}`,
+        course: `[result-bar] Short ${kind} course`,
+      };
+      const ids =
+        kind === "graded"
+          ? await seedResult(names, 3, "A short question.")
+          : await seedWaiting(names, "A short question.");
+      const { context, page } = await openAsStudent(browser, ids, {
+        width: 1280,
+        height: 2400,
+      });
+      const bar = page.getByRole("navigation", { name: "Question navigator" });
+
+      // The page really cannot scroll; two frames and a beat let the observer deliver its first entries.
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollHeight <= window.innerHeight,
+        ),
+      ).toBe(true);
+      await page.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          ),
+      );
+      await page.waitForTimeout(300);
+      await expect(
+        bar.getByRole("link", { name: /^Question 1\b/ }),
+      ).toHaveAttribute("aria-current", "true");
+      await expect(bar.locator('[aria-current="true"]')).toHaveCount(1);
+
+      await context.close();
+    });
+  }
+
+  test("the score card's result row draws a coloured swatch beside each count", async ({
+    browser,
+  }) => {
+    const ids = await seedResult({
+      test: "[result-bar] Swatches",
+      course: "[result-bar] Swatches course",
+    });
+    const { context, page } = await openAsStudent(browser, ids, {
+      width: 1280,
+      height: 900,
+    });
+
+    // A swatch with no colour class would stay transparent.
+    const fills = await page
+      .getByRole("region", { name: "Your score" })
+      .locator("[aria-hidden]")
+      .evaluateAll((els) =>
+        els.map((el) => getComputedStyle(el).backgroundColor),
+      );
+    expect(fills).toHaveLength(3);
+    expect(new Set(fills).size).toBe(3);
+    for (const fill of fills) expect(fill).not.toBe("rgba(0, 0, 0, 0)");
+
+    await context.close();
+  });
+
+  test("the page heading leaves the page flow where the bar shows the test name, and returns on a phone strip", async ({
+    browser,
+  }) => {
+    const graded = await seedResult({
+      test: "[result-bar] Heading graded",
+      course: "[result-bar] Heading graded course",
+    });
+    const waiting = await seedWaiting({
+      test: "[result-bar] Heading waiting",
+      course: "[result-bar] Heading waiting course",
+    });
+
+    for (const [ids, name] of [
+      [graded, "[result-bar] Heading graded"],
+      [waiting, "[result-bar] Heading waiting"],
+    ] as const) {
+      const { context, page } = await openAsStudent(browser, ids, {
+        width: 1280,
+        height: 720,
+      });
+      const heading = page.getByRole("heading", { name, level: 1 });
+
+      // From 768px up the bar names the test, so the heading is only for screen readers.
+      const wide = await heading.boundingBox();
+      if (!wide) throw new Error("heading has no box");
+      expect(wide.width).toBeLessThanOrEqual(1);
+      await expect(
+        page
+          .getByRole("navigation", { name: "Question navigator" })
+          .getByText(name, { exact: true }),
+      ).toBeVisible();
+
+      // The phone strip has no title row, so the heading shows.
+      await page.setViewportSize({ width: 390, height: 844 });
+      const narrow = await heading.boundingBox();
+      if (!narrow) throw new Error("heading has no box");
+      expect(narrow.width).toBeGreaterThan(100);
+
+      await context.close();
+    }
   });
 });

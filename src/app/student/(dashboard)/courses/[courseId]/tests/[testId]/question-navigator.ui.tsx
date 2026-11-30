@@ -56,10 +56,22 @@ export function NavigatorBar({
  * The bar's top rows: test name and course, then count, timer and the phone
  * "Questions" button (the name takes a row of its own on phones).
  * @param children - The row's items.
+ * @param className - Extra classes for the row, e.g. to hide it on a phone.
  */
-export function NavigatorSummary({ children }: { children: ReactNode }) {
+export function NavigatorSummary({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+    <div
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm",
+        className,
+      )}
+    >
       {children}
     </div>
   );
@@ -274,24 +286,17 @@ export function NavigatorBox({
   children: ReactNode;
 }) {
   return (
-    <a
+    <QuestionBox
       href={href}
       onClick={onClick}
-      aria-label={label}
-      aria-current={current}
-      className={cn(
-        "relative grid place-items-center overflow-hidden border tabular-nums",
-        size === "sheet"
-          ? "size-11 rounded-lg text-[15px] font-semibold"
-          : "size-7 rounded-[6px] text-xs font-medium",
+      label={label}
+      current={current}
+      size={size}
+      className="relative overflow-hidden"
+      toneClass={cn(
         answered
           ? "border-primary bg-primary text-primary-foreground"
           : "bg-background text-muted-foreground hover:bg-muted",
-        current &&
-          cn(
-            "font-bold outline-2 outline-primary",
-            size === "sheet" ? "outline-offset-2" : "outline-offset-1",
-          ),
         current && !answered && "border-primary text-primary",
       )}
     >
@@ -307,6 +312,66 @@ export function NavigatorBox({
           )}
         />
       )}
+    </QuestionBox>
+  );
+}
+
+/**
+ * The numbered box every bar draws for a question: a link to the question,
+ * ringed while it is the question on screen.
+ * @param href - Link to the question on the page.
+ * @param label - Spoken name, saying the question's state and whether it is current.
+ * @param title - Tooltip text, when the box has one.
+ * @param current - Whether the question is the one on screen.
+ * @param size - 28px in the bar, 44px in the phone sheet.
+ * @param toneClass - Border, fill and text colours for the box's state.
+ * @param className - Extra classes for the box.
+ * @param onClick - Runs when the box is clicked, for boxes that do more than jump with the link.
+ * @param children - The question number, and anything drawn over the box.
+ */
+export function QuestionBox({
+  href,
+  label,
+  title,
+  current,
+  size = "bar",
+  toneClass,
+  className,
+  onClick,
+  children,
+}: {
+  href: string;
+  label: string;
+  title?: string;
+  current: boolean;
+  size?: BoxSize;
+  toneClass: string;
+  className?: string;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      onClick={onClick}
+      aria-label={label}
+      aria-current={current}
+      title={title}
+      className={cn(
+        "grid place-items-center border tabular-nums",
+        size === "sheet"
+          ? "size-11 rounded-lg text-[15px] font-semibold"
+          : "size-7 rounded-[6px] text-xs font-medium",
+        className,
+        toneClass,
+        current &&
+          cn(
+            "font-bold outline-2 outline-primary",
+            size === "sheet" ? "outline-offset-2" : "outline-offset-1",
+          ),
+      )}
+    >
+      {children}
     </a>
   );
 }

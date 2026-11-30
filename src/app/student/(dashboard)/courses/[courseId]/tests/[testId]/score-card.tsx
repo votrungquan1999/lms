@@ -1,8 +1,8 @@
-import type { QuestionType } from "src/lib/question-service";
 import { questionTypeWord } from "src/lib/question-type-words";
 import { cn } from "src/lib/utils";
 import type { ResultSummary, TypeSummary } from "./question-results";
-import { LegendItem, RESULT_BOX_CLASS } from "./result-navigator.ui";
+import { RESULT_BOX_CLASS } from "./result-box-class";
+import { LegendItem } from "./result-navigator.ui";
 
 interface ScoreCardProps {
   /** The test score, a whole number out of 100. */
@@ -67,7 +67,7 @@ export function ScoreCard({
  * @param entry - The type's counts.
  */
 function typeLine({ type, graded, full, partial }: TypeSummary): string {
-  const word = questionTypeWord(type as QuestionType);
+  const word = questionTypeWord(type);
   const label = word.charAt(0).toUpperCase() + word.slice(1);
   if (type === "single_select") return `${label}: ${full} of ${graded} correct`;
   const partly = partial > 0 ? `, ${partial} partly right` : "";

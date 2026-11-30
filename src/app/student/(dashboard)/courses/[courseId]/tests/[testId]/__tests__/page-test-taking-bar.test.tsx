@@ -144,6 +144,49 @@ describe("Student test page — pinned bar", () => {
     expect(within(bar).getAllByRole("link")).toHaveLength(2);
   });
 
+  it("hides the page title visually while the bar names the test, keeping it as the page's only h1", async () => {
+    // Given an untimed test with a question
+    const { courseId, testId } = await seedTest({
+      timeLimitMinutes: null,
+      questionTitles: ["First question"],
+    });
+
+    // When the student opens the test
+    await openTestPage(courseId, testId);
+
+    // Then the h1 is for screen readers only, and the breadcrumb still shows the name
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent("Midterm");
+    expect(headings[0]).toHaveClass("sr-only");
+    expect(
+      screen.getByRole("navigation", { name: "breadcrumb" }),
+    ).toHaveTextContent("Midterm");
+  });
+
+  it("keeps the page title visible when no bar is drawn", async () => {
+    // Given an untimed test with no questions
+    const { courseId, testId } = await seedTest({
+      timeLimitMinutes: null,
+      questionTitles: [],
+    });
+
+    // When the student opens the test
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId, testId }),
+      }),
+    );
+
+    // Then no bar is drawn and the h1 shows
+    expect(
+      screen.queryByRole("navigation", { name: "Question navigator" }),
+    ).toBeNull();
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveTextContent("Midterm");
+    expect(heading.className).not.toMatch(/sr-only/);
+  });
+
   it("keeps the bar with the time left and 0 / 0 answered on a started timed test with no questions", async () => {
     // Given a started 30-minute test with no questions
     const { s, courseId, testId, studentId } = await seedTest({
