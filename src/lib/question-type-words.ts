@@ -9,6 +9,11 @@ const QUESTION_TYPE_WORDS: [QuestionType, string][] = [
   ["image_answer", "photo"],
 ];
 
+/** Every question type, in the order the type words are listed. */
+export const QUESTION_TYPES_IN_ORDER: QuestionType[] = QUESTION_TYPE_WORDS.map(
+  ([type]) => type,
+);
+
 /**
  * The teacher-facing word for one question type, e.g. "single choice".
  * @param type - The question's type.

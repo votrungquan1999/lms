@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { StudentSession } from "src/lib/session";
 import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
@@ -133,7 +133,11 @@ describe("Feature: Student test page under an open redo", () => {
     });
     mockStudentSession(student.id);
     const before = await renderTestPage(course.id, test.id);
-    expect(screen.getByText(/Average Score: 80\.0/)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Your score" })).getByText(
+        "80",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText("Well done overall")).toBeInTheDocument();
     before.unmount();
 
@@ -150,7 +154,9 @@ describe("Feature: Student test page under an open redo", () => {
     expect(
       screen.getByRole("button", { name: "Edit answer" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Average Score/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Your score" })).toBeNull();
+    expect(screen.queryByText(/\/\s*100/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Back to course" })).toBeNull();
     expect(screen.queryByText("Well done overall")).toBeNull();
     during.unmount();
 
@@ -159,7 +165,9 @@ describe("Feature: Student test page under an open redo", () => {
     await s.testSubmissionService.submitTest(test.id, student.id);
     await s.redoRequestService.resolveRedoRequest(test.id, student.id);
     await renderTestPage(course.id, test.id);
-    expect(screen.getByText(/Average Score/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Your score" }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("status", { name: /redo/i })).toBeNull();
   });
 
@@ -295,7 +303,11 @@ describe("Feature: Student test page under an open redo", () => {
     });
     mockStudentSession(student.id);
     const before = await renderTestPage(course.id, test.id);
-    expect(screen.getByText(/Average Score: 80\.0/)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Your score" })).getByText(
+        "80",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText("Well done overall")).toBeInTheDocument();
     expect(screen.getByText("Good")).toBeInTheDocument();
     before.unmount();
@@ -317,7 +329,11 @@ describe("Feature: Student test page under an open redo", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Redo requested")).toBeInTheDocument();
     // And none of the old result shows
-    expect(screen.queryByText(/Average Score/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Your score" })).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: "Question navigator" }),
+    ).toBeNull();
+    expect(screen.queryByText(/\/\s*100/)).toBeNull();
     expect(screen.queryByText(/80/)).toBeNull();
     expect(screen.queryByText("Well done overall")).toBeNull();
     expect(screen.queryByText("Good")).toBeNull();

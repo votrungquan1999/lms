@@ -239,7 +239,11 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
       .click();
 
     // Then: student now sees the score (100 for correct MC answer)
-    await expect(page.getByText("Average Score: 100.0 / 100")).toBeVisible({
+    await expect(
+      page
+        .getByRole("region", { name: "Your score" })
+        .getByText("100", { exact: true }),
+    ).toBeVisible({
       timeout: 10_000,
     });
     await ctx.close();
@@ -444,7 +448,11 @@ test.describe("MC Edge Cases — Partial correct multi-select", () => {
       .click();
 
     // Then: sees their partial score — 50/100 (1 of 2 correct, no wrong selections)
-    await expect(page.getByText("Average Score: 50.0 / 100")).toBeVisible({
+    await expect(
+      page
+        .getByRole("region", { name: "Your score" })
+        .getByText("50", { exact: true }),
+    ).toBeVisible({
       timeout: 10_000,
     });
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { StudentSession } from "src/lib/session";
 import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
@@ -131,10 +131,11 @@ describe("Feature: Student sees grades and average for a submitted test with one
     render(ui);
 
     // Then: the grade chip for the answered question is visible AND the
-    // average-score block is rendered — proving the page reached the
+    // score card is rendered — proving the page reached the
     // Graded branch end-to-end through the corrected services.
     expect(screen.getByText(/80\s*\/\s*100/)).toBeInTheDocument();
-    expect(screen.getByText(/average score/i)).toBeInTheDocument();
+    const scoreCard = screen.getByRole("region", { name: "Your score" });
+    expect(within(scoreCard).getByText("40")).toBeInTheDocument();
 
     // And: the submitted notice must NOT appear. This is the inverse of
     // the page-ai-suggestions-isolation test — if grading regressed, the
@@ -212,8 +213,12 @@ describe("Feature: Student sees grades and average for a submitted test with one
     render(ui);
 
     // Then: no score of any kind reaches the student — neither the
-    // average nor the blank question's 0.
-    expect(screen.queryByText(/average score/i)).toBeNull();
+    // test score nor the blank question's 0.
+    expect(screen.queryByRole("region", { name: "Your score" })).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: "Question navigator" }),
+    ).toBeNull();
+    expect(screen.queryByText(/\/\s*100/)).toBeNull();
     expect(screen.queryByText("No answer — 0")).toBeNull();
   });
 
@@ -266,9 +271,17 @@ describe("Feature: Student sees grades and average for a submitted test with one
     render(ui);
 
     // Then: the all-blank submission auto-reaches Graded (D5), so the
-    // average (0) renders — and the submitted notice must not also
+    // score (0) renders — and the submitted notice must not also
     // appear, since the two claims contradict each other.
-    expect(screen.getByText(/average score/i)).toBeInTheDocument();
+    const scoreCard = screen.getByRole("region", { name: "Your score" });
+    expect(within(scoreCard).getByText("0")).toBeInTheDocument();
+    // And: every count reads 0 except wrong, and the blank questions count in their type's total
+    expect(within(scoreCard).getByText("0 full marks")).toBeInTheDocument();
+    expect(within(scoreCard).getByText("0 partly right")).toBeInTheDocument();
+    expect(within(scoreCard).getByText("2 wrong")).toBeInTheDocument();
+    expect(
+      within(scoreCard).getByText("Written: 0 of 2 full marks"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Your test is submitted" }),
     ).toBeNull();

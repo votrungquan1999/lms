@@ -1,3 +1,4 @@
+import { QUESTION_TYPES_IN_ORDER } from "src/lib/question-type-words";
 import { getScoreTone, ScoreTone } from "./score-tone";
 
 /** How one question went on a graded result. */
@@ -52,4 +53,60 @@ export function buildQuestionResults(
     }
     return { id, order, type, score: null, result: "not-graded-yet" };
   });
+}
+
+/** How many questions of one type reached each graded result. */
+export interface TypeSummary {
+  type: string;
+  /** Questions of this type that have a grade or were left blank. */
+  graded: number;
+  full: number;
+  partial: number;
+}
+
+/** The result row counts and the per-type counts of a graded result. */
+export interface ResultSummary {
+  full: number;
+  partial: number;
+  wrong: number;
+  /** Only the types the test has, in the start page's order. */
+  byType: TypeSummary[];
+}
+
+/**
+ * Counts results for the score card from the same list the bar's boxes use.
+ * A question not graded yet counts in no result and in no type's total.
+ * @param results - Each question's type and result.
+ */
+export function summarizeResults(
+  results: Pick<QuestionResult, "type" | "result">[],
+): ResultSummary {
+  const summary: ResultSummary = { full: 0, partial: 0, wrong: 0, byType: [] };
+  const byType = new Map<string, TypeSummary>();
+  for (const { type, result } of results) {
+    if (result === "not-graded-yet") continue;
+    const typeSummary = byType.get(type) ?? {
+      type,
+      graded: 0,
+      full: 0,
+      partial: 0,
+    };
+    typeSummary.graded += 1;
+    if (result === "full") {
+      summary.full += 1;
+      typeSummary.full += 1;
+    } else if (result === "partial") {
+      summary.partial += 1;
+      typeSummary.partial += 1;
+    } else {
+      summary.wrong += 1;
+    }
+    byType.set(type, typeSummary);
+  }
+  const known: string[] = QUESTION_TYPES_IN_ORDER;
+  const unknown = [...byType.keys()].filter((type) => !known.includes(type));
+  summary.byType = [...known, ...unknown]
+    .map((type) => byType.get(type))
+    .filter((entry): entry is TypeSummary => entry !== undefined);
+  return summary;
 }

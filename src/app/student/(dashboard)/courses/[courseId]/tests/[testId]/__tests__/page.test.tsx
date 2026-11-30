@@ -374,8 +374,11 @@ describe("Feature: Student test page — 3-tier grade visibility gate", () => {
     render(ui);
 
     // Grade-revealing UI must be absent.
-    expect(screen.queryByText(/average score/i)).toBeNull();
-    expect(screen.queryByText(/80\s*\/\s*100/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Your score" })).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: "Question navigator" }),
+    ).toBeNull();
+    expect(screen.queryByText(/\/\s*100/)).toBeNull();
   });
 
   it("shows grades when the global showGradeAfterSubmit flag is on", async () => {
@@ -390,7 +393,8 @@ describe("Feature: Student test page — 3-tier grade visibility gate", () => {
     });
     render(ui);
 
-    expect(screen.getByText(/average score/i)).toBeInTheDocument();
+    const scoreCard = screen.getByRole("region", { name: "Your score" });
+    expect(within(scoreCard).getByText("80")).toBeInTheDocument();
     expect(screen.getByText(/80\s*\/\s*100/)).toBeInTheDocument();
   });
 
@@ -412,7 +416,8 @@ describe("Feature: Student test page — 3-tier grade visibility gate", () => {
     });
     render(ui);
 
-    expect(screen.getByText(/average score/i)).toBeInTheDocument();
+    const scoreCard = screen.getByRole("region", { name: "Your score" });
+    expect(within(scoreCard).getByText("80")).toBeInTheDocument();
     expect(screen.getByText(/80\s*\/\s*100/)).toBeInTheDocument();
   });
 });

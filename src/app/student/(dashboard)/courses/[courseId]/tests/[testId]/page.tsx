@@ -41,9 +41,10 @@ import { studentCourseHref, studentDashboardHref } from "../../../../href";
 import { TestCountdown } from "./countdown.state";
 import { PracticeNotice } from "./practice-notice";
 import { QuestionNavigator } from "./question-navigator";
-import { buildQuestionResults } from "./question-results";
+import { buildQuestionResults, summarizeResults } from "./question-results";
 import { RedoNotice } from "./redo-notice";
 import { ResultNavigator } from "./result-navigator";
+import { ScoreCard } from "./score-card";
 import { StartTestGate } from "./start-test-gate";
 import { SubmitCheck, SubmitTestTrigger } from "./submit-test-button";
 import { SubmittedNotice } from "./submitted-notice";
@@ -264,7 +265,7 @@ export default async function StudentTestDetailPage({
     average !== null &&
     questions.length > 0
       ? {
-          score: average,
+          score: Math.round(average),
           entries: buildQuestionResults(
             questions,
             new Set(answerMap.keys()),
@@ -410,20 +411,6 @@ export default async function StudentTestDetailPage({
                 questionCount={questions.length}
               />
             )}
-
-            {/* An open redo hides the old score and comment */}
-            {average !== null && !activeRedoRequest && (
-              <div className="rounded-md border bg-muted/50 p-3">
-                <p className="text-lg font-semibold">
-                  Average Score: {average.toFixed(1)} / 100
-                </p>
-                {overallFeedback && (
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {overallFeedback}
-                  </p>
-                )}
-              </div>
-            )}
           </PageHeader>
 
           {activeSubmission && !activeRedoRequest && !gradesVisible && (
@@ -451,6 +438,14 @@ export default async function StudentTestDetailPage({
                   result,
                 }),
               )}
+            />
+          )}
+
+          {gradedResult && (
+            <ScoreCard
+              score={gradedResult.score}
+              summary={summarizeResults(gradedResult.entries)}
+              feedback={overallFeedback}
             />
           )}
 

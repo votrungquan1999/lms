@@ -551,8 +551,12 @@ test.describe("LMS E2E Flow", () => {
       page.getByRole("heading", { name: "E2E Midterm" }),
     ).toBeVisible();
 
-    // All questions graded → weighted average: Q1=85, Q2=100, Q3=100 → Math.round(285/3)=95 → displayed as toFixed(1)
-    await expect(page.getByText("Average Score: 95.0 / 100")).toBeVisible({
+    // All questions graded → weighted average: Q1=85, Q2=100, Q3=100 → Math.round(285/3)=95 → shown as a whole number
+    await expect(
+      page
+        .getByRole("region", { name: "Your score" })
+        .getByText("95", { exact: true }),
+    ).toBeVisible({
       timeout: 10000,
     });
 
