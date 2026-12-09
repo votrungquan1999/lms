@@ -227,4 +227,25 @@ describe("Feature: the schools console is owner-only", () => {
       screen.getByRole("button", { name: "Create school" }),
     ).toBeInTheDocument();
   });
+
+  it("puts the Schools title above the two columns, not inside them", async () => {
+    signInAs(
+      new AdminSession({
+        userId: "owner-1",
+        email: "owner@example.com",
+        school: null,
+      }),
+      { isAdminEmail: true },
+    );
+
+    const ui = await SchoolsPage();
+    render(ui);
+
+    const title = screen.getByRole("heading", { level: 1, name: "Schools" });
+    const columns = screen
+      .getByRole("navigation", { name: "Schools" })
+      .closest(".grid");
+    expect(columns).not.toBeNull();
+    expect(columns).not.toContainElement(title);
+  });
 });

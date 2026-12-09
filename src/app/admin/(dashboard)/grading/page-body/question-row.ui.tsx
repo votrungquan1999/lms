@@ -58,7 +58,7 @@ const BOX_STYLE: Record<QuestionBoxState, string> = {
   [QuestionBoxState.Blank]:
     "border border-dashed border-gray-400 bg-background text-muted-foreground",
   [QuestionBoxState.Answered]: "bg-slate-100 text-slate-700",
-  [QuestionBoxState.StillWriting]: "bg-blue-600 text-white",
+  [QuestionBoxState.StillWriting]: "bg-blue-300 text-blue-950",
   [QuestionBoxState.RedoRequested]: "bg-gray-200 text-gray-600",
 };
 
@@ -135,6 +135,7 @@ export function QuestionRowUi({
                 key={box.id}
                 type="button"
                 aria-label={label}
+                title={label}
                 aria-current={box.current ? "true" : undefined}
                 className={className}
                 onClick={() => setAsking(student)}
@@ -149,6 +150,7 @@ export function QuestionRowUi({
               href={box.href}
               scroll={false}
               aria-label={label}
+              title={label}
               aria-current={box.current ? "true" : undefined}
               className={className}
             >

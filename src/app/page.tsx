@@ -29,7 +29,7 @@ export default function Home() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button asChild className="w-full">
+              <Button asChild className="h-11 w-full">
                 <Link href="/student/login">Student sign in</Link>
               </Button>
             </CardContent>
@@ -43,7 +43,7 @@ export default function Home() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline" className="h-11 w-full">
                 <Link href="/admin/login">Teacher sign in</Link>
               </Button>
             </CardContent>

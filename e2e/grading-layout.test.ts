@@ -7,6 +7,7 @@ import {
   expectNoPageOverflow,
   expectNotClipped,
   expectWrapped,
+  insertAiGrade,
   insertAnswer,
   insertCourse,
   insertGrade,
@@ -424,5 +425,118 @@ test.describe("Grading on a tablet", () => {
         page.getByTestId("grade-card").getByLabel("Score (0–100):"),
       ).toBeVisible();
     }
+  });
+});
+
+test.describe("Grading layout — the grade panel's scroll box", () => {
+  test("a bottom fade shows while the grade form has more below and goes once it is scrolled to the end", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const { courseId, testId, questionId, studentId } = await withDb(
+      async (db) => {
+        const courseId = await insertCourse(db);
+        const testId = await insertTest(db, courseId);
+        const questionId = await insertQuestion(db, testId);
+        const studentId = await insertStudent(db);
+        await enroll(db, { courseId, studentId });
+        await insertAnswer(db, {
+          testId,
+          questionId,
+          studentId,
+          answer: { type: "free_text", text: "an answer" },
+        });
+        await insertSubmission(db, { testId, studentId });
+        return { courseId, testId, questionId, studentId };
+      },
+    );
+
+    await page.goto(
+      `/admin/courses/${courseId}/tests/${testId}/grading?studentId=${studentId}&questionId=${questionId}`,
+    );
+    const panel = page.getByTestId("grade-card");
+    await hydrated(
+      panel.getByRole("button", { name: /^Save & (next|finish)/ }),
+    );
+    // Opening the overall-feedback fold makes the form taller than the box.
+    await panel.getByText(/^Overall feedback for/).click();
+
+    const fade = panel.getByTestId("grade-form-scroll-fade");
+    await expect(fade).toBeVisible();
+
+    await panel.getByLabel("Overall Test Feedback:").scrollIntoViewIfNeeded();
+    await panel.getByLabel("Score (0–100):").evaluate((input) => {
+      let box: HTMLElement | null = input.parentElement;
+      while (box && getComputedStyle(box).overflowY !== "auto") {
+        box = box.parentElement;
+      }
+      box?.scrollTo({ top: box.scrollHeight });
+    });
+    await expect(fade).toHaveCount(0);
+  });
+
+  test("with an AI suggestion shown, the title stays on two lines at most, Score is in view, and the fade shows below Score", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const { courseId, testId, questionId, studentId } = await withDb(
+      async (db) => {
+        const courseId = await insertCourse(db);
+        const testId = await insertTest(db, courseId);
+        const questionId = await insertQuestion(db, testId);
+        const studentId = await insertStudent(db, {
+          name: "Kelly Submitted (terse free-text, AI-ready)",
+        });
+        await enroll(db, { courseId, studentId });
+        const answerId = await insertAnswer(db, {
+          testId,
+          questionId,
+          studentId,
+          answer: { type: "free_text", text: "an answer" },
+        });
+        await insertAiGrade(db, {
+          testId,
+          questionId,
+          studentId,
+          gradedAgainstAnswerId: answerId,
+          feedback:
+            "Correct intuition but missing the formal definition (upper-bound, asymptotic, ignores constants). Add a sentence on worst-case behavior to reach full credit.",
+        });
+        await insertSubmission(db, { testId, studentId });
+        // A graded student's header carries Already graded, Grade with AI and More.
+        await insertGrade(db, { testId, questionId, studentId, score: 70 });
+        return { courseId, testId, questionId, studentId };
+      },
+    );
+
+    await page.goto(
+      `/admin/courses/${courseId}/tests/${testId}/grading?studentId=${studentId}&questionId=${questionId}`,
+    );
+    const panel = page.getByTestId("grade-card");
+    await hydrated(
+      panel.getByRole("button", { name: /^Save & (next|finish)/ }),
+    );
+    await expect(panel.getByTestId("ai-suggestion-row")).toBeVisible();
+
+    // Two 20px lines at most; the AI and More buttons sit on their own row.
+    const title = await panel.getByRole("heading", { level: 3 }).boundingBox();
+    expect(title?.height).toBeLessThanOrEqual(44);
+    const more = await panel
+      .getByRole("button", { name: /More/ })
+      .boundingBox();
+    if (!title || !more) throw new Error("Title or More not found");
+    expect(more.y).toBeGreaterThanOrEqual(title.y + title.height);
+
+    await expect(panel.getByLabel("Score (0–100):")).toBeInViewport({
+      ratio: 1,
+    });
+
+    // The fade is there only because the form really is cut off below.
+    const fade = panel.getByTestId("grade-form-scroll-fade");
+    await expect(fade).toBeVisible();
+    const fadeBox = await fade.boundingBox();
+    const scoreBox = await panel.getByLabel("Score (0–100):").boundingBox();
+    if (!fadeBox || !scoreBox) throw new Error("Fade or Score not found");
+    expect(scoreBox.y + scoreBox.height).toBeLessThanOrEqual(fadeBox.y);
   });
 });

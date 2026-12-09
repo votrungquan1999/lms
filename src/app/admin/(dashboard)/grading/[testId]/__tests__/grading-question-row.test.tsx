@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
+import type { Db } from "mongodb";
 import {
   getTestServices,
   servicesSingletonMockFactory,
@@ -116,9 +117,11 @@ async function seedOneOfEachState({ withBlank = true } = {}) {
   };
 }
 
+let db: Db;
+
 describe("Feature: the question number row", () => {
   beforeEach(async () => {
-    await setupTestDb();
+    ({ db } = await setupTestDb());
   });
 
   afterEach(async () => {
@@ -172,6 +175,70 @@ describe("Feature: the question number row", () => {
     expect(legendItems[0].firstElementChild).toHaveClass("bg-green-100");
     expect(legendItems[1].firstElementChild).toHaveClass("bg-red-100");
     expect(legendItems[2].firstElementChild).toHaveClass("bg-sky-100");
+  });
+
+  it("counts a graded box that has no score colour under Graded by you", async () => {
+    // Given a handed-in student whose answer has no content to grade, so the box is graded without a score
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Algebra",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Midterm",
+      description: "",
+      createdBy: "admin",
+    });
+    const question = await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Written",
+      content: "",
+      createdBy: "admin",
+    });
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-gus",
+      username: "gus",
+      name: "Gus",
+      createdBy: "admin",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin",
+    );
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "an answer" },
+    });
+    // The service refuses an empty answer, so the content is emptied in the database
+    await db
+      .collection("answer")
+      .updateOne(
+        { testId: test.id, studentId: student.id },
+        { $set: { answer: { type: "image", mediaKeys: [] } } },
+      );
+    await services.testSubmissionService.submitTest(test.id, student.id);
+
+    // When the teacher opens the page
+    render(
+      await GradingVariantPage({
+        params: Promise.resolve({ testId: test.id }),
+        searchParams: Promise.resolve({
+          studentId: student.id,
+          questionId: question.id,
+        }),
+      }),
+    );
+
+    // Then the legend counts it under Graded by you, wearing the graded box colour
+    const legendItems = [...screen.getByTestId("question-row-legend").children];
+    expect(legendItems.map((item) => item.textContent)).toEqual([
+      "Graded by you 1",
+    ]);
+    expect(legendItems[0].firstElementChild).toHaveClass("bg-green-100");
   });
 
   it("leaves a state out of the legend when no question is in it", async () => {

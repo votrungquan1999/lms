@@ -86,7 +86,7 @@ export default async function TestTabsLayout({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
-          <Button asChild>
+          <Button asChild variant={submitted === 0 ? "outline" : "default"}>
             <Link href={buildTestGradingHref(courseId, testId)}>
               {waiting > 0 ? `Grade · ${waiting} waiting` : "Grade"}
             </Link>

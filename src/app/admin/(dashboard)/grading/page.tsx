@@ -179,7 +179,7 @@ export default async function ToGradePage() {
         ))}
       </ToGradeSection>
       <ToGradeSection>
-        <GradedGroupProvider>
+        <GradedGroupProvider initiallyOpen={testsToRelease > 0}>
           <ToGradeSectionHeader>
             {testsToRelease > 0 ? (
               <GradedGroupToggle>

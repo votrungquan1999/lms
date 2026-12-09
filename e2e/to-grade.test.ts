@@ -184,7 +184,7 @@ test.describe("To grade: tests with work waiting", () => {
     await page.close();
   });
 
-  test("tests whose grades students cannot see yet sit in a collapsed group, each with Release", async () => {
+  test("tests whose grades students cannot see yet sit in a group that starts open, each with Release", async () => {
     test.setTimeout(120_000);
 
     // Given graded tests: R and Q hidden from students, S shown on submit, W still partly waiting, P practice
@@ -259,19 +259,22 @@ test.describe("To grade: tests with work waiting", () => {
     const page = await own.context.newPage();
     await page.goto("/admin/grading");
 
-    // Then the group is collapsed and counts the two tests ready to release
+    // Then the group starts open and counts the two tests ready to release
     const toggle = page.getByRole("button", { name: /Graded, not released/ });
     await expect(toggle).toContainText("(2)");
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByTestId(`hub-test-card-${ids.r}`)).toHaveCount(0);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId(`hub-test-card-${ids.r}`)).toHaveCount(1);
 
     // And the summary names the waiting submission and the two tests
     await expect(
       page.getByText("1 submission waiting · 2 tests graded but not released"),
     ).toBeVisible();
 
-    // When the teacher opens it
+    // When the teacher closes it, the rows hide, and opening it again shows them
     await hydrated(toggle);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId(`hub-test-card-${ids.r}`)).toHaveCount(0);
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
 

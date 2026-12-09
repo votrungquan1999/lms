@@ -77,7 +77,7 @@ export function GradedQuestionShell({
             </Button>
           </CollapsibleTrigger>
         </CardHeader>
-        <CollapsibleContent className="px-6 pb-4">{prompt}</CollapsibleContent>
+        <CollapsibleContent className="px-4 pb-4">{prompt}</CollapsibleContent>
       </Collapsible>
       <CardContent className="space-y-4">{children}</CardContent>
     </Card>

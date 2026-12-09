@@ -65,7 +65,7 @@ export function CreateTestDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button>New test</Button>
+        <Button variant="outline">New test</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

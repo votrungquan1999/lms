@@ -55,9 +55,9 @@ interface GradePanelProps {
   aiJobNotes?: React.ReactNode;
   /** The More menu, shown beside the panel's title. */
   moreMenu?: React.ReactNode;
-  /** Shown under the form (the AI suggestion card). */
+  /** The AI suggestion card; sits between Score and Feedback for a written or photo answer. */
   children?: React.ReactNode;
-  /** The student's overall-feedback row, shown last. */
+  /** The student's overall-feedback row; last in the panel. */
   overallFeedback?: React.ReactNode;
 }
 
@@ -140,9 +140,9 @@ export function GradePanel({
           existingSolution={grade?.solution ?? null}
           saveAndNext={saveAndNext}
           showQuickScores
+          afterFields={overallFeedback}
         >
           {children}
-          {overallFeedback}
         </CompactGradeForm>
       </>
     );

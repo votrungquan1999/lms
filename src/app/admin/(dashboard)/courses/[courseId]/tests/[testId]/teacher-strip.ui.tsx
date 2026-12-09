@@ -75,39 +75,41 @@ export function TeacherStrip({
       aria-label="Only you see this"
       className="space-y-2 border-t pt-3 text-sm"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Only you see this
-        </span>
-        {keyText !== null && (
-          <span className="min-w-0 font-mono text-success wrap-anywhere">
-            Answer key: {keyText}
-            {question.type === "multi_select" && (
-              <> · {MC_GRADING_STRATEGY_LABELS[question.mcGradingStrategy]}</>
-            )}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            Only you see this
           </span>
-        )}
-        {keyLabel !== null && (
-          <span className="flex items-center gap-2">
-            <Badge variant="destructive">{keyLabel.badge}</Badge>
-            <AddMissingPartButton
-              question={storedQuestion}
-              courseId={courseId}
-              answeredCount={answeredCount}
-              isPractice={isPractice}
-              label={keyLabel.link}
-              tone={MissingPartTone.Destructive}
-            />
-          </span>
-        )}
-        {handedInCount > 0 && (
-          <span className="text-muted-foreground">
-            {handedInCount === 1
-              ? "1 student answered"
-              : `${handedInCount} students answered`}
-          </span>
-        )}
-        <span className="ml-auto flex items-center gap-1">
+          {keyText !== null && (
+            <span className="min-w-0 font-mono text-success wrap-anywhere">
+              Answer key: {keyText}
+              {question.type === "multi_select" && (
+                <> · {MC_GRADING_STRATEGY_LABELS[question.mcGradingStrategy]}</>
+              )}
+            </span>
+          )}
+          {keyLabel !== null && (
+            <span className="flex items-center gap-2">
+              <Badge variant="destructive">{keyLabel.badge}</Badge>
+              <AddMissingPartButton
+                question={storedQuestion}
+                courseId={courseId}
+                answeredCount={answeredCount}
+                isPractice={isPractice}
+                label={keyLabel.link}
+                tone={MissingPartTone.Destructive}
+              />
+            </span>
+          )}
+          {handedInCount > 0 && (
+            <span className="text-muted-foreground">
+              {handedInCount === 1
+                ? "1 student answered"
+                : `${handedInCount} students answered`}
+            </span>
+          )}
+        </div>
+        <span className="flex items-center gap-1">
           <QuestionEditButton
             question={storedQuestion}
             courseId={courseId}

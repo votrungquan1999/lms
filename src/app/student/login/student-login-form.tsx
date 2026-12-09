@@ -9,6 +9,7 @@ import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { authClient } from "src/lib/auth-client";
+import { Role } from "src/lib/session";
 import { GoogleSignInButton } from "./google-sign-in-button";
 
 /**
@@ -30,13 +31,14 @@ export function StudentLoginForm({
   const [googleFailed, setGoogleFailed] = useState(googleFailedOnLoad);
   const [fieldError, setFieldError] = useState<{
     field: "username" | "password";
+    /** Both fields are empty: one message, both fields red. */
+    both?: boolean;
     message: string;
   } | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
-    setError(null);
     setFieldError(null);
     // Only one error at a time: a new attempt replaces the Google one.
     setGoogleFailed(false);
@@ -49,10 +51,12 @@ export function StudentLoginForm({
     // whitespace-only one — trim() is what actually catches that.
     const usernameBlank = username === "";
     const passwordBlank = password.trim() === "";
+    if (usernameBlank || passwordBlank) setError(null);
     if (usernameBlank && passwordBlank) {
       // Both blank: one message, attached to the username field.
       setFieldError({
         field: "username",
+        both: true,
         message: "Enter your username and password",
       });
       setIsLoading(false);
@@ -84,8 +88,9 @@ export function StudentLoginForm({
       return;
     }
 
+    let signedInRole: unknown;
     try {
-      const { error: signInError } = await authClient.signIn.email({
+      const { data, error: signInError } = await authClient.signIn.email({
         email: `${username}@lms.internal`,
         password,
       });
@@ -99,6 +104,7 @@ export function StudentLoginForm({
         setIsLoading(false);
         return;
       }
+      signedInRole = (data?.user as { role?: unknown } | undefined)?.role;
     } catch {
       // A dropped connection throws instead of returning an error.
       setError("Can't connect right now. Check your internet and try again.");
@@ -106,7 +112,13 @@ export function StudentLoginForm({
       return;
     }
 
-    router.push(next ?? "/student/dashboard");
+    setError(null);
+    // Goes straight to the role's home page; a redirect through the sign-in page would flash a blank frame.
+    router.push(
+      signedInRole === Role.Admin
+        ? "/admin/grading"
+        : (next ?? "/student/dashboard"),
+    );
   }
 
   return (
@@ -134,11 +146,6 @@ export function StudentLoginForm({
               fieldError?.field === "username" ? "username-error" : undefined
             }
           />
-          {fieldError?.field === "username" && (
-            <p id="username-error" className="text-sm text-destructive">
-              {fieldError.message}
-            </p>
-          )}
         </div>
 
         <div className="space-y-2">
@@ -151,31 +158,36 @@ export function StudentLoginForm({
             autoComplete="current-password"
             disabled={isLoading}
             className="h-11"
-            aria-invalid={fieldError?.field === "password" ? "true" : undefined}
+            aria-invalid={
+              fieldError?.field === "password" || fieldError?.both
+                ? "true"
+                : undefined
+            }
             aria-describedby={
-              fieldError?.field === "password" ? "password-error" : undefined
+              fieldError?.field === "password"
+                ? "password-error"
+                : fieldError?.both
+                  ? "username-error"
+                  : undefined
             }
           />
-          {fieldError?.field === "password" && (
-            <p id="password-error" className="text-sm text-destructive">
-              {fieldError.message}
-            </p>
-          )}
         </div>
-
-        {error && (
-          <p
-            className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-            role="alert"
-          >
-            <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
-            {error}
-          </p>
-        )}
 
         <Button type="submit" className="h-11 w-full" disabled={isLoading}>
           {isLoading ? "Signing in…" : "Sign in"}
         </Button>
+
+        {/* Below the button so a message never pushes it down; the red field border and the message's words tie it to its field. */}
+        {(error || fieldError) && (
+          <p
+            id={fieldError ? `${fieldError.field}-error` : undefined}
+            className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            role={fieldError ? undefined : "alert"}
+          >
+            <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+            <span>{fieldError ? fieldError.message : error}</span>
+          </p>
+        )}
       </form>
 
       <div className="mt-4 space-y-4">

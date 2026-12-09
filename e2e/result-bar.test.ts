@@ -676,14 +676,17 @@ test.describe("Result bar", () => {
     const bar = page.getByRole("navigation", { name: "Question navigator" });
 
     const gap = await bar.evaluate((el) => {
-      const paddingTop = Number.parseFloat(getComputedStyle(el).paddingTop);
+      const style = getComputedStyle(el);
+      const insetTop =
+        Number.parseFloat(style.borderTopWidth) +
+        Number.parseFloat(style.paddingTop);
       const legend = [...el.querySelectorAll("p")].find((p) =>
         p.textContent?.includes("Not graded yet"),
       );
       if (!legend) throw new Error("legend not found");
       return (
         legend.getBoundingClientRect().top -
-        (el.getBoundingClientRect().top + paddingTop)
+        (el.getBoundingClientRect().top + insetTop)
       );
     });
     expect(gap).toBe(0);

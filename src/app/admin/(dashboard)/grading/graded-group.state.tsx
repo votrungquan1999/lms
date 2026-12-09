@@ -54,13 +54,21 @@ const GradedGroupContext = createContext<GradedGroupContextValue | null>(null);
 
 /**
  * Holds the open state of one group and the last release made from it. It starts
- * closed on every visit and is not stored, so the group stays open and the
- * release notice stays only while the page refreshes after a release.
+ * open only when the page says there is something to release, and is not stored,
+ * so the group stays open and the release notice stays only while the page
+ * refreshes after a release.
+ * @param initiallyOpen - Whether the rows are shown on first render.
  * @param children - The toggle and the panel.
  */
-export function GradedGroupProvider({ children }: { children: ReactNode }) {
+export function GradedGroupProvider({
+  initiallyOpen = false,
+  children,
+}: {
+  initiallyOpen?: boolean;
+  children: ReactNode;
+}) {
   const [state, dispatch] = useReducer(gradedGroupReducer, {
-    open: false,
+    open: initiallyOpen,
     lastRelease: null,
   });
   const panelId = useId();

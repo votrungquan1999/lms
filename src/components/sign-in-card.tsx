@@ -1,18 +1,24 @@
+import { BookOpen } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** Brand tile; drawn in CSS because no logo asset exists. */
+/** Brand tile with a book glyph; drawn in CSS because no logo asset exists. */
 export function LogoTile({ className }: { className: string }) {
-  return <div aria-hidden="true" className={`bg-primary ${className}`} />;
+  return (
+    <div
+      aria-hidden="true"
+      className={`flex items-center justify-center bg-primary text-primary-foreground ${className}`}
+    >
+      <BookOpen className="size-1/2" />
+    </div>
+  );
 }
 
-/** Full-page shell: header bar (optional kicker above the name) over a muted canvas holding the card. */
+/** Full-page shell: header bar over a muted canvas holding the card. */
 export function SignInShell({
-  kicker,
   headerRight,
   children,
 }: {
-  kicker?: string;
   headerRight?: ReactNode;
   children: ReactNode;
 }) {
@@ -22,9 +28,6 @@ export function SignInShell({
         <Link href="/" className="flex items-center gap-3">
           <LogoTile className="size-8 rounded-lg" />
           <div className="flex flex-col leading-tight">
-            {kicker && (
-              <span className="text-xs text-muted-foreground">{kicker}</span>
-            )}
             <span className="font-bold">STEM Venture</span>
           </div>
         </Link>

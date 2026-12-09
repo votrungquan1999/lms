@@ -85,6 +85,8 @@ describe("Feature: test header with nothing waiting", () => {
     // Then the button reads "Grade" with no waiting count
     const grade = screen.getByRole("link", { name: /^Grade/ });
     expect(grade).toHaveTextContent(/^Grade$/);
+    expect(grade).not.toHaveClass("bg-primary");
+    expect(grade).toHaveClass("border-border");
     expect(screen.getByText(/of 1 submitted/)).toHaveTextContent(
       /^0 of 1 submitted$/,
     );

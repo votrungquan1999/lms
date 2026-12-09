@@ -145,3 +145,35 @@ describe("Feature: a successful sign-up replaces the whole join card", () => {
     expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
   });
 });
+
+/**
+ * Feature: the Create account button does not move when a refusal appears,
+ * so the message sits after it.
+ */
+describe("Feature: a refusal shows below the Create account button", () => {
+  it("places the refusal and the invite recovery links after the button", async () => {
+    const user = userEvent.setup();
+    vi.mocked(joinSignupAction).mockResolvedValue({
+      success: false,
+      invalidInvite: true,
+      message: "This invite link is no longer valid.",
+    });
+
+    render(<SelfSignupForm token="tok-1" onSignedUp={vi.fn()} />);
+
+    await user.type(screen.getByLabelText("Full name"), "Alice Smith");
+    await user.type(screen.getByLabelText("Username"), "alice");
+    await user.type(screen.getByLabelText("Password"), "hunter2pass");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    const alert = await screen.findByRole("alert");
+
+    const button = screen.getByRole("button", { name: "Create account" });
+    const after = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(button.compareDocumentPosition(alert) & after).toBeTruthy();
+    expect(
+      button.compareDocumentPosition(
+        screen.getByRole("link", { name: "Student sign in" }),
+      ) & after,
+    ).toBeTruthy();
+  });
+});

@@ -175,6 +175,49 @@ describe("Feature: student pages are protected at the proxy", () => {
 });
 
 /**
+ * Feature: every page under /admin and /student needs a session except the two sign-in pages
+ */
+describe("Feature: the proxy guards every admin and student page except sign-in", () => {
+  it.each([
+    ["/admin/grading", "/admin/login"],
+    ["/admin/pools/p1", "/admin/login"],
+    ["/admin/no-school", "/admin/login"],
+    ["/admin", "/admin/login"],
+    ["/student/anything-else", "/student/login"],
+    ["/student", "/student/login"],
+  ])("sends a signed-out visit to %s to %s", async (path, login) => {
+    const response = await proxy(
+      new NextRequest(`http://localhost:3000${path}`),
+    );
+
+    expect(response.status).toBe(307);
+    expect(new URL(response.headers.get("location") ?? "").pathname).toBe(
+      login,
+    );
+  });
+
+  it.each(["/admin/login", "/student/login"])(
+    "lets a signed-out visit to %s through",
+    async (path) => {
+      const response = await proxy(
+        new NextRequest(`http://localhost:3000${path}?next=/x`),
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    },
+  );
+
+  it("guards a page whose path only starts with a sign-in path, such as /admin/login-help", async () => {
+    const response = await proxy(
+      new NextRequest("http://localhost:3000/admin/login-help"),
+    );
+
+    expect(response.status).toBe(307);
+  });
+});
+
+/**
  * Feature: the page a visitor asked for survives the sign-in
  */
 describe("Feature: the sign-in redirect carries the requested page", () => {

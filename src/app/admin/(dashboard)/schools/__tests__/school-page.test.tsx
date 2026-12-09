@@ -287,6 +287,31 @@ describe("Feature: the owner sees one school's admins", () => {
     ]);
   });
 
+  it("leaves the Create school form off a school's page", async () => {
+    const { schoolService } = getTestServices();
+    const school = await schoolService.createSchool({
+      name: "Acme",
+      slug: "acme",
+      createdBy: "owner-1",
+    });
+
+    render(
+      await SchoolDetailPage({
+        params: Promise.resolve({ schoolId: school.id }),
+      }),
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Create school" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("School name"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add admin" }),
+    ).toBeInTheDocument();
+  });
+
   it("counts the admins and shows each with initials, plus a note on who the picker lists", async () => {
     const { schoolService } = getTestServices();
     const school = await schoolService.createSchool({

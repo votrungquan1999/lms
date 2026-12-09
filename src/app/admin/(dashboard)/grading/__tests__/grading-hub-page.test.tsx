@@ -171,6 +171,60 @@ describe("Feature: To grade page", () => {
     expect(screen.queryByText("Nothing to release.")).toBeNull();
   });
 
+  it("shows Release for a graded, unreleased test without a click on the group", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Alpha",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Quiz",
+      description: "",
+      showGradeAfterSubmit: false,
+      createdBy: "admin",
+    });
+    const question = await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Q",
+      content: "Q",
+      createdBy: "admin",
+    });
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-ann",
+      username: "ann",
+      name: "Ann",
+      createdBy: "admin",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin",
+    );
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "x" },
+    });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    await services.gradeService.gradeQuestion({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      score: 1,
+      feedback: "ok",
+      gradedBy: "admin",
+    });
+
+    render(await GradingHubPage());
+
+    expect(
+      screen.getByRole("button", { name: /Graded, not released \(1\)/ }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /^Release/ })).toBeVisible();
+  });
+
   it("does not say students can see every grade or that every graded test is released", async () => {
     await seedOneGradedOneWaiting(true);
 

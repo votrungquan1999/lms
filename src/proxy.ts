@@ -4,14 +4,21 @@ import { isPublicSignUpAllowed } from "src/lib/config";
 import { REQUESTED_PATH_HEADER } from "src/lib/requested-path";
 import { loginPathWithReturn } from "src/lib/return-path";
 
-const protectedRoutes = [
-  "/admin/dashboard",
-  "/admin/courses",
-  "/student/dashboard",
-  "/student/courses",
-  "/student/profile",
-  "/student/results",
-];
+const LOGIN_PATHS = ["/admin/login", "/student/login"];
+
+/** Every admin and student page needs a session except the two sign-in pages.
+ * A page left off this check loads blank when Back returns to it after sign-out. */
+function isProtectedPath(path: string): boolean {
+  const isAdminOrStudent =
+    path === "/admin" ||
+    path.startsWith("/admin/") ||
+    path === "/student" ||
+    path.startsWith("/student/");
+  const isLogin = LOGIN_PATHS.some(
+    (login) => path === login || path.startsWith(`${login}/`),
+  );
+  return isAdminOrStudent && !isLogin;
+}
 
 /** Only this exact path is gated — never a `/api/auth/:path*` wildcard,
  * which would also block sign-in/callback/sign-out/get-session. */
@@ -34,9 +41,7 @@ export default async function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL("/redirect", req.nextUrl));
   }
 
-  const isProtectedRoute = protectedRoutes.some((route) =>
-    path.startsWith(route),
-  );
+  const isProtectedRoute = isProtectedPath(path);
 
   // A server action posted after the login ended must reach the action: it
   // answers the missing session on the same screen, where a redirect would

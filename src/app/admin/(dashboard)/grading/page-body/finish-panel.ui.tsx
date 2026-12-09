@@ -96,6 +96,8 @@ export function FinishPanelView({
             {notInLine} New submissions show up in To grade.
           </p>
         )}
+      </div>
+      <div className="space-y-2">
         <div>
           <GuardedLink
             href={nextHref}

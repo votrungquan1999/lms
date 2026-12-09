@@ -306,4 +306,69 @@ test.describe("Student sign-in card", () => {
 
     await context.close();
   });
+
+  test("on a phone the Sign in button stays put when a wrong password shows its error", async ({
+    browser,
+  }) => {
+    // Given a signed-out student on the sign-in card at phone width
+    const context = await browser.newContext({
+      storageState: undefined,
+      viewport: { width: 390, height: 844 },
+    });
+    const page = await context.newPage();
+    await page.goto(`${BASE_URL}/student/login`);
+    const signIn = page.getByRole("button", { name: "Sign in", exact: true });
+    await hydrated(signIn);
+    await page.getByLabel("Username").fill("nobody-here");
+    await page.getByLabel("Password").fill("wrong-password-123");
+    const before = await signIn.boundingBox();
+
+    // When the wrong password is refused
+    await signIn.click();
+    await expect(page.getByText("Invalid username or password")).toBeVisible();
+
+    // Then the button is where it was
+    expect(await signIn.boundingBox()).toEqual(before);
+
+    await context.close();
+  });
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`at ${viewport.width}px the Sign in button stays put when a blank field shows its message`, async ({
+      browser,
+    }) => {
+      // Given a signed-out student on the sign-in card
+      const context = await browser.newContext({
+        storageState: undefined,
+        viewport,
+      });
+      const page = await context.newPage();
+      await page.goto(`${BASE_URL}/student/login`);
+      const signIn = page.getByRole("button", { name: "Sign in", exact: true });
+      await hydrated(signIn);
+      const before = await signIn.boundingBox();
+
+      // When they press Sign in with the username blank
+      await page.getByLabel("Password").fill("some-password-123");
+      await signIn.click();
+
+      // Then the message shows and the button is where it was
+      await expect(page.getByText("Enter your username")).toBeVisible();
+      expect(await signIn.boundingBox()).toEqual(before);
+
+      // When the password is blank instead
+      await page.getByLabel("Username").fill("some-student");
+      await page.getByLabel("Password").fill("");
+      await signIn.click();
+
+      // Then that message shows and the button is still where it was
+      await expect(page.getByText("Enter your password")).toBeVisible();
+      expect(await signIn.boundingBox()).toEqual(before);
+
+      await context.close();
+    });
+  }
 });

@@ -48,7 +48,7 @@ export class PageGuard {
 
   /**
    * Requires an authenticated student session.
-   * Redirects to /student/login if unauthenticated, forbidden if wrong role.
+   * Redirects to /student/login if unauthenticated, to the admin home if wrong role.
    */
   async requireStudentLogin(): Promise<StudentSession> {
     const session = await this.sessionLookup.getSession();
@@ -60,8 +60,9 @@ export class PageGuard {
         ),
       );
     }
+    // Straight to their own home: the 403 page would flash blank first.
     if (session.role !== Role.Student) {
-      forbidden();
+      redirect("/admin/grading");
     }
 
     return session as StudentSession;
@@ -69,7 +70,7 @@ export class PageGuard {
 
   /**
    * Requires an authenticated admin session (Tier 1 — no school required).
-   * Redirects to /admin/login if unauthenticated, forbidden if wrong role.
+   * Redirects to /admin/login if unauthenticated, to the student home if wrong role.
    */
   async requireAdminLogin(): Promise<AdminSession> {
     const session = await this.sessionLookup.getSession();
@@ -82,7 +83,7 @@ export class PageGuard {
       );
     }
     if (session.role !== Role.Admin) {
-      forbidden();
+      redirect("/student/dashboard");
     }
 
     return session as AdminSession;
@@ -110,7 +111,7 @@ export class PageGuard {
   /**
    * Requires an authenticated admin session that ALSO has an active school.
    * Every school-scoped page uses this, never `requireAdminLogin`.
-   * Redirects to /admin/login if unauthenticated, forbidden if wrong role,
+   * Redirects to /admin/login if unauthenticated, to the student home if wrong role,
    * and to /admin/no-school if there is no active school — never to itself,
    * since `/admin/no-school` guards with `requireAdminLogin()` only.
    */

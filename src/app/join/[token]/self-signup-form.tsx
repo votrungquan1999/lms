@@ -87,6 +87,10 @@ export function SelfSignupForm({
         <p className="text-xs text-muted-foreground">At least 8 characters.</p>
       </div>
 
+      <Button type="submit" className="h-11 w-full" disabled={isPending}>
+        {isPending ? "Creating account…" : "Create account"}
+      </Button>
+
       {state && !state.success && (
         <div
           className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
@@ -101,10 +105,6 @@ export function SelfSignupForm({
           <InviteRecoveryLinks />
         </div>
       )}
-
-      <Button type="submit" className="h-11 w-full" disabled={isPending}>
-        {isPending ? "Creating account…" : "Create account"}
-      </Button>
     </form>
   );
 }

@@ -80,7 +80,7 @@ describe("PageGuard.requireStudentLogin", () => {
   );
 
   dbIt(
-    "should call forbidden when session role is not student",
+    "should send an admin who opens a student page to To grade",
     async ({ db }) => {
       const guard = guardFor(db);
       mockGetSession.mockResolvedValue(
@@ -91,8 +91,9 @@ describe("PageGuard.requireStudentLogin", () => {
         }),
       );
 
-      await expect(guard.requireStudentLogin()).rejects.toThrow("FORBIDDEN");
-      expect(mockForbidden).toHaveBeenCalled();
+      await expect(guard.requireStudentLogin()).rejects.toThrow("REDIRECT");
+      expect(mockRedirect).toHaveBeenCalledWith("/admin/grading");
+      expect(mockForbidden).not.toHaveBeenCalled();
     },
   );
 
@@ -171,7 +172,7 @@ describe("PageGuard.requireAdminLogin", () => {
   );
 
   dbIt(
-    "should call forbidden when session role is not admin",
+    "should send a student who opens a teacher page to their dashboard",
     async ({ db }) => {
       const guard = guardFor(db);
       mockGetSession.mockResolvedValue(
@@ -184,8 +185,9 @@ describe("PageGuard.requireAdminLogin", () => {
         }),
       );
 
-      await expect(guard.requireAdminLogin()).rejects.toThrow("FORBIDDEN");
-      expect(mockForbidden).toHaveBeenCalled();
+      await expect(guard.requireAdminLogin()).rejects.toThrow("REDIRECT");
+      expect(mockRedirect).toHaveBeenCalledWith("/student/dashboard");
+      expect(mockForbidden).not.toHaveBeenCalled();
     },
   );
 
@@ -221,7 +223,7 @@ describe("PageGuard.requireRoleManagerLogin", () => {
   );
 
   dbIt(
-    "should call forbidden when session role is not admin",
+    "should send a student who opens a role-manager page to their dashboard",
     async ({ db }) => {
       const guard = guardFor(db);
       mockGetSession.mockResolvedValue(
@@ -234,10 +236,9 @@ describe("PageGuard.requireRoleManagerLogin", () => {
         }),
       );
 
-      await expect(guard.requireRoleManagerLogin()).rejects.toThrow(
-        "FORBIDDEN",
-      );
-      expect(mockForbidden).toHaveBeenCalled();
+      await expect(guard.requireRoleManagerLogin()).rejects.toThrow("REDIRECT");
+      expect(mockRedirect).toHaveBeenCalledWith("/student/dashboard");
+      expect(mockForbidden).not.toHaveBeenCalled();
     },
   );
 
@@ -308,7 +309,7 @@ describe("PageGuard.requireSchoolAdmin", () => {
   );
 
   dbIt(
-    "should call forbidden when session role is not admin",
+    "should send a student who opens a school-admin page to their dashboard",
     async ({ db }) => {
       const guard = guardFor(db);
       mockGetSession.mockResolvedValue(
@@ -321,8 +322,9 @@ describe("PageGuard.requireSchoolAdmin", () => {
         }),
       );
 
-      await expect(guard.requireSchoolAdmin()).rejects.toThrow("FORBIDDEN");
-      expect(mockForbidden).toHaveBeenCalled();
+      await expect(guard.requireSchoolAdmin()).rejects.toThrow("REDIRECT");
+      expect(mockRedirect).toHaveBeenCalledWith("/student/dashboard");
+      expect(mockForbidden).not.toHaveBeenCalled();
     },
   );
 

@@ -79,7 +79,7 @@ describe("Feature: Student Login Form", () => {
       const user = userEvent.setup();
       push.mockClear();
       vi.mocked(authClient.signIn.email).mockResolvedValue({
-        data: {},
+        data: { user: { role: "student" } },
         error: null,
       } as never);
       render(<StudentLoginForm next="/student/courses/c1/tests/t1" />);
@@ -92,11 +92,11 @@ describe("Feature: Student Login Form", () => {
       expect(push).toHaveBeenCalledWith("/student/courses/c1/tests/t1");
     });
 
-    it("keeps the usual subtitle and the dashboard when no link is waiting", async () => {
+    it("keeps the usual subtitle and opens the dashboard for a student when no link is waiting", async () => {
       const user = userEvent.setup();
       push.mockClear();
       vi.mocked(authClient.signIn.email).mockResolvedValue({
-        data: {},
+        data: { user: { role: "student" } },
         error: null,
       } as never);
       render(<StudentLoginForm />);
@@ -109,6 +109,22 @@ describe("Feature: Student Login Form", () => {
       await user.click(screen.getByRole("button", { name: "Sign in" }));
 
       expect(push).toHaveBeenCalledWith("/student/dashboard");
+    });
+
+    it("sends an admin who signs in here to the grading page, even with a link waiting", async () => {
+      const user = userEvent.setup();
+      push.mockClear();
+      vi.mocked(authClient.signIn.email).mockResolvedValue({
+        data: { user: { role: "admin" } },
+        error: null,
+      } as never);
+      render(<StudentLoginForm next="/student/courses/c1/tests/t1" />);
+
+      await user.type(screen.getByLabelText("Username"), "staff");
+      await user.type(screen.getByLabelText("Password"), "password123");
+      await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+      expect(push).toHaveBeenCalledWith("/admin/grading");
     });
   });
 
@@ -178,7 +194,7 @@ describe("Feature: Student Login Form", () => {
   });
 
   describe("Scenario: both username and password are only spaces", () => {
-    it("shows one message naming both fields, attached to the username field", async () => {
+    it("shows one message naming both fields, attached to the username field, and marks both fields red", async () => {
       const user = userEvent.setup();
       vi.mocked(authClient.signIn.email).mockClear();
       render(<StudentLoginForm />);
@@ -193,9 +209,13 @@ describe("Feature: Student Login Form", () => {
       expect(
         document.getElementById(describedById as string),
       ).toHaveTextContent("Enter your username and password");
-      expect(screen.getByLabelText("Password")).not.toHaveAttribute(
+      expect(screen.getByLabelText("Password")).toHaveAttribute(
         "aria-invalid",
         "true",
+      );
+      expect(screen.getByLabelText("Password")).toHaveAttribute(
+        "aria-describedby",
+        describedById,
       );
       expect(authClient.signIn.email).not.toHaveBeenCalled();
     });
@@ -242,6 +262,8 @@ describe("Feature: Student Login Form", () => {
       expect(
         within(alert).getByRole("link", { name: "Teacher sign in" }),
       ).toHaveAttribute("href", "/admin/login");
+      // The icon and one message block, so the sentence reads on one line.
+      expect(alert.childNodes).toHaveLength(2);
       expect(authClient.signIn.email).not.toHaveBeenCalled();
     });
   });

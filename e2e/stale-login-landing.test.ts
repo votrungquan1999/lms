@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { SchoolService } from "../src/lib/school-service";
+import { withDb } from "./seed";
 
 const BASE_URL = `http://localhost:${process.env.E2E_PORT ?? "3001"}`;
 const SESSION_COOKIE = "better-auth.session_token";
@@ -156,6 +158,67 @@ test.describe("Links through sign-in", () => {
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign In" }).click();
     await page.waitForURL("**/student/dashboard", { timeout: 10000 });
+    await context.close();
+  });
+
+  test("an admin who signs in on the student form goes straight to grading without passing a student page", async ({
+    browser,
+  }) => {
+    // Given an admin account whose login is a username on the internal domain
+    const username = `e2e-staff-${Date.now()}`;
+    const password = "e2e-staff-password";
+    const context = await browser.newContext({ storageState: undefined });
+    const signUp = await context.request.post(
+      `${BASE_URL}/api/auth/sign-up/email`,
+      {
+        data: {
+          email: `${username}@lms.internal`,
+          password,
+          name: "Staff Account",
+        },
+      },
+    );
+    expect(signUp.ok()).toBeTruthy();
+    const { user } = await signUp.json();
+    await withDb(async (db) => {
+      await db
+        .collection("user")
+        .updateOne(
+          { email: `${username}@lms.internal` },
+          { $set: { role: "admin" } },
+        );
+      const schools = new SchoolService(db);
+      const school = await schools.ensureSchoolBySlug({
+        slug: "e2e",
+        name: "E2E School",
+        createdBy: "e2e-setup",
+      });
+      await schools.addMembership(school.id, user.id, "e2e-setup");
+    });
+    // (sign-up logged this context in; clear it so the form is shown)
+    await context.clearCookies();
+    const page = await context.newPage();
+    await page.goto("/student/login");
+    await page.getByLabel("Username").fill(username);
+    await page.getByLabel("Password").fill(password);
+
+    // When they submit, watching every page request made from then on
+    const requested: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.resourceType() === "document" ||
+        request.url().includes("_rsc")
+      ) {
+        requested.push(new URL(request.url()).pathname);
+      }
+    });
+    await page.getByRole("button", { name: "Sign In" }).click();
+
+    // Then they end on grading, never routed through a student page
+    await page.waitForURL("**/admin/grading", { timeout: 10000 });
+    expect(requested).not.toContain("/student/dashboard");
+    expect(requested).not.toContain("/student/login");
+
     await context.close();
   });
 });

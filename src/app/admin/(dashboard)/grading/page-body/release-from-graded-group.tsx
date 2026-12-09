@@ -19,6 +19,7 @@ export function ReleaseFromGradedGroup({
       testId={testId}
       courseId={courseId}
       testTitle={testTitle}
+      size="default"
       onReleased={({ count }) =>
         recordRelease({ testId, courseId, testTitle, count })
       }

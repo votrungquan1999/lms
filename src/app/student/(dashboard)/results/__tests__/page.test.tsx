@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
+import { redirect } from "next/navigation";
 import {
   addTestSchool,
   getTestServices,
@@ -312,10 +313,11 @@ describe("Feature: All results page", () => {
     expect(row).toHaveTextContent("100");
   });
 
-  it("refuses a session that is not a student's", async () => {
+  it("sends a session that is not a student's to the admin home", async () => {
     // Given an admin session, which the harness signs in by default
     // When the page is opened
-    // Then the student guard turns it away
-    await expect(StudentResultsPage()).rejects.toThrow("forbidden called");
+    // Then the student guard redirects it to the admin home
+    await expect(StudentResultsPage()).rejects.toThrow("redirect called");
+    expect(redirect).toHaveBeenCalledWith("/admin/grading");
   });
 });

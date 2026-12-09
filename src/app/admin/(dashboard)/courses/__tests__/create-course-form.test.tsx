@@ -122,6 +122,57 @@ describe("Feature: Course Creation Dialog", () => {
     });
   });
 
+  describe("Scenario: An error appears in the dialog", () => {
+    it.each([
+      [
+        "a refusal",
+        { success: false, message: "Could not create the course" },
+        /Could not create the course/,
+      ],
+      [
+        "a signed-out reply",
+        {
+          success: false,
+          signedOut: true,
+          message: "You were signed out. Sign in again to create the course.",
+        },
+        /You were signed out/,
+      ],
+    ])(
+      "fills the same kept message slot above the buttons for %s",
+      async (_name, reply, text) => {
+        const user = userEvent.setup();
+        vi.mocked(createCourseAction).mockResolvedValue(reply);
+        render(
+          <CreateCourseDialog schoolId="school-1">
+            <NewCourseButton />
+          </CreateCourseDialog>,
+        );
+        await user.click(screen.getByRole("button", { name: "New course" }));
+        const slotBefore = screen.getByTestId("course-message-slot");
+        expect(slotBefore).toBeEmptyDOMElement();
+
+        await user.type(
+          screen.getByLabelText("Course title"),
+          "Algorithms 101",
+        );
+        await user.click(screen.getByRole("button", { name: "Create course" }));
+        const message = await screen.findByText(text);
+
+        const slotAfter = screen.getByTestId("course-message-slot");
+        expect(slotAfter).toBe(slotBefore);
+        expect(slotAfter).toContainElement(message);
+        const createButton = screen.getByRole("button", {
+          name: "Create course",
+        });
+        expect(
+          slotAfter.compareDocumentPosition(createButton) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      },
+    );
+  });
+
   describe("Scenario: Closing and reopening the dialog abandons the last attempt", () => {
     it("shows a fresh form with no stale success banner after reopening", async () => {
       // Setup — a successful submit, then close the dialog.

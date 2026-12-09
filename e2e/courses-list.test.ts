@@ -208,4 +208,48 @@ test.describe("Courses list", () => {
     await expect(main.getByText("No courses yet")).toHaveCount(0);
     await page.close();
   });
+
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+    { width: 320, height: 640 },
+  ]) {
+    test(`at ${viewport.width}px the New course dialog keeps its size when the signed-out reply shows`, async ({
+      browser,
+    }) => {
+      // Given a teacher with the New course dialog open
+      const context = await browser.newContext({
+        storageState: await own.context.storageState(),
+        viewport,
+      });
+      const page = await context.newPage();
+      await page.goto("/admin/courses");
+      const newCourse = page
+        .getByRole("button", { name: "New course" })
+        .first();
+      await hydrated(newCourse);
+      await newCourse.click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Course title").fill("Signed out course");
+      // The dialog zooms in on open; measure once the animation has ended.
+      await dialog.evaluate((node) =>
+        Promise.all(node.getAnimations().map((a) => a.finished)),
+      );
+      const before = await dialog.boundingBox();
+
+      // When their login ends and they press Create course
+      await context.clearCookies();
+      await dialog.getByRole("button", { name: "Create course" }).click();
+
+      // Then the signed-out reply shows and the dialog has not changed size
+      await expect(
+        dialog.getByText(
+          "You were signed out. Sign in again to create the course.",
+        ),
+      ).toBeVisible();
+      expect(await dialog.boundingBox()).toEqual(before);
+
+      await context.close();
+    });
+  }
 });

@@ -157,7 +157,7 @@ export function TestSettingsPanel({
         </div>
       </section>
 
-      <fieldset className="m-0 min-w-0 space-y-2 border-0 p-0">
+      <fieldset className="min-w-0 space-y-2 border-0 p-0">
         <legend className="mb-2 text-sm font-semibold">
           {ANSWER_REVEAL_MODE_HEADING}
         </legend>

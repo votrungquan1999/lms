@@ -43,7 +43,7 @@ export function NavigatorBar({
       ref={barRef}
       aria-label="Question navigator"
       className={cn(
-        "border-b bg-background px-2 py-3 shadow-sm",
+        "rounded-xl border bg-background px-4 py-3 shadow-sm",
         "sticky top-[var(--student-top-bar-height,0px)] z-10 grid gap-2",
         className,
       )}

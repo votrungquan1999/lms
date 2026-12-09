@@ -11,21 +11,24 @@ interface ListedSchool {
 
 /**
  * The two-column Schools layout: Create school card and school list on the
- * left, whatever the page passes as `children` on the right.
+ * left, whatever the page passes as `children` on the right. A page that
+ * already has a school open leaves the Create school card out.
  */
 export function SchoolsColumns({
   schools,
   currentSchoolId,
+  showCreateSchool = true,
   children,
 }: {
   schools: ListedSchool[];
   currentSchoolId?: string;
+  showCreateSchool?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="grid flex-1 items-start gap-6 p-6 lg:grid-cols-[22rem_1fr]">
       <div className="flex flex-col gap-6">
-        <CreateSchoolForm />
+        {showCreateSchool && <CreateSchoolForm />}
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">
             All schools ({schools.length})
@@ -59,4 +62,11 @@ export function SchoolsColumns({
       <div>{children}</div>
     </div>
   );
+}
+
+/**
+ * Page title row shown above the Schools columns, across their full width.
+ */
+export function SchoolsHeader({ children }: { children: ReactNode }) {
+  return <header className="px-6 pt-6">{children}</header>;
 }

@@ -188,6 +188,46 @@ describe("Feature: the AI suggestion card in the grade panel", () => {
     expect(card).toHaveTextContent("Reason: be stricter");
   });
 
+  it("puts the Score box first, then the suggestion card, then Feedback", async () => {
+    await renderWithSuggestions(db, (ids) => [
+      suggestion({ id: "s-1", ...ids, gradedAgainstAnswerId: ids.answerId }),
+    ]);
+
+    const card = screen.getByTestId("ai-suggestion-panel");
+    const panel = within(screen.getByTestId("grade-card"));
+    const scoreInput = panel.getByLabelText(/Score/);
+    const feedback = panel.getByLabelText("Feedback:", { exact: true });
+    expect(
+      scoreInput.compareDocumentPosition(card) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      card.compareDocumentPosition(feedback) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("orders the written grade panel Score, suggestion card, Feedback, Model answer, then Overall feedback", async () => {
+    await renderWithSuggestions(db, (ids) => [
+      suggestion({ id: "s-1", ...ids, gradedAgainstAnswerId: ids.answerId }),
+    ]);
+
+    const panel = within(screen.getByTestId("grade-card"));
+    const inOrder = [
+      panel.getByLabelText(/Score/),
+      screen.getByTestId("ai-suggestion-panel"),
+      panel.getByLabelText("Feedback:", { exact: true }),
+      panel.getByLabelText(/Model answer for this student/),
+      panel.getByText(/Overall feedback for/),
+    ];
+    for (let i = 0; i < inOrder.length - 1; i++) {
+      expect(
+        (inOrder[i] as HTMLElement).compareDocumentPosition(
+          inOrder[i + 1] as HTMLElement,
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
   it("does not say the fix is shown on the left when the suggestion has no fix or an empty one", async () => {
     await renderWithSuggestions(db, (ids) => [
       suggestion({
@@ -202,6 +242,23 @@ describe("Feature: the AI suggestion card in the grade panel", () => {
       "ai-suggestion-panel",
     );
     expect(card).not.toHaveTextContent("Suggested fix");
+  });
+
+  it("does not say the fix is shown on the left when the suggestion was made for an earlier answer", async () => {
+    await renderWithSuggestions(db, (ids) => [
+      suggestion({
+        id: "s-stale",
+        ...ids,
+        gradedAgainstAnswerId: "an-earlier-answer",
+        solution: "line a\nline B\nline c",
+      }),
+    ]);
+
+    const card = within(screen.getByTestId("grade-card")).getByTestId(
+      "ai-suggestion-panel",
+    );
+    expect(card).toHaveTextContent("Stale");
+    expect(card).not.toHaveTextContent("shown on the left");
   });
 
   it("shows each older suggestion's own fix, folded, next to its own Use button", async () => {

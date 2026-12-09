@@ -323,4 +323,57 @@ test.describe("Finish panel", () => {
       );
     });
   }
+  test("keeps Next in To grade and Back to test in view at 1280x720 when the graded list is long", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const ids = await seedFinishedTest();
+    await withDb(async (db) => {
+      for (const studentId of [ids.ann, ids.bob]) {
+        await insertGrade(db, {
+          testId: ids.testId,
+          questionId: ids.q1,
+          studentId,
+        });
+      }
+      for (let i = 0; i < 6; i++) {
+        const studentId = await insertStudent(db, {
+          name: `Extra ${i} Finish`,
+        });
+        await enroll(db, { courseId: ids.courseId, studentId });
+        await insertAnswer(db, {
+          testId: ids.testId,
+          questionId: ids.q1,
+          studentId,
+          answer: { type: "free_text", text: "extra" },
+        });
+        await insertSubmission(db, { testId: ids.testId, studentId });
+        await insertGrade(db, {
+          testId: ids.testId,
+          questionId: ids.q1,
+          studentId,
+        });
+      }
+    });
+
+    await page.goto(
+      `/admin/grading/${ids.testId}?studentId=${ids.ann}&questionId=${ids.q1}&done=1`,
+    );
+    const finish = page.getByTestId("finish-panel");
+    await expect(finish).toBeVisible();
+    const viewport = page.viewportSize();
+    for (const name of ["Next in To grade", "Back to test"]) {
+      const link = finish.getByRole("link", { name });
+      await expect(link).toBeInViewport();
+      const box = await link.boundingBox();
+      const panelBox = await finish.boundingBox();
+      if (!box || !panelBox || !viewport) {
+        throw new Error("link, panel or viewport has no size");
+      }
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+      expect(box.y + box.height).toBeLessThanOrEqual(
+        panelBox.y + panelBox.height,
+      );
+    }
+  });
 });

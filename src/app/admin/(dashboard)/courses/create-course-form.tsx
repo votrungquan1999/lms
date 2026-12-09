@@ -125,6 +125,29 @@ export function CreateCourseDialog({
             </p>
           </div>
 
+          {/* Kept in place when empty so an error fills it without moving the buttons. */}
+          <div data-testid="course-message-slot" className="min-h-16">
+            {!dismissed && state?.signedOut && (
+              <SignedOutMessage
+                message={state.message}
+                signInHref="/admin/login"
+              />
+            )}
+
+            {!dismissed &&
+              state &&
+              !state.success &&
+              !state.signedOut &&
+              !state.fieldErrors?.title && (
+                <div
+                  className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+                  role="alert"
+                >
+                  {state.message}
+                </div>
+              )}
+          </div>
+
           <div className="flex justify-end gap-2">
             <Button
               type="button"
@@ -144,23 +167,6 @@ export function CreateCourseDialog({
             {state.message}
           </output>
         )}
-
-        {!dismissed && state?.signedOut && (
-          <SignedOutMessage message={state.message} signInHref="/admin/login" />
-        )}
-
-        {!dismissed &&
-          state &&
-          !state.success &&
-          !state.signedOut &&
-          !state.fieldErrors?.title && (
-            <div
-              className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
-              role="alert"
-            >
-              {state.message}
-            </div>
-          )}
       </DialogContent>
     </Dialog>
   );

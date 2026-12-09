@@ -84,6 +84,17 @@ describe("Feature: the student top bar", () => {
     ).toHaveAttribute("href", "/student/dashboard");
   });
 
+  it("draws a book glyph inside the logo tile", () => {
+    renderBar();
+
+    const logo = within(screen.getByRole("banner")).getByRole("link", {
+      name: "STEM Venture",
+    });
+    const glyph = logo.querySelector("svg.lucide-book-open");
+    expect(glyph).toBeInTheDocument();
+    expect(glyph).toHaveAttribute("aria-hidden", "true");
+  });
+
   it.each([
     ["/student/dashboard", true],
     ["/student/results", true],

@@ -1,5 +1,5 @@
 import { getPageGuard, getSchoolService } from "src/lib/services-singleton";
-import { SchoolsColumns } from "./schools-columns.ui";
+import { SchoolsColumns, SchoolsHeader } from "./schools-columns.ui";
 
 export const metadata = {
   title: "Schools — STEM Venture",
@@ -19,16 +19,18 @@ export default async function SchoolsPage() {
   const schools = await schoolService.listSchools();
 
   return (
-    <SchoolsColumns schools={schools}>
-      <header>
+    <>
+      <SchoolsHeader>
         <h1 className="text-3xl font-bold tracking-tight">Schools</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Every school on the platform.
         </p>
-      </header>
-      <p className="mt-6 text-sm text-muted-foreground">
-        Pick a school to see its admins
-      </p>
-    </SchoolsColumns>
+      </SchoolsHeader>
+      <SchoolsColumns schools={schools}>
+        <p className="text-sm text-muted-foreground">
+          Pick a school to see its admins
+        </p>
+      </SchoolsColumns>
+    </>
   );
 }

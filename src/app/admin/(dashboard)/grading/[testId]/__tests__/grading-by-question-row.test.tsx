@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { Db } from "mongodb";
 import {
   getTestServices,
   servicesSingletonMockFactory,
@@ -97,10 +98,12 @@ async function seedRow() {
   return { test, question, ada, ben, cy, di };
 }
 
+let db: Db;
+
 describe("Feature: the By question student row", () => {
   beforeEach(async () => {
     push.mockClear();
-    await setupTestDb();
+    ({ db } = await setupTestDb());
   });
 
   afterEach(async () => {
@@ -149,24 +152,113 @@ describe("Feature: the By question student row", () => {
     // And the legend names this mode's states
     const legend = within(row).getByTestId("question-row-legend");
     expect([...legend.children].map((item) => item.textContent)).toEqual([
-      "Partly right 1",
+      "Partly right (light blue) 1",
       "Needs grade 1",
-      "Still writing 1",
+      "Still writing (mid blue) 1",
       "Redo requested 1",
     ]);
     // And a teacher-graded box is counted under its score colour, with that colour in the swatch
     expect(legend.children[0].firstElementChild).toHaveClass("bg-sky-100");
     // And each other count wears its box colour in a small swatch
     expect(legend.children[1].firstElementChild).toHaveClass("bg-amber-100");
-    // And the dark blue Still writing swatch is clearly darker than the light blue one
+    // And the mid blue Still writing swatch is a different blue from the light blue one
     expect(legend.children[2].firstElementChild).toHaveClass(
-      "bg-blue-600",
-      "text-white",
+      "bg-blue-300",
+      "text-blue-950",
     );
     // And a redo student's grey box cannot be clicked
     expect(
       within(row).queryByRole("link", { name: /Di Eve/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("counts a graded box that has no score colour under Graded by you, with the graded box colour", async () => {
+    // Given a handed-in student whose answer has no content to grade, so the box is graded without a score
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Midterm",
+      description: "",
+      createdBy: "admin",
+    });
+    const question = await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Q1",
+      content: "Q1",
+      createdBy: "admin",
+    });
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-gus",
+      username: "gus",
+      name: "Gus Ode",
+      createdBy: "admin",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin",
+    );
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "an answer" },
+    });
+    // The service refuses an empty answer, so the content is emptied in the database
+    await db
+      .collection("answer")
+      .updateOne(
+        { testId: test.id, studentId: student.id },
+        { $set: { answer: { type: "image", mediaKeys: [] } } },
+      );
+    await services.testSubmissionService.submitTest(test.id, student.id);
+
+    // When the teacher opens By question on it
+    render(
+      await GradingVariantPage({
+        params: Promise.resolve({ testId: test.id }),
+        searchParams: Promise.resolve({
+          mode: "question",
+          questionId: question.id,
+        }),
+      }),
+    );
+
+    // Then the legend counts it under Graded by you, wearing the graded box colour
+    const legend = screen.getByTestId("question-row-legend");
+    expect([...legend.children].map((item) => item.textContent)).toEqual([
+      "Graded by you 1",
+    ]);
+    expect(legend.children[0].firstElementChild).toHaveClass("bg-green-100");
+  });
+
+  it("gives every box a hover title with the student's name and state, whether it is a link, a button or disabled", async () => {
+    // Given a row with link boxes, a still-writing button box and a disabled redo box
+    const { test, question } = await seedRow();
+
+    // When the teacher opens By question on it
+    render(
+      await GradingVariantPage({
+        params: Promise.resolve({ testId: test.id }),
+        searchParams: Promise.resolve({
+          mode: "question",
+          questionId: question.id,
+        }),
+      }),
+    );
+
+    // Then each box's title reads like its accessible name, so initials can be read on hover
+    const boxes = screen.getByTestId("question-row-boxes").children;
+    expect([...boxes].map((box) => box.getAttribute("title"))).toEqual([
+      "Ben Ng needs grading",
+      "Ada Lovelace graded",
+      "Cy Dee still writing",
+      "Di Eve redo requested",
+    ]);
   });
 
   it("names the correct, partly right and wrong boxes of a choice question in the legend, apart from still-writing blue", async () => {
@@ -251,7 +343,7 @@ describe("Feature: the By question student row", () => {
       "Correct 1",
       "Partly right (light blue) 1",
       "Wrong 1",
-      "Still writing (dark blue) 1",
+      "Still writing (mid blue) 1",
     ]);
   });
 

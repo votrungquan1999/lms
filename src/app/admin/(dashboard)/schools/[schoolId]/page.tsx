@@ -51,7 +51,11 @@ export default async function SchoolDetailPage({
   );
 
   return (
-    <SchoolsColumns schools={schools} currentSchoolId={school.id}>
+    <SchoolsColumns
+      schools={schools}
+      currentSchoolId={school.id}
+      showCreateSchool={false}
+    >
       <header>
         <h1 className="text-3xl font-bold tracking-tight">{school.name}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{school.slug}</p>
