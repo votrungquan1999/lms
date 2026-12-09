@@ -395,7 +395,7 @@ describe("Feature: Next waiting student in the student picker", () => {
   });
 });
 
-describe("Feature: ‹ › step through the students who handed in, in picker order", () => {
+describe("Feature: ‹ › step through the students who handed in, in hand-in order", () => {
   beforeEach(async () => {
     await setupTestDb();
   });
@@ -414,10 +414,10 @@ describe("Feature: ‹ › step through the students who handed in, in picker or
     return screen.getByTestId("grading-student-position");
   }
 
-  it("goes through Needs grading (oldest first) then Graded, never landing on a student with an open redo", async () => {
-    // Given Bea, enrolled first, is graded; Zed and Amy wait (Zed handed in first); and Dot, enrolled last, has an open redo
+  it("goes through the students in the order they handed in, never landing on a student with an open redo", async () => {
+    // Given Bea, enrolled first, handed in first and is graded; Zed and Amy wait (Zed handed in before Amy); and Dot, enrolled last, has an open redo
     const { test, addStudent } = await seedTest();
-    const bea = await addStudent("Bea", "graded");
+    await addStudent("Bea", "graded");
     const zed = await addStudent("Zed", "waiting");
     const amy = await addStudent("Amy", "waiting");
     await addStudent("Dot", "redo");
@@ -425,16 +425,16 @@ describe("Feature: ‹ › step through the students who handed in, in picker or
     // When the teacher opens Amy
     const position = await openAt(test.id, amy.id);
 
-    // Then she is 2 of 3, ‹ opens Zed and › opens Bea
-    expect(position).toHaveTextContent(/2 of 3 submitted/);
+    // Then she is 3 of 3, ‹ opens Zed and there is no ›
+    expect(position).toHaveTextContent(/3 of 3 submitted/);
     expect(
       within(position).getByRole("link", {
         name: "Previous submitted student",
       }),
     ).toHaveAttribute("href", expect.stringContaining(`studentId=${zed.id}`));
     expect(
-      within(position).getByRole("link", { name: "Next submitted student" }),
-    ).toHaveAttribute("href", expect.stringContaining(`studentId=${bea.id}`));
+      within(position).queryByRole("link", { name: "Next submitted student" }),
+    ).toBeNull();
   });
 
   it("stops after the last graded student instead of stepping on to a student with an open redo", async () => {

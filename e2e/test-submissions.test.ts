@@ -226,6 +226,19 @@ test.describe("Submissions tab", () => {
       ),
     ).toBeVisible();
 
+    // When the teacher opens a row's Grade button and presses the back link
+    await wanda.getByRole("link", { name: "Grade" }).click();
+    await expect(page).toHaveURL(new RegExp(`/tests/${testId}/grading`));
+    await page
+      .getByTestId("grading-top-bar")
+      .getByRole("link", { name: "Midterm" })
+      .click();
+
+    // Then they land on the Submissions tab again
+    await expect(page).toHaveURL(
+      `/admin/courses/${courseId}/tests/${testId}/submissions`,
+    );
+
     // When the window is a phone
     await page.setViewportSize({ width: 390, height: 800 });
 

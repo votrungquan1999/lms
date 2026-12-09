@@ -168,6 +168,105 @@ describe("Feature: the grade panel", () => {
   });
 });
 
+describe("Feature: reviewing a fully graded student", () => {
+  beforeEach(async () => {
+    await setupTestDb();
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  it("opens on the first written question and shows the student's total in the grade panel header", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Algebra",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Midterm",
+      description: "",
+      createdBy: "admin",
+    });
+    // Given: a choice question first, then two written ones
+    const choice = await services.questionService.addQuestion(test.id, {
+      type: "single_select",
+      title: "Pick one",
+      content: "",
+      createdBy: "admin",
+      options: [
+        { text: "One", isCorrect: true },
+        { text: "Two", isCorrect: false },
+      ],
+    });
+    const written = [];
+    for (const title of ["Alpha question", "Beta question"]) {
+      written.push(
+        await services.questionService.addQuestion(test.id, {
+          type: "free_text",
+          title,
+          content: title,
+          createdBy: "admin",
+        }),
+      );
+    }
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-olive",
+      username: "olive",
+      name: "Olive",
+      createdBy: "admin",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin",
+    );
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: choice.id,
+      studentId: student.id,
+      answer: { type: "mc", selectedIds: [choice.options?.[0]?.id ?? ""] },
+    });
+    for (const q of written) {
+      await services.answerService.submitAnswer({
+        testId: test.id,
+        questionId: q.id,
+        studentId: student.id,
+        answer: { type: "free_text", text: `${q.title} answer` },
+      });
+    }
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    // And: every written answer graded, so the total is (100 + 70 + 100) / 3
+    for (const [q, score] of [
+      [written[0], 70],
+      [written[1], 100],
+    ] as const) {
+      await services.gradeService.gradeQuestion({
+        testId: test.id,
+        questionId: q.id,
+        studentId: student.id,
+        score,
+        feedback: "ok",
+        gradedBy: "admin",
+      });
+    }
+
+    // When: the teacher opens the student without picking a question
+    render(
+      await GradingVariantPage({
+        params: Promise.resolve({ testId: test.id }),
+        searchParams: Promise.resolve({ studentId: student.id }),
+      }),
+    );
+
+    // Then: the first written question is on screen, with the total in the header
+    const panel = within(screen.getByTestId("grade-card"));
+    expect(panel.getByText("Grade · Q2 · Olive")).toBeInTheDocument();
+    expect(panel.getByText("Total 90/100")).toBeInTheDocument();
+  });
+});
+
 describe("Feature: overall feedback in the grade panel", () => {
   beforeEach(async () => {
     await setupTestDb();

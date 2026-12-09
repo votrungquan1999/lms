@@ -1,6 +1,8 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 import { isPublicSignUpAllowed } from "src/lib/config";
+import { REQUESTED_PATH_HEADER } from "src/lib/requested-path";
+import { loginPathWithReturn } from "src/lib/return-path";
 
 const protectedRoutes = [
   "/admin/dashboard",
@@ -43,13 +45,18 @@ export default async function proxy(req: NextRequest) {
 
   // Redirect to login if accessing protected route without session
   if (isProtectedRoute && !sessionCookie && !isServerAction) {
-    const loginPath = path.startsWith("/admin")
-      ? "/admin/login"
-      : "/student/login";
+    const loginPath = loginPathWithReturn(
+      `${path}${req.nextUrl.search}`,
+      path.startsWith("/admin") ? "admin" : "student",
+    );
     return NextResponse.redirect(new URL(loginPath, req.nextUrl));
   }
 
-  return NextResponse.next();
+  // Server pages can't see the URL they were opened on; the page guard reads
+  // it from here to send a stale login back to the same page after sign-in.
+  const forwardedHeaders = new Headers(req.headers);
+  forwardedHeaders.set(REQUESTED_PATH_HEADER, `${path}${req.nextUrl.search}`);
+  return NextResponse.next({ request: { headers: forwardedHeaders } });
 }
 
 // Next parses this array statically at build time, before constant folding —

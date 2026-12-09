@@ -170,6 +170,7 @@ describe("Feature: Student test page — AI suggestions are isolated (Step 10)",
     mockStudentSession(student.id);
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 

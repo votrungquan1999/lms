@@ -9,6 +9,7 @@ import {
   NavigatorQuestionsSheet,
   NavigatorSummary,
   NavigatorTitle,
+  ResumeAtFirstUnanswered,
 } from "./question-navigator.ui";
 
 interface NavigatorQuestion {
@@ -87,6 +88,7 @@ export function QuestionNavigator({
           />
         </NavigatorBoxesPanel>
       </NavigatorBar>
+      <ResumeAtFirstUnanswered questions={questions} answeredIds={answered} />
     </NavigatorSheetProvider>
   );
 }

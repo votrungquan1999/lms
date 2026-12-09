@@ -3,16 +3,19 @@
 import Link from "next/link";
 import { type ReactNode, useActionState } from "react";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { pluralize } from "src/lib/pluralize";
 import { TimedTag } from "../../../../_ui/timed-tag.ui";
-import { studentCourseHref } from "../../../../href";
+import { type StudentOrigin, studentBackLink } from "../../../../href";
 import { type StartTestState, startTest } from "./actions";
 import { START_FAILED_MESSAGE } from "./start-test-messages";
 
 interface StartTestGateProps {
   testId: string;
   courseId: string;
+  /** The page the test was opened from; Not now returns there. */
+  from?: StudentOrigin;
   courseTitle: string;
   title: string;
   description: string | null;
@@ -55,6 +58,7 @@ async function startOrRetrySentence(
 export function StartTestGate({
   testId,
   courseId,
+  from,
   courseTitle,
   title,
   description,
@@ -180,14 +184,22 @@ export function StartTestGate({
           {isPending ? "Starting..." : "Start test"}
         </Button>
         <Button asChild variant="outline" size="lg" className="max-md:hidden">
-          <Link href={studentCourseHref(courseId)}>Not now</Link>
+          <Link href={studentBackLink(courseId, from).href}>Not now</Link>
         </Button>
       </form>
-      {state && !state.success && (
-        <p className="text-sm text-destructive" role="alert">
-          {state.message}
-        </p>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            message={state.message}
+            signInHref="/student/login"
+          />
+        ) : (
+          <p className="text-sm text-destructive" role="alert">
+            {state.message}
+          </p>
+        ))}
     </div>
   );
 }

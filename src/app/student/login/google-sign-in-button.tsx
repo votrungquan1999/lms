@@ -7,9 +7,10 @@ import { authClient } from "src/lib/auth-client";
 
 /**
  * Student Google sign-in. Every callback returns to the student login page,
- * which routes the now-signed-in visitor by role.
+ * which routes the now-signed-in visitor by role and opens `next` when a
+ * link was waiting.
  */
-export function GoogleSignInButton() {
+export function GoogleSignInButton({ next }: { next?: string | null }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,11 +19,14 @@ export function GoogleSignInButton() {
     setError(null);
 
     try {
+      const returnUrl = next
+        ? `/student/login?next=${encodeURIComponent(next)}`
+        : "/student/login";
       const { data } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/student/login",
-        newUserCallbackURL: "/student/login",
-        errorCallbackURL: "/student/login",
+        callbackURL: returnUrl,
+        newUserCallbackURL: returnUrl,
+        errorCallbackURL: returnUrl,
         disableRedirect: true,
       });
       if (!data?.url) {

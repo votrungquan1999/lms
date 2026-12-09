@@ -25,9 +25,12 @@ interface QuestionPositionProps {
 }
 
 interface GradingTopBarProps {
-  /** The test page the back link returns to. */
+  /** The page the screen was opened from. */
   backHref: string;
-  testTitle: string;
+  /** What the back link reads: the page it returns to. */
+  backLabel: string;
+  /** Names the test when the back link does not; absent when the link already carries it. */
+  testTitle?: string;
   pivot: ReactNode;
   /** The current student and ‹ ›; null in By question mode. */
   position: ReactNode;
@@ -42,6 +45,7 @@ interface GradingTopBarProps {
  */
 export function GradingTopBar({
   backHref,
+  backLabel,
   testTitle,
   pivot,
   position,
@@ -55,12 +59,21 @@ export function GradingTopBar({
     >
       <GuardedLink
         href={backHref}
-        title={testTitle}
+        title={backLabel}
         className="flex min-w-0 max-w-64 items-center gap-1 text-sm font-medium hover:underline"
       >
         <ArrowLeft className="size-4 shrink-0" aria-hidden />
-        <span className="truncate">{testTitle}</span>
+        <span className="truncate">{backLabel}</span>
       </GuardedLink>
+      {testTitle && (
+        <span
+          className="min-w-0 max-w-64 truncate text-sm text-muted-foreground"
+          title={testTitle}
+          data-testid="grading-test-title"
+        >
+          {testTitle}
+        </span>
+      )}
       {pivot}
       {/* Below 900px this empty full-width item pushes the position onto a second row. */}
       <div aria-hidden className="hidden h-0 basis-full narrow:block" />

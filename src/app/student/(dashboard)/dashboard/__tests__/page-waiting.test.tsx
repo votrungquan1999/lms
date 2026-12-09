@@ -90,7 +90,7 @@ describe("Feature: Student dashboard lists tests waiting for grades", () => {
     expect(row).toHaveTextContent("Submitted — waiting for grades");
     expect(row).toHaveAttribute(
       "href",
-      `/student/courses/${course.id}/tests/${added.test.id}`,
+      `/student/courses/${course.id}/tests/${added.test.id}?from=home`,
     );
   });
   it("lists a fully graded test whose grades are not released, saying only that it waits", async () => {

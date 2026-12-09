@@ -19,11 +19,18 @@ const routes = [
     name: "the grading page",
     path: (ids: { courseId: string; testId: string }) =>
       `/admin/grading/${ids.testId}`,
+    // The back link returns to To grade, where this screen is opened from.
+    backName: "To grade",
+    backPath: () => "/admin/grading",
   },
   {
     name: "the course Tests tab grading",
     path: (ids: { courseId: string; testId: string }) =>
       `/admin/courses/${ids.courseId}/tests/${ids.testId}/grading`,
+    // The back link is named after the test and returns to its Submissions tab.
+    backName: "[photos] Test",
+    backPath: (ids: { courseId: string; testId: string }) =>
+      `/admin/courses/${ids.courseId}/tests/${ids.testId}/submissions`,
   },
 ];
 
@@ -672,7 +679,9 @@ test.describe("Photo marks save with Save & next", () => {
             .findOne({ studentId: ids.ben, questionId: ids.questionId }),
         ),
       ).toBeNull();
-      await page.getByRole("link", { name: "[photos] Test" }).click();
+      await page
+        .getByRole("link", { name: route.backName, exact: true })
+        .click();
       const dialog = page.getByRole("alertdialog", {
         name: "Discard your unsaved grade?",
       });
@@ -732,7 +741,9 @@ test.describe("Photo marks save with Save & next", () => {
       await expect(
         strip.getByRole("button", { name: "Photo 1 · 1 mark" }),
       ).toBeVisible();
-      await page.getByRole("link", { name: "[photos] Test" }).click();
+      await page
+        .getByRole("link", { name: route.backName, exact: true })
+        .click();
       const dialog = page.getByRole("alertdialog", {
         name: "Discard your unsaved grade?",
       });

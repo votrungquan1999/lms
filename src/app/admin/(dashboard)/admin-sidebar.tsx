@@ -111,7 +111,7 @@ export function AdminSidebar({
 
   async function logout() {
     await authClient.signOut();
-    router.push("/");
+    router.push("/admin/login");
     router.refresh();
   }
 

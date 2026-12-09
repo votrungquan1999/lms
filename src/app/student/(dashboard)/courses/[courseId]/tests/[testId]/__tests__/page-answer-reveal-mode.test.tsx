@@ -129,6 +129,7 @@ async function renderGradedFreeTextScenario(opts: {
   mockStudentSession(student.id);
   const ui = await StudentTestDetailPage({
     params: Promise.resolve({ courseId: course.id, testId: test.id }),
+    searchParams: Promise.resolve({}),
   });
   render(ui);
 }
@@ -197,6 +198,7 @@ describe("Feature: Student test page — free-text answer reveal mode after grad
     mockStudentSession(student.id);
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 

@@ -18,8 +18,11 @@ import { GoogleSignInButton } from "./google-sign-in-button";
  */
 export function StudentLoginForm({
   googleFailed: googleFailedOnLoad = false,
+  next = null,
 }: {
   googleFailed?: boolean;
+  /** A safe student path to open after sign-in, when a link was waiting. */
+  next?: string | null;
 }) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -84,13 +87,17 @@ export function StudentLoginForm({
       return;
     }
 
-    router.push("/student/dashboard");
+    router.push(next ?? "/student/dashboard");
   }
 
   return (
     <SignInCard
       title="Student sign in"
-      subtitle="Sign in to see your courses and tests."
+      subtitle={
+        next
+          ? "Sign in to open this link."
+          : "Sign in to see your courses and tests."
+      }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="space-y-2">
@@ -159,7 +166,7 @@ export function StudentLoginForm({
             Google sign-in didn&apos;t finish. Please try again.
           </p>
         )}
-        <GoogleSignInButton />
+        <GoogleSignInButton next={next} />
       </div>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">

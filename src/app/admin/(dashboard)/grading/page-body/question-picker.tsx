@@ -8,6 +8,8 @@ interface QuestionPickerProps {
   /** The question on screen, or null when the test has none. */
   current: Question | null;
   basePath: string;
+  /** The student on screen, kept when another question opens. */
+  studentId?: string;
   needsOnly?: boolean;
 }
 
@@ -16,6 +18,7 @@ export function QuestionPicker({
   questions,
   current,
   basePath,
+  studentId,
   needsOnly,
 }: QuestionPickerProps) {
   return (
@@ -31,6 +34,7 @@ export function QuestionPicker({
           basePath,
           mode: GradingMode.Question,
           questionId: question.id,
+          studentId,
           needsOnly,
         }),
       }))}

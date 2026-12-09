@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "src/components/ui/button";
 import { cn } from "src/lib/utils";
+import { type StudentOrigin, studentBackLink } from "../../../../href";
 import { questionAnchorId } from "./question-anchor";
 import { useJumpOffset } from "./question-jump-offset.state";
 import { useCurrentQuestion } from "./question-navigator.state";
@@ -37,13 +38,21 @@ export function ResultScore({ score }: { score: number }) {
 }
 
 /**
- * Outline button link to the course page.
- * @param courseId - The course to go back to.
+ * Outline button link back to the page the student opened the test from, else the course.
+ * @param courseId - The course to fall back to.
+ * @param from - The page the test was opened from, if any.
  */
-export function BackToCourseLink({ courseId }: { courseId: string }) {
+export function BackLink({
+  courseId,
+  from,
+}: {
+  courseId: string;
+  from?: StudentOrigin;
+}) {
+  const { href, label } = studentBackLink(courseId, from);
   return (
     <Button asChild variant="outline" className="min-h-11">
-      <Link href={`/student/courses/${courseId}`}>Back to course</Link>
+      <Link href={href}>{label}</Link>
     </Button>
   );
 }

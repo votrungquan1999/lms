@@ -8,8 +8,9 @@ import { authClient } from "src/lib/auth-client";
 /**
  * Google sign-in button for admin login.
  * Triggers Better Auth social sign-in flow with Google.
+ * @param next - A safe admin path to open after sign-in, when one was waiting.
  */
-export function GoogleSignInButton() {
+export function GoogleSignInButton({ next }: { next?: string | null }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,8 +21,13 @@ export function GoogleSignInButton() {
     try {
       const { data } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/admin/grading",
-        errorCallbackURL: "/admin/login?error=google",
+        // The login page sends the signed-in teacher on to next.
+        callbackURL: next
+          ? `/admin/login?next=${encodeURIComponent(next)}`
+          : "/admin/login",
+        errorCallbackURL: next
+          ? `/admin/login?error=google&next=${encodeURIComponent(next)}`
+          : "/admin/login?error=google",
         disableRedirect: true,
       });
       if (!data?.url) {

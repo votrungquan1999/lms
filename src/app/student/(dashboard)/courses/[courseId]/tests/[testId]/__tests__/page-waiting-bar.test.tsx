@@ -123,6 +123,7 @@ async function seedHandedInTest({
 async function renderTestPage(courseId: string, testId: string) {
   const ui = await StudentTestDetailPage({
     params: Promise.resolve({ courseId, testId }),
+    searchParams: Promise.resolve({}),
   });
   return render(ui);
 }

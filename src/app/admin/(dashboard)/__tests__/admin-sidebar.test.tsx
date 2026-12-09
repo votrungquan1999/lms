@@ -9,9 +9,10 @@ import { AdminSidebar } from "../admin-sidebar";
 import { LeaveGuardProvider, useLeaveGuard } from "../leave-guard.state";
 import { SidebarCountsProvider } from "../sidebar-counts.state";
 
+const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   usePathname: () => "/admin/grading",
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push, refresh: vi.fn() }),
 }));
 
 const signOut = vi.hoisted(() => vi.fn());
@@ -154,6 +155,16 @@ describe("Feature: Sign out asks first when the page has unsaved work", () => {
     await user.click(screen.getByRole("button", { name: "Leave" }));
 
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("lands a signed-out teacher on the teacher sign-in page", async () => {
+    push.mockClear();
+    const user = userEvent.setup();
+    renderSidebar();
+
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/admin/login"));
   });
 });
 

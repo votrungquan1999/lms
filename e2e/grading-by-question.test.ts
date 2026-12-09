@@ -81,6 +81,73 @@ test.describe("Grading by question", () => {
       ).toContainText("Q3 [by-question] Question 3");
     });
 
+    test(`on ${route.name} the question arrows and picker keep the student the teacher picked`, async ({
+      page,
+    }) => {
+      const ids = await withDb(async (db) => {
+        const courseId = await insertCourse(db);
+        const testId = await insertTest(db, courseId);
+        const questionIds: string[] = [];
+        for (const order of [1, 2, 3]) {
+          questionIds.push(
+            await insertQuestion(db, testId, {
+              title: `[by-question] Keep student ${order}`,
+              order,
+            }),
+          );
+        }
+        // Ada handed in first, so she is the default student; the teacher picks Ben.
+        const students: string[] = [];
+        for (const [name, at] of [
+          ["Ada Keep", new Date("2026-01-01T10:00:00Z")],
+          ["Ben Keep", new Date("2026-01-01T11:00:00Z")],
+        ] as const) {
+          const studentId = await insertStudent(db, { name });
+          students.push(studentId);
+          await enroll(db, { courseId, studentId });
+          for (const questionId of questionIds) {
+            await insertAnswer(db, {
+              testId,
+              questionId,
+              studentId,
+              answer: { type: "free_text", text: "an answer" },
+              submittedAt: at,
+            });
+          }
+          await insertSubmission(db, { testId, studentId, submittedAt: at });
+        }
+        return { courseId, testId, questionIds, ben: students[1] as string };
+      });
+
+      await page.goto(
+        `${route.path(ids)}?mode=question&questionId=${ids.questionIds[1]}&studentId=${ids.ben}`,
+      );
+      await expect(page.getByTestId("grade-card")).toContainText("Ben Keep");
+
+      await page.getByRole("link", { name: "Next question" }).click();
+      await expect(page).toHaveURL(
+        new RegExp(`questionId=${ids.questionIds[2]}`),
+      );
+      await expect(page).toHaveURL(new RegExp(`studentId=${ids.ben}`));
+      await expect(page.getByTestId("grade-card")).toContainText("Ben Keep");
+
+      await page.getByRole("link", { name: "Previous question" }).click();
+      await expect(page).toHaveURL(
+        new RegExp(`questionId=${ids.questionIds[1]}`),
+      );
+      await expect(page).toHaveURL(new RegExp(`studentId=${ids.ben}`));
+
+      await page.getByRole("button", { name: "Question picker" }).click();
+      await page
+        .getByRole("menuitem", { name: "Q1 [by-question] Keep student 1" })
+        .click();
+      await expect(page).toHaveURL(
+        new RegExp(`questionId=${ids.questionIds[0]}`),
+      );
+      await expect(page).toHaveURL(new RegExp(`studentId=${ids.ben}`));
+      await expect(page.getByTestId("grade-card")).toContainText("Ben Keep");
+    });
+
     for (const scenario of [
       { name: "the first question with an answer to grade", waiting: true },
       { name: "the first written question when none waits", waiting: false },

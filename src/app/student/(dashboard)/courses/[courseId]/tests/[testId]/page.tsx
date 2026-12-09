@@ -40,7 +40,11 @@ import {
   PageTitleVisibility,
 } from "../../../../_ui/page-header.ui";
 import { StatusBadge } from "../../../../_ui/status-badge.ui";
-import { studentCourseHref, studentDashboardHref } from "../../../../href";
+import {
+  parseStudentOrigin,
+  studentCourseHref,
+  studentDashboardHref,
+} from "../../../../href";
 import { TestCountdown } from "./countdown.state";
 import { PracticeNotice } from "./practice-notice";
 import { QuestionNavigator } from "./question-navigator";
@@ -72,10 +76,13 @@ export const dynamic = "force-dynamic";
 
 export default async function StudentTestDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ courseId: string; testId: string }>;
+  searchParams: Promise<{ from?: string | string[] }>;
 }) {
   const { courseId, testId } = await params;
+  const from = parseStudentOrigin((await searchParams).from);
 
   const guard = await getPageGuard();
   const session = await guard.requireStudentLogin();
@@ -387,6 +394,7 @@ export default async function StudentTestDetailPage({
           <StartTestGate
             testId={testId}
             courseId={courseId}
+            from={from}
             courseTitle={course?.title ?? "Course"}
             title={test.title}
             description={test.description}
@@ -449,6 +457,7 @@ export default async function StudentTestDetailPage({
               title={test.title}
               courseTitle={course?.title ?? "Course"}
               courseId={courseId}
+              from={from}
               badge={badge}
               questions={questions.map((q) => ({
                 order: q.order,
@@ -471,6 +480,7 @@ export default async function StudentTestDetailPage({
               title={test.title}
               courseTitle={course?.title ?? "Course"}
               courseId={courseId}
+              from={from}
               isPractice={test.isPractice}
               badge={badge}
               score={gradedResult.score}

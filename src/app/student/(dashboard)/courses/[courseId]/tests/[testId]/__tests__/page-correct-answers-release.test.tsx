@@ -137,6 +137,7 @@ async function renderStudentPage(
   mockStudentSession(studentId);
   const ui = await StudentTestDetailPage({
     params: Promise.resolve({ courseId, testId }),
+    searchParams: Promise.resolve({}),
   });
   render(ui);
 }

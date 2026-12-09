@@ -6,9 +6,11 @@ import {
   useContext,
   useEffect,
   useReducer,
+  useRef,
   useState,
 } from "react";
 import { ScreenSize, useScreenSize } from "src/hooks/use-screen-size";
+import { firstUnansweredOrder } from "./first-unanswered";
 import { questionAnchorId } from "./question-anchor";
 
 type SheetFollowUp = { type: "jump"; order: number } | { type: "submit" };
@@ -167,4 +169,45 @@ export function useCurrentQuestion(
   }, [ordersKey, topOffsetPx, firstWhenUnscrollable]);
 
   return current;
+}
+
+// Give up if the card never shows up (a deleted question).
+const RESUME_GIVE_UP_MS = 2000;
+
+/**
+ * Once on load, scrolls to the question a returning student has left to
+ * answer and focuses its card. Never runs again, so it cannot jump while the
+ * student types.
+ * @param questions - The test's questions, in display order.
+ * @param answeredIds - Ids of the questions whose answer is saved.
+ */
+export function useResumeAtFirstUnanswered(
+  questions: { id: string; order: number }[],
+  answeredIds: string[],
+) {
+  // Props at first render only; later saves must not move the page.
+  const initial = useRef({ questions, answeredIds });
+  useEffect(() => {
+    const order = firstUnansweredOrder(
+      initial.current.questions,
+      initial.current.answeredIds,
+    );
+    if (order === null) return;
+    const startedAt = Date.now();
+    let frame = 0;
+    const look = () => {
+      const card = document.getElementById(questionAnchorId(order));
+      if (card) {
+        card.scrollIntoView({ block: "start" });
+        card.focus({ preventScroll: true });
+        return;
+      }
+      if (Date.now() - startedAt < RESUME_GIVE_UP_MS) {
+        frame = requestAnimationFrame(look);
+      }
+    };
+    // After the bar has published its height, so the card clears it.
+    frame = requestAnimationFrame(look);
+    return () => cancelAnimationFrame(frame);
+  }, []);
 }

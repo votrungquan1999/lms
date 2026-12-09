@@ -103,6 +103,7 @@ async function seedTest({
 async function openTestPage(courseId: string, testId: string) {
   const ui = await StudentTestDetailPage({
     params: Promise.resolve({ courseId, testId }),
+    searchParams: Promise.resolve({}),
   });
   render(ui);
   return screen.getByRole("navigation", { name: "Question navigator" });

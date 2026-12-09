@@ -29,9 +29,9 @@ vi.mock("src/lib/auth-singleton", () => ({
 
 /**
  * A practice test with one written question: Ann handed in (graded before the switch to practice), Ben is still writing, Cy has not started.
- * With `secondQuestion`, Ann also answered an ungraded Q2.
+ * With `secondQuestion`, Ann also answered an ungraded Q2; with `skipFirst` she left Q1 blank.
  */
-async function seedPracticeTest(secondQuestion = false) {
+async function seedPracticeTest(secondQuestion = false, skipFirst = false) {
   const s = getTestServices();
   const course = await s.courseService.createCourse({
     title: "Course",
@@ -76,7 +76,7 @@ async function seedPracticeTest(secondQuestion = false) {
       answer: { type: "free_text", text: "Ann's second answer" },
     });
   }
-  for (const student of [ann, ben]) {
+  for (const student of skipFirst ? [ben] : [ann, ben]) {
     await s.answerService.submitAnswer({
       testId: test.id,
       questionId: question.id,
@@ -85,14 +85,16 @@ async function seedPracticeTest(secondQuestion = false) {
     });
   }
   await s.testSubmissionService.submitTest(test.id, ann.id);
-  await s.gradeService.gradeQuestion({
-    testId: test.id,
-    questionId: question.id,
-    studentId: ann.id,
-    score: 80,
-    feedback: "Good",
-    gradedBy: "admin",
-  });
+  if (!skipFirst) {
+    await s.gradeService.gradeQuestion({
+      testId: test.id,
+      questionId: question.id,
+      studentId: ann.id,
+      score: 80,
+      feedback: "Good",
+      gradedBy: "admin",
+    });
+  }
   return { course, test };
 }
 
@@ -158,5 +160,20 @@ describe("Feature: a practice test's grading screen shows answers only", () => {
 
     expect(screen.getByText("Ann's answer")).toBeInTheDocument();
     expect(screen.queryByText("Ann's second answer")).toBeNull();
+  });
+
+  it("opens on the first question the student answered when Q1 was left blank", async () => {
+    const { course, test } = await seedPracticeTest(true, true);
+
+    const ui = await GradingPageShell({
+      test,
+      courseId: course.id,
+      schoolId: TEST_SCHOOL_ID,
+      routeKind: GradingRouteKind.Hub,
+      selection: { mode: GradingMode.Student },
+    });
+    render(ui);
+
+    expect(screen.getByText("Ann's second answer")).toBeInTheDocument();
   });
 });

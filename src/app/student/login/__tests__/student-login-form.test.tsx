@@ -6,8 +6,9 @@ import { describe, expect, it, vi } from "vitest";
 import { StudentLoginForm } from "../student-login-form";
 
 // Mock next/navigation — not available in jsdom
+const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
 }));
 
 // Mock the auth client — can't make real auth calls in jsdom
@@ -70,6 +71,44 @@ describe("Feature: Student Login Form", () => {
       expect(screen.getByLabelText("Password")).not.toHaveAttribute(
         "minlength",
       );
+    });
+  });
+
+  describe("Scenario: Student arrives from a link", () => {
+    it("says the sign-in opens the link and goes there after a password sign-in", async () => {
+      const user = userEvent.setup();
+      push.mockClear();
+      vi.mocked(authClient.signIn.email).mockResolvedValue({
+        data: {},
+        error: null,
+      } as never);
+      render(<StudentLoginForm next="/student/courses/c1/tests/t1" />);
+
+      expect(screen.getByText("Sign in to open this link.")).toBeVisible();
+      await user.type(screen.getByLabelText("Username"), "alice");
+      await user.type(screen.getByLabelText("Password"), "password123");
+      await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+      expect(push).toHaveBeenCalledWith("/student/courses/c1/tests/t1");
+    });
+
+    it("keeps the usual subtitle and the dashboard when no link is waiting", async () => {
+      const user = userEvent.setup();
+      push.mockClear();
+      vi.mocked(authClient.signIn.email).mockResolvedValue({
+        data: {},
+        error: null,
+      } as never);
+      render(<StudentLoginForm />);
+
+      expect(
+        screen.getByText("Sign in to see your courses and tests."),
+      ).toBeVisible();
+      await user.type(screen.getByLabelText("Username"), "alice");
+      await user.type(screen.getByLabelText("Password"), "password123");
+      await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+      expect(push).toHaveBeenCalledWith("/student/dashboard");
     });
   });
 

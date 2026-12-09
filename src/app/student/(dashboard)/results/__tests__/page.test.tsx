@@ -90,7 +90,10 @@ describe("Feature: All results page", () => {
     expect(rows[0]).toHaveTextContent("Algebra I");
     expect(
       within(rows[0]).getByRole("link", { name: /See result/ }),
-    ).toHaveAttribute("href", `/student/courses/${course.id}/tests/${ids[4]}`);
+    ).toHaveAttribute(
+      "href",
+      `/student/courses/${course.id}/tests/${ids[4]}?from=results`,
+    );
   });
   it("says No results yet with the back link when nothing is released", async () => {
     // Given a student whose only graded test is not released

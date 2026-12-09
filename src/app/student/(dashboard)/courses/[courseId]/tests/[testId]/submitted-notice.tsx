@@ -1,7 +1,4 @@
-import Link from "next/link";
-import { Button } from "src/components/ui/button";
 import { relativeDay } from "src/lib/relative-time";
-import { studentDashboardHref } from "../../../../href";
 
 interface SubmittedNoticeProps {
   submittedAt: Date;
@@ -38,9 +35,6 @@ export function SubmittedNotice({
           <strong>Recent results</strong> on My courses.
         </p>
       )}
-      <Button asChild>
-        <Link href={studentDashboardHref()}>Go to My courses</Link>
-      </Button>
     </div>
   );
 }

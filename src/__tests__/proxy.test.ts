@@ -175,6 +175,49 @@ describe("Feature: student pages are protected at the proxy", () => {
 });
 
 /**
+ * Feature: the page a visitor asked for survives the sign-in
+ */
+describe("Feature: the sign-in redirect carries the requested page", () => {
+  it("sends a student's course link to the student sign-in with the link and its query as next", async () => {
+    const response = await proxy(
+      new NextRequest(
+        "http://localhost:3000/student/courses/c1/tests/t1?from=home",
+      ),
+    );
+
+    const location = new URL(response.headers.get("location") ?? "");
+    expect(location.pathname).toBe("/student/login");
+    expect(location.searchParams.get("next")).toBe(
+      "/student/courses/c1/tests/t1?from=home",
+    );
+  });
+
+  it("sends a teacher's admin link to the teacher sign-in with the link as next", async () => {
+    const response = await proxy(
+      new NextRequest("http://localhost:3000/admin/courses/c1?tab=students"),
+    );
+
+    const location = new URL(response.headers.get("location") ?? "");
+    expect(location.pathname).toBe("/admin/login");
+    expect(location.searchParams.get("next")).toBe(
+      "/admin/courses/c1?tab=students",
+    );
+  });
+
+  it("hands the requested path to the page guard in a request header", async () => {
+    const response = await proxy(
+      new NextRequest("http://localhost:3000/student/courses/c1?x=1", {
+        headers: { cookie: "better-auth.session_token=abc" },
+      }),
+    );
+
+    expect(response.headers.get("x-middleware-request-x-requested-path")).toBe(
+      "/student/courses/c1?x=1",
+    );
+  });
+});
+
+/**
  * Feature: a save made after the login ended reaches the server action, which
  * answers on the same screen, instead of the whole page being redirected
  */

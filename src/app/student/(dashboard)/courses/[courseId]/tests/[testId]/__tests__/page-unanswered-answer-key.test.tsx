@@ -153,6 +153,7 @@ describe("Feature: Student test page — unanswered answer key", () => {
     render(
       await StudentTestDetailPage({
         params: Promise.resolve({ courseId, testId }),
+        searchParams: Promise.resolve({}),
       }),
     );
   }

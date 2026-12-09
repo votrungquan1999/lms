@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { LoginEntryState } from "src/lib/auth-service";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AdminLoginPage from "../page";
@@ -10,13 +11,14 @@ import AdminLoginPage from "../page";
  * mocking harness in src/lib/__tests__/page-guard.test.ts.
  */
 
+const push = vi.hoisted(() => vi.fn());
 const mockRedirect = vi.fn();
 vi.mock("next/navigation", () => ({
   redirect: (...args: unknown[]) => {
     mockRedirect(...args);
     throw new Error("REDIRECT");
   },
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push, refresh: vi.fn() }),
 }));
 
 const mockHeaders = vi.fn();
@@ -54,6 +56,39 @@ describe("AdminLoginPage", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/admin/grading");
   });
 
+  it("sends an already signed-in admin to the page in next", async () => {
+    mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.Admin);
+
+    await expect(
+      AdminLoginPage({
+        searchParams: Promise.resolve({ next: "/admin/courses/c1?tab=tests" }),
+      }),
+    ).rejects.toThrow("REDIRECT");
+    expect(mockRedirect).toHaveBeenCalledWith("/admin/courses/c1?tab=tests");
+  });
+
+  it("ignores a next outside the admin area for a signed-in admin", async () => {
+    mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.Admin);
+
+    await expect(
+      AdminLoginPage({
+        searchParams: Promise.resolve({ next: "//evil.com" }),
+      }),
+    ).rejects.toThrow("REDIRECT");
+    expect(mockRedirect).toHaveBeenCalledWith("/admin/grading");
+  });
+
+  it("sends a signed-in student to their dashboard, not to next", async () => {
+    mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.Student);
+
+    await expect(
+      AdminLoginPage({
+        searchParams: Promise.resolve({ next: "/admin/courses/c1" }),
+      }),
+    ).rejects.toThrow("REDIRECT");
+    expect(mockRedirect).toHaveBeenCalledWith("/student/dashboard");
+  });
+
   it("shows Account not set up with a Sign out button and no Google button when unclassified", async () => {
     mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.Unclassified);
 
@@ -69,6 +104,16 @@ describe("AdminLoginPage", () => {
     expect(
       screen.queryByRole("button", { name: /sign in with google/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("sends an unclassified user back to the admin sign-in after Sign out", async () => {
+    mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.Unclassified);
+    const user = userEvent.setup();
+    render(await AdminLoginPage({ searchParams: Promise.resolve({}) }));
+
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/admin/login"));
   });
 
   it("shows the Admin login heading, kicker, subtitle and Google sign-in button when signed out", async () => {

@@ -1,3 +1,4 @@
+import { buildTestSubmissionsHref } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/href";
 import { courseTestHref } from "src/app/admin/(dashboard)/grading/href";
 import { GradingMode } from "src/lib/grading-mode";
 import { readGradingScreen } from "src/lib/grading-screen-read";
@@ -13,7 +14,7 @@ import { hasSubmitted, TestStatus } from "src/lib/test-status-service";
 import { FinishPanel } from "./finish-panel";
 import { GradingDetailQuestion } from "./grading-detail-question";
 import { GradingDetailStudent } from "./grading-detail-student";
-import type { GradingRouteKind } from "./grading-page-body.type";
+import { GradingRouteKind } from "./grading-page-body.type";
 import {
   GradingProgress,
   GradingScreenLayout,
@@ -35,6 +36,7 @@ import { StillWritingProvider } from "./still-writing-confirm";
 import { StudentPicker } from "./student-picker";
 import {
   buildStudentPickerRows,
+  handedInIdsInOrder,
   StudentPickerGroup,
 } from "./student-picker-rows";
 
@@ -137,15 +139,17 @@ export async function GradingPageShell({
   const focusedQuestion =
     requestedQuestion ||
     firstQuestionToGrade ||
-    // By student opens the student's first answer that needs a grade; practice has no grades to go by, so Q1.
-    (selection.mode === GradingMode.Student && focused && !test.isPractice
-      ? questions.find((q) =>
-          studentAnswerNeedsGrade(
-            focused.id,
-            q,
-            screen.pairs.get(focused.id)?.redoRequested ?? false,
-          ),
-        )
+    // By student opens the student's first answer that needs a grade, else the first written question; practice has no grades, so the first question the student answered.
+    (selection.mode === GradingMode.Student && focused
+      ? test.isPractice
+        ? questions.find((q) => screen.answers.get(focused.id)?.has(q.id))
+        : (questions.find((q) =>
+            studentAnswerNeedsGrade(
+              focused.id,
+              q,
+              screen.pairs.get(focused.id)?.redoRequested ?? false,
+            ),
+          ) ?? questions.find((q) => !isMcQuestionType(q.type)))
       : undefined) ||
     questions[0] ||
     null;
@@ -315,15 +319,8 @@ export async function GradingPageShell({
     label: "fully graded",
   };
 
-  // ‹ › step through the students who handed in, in picker order.
-  const submittedIds = pickerRows
-    .filter(
-      (r) =>
-        r.group === StudentPickerGroup.NeedsGrading ||
-        r.group === StudentPickerGroup.Graded ||
-        r.group === StudentPickerGroup.Submitted,
-    )
-    .map((r) => r.id);
+  // ‹ › step through the students who handed in, in hand-in order.
+  const submittedIds = handedInIdsInOrder(pickerRows, screen.pairs);
   const focusedIndex = focused ? submittedIds.indexOf(focused.id) : -1;
   const studentHref = (id: string | undefined) =>
     id === undefined
@@ -355,16 +352,29 @@ export async function GradingPageShell({
           basePath,
           mode: GradingMode.Question,
           questionId: question.id,
+          studentId: currentStudent?.id,
           needsOnly: selection.needsOnly,
         });
+
+  // The back link returns to the page the screen was opened from.
+  const backLink =
+    routeKind === GradingRouteKind.Hub
+      ? { href: "/admin/grading", label: "To grade" }
+      : {
+          href: buildTestSubmissionsHref(courseId, test.id),
+          label: test.title,
+        };
 
   return (
     <StillWritingProvider>
       <GradingScreenLayout
         topBar={
           <GradingTopBar
-            backHref={courseTestHref(courseId, test.id)}
-            testTitle={test.title}
+            backHref={backLink.href}
+            backLabel={backLink.label}
+            testTitle={
+              routeKind === GradingRouteKind.Hub ? test.title : undefined
+            }
             pivot={
               <PivotToggle
                 mode={selection.mode}
@@ -407,6 +417,7 @@ export async function GradingPageShell({
                       questions={questions}
                       current={focusedQuestion}
                       basePath={basePath}
+                      studentId={currentStudent?.id}
                       needsOnly={selection.needsOnly}
                     />
                   }

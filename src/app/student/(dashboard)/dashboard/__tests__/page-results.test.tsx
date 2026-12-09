@@ -69,7 +69,7 @@ describe("Feature: Student dashboard shows recent results", () => {
     expect(card).toHaveTextContent("See result");
     expect(card).toHaveAttribute(
       "href",
-      `/student/courses/${course.id}/tests/${added.test.id}`,
+      `/student/courses/${course.id}/tests/${added.test.id}?from=home`,
     );
   });
   it("shows a result the teacher released to this student alone, with its score", async () => {

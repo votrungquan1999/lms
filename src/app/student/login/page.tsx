@@ -4,6 +4,7 @@ import { LogoutButton } from "src/app/logout-button";
 import { SignInCard, SignInShell } from "src/components/sign-in-card";
 import { LoginEntryState } from "src/lib/auth-service";
 import { getAuthService } from "src/lib/auth-singleton";
+import { safeReturnPath } from "src/lib/return-path";
 import { StudentLoginForm } from "./student-login-form";
 
 export const metadata = {
@@ -14,8 +15,13 @@ export const metadata = {
 export default async function StudentLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string | string[] }>;
+  searchParams: Promise<{
+    error?: string | string[];
+    next?: string | string[];
+  }>;
 }) {
+  const query = await searchParams;
+  const next = safeReturnPath(query.next, "student");
   const requestHeaders = await headers();
   const authService = await getAuthService();
   const entryState = await authService.resolveLoginEntryState(requestHeaders);
@@ -28,7 +34,7 @@ export default async function StudentLoginPage({
       redirect("/admin/grading");
       break;
     case LoginEntryState.Student:
-      redirect("/student/dashboard");
+      redirect(next ?? "/student/dashboard");
       break;
     case LoginEntryState.Unclassified:
     case LoginEntryState.SignedOut:
@@ -47,7 +53,7 @@ export default async function StudentLoginPage({
           subtitle="This account isn't set up for this school yet."
         >
           <div className="grid justify-center">
-            <LogoutButton />
+            <LogoutButton redirectTo="/student/login" />
           </div>
         </SignInCard>
       </SignInShell>
@@ -56,7 +62,7 @@ export default async function StudentLoginPage({
 
   return (
     <SignInShell>
-      <StudentLoginForm googleFailed={Boolean((await searchParams).error)} />
+      <StudentLoginForm googleFailed={Boolean(query.error)} next={next} />
     </SignInShell>
   );
 }

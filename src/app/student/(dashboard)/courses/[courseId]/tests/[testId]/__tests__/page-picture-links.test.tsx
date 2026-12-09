@@ -113,6 +113,7 @@ describe("Feature: Student test page shows picture links as Picture k", () => {
     render(
       await StudentTestDetailPage({
         params: Promise.resolve({ courseId: course.id, testId: test.id }),
+        searchParams: Promise.resolve({}),
       }),
     );
 

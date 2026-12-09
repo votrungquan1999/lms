@@ -203,6 +203,7 @@ function makeSharedServices(db: Db): SharedServices {
     {
       getSession: async () => currentSession,
       isAdminEmail: async () => currentIsAdminEmail,
+      getRequestedPath: async () => null,
     },
   );
   const userRoleService = new UserRoleService(db);

@@ -19,11 +19,18 @@ const routes = [
     name: "the grading page",
     path: (ids: { courseId: string; testId: string }) =>
       `/admin/grading/${ids.testId}`,
+    // The back link returns to To grade, where this screen is opened from.
+    backName: "To grade",
+    backPath: () => "/admin/grading",
   },
   {
     name: "the course Tests tab grading",
     path: (ids: { courseId: string; testId: string }) =>
       `/admin/courses/${ids.courseId}/tests/${ids.testId}/grading`,
+    // The back link is named after the test and returns to its Submissions tab.
+    backName: "[discard] Test",
+    backPath: (ids: { courseId: string; testId: string }) =>
+      `/admin/courses/${ids.courseId}/tests/${ids.testId}/submissions`,
   },
 ];
 
@@ -167,7 +174,9 @@ test.describe("Leaving a grade that was typed but not saved", () => {
       await score.fill("70");
 
       // When: she clicks the back link
-      await page.getByRole("link", { name: "[discard] Test" }).click();
+      await page
+        .getByRole("link", { name: route.backName, exact: true })
+        .click();
 
       // Then: she is asked first, and Stay keeps the typed score
       const dialog = page.getByRole("alertdialog", {
@@ -179,13 +188,13 @@ test.describe("Leaving a grade that was typed but not saved", () => {
       await expect(score).toHaveValue("70");
 
       // When: she asks again and leaves
-      await page.getByRole("link", { name: "[discard] Test" }).click();
+      await page
+        .getByRole("link", { name: route.backName, exact: true })
+        .click();
       await dialog.getByRole("button", { name: "Leave" }).click();
 
-      // Then: the test page opens and nothing was saved
-      await expect(page).toHaveURL(
-        `/admin/courses/${courseId}/tests/${testId}`,
-      );
+      // Then: she lands where grading was opened from and nothing was saved
+      await expect(page).toHaveURL(route.backPath({ courseId, testId }));
       const grade = await withDb((db) =>
         db.collection("grade").findOne({ testId, questionId }),
       );
@@ -219,11 +228,11 @@ test.describe("Leaving a grade that was typed but not saved", () => {
         .toBe(1);
       await expect(page).not.toHaveURL(new RegExp(`studentId=${studentId}`));
 
-      await page.getByRole("link", { name: "[discard] Test" }).click();
+      await page
+        .getByRole("link", { name: route.backName, exact: true })
+        .click();
 
-      await expect(page).toHaveURL(
-        `/admin/courses/${courseId}/tests/${testId}`,
-      );
+      await expect(page).toHaveURL(route.backPath({ courseId, testId }));
     });
   }
 
@@ -258,10 +267,10 @@ test.describe("Leaving a grade that was typed but not saved", () => {
       await expect(page.getByTestId("grade-card")).toContainText("Ben Discard");
       await page.getByText("Overall feedback for Ben Discard").click();
       await expect(page.getByLabel("Overall Test Feedback:")).toHaveValue("");
-      await page.getByRole("link", { name: "[discard] Test" }).click();
-      await expect(page).toHaveURL(
-        `/admin/courses/${courseId}/tests/${testId}`,
-      );
+      await page
+        .getByRole("link", { name: route.backName, exact: true })
+        .click();
+      await expect(page).toHaveURL(route.backPath({ courseId, testId }));
     });
   }
 });

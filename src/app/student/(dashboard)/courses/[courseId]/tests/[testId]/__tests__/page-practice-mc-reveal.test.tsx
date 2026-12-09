@@ -152,6 +152,7 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
     render(
       await StudentTestDetailPage({
         params: Promise.resolve({ courseId: course.id, testId: test.id }),
+        searchParams: Promise.resolve({}),
       }),
     );
 
@@ -190,6 +191,7 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
     render(
       await StudentTestDetailPage({
         params: Promise.resolve({ courseId: course.id, testId: test.id }),
+        searchParams: Promise.resolve({}),
       }),
     );
 
@@ -242,6 +244,7 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
     render(
       await StudentTestDetailPage({
         params: Promise.resolve({ courseId: course.id, testId: test.id }),
+        searchParams: Promise.resolve({}),
       }),
     );
 
@@ -285,6 +288,7 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
     render(
       await StudentTestDetailPage({
         params: Promise.resolve({ courseId: course.id, testId: test.id }),
+        searchParams: Promise.resolve({}),
       }),
     );
 
@@ -318,6 +322,7 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -360,6 +365,7 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 

@@ -169,6 +169,18 @@ test.describe("To grade: tests with work waiting", () => {
     await expect(page.getByTestId(`hub-test-card-${ids.practice}`)).toHaveCount(
       0,
     );
+
+    // When they open grading from a test card and press the back link
+    await first.getByRole("link", { name: "Continue grading" }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/grading/${ids.a1}`));
+    await page
+      .getByTestId("grading-top-bar")
+      .getByRole("link", { name: "To grade" })
+      .click();
+
+    // Then they land on To grade again
+    await expect(page).toHaveURL(/\/admin\/grading$/);
+    await expect(page.getByRole("heading", { name: "To grade" })).toBeVisible();
     await page.close();
   });
 

@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "src/components/ui/badge";
-import { studentResultsHref, studentTestHref } from "../href";
+import { StudentOrigin, studentResultsHref, studentTestHref } from "../href";
 
 /** One released result as a card. */
 export interface RecentResultCardData {
@@ -83,7 +83,7 @@ export function RecentResultCard({
 }) {
   return (
     <Link
-      href={studentTestHref(result.courseId, result.testId)}
+      href={studentTestHref(result.courseId, result.testId, StudentOrigin.Home)}
       className={`transition-all md:flex md:flex-col md:gap-3 md:rounded-xl md:border md:bg-card md:p-4 md:hover:border-primary/40 md:hover:shadow-sm ${
         featured
           ? "flex flex-col gap-3 p-4"

@@ -127,6 +127,7 @@ describe("Feature: Student sees grades and average for a submitted test with one
     mockStudentSession(student.id);
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -209,6 +210,7 @@ describe("Feature: Student sees grades and average for a submitted test with one
     mockStudentSession(student.id);
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -265,6 +267,7 @@ describe("Feature: Student sees grades and average for a submitted test with one
     mockStudentSession(student.id);
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -374,6 +377,7 @@ describe("Feature: Student sees the explanation of a blank question on a graded 
     mockStudentSession(student.id);
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
   }

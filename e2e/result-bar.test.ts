@@ -222,6 +222,30 @@ test.describe("Result bar", () => {
     await context.close();
   });
 
+  test("the bar's back link returns to All results when the result was opened from there", async ({
+    browser,
+  }) => {
+    const ids = await seedResult({
+      test: "[result-bar] From results",
+      course: "[result-bar] From results course",
+    });
+    const context = await browser.newContext({
+      storageState: STUDENT_AUTH,
+      viewport: { width: 1280, height: 720 },
+    });
+    const page = await context.newPage();
+    await page.goto("/student/results");
+    await page
+      .locator(
+        `a[href="/student/courses/${ids.courseId}/tests/${ids.testId}?from=results"]`,
+      )
+      .click();
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+    await bar.getByRole("link", { name: "Back to All results" }).click();
+    await expect(page).toHaveURL(/\/student\/results$/);
+    await context.close();
+  });
+
   test("with a long test and course name the bar wraps instead of overflowing at 768 and 1280", async ({
     browser,
   }) => {

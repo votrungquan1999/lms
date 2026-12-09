@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge } from "src/components/ui/badge";
-import { studentDashboardHref, studentTestHref } from "../href";
+import { StudentOrigin, studentDashboardHref, studentTestHref } from "../href";
 
 /** One released result as a row of the All results list. */
 export interface ResultRowData {
@@ -22,7 +22,7 @@ export function ResultRow({ row }: { row: ResultRowData }) {
   return (
     <li>
       <Link
-        href={studentTestHref(row.courseId, row.testId)}
+        href={studentTestHref(row.courseId, row.testId, StudentOrigin.Results)}
         className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted/50"
       >
         <span className="flex w-28 shrink-0 flex-wrap items-baseline gap-x-1.5">

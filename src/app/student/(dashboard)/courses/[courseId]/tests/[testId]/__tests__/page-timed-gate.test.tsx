@@ -111,6 +111,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders.
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -141,6 +142,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -182,6 +184,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -204,6 +207,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -223,6 +227,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -241,6 +246,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders.
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     const { container } = render(ui);
 
@@ -260,6 +266,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders.
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -279,6 +286,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders.
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     const { container } = render(ui);
 
@@ -299,6 +307,7 @@ describe("Student timed test — Start gate", () => {
     mockStudentSession(studentId);
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -325,6 +334,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders.
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -341,6 +351,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders.
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -361,6 +372,7 @@ describe("Student timed test — Start gate", () => {
     // When the student opens the test page
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -386,6 +398,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders.
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -422,6 +435,7 @@ describe("Student timed test — Start gate", () => {
     // When the student page renders
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId, testId }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 

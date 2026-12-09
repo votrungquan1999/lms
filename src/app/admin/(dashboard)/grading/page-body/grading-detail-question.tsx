@@ -6,7 +6,10 @@ import { OverallFeedbackForm } from "src/app/admin/(dashboard)/courses/[courseId
 import { PendingAiGradingRefresher } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/pending-ai-grading-refresher.ui";
 import { PhotoMarksScope } from "src/app/admin/(dashboard)/grading/page-body/annotation-tool.state";
 import { AnswerPane } from "src/app/admin/(dashboard)/grading/page-body/answer-pane";
-import { GradePanel } from "src/app/admin/(dashboard)/grading/page-body/grade-panel";
+import {
+  GradePanel,
+  totalWhenGraded,
+} from "src/app/admin/(dashboard)/grading/page-body/grade-panel";
 import { MoreMenu } from "src/app/admin/(dashboard)/grading/page-body/more-menu";
 import { attachAnswerImageUrls } from "src/lib/answer-image-urls";
 import { GradingMode } from "src/lib/grading-mode";
@@ -203,6 +206,11 @@ export async function GradingDetailQuestion({
             answerSavedAt={answer?.submittedAt}
             grade={grade}
             status={status}
+            total={totalWhenGraded(
+              status,
+              screen.questions,
+              screen.grades.get(student.id),
+            )}
             saveAndNext={saveAndNext}
             overallFeedback={
               (screen.answers.get(student.id)?.size ?? 0) > 0 && (

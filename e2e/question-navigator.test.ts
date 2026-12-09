@@ -160,6 +160,28 @@ test.describe("Question navigator", () => {
     await context.close();
   });
 
+  test("coming back to a test with a saved answer opens at the first question still left, and a first visit opens at the top", async ({
+    browser,
+  }) => {
+    const ids = await seedTest({ questionCount: 3, answeredOrders: [1] });
+    const { context, page } = await openAsStudent(browser, ids);
+    const bar = page.getByRole("navigation", { name: "Question navigator" });
+
+    await expect(page.locator("#question-2")).toBeFocused();
+    await expect(page.getByText("[navigator] Q2")).toBeInViewport();
+    const barBox = await bar.boundingBox();
+    const titleBox = await page.getByText("[navigator] Q2").boundingBox();
+    if (!barBox || !titleBox) throw new Error("bar or title has no box");
+    expect(titleBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+
+    const fresh = await seedTest({ questionCount: 3, answeredOrders: [] });
+    await page.goto(`/student/courses/${fresh.courseId}/tests/${fresh.testId}`);
+    await expect(page.getByText("[navigator] Q1")).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    await context.close();
+  });
+
   test("a box fills only once its answer is saved, not while the student is still typing", async ({
     browser,
   }) => {

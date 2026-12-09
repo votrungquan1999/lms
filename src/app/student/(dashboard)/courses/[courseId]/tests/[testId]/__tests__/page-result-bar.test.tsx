@@ -109,9 +109,14 @@ async function seedHandedInTest({ released }: { released: boolean }) {
   return { s, course, test, student, questions };
 }
 
-async function renderTestPage(courseId: string, testId: string) {
+async function renderTestPage(
+  courseId: string,
+  testId: string,
+  from?: string | string[],
+) {
   const ui = await StudentTestDetailPage({
     params: Promise.resolve({ courseId, testId }),
+    searchParams: Promise.resolve({ from }),
   });
   return render(ui);
 }
@@ -165,6 +170,51 @@ describe("Feature: a graded result shows a pinned result bar", () => {
       "#question-4",
     ]);
   });
+
+  it.each([
+    ["home", "Back to My courses", "/student/dashboard"],
+    ["results", "Back to All results", "/student/results"],
+  ])(
+    "sends the bar's back link to the page the student came from when from is %s",
+    async (from, name, href) => {
+      // Given a released result
+      const { course, test } = await seedHandedInTest({ released: true });
+
+      // When the student opens it from that page
+      await renderTestPage(course.id, test.id, from);
+
+      // Then the bar's back link names that page and goes there
+      const bar = screen.getByRole("navigation", {
+        name: "Question navigator",
+      });
+      expect(within(bar).getByRole("link", { name })).toHaveAttribute(
+        "href",
+        href,
+      );
+      expect(
+        within(bar).queryByRole("link", { name: "Back to course" }),
+      ).toBeNull();
+    },
+  );
+
+  it.each([["elsewhere"], [["home", "results"]]])(
+    "keeps Back to course when from is %j, which is not a single known origin",
+    async (from) => {
+      // Given a released result
+      const { course, test } = await seedHandedInTest({ released: true });
+
+      // When the student opens it with an unknown from
+      await renderTestPage(course.id, test.id, from);
+
+      // Then the bar's back link goes to the course
+      const bar = screen.getByRole("navigation", {
+        name: "Question navigator",
+      });
+      expect(
+        within(bar).getByRole("link", { name: "Back to course" }),
+      ).toHaveAttribute("href", `/student/courses/${course.id}`);
+    },
+  );
 
   it("shows no result bar, score or result word anywhere while the grades are not released to the student", async () => {
     // Given a graded hand-in whose grades the teacher has not released

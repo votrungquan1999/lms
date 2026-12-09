@@ -150,6 +150,7 @@ describe("Feature: Student test page — MC correct-answer visibility gate", () 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -191,6 +192,7 @@ describe("Feature: Student test page — MC correct-answer visibility gate", () 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -229,6 +231,7 @@ describe("Feature: Student test page — MC correct-answer visibility gate", () 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -258,6 +261,7 @@ describe("Feature: Student test page — MC correct-answer visibility gate", () 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -289,6 +293,7 @@ describe("Feature: Student test page — MC correct-answer visibility gate", () 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -321,6 +326,7 @@ describe("Feature: Student test page — MC correct-answer visibility gate", () 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -403,6 +409,7 @@ describe("Feature: Student test page — 3-tier grade visibility gate", () => {
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -421,6 +428,7 @@ describe("Feature: Student test page — 3-tier grade visibility gate", () => {
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -444,6 +452,7 @@ describe("Feature: Student test page — 3-tier grade visibility gate", () => {
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -512,6 +521,7 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
     // redo notice, dated by the request and naming the page's own buttons.
     const uiBefore = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     const { unmount } = render(uiBefore);
     const notice = screen.getByRole("status", {
@@ -540,6 +550,7 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
     unmount();
     const uiAfter = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(uiAfter);
     expect(
@@ -562,9 +573,7 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Recent results")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Go to My courses" }),
-    ).toHaveAttribute("href", "/student/dashboard");
+    expect(screen.queryByRole("link", { name: "Go to My courses" })).toBeNull();
     expect(
       screen.getByRole("heading", { name: "Your answers" }),
     ).toBeInTheDocument();
@@ -657,6 +666,7 @@ describe("Feature: Student test page — Graded reads as Submitted until grades 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -687,6 +697,7 @@ describe("Feature: Student test page — Graded reads as Submitted until grades 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -750,6 +761,7 @@ describe("Feature: Student test page — a test id from another course is not fo
           courseId: course.id,
           testId: foreignTest.id,
         }),
+        searchParams: Promise.resolve({}),
       }),
     ).rejects.toThrow("notFound called");
   });

@@ -146,6 +146,7 @@ describe("Feature: Student test page — practice-mode attempt count", () => {
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 

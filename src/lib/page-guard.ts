@@ -1,5 +1,6 @@
 import { forbidden, redirect } from "next/navigation";
 import type { EnrollmentService } from "src/lib/enrollment-service";
+import { loginPathWithReturn } from "src/lib/return-path";
 import {
   type AdminSession,
   isSchoolAdminSession,
@@ -18,6 +19,8 @@ import {
 export interface PageGuardSessionLookup {
   getSession(): Promise<Session | null>;
   isAdminEmail(email: string): Promise<boolean>;
+  /** The path and query the visitor asked for, when the proxy recorded it. */
+  getRequestedPath(): Promise<string | null>;
 }
 
 /**
@@ -50,7 +53,12 @@ export class PageGuard {
   async requireStudentLogin(): Promise<StudentSession> {
     const session = await this.sessionLookup.getSession();
     if (!session) {
-      redirect("/student/login");
+      redirect(
+        loginPathWithReturn(
+          await this.sessionLookup.getRequestedPath(),
+          "student",
+        ),
+      );
     }
     if (session.role !== Role.Student) {
       forbidden();
@@ -66,7 +74,12 @@ export class PageGuard {
   async requireAdminLogin(): Promise<AdminSession> {
     const session = await this.sessionLookup.getSession();
     if (!session) {
-      redirect("/admin/login");
+      redirect(
+        loginPathWithReturn(
+          await this.sessionLookup.getRequestedPath(),
+          "admin",
+        ),
+      );
     }
     if (session.role !== Role.Admin) {
       forbidden();

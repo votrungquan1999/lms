@@ -94,7 +94,7 @@ export function ByQuestionStrip({
               href={
                 question.state === "autoGraded"
                   ? `${buildTestQuestionsHref(courseId, testId)}#${questionAnchorId(question.order)}`
-                  : gradingHref
+                  : `${gradingHref}&questionId=${question.questionId}`
               }
               aria-label={boxLabel(question)}
               className={cn(

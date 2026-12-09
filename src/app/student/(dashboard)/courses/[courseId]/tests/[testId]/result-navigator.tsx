@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { StudentOrigin } from "../../../../href";
 import {
   NavigatorBar,
   NavigatorSummary,
@@ -6,7 +7,7 @@ import {
 } from "./question-navigator.ui";
 import type { QuestionResult } from "./question-results";
 import {
-  BackToCourseLink,
+  BackLink,
   ResultBoxes,
   ResultLegend,
   ResultScore,
@@ -19,6 +20,8 @@ interface ResultNavigatorProps {
   title: string;
   courseTitle: string;
   courseId: string;
+  /** The page the test was opened from, for the back link. */
+  from?: StudentOrigin;
   isPractice: boolean;
   /** The test's status badge, shown beside the name from 768px up. */
   badge: ReactNode;
@@ -36,6 +39,7 @@ interface ResultNavigatorProps {
  * @param title - The test name.
  * @param courseTitle - The course the test belongs to.
  * @param courseId - The course to link back to.
+ * @param from - The page the test was opened from, if any.
  * @param isPractice - Whether to badge the test as practice.
  * @param badge - The test's status badge.
  * @param score - The test score out of 100.
@@ -46,6 +50,7 @@ export function ResultNavigator({
   title,
   courseTitle,
   courseId,
+  from,
   isPractice,
   badge,
   score,
@@ -66,7 +71,7 @@ export function ResultNavigator({
         </div>
         <ResultScore score={score} />
         <div className="max-md:hidden">
-          <BackToCourseLink courseId={courseId} />
+          <BackLink courseId={courseId} from={from} />
         </div>
       </NavigatorSummary>
       <div className="grid gap-2">
@@ -87,6 +92,7 @@ interface WaitingNavigatorProps {
   title: string;
   courseTitle: string;
   courseId: string;
+  from?: StudentOrigin;
   badge: ReactNode;
   questions: WaitingQuestion[];
 }
@@ -98,6 +104,7 @@ interface WaitingNavigatorProps {
  * @param title - The test name.
  * @param courseTitle - The course the test belongs to.
  * @param courseId - The course to link back to.
+ * @param from - The page the test was opened from, if any.
  * @param badge - The test's status badge.
  * @param questions - Each question's number and whether it was answered.
  */
@@ -105,6 +112,7 @@ export function WaitingNavigator({
   title,
   courseTitle,
   courseId,
+  from,
   badge,
   questions,
 }: WaitingNavigatorProps) {
@@ -121,7 +129,7 @@ export function WaitingNavigator({
           />
         </div>
         <div>
-          <BackToCourseLink courseId={courseId} />
+          <BackLink courseId={courseId} from={from} />
         </div>
       </NavigatorSummary>
       <div className="grid gap-2">

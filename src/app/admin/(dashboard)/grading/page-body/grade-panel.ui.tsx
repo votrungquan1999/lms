@@ -9,6 +9,8 @@ interface GradePanelShellProps {
   questionTitle: string;
   studentName: string;
   studentUsername: string;
+  /** The student's test score out of 100; shown when every answer is graded. */
+  total?: number;
   aiJobNotes?: ReactNode;
   /** The answer was saved after its grade, so the grade is out of date. */
   answerChanged?: boolean;
@@ -27,6 +29,7 @@ export function GradePanelShell({
   questionTitle,
   studentName,
   studentUsername,
+  total,
   aiJobNotes,
   answerChanged = false,
   headerAction,
@@ -47,6 +50,9 @@ export function GradePanelShell({
           <p className="text-xs text-muted-foreground wrap-anywhere">
             {questionTitle} · @{studentUsername}
           </p>
+          {total !== undefined && (
+            <p className="text-xs font-medium">Total {total}/100</p>
+          )}
         </div>
         {headerAction}
       </header>

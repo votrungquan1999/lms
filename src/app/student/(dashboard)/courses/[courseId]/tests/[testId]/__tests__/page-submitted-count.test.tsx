@@ -89,6 +89,7 @@ describe("Feature: the waiting page counts answered questions among the live one
           courseId: course.id,
           testId: added.test.id,
         }),
+        searchParams: Promise.resolve({}),
       }),
     );
 
@@ -127,6 +128,7 @@ describe("Feature: the waiting page counts answered questions among the live one
           courseId: course.id,
           testId: added.test.id,
         }),
+        searchParams: Promise.resolve({}),
       }),
     );
 

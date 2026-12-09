@@ -6,7 +6,10 @@ import { OverallFeedbackForm } from "src/app/admin/(dashboard)/courses/[courseId
 import { PendingAiGradingRefresher } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/pending-ai-grading-refresher.ui";
 import { PhotoMarksScope } from "src/app/admin/(dashboard)/grading/page-body/annotation-tool.state";
 import { AnswerPane } from "src/app/admin/(dashboard)/grading/page-body/answer-pane";
-import { GradePanel } from "src/app/admin/(dashboard)/grading/page-body/grade-panel";
+import {
+  GradePanel,
+  totalWhenGraded,
+} from "src/app/admin/(dashboard)/grading/page-body/grade-panel";
 import { MoreMenu } from "src/app/admin/(dashboard)/grading/page-body/more-menu";
 import {
   Card,
@@ -304,6 +307,7 @@ export async function GradingDetailStudent({
                 answerSavedAt={answerSavedAt.get(selectedQuestion.id)}
                 grade={selectedGrade}
                 status={status}
+                total={totalWhenGraded(status, questions, gradeMap)}
                 overallFeedback={
                   hasAnswers && (
                     // Keyed by student so a typed draft never saves onto the next student.

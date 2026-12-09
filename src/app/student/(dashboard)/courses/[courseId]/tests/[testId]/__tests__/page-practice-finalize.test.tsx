@@ -183,6 +183,7 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -209,6 +210,7 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -234,6 +236,7 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
     // When the student opens the test page
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -246,9 +249,7 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
         "Submitted today · 1 of 1 answered. Practice tests are not graded.",
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Go to My courses" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Go to My courses" })).toBeNull();
     expect(screen.getByText("Submitted · practice")).toBeInTheDocument();
     // And never says it waits for grades, promises a teacher's grade or a place in Recent results
     expect(screen.queryByText(/waiting for grades/i)).toBeNull();
@@ -290,6 +291,7 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -327,6 +329,7 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
 
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     render(ui);
 
@@ -357,6 +360,7 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
     render(
       await StudentTestDetailPage({
         params: Promise.resolve({ courseId: course.id, testId: test.id }),
+        searchParams: Promise.resolve({}),
       }),
     );
 

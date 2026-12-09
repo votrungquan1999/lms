@@ -121,6 +121,7 @@ describe("Feature: a student's progress ignores an answer to a question that was
     mockStudentSession(student.id);
     const ui = await StudentTestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      searchParams: Promise.resolve({}),
     });
     const user = userEvent.setup();
     render(ui);

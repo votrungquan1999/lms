@@ -36,15 +36,18 @@ const dbIt = withTestDb(it);
 
 const mockGetSession = vi.fn();
 const mockIsAdminEmail = vi.fn();
+const mockGetRequestedPath = vi.fn();
 
 /** A fake PageGuardSessionLookup driven entirely by the two mocks above. */
 const fakeSessionLookup: PageGuardSessionLookup = {
   getSession: () => mockGetSession(),
   isAdminEmail: (email: string) => mockIsAdminEmail(email),
+  getRequestedPath: () => mockGetRequestedPath(),
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockGetRequestedPath.mockResolvedValue(null);
 });
 
 /** A guard whose enrolment checks run against `db`, bound per school. */
@@ -114,6 +117,45 @@ describe("PageGuard.requireStudentLogin", () => {
       expect(session.username).toBe("john");
     },
   );
+});
+
+describe("PageGuard sign-in redirects keep the requested page", () => {
+  dbIt(
+    "sends a signed-out student to the student sign-in with the page they asked for",
+    async ({ db }) => {
+      const guard = guardFor(db);
+      mockGetSession.mockResolvedValue(null);
+      mockGetRequestedPath.mockResolvedValue("/student/courses/c1?from=home");
+
+      await expect(guard.requireStudentLogin()).rejects.toThrow("REDIRECT");
+      expect(mockRedirect).toHaveBeenCalledWith(
+        "/student/login?next=%2Fstudent%2Fcourses%2Fc1%3Ffrom%3Dhome",
+      );
+    },
+  );
+
+  dbIt(
+    "sends a signed-out teacher to the teacher sign-in with the page they asked for",
+    async ({ db }) => {
+      const guard = guardFor(db);
+      mockGetSession.mockResolvedValue(null);
+      mockGetRequestedPath.mockResolvedValue("/admin/courses/c1");
+
+      await expect(guard.requireAdminLogin()).rejects.toThrow("REDIRECT");
+      expect(mockRedirect).toHaveBeenCalledWith(
+        "/admin/login?next=%2Fadmin%2Fcourses%2Fc1",
+      );
+    },
+  );
+
+  dbIt("drops a requested page outside the role's own area", async ({ db }) => {
+    const guard = guardFor(db);
+    mockGetSession.mockResolvedValue(null);
+    mockGetRequestedPath.mockResolvedValue("//evil.com");
+
+    await expect(guard.requireAdminLogin()).rejects.toThrow("REDIRECT");
+    expect(mockRedirect).toHaveBeenCalledWith("/admin/login");
+  });
 });
 
 describe("PageGuard.requireAdminLogin", () => {

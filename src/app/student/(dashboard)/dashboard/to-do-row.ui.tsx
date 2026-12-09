@@ -7,7 +7,7 @@ import {
 } from "src/lib/student-status-words";
 import { TimedTag } from "../_ui/timed-tag.ui";
 import { touchTarget } from "../_ui/touch-target";
-import { studentTestHref } from "../href";
+import { StudentOrigin, studentTestHref } from "../href";
 
 const TONE_VARIANT = {
   [StudentWordTone.Grey]: "secondary",
@@ -63,7 +63,9 @@ export function ToDoRow({ row }: { row: ToDoRowData }) {
         variant="default"
         className={`min-w-26 [grid-area:action] ${touchTarget}`}
       >
-        <Link href={studentTestHref(row.courseId, row.testId)}>
+        <Link
+          href={studentTestHref(row.courseId, row.testId, StudentOrigin.Home)}
+        >
           {row.action}
         </Link>
       </Button>

@@ -28,6 +28,11 @@ if (typeof window !== "undefined" && !window.matchMedia) {
     }) as MediaQueryList;
 }
 
+// jsdom does not scroll; cards scrolled to on load or on a jump call this.
+if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {};
+}
+
 // jsdom has no blob URLs; photo thumbnails create one per picked file.
 if (typeof URL.createObjectURL === "undefined") {
   URL.createObjectURL = (blob: Blob | MediaSource) =>

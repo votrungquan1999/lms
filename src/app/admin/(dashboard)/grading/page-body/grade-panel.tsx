@@ -15,6 +15,25 @@ import {
 } from "src/lib/next-answer-to-grade";
 import { isMcQuestion, type Question } from "src/lib/question-service";
 import { hasSubmitted, TestStatus } from "src/lib/test-status-service";
+import { weightedMeanScore } from "src/lib/weighted-mean-score";
+
+/**
+ * The student's test score out of 100, or undefined until every answer is graded.
+ * @param status - The student's status on the test.
+ * @param questions - The test's questions.
+ * @param grades - The student's grades by question id.
+ */
+export function totalWhenGraded(
+  status: TestStatus,
+  questions: Question[],
+  grades: Map<string, Grade> | undefined,
+): number | undefined {
+  if (status !== TestStatus.Graded) return undefined;
+  const scores = new Map(
+    [...(grades ?? [])].map(([questionId, g]) => [questionId, g.score]),
+  );
+  return weightedMeanScore(questions, scores);
+}
 
 interface GradePanelProps {
   testId: string;
@@ -29,6 +48,8 @@ interface GradePanelProps {
   /** The saved grade, or undefined when there is none. */
   grade: Grade | undefined;
   status: TestStatus;
+  /** The student's test score out of 100, shown in the header once every answer is graded. */
+  total?: number;
   saveAndNext: SaveAndNextNavigation;
   /** What the AI grading job is doing, shown under the panel's title. */
   aiJobNotes?: React.ReactNode;
@@ -54,6 +75,7 @@ export function GradePanel({
   answerSavedAt,
   grade,
   status,
+  total,
   saveAndNext,
   aiJobNotes,
   moreMenu,
@@ -132,6 +154,7 @@ export function GradePanel({
         questionTitle={question.title}
         studentName={student.name}
         studentUsername={student.username}
+        total={total}
         aiJobNotes={aiJobNotes}
         answerChanged={answerChanged}
         headerAction={moreMenu}

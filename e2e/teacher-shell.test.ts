@@ -114,7 +114,7 @@ test.describe("Teacher shell: where a teacher lands", () => {
     await expect(page.getByRole("heading", { name: "To grade" })).toBeVisible();
   });
 
-  test("the teacher login's Google button asks to return to To grade", async ({
+  test("the teacher login's Google button returns to the teacher login, which opens To grade", async ({
     browser,
   }) => {
     // Given a signed-out visitor on the teacher login, with the sign-in POST captured
@@ -132,8 +132,36 @@ test.describe("Teacher shell: where a teacher lands", () => {
     await hydrated(google);
     await google.click();
 
-    // Then the sign-in asks to come back to To grade
-    await expect.poll(() => postedBody.callbackURL).toBe("/admin/grading");
+    // Then the sign-in asks to come back to the teacher login
+    await expect.poll(() => postedBody.callbackURL).toBe("/admin/login");
+    await context.close();
+  });
+
+  test("a signed-out teacher opening an admin link is sent to sign in and the Google button keeps the link", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ storageState: undefined });
+    const page = await context.newPage();
+    let postedBody: Record<string, unknown> = {};
+    await page.route("**/api/auth/sign-in/social", async (route) => {
+      postedBody = route.request().postDataJSON();
+      await route.abort();
+    });
+
+    // When a signed-out visitor opens an admin link
+    await page.goto("/admin/courses?x=1");
+
+    // Then the sign-in page keeps the link
+    await page.waitForURL("**/admin/login?next=*");
+    const google = page.getByRole("button", { name: "Sign in with Google" });
+    await hydrated(google);
+    await google.click();
+    await expect
+      .poll(() => postedBody.callbackURL)
+      .toBe("/admin/login?next=%2Fadmin%2Fcourses%3Fx%3D1");
+    await expect
+      .poll(() => postedBody.errorCallbackURL)
+      .toBe("/admin/login?error=google&next=%2Fadmin%2Fcourses%3Fx%3D1");
     await context.close();
   });
 

@@ -121,9 +121,26 @@ describe("Feature: the grading top bar", () => {
 
       // Then: the top bar names the way back, both modes and the place
       const bar = screen.getByTestId("grading-top-bar");
-      expect(
-        within(bar).getByRole("link", { name: /Midterm/ }),
-      ).toHaveAttribute("href", `/admin/courses/${course.id}/tests/${test.id}`);
+      const back =
+        route === "variant"
+          ? within(bar).getByRole("link", { name: "To grade" })
+          : within(bar).getByRole("link", { name: /Midterm/ });
+      expect(back).toHaveAttribute(
+        "href",
+        route === "variant"
+          ? "/admin/grading"
+          : `/admin/courses/${course.id}/tests/${test.id}/submissions`,
+      );
+      // The To grade route names the test beside the link; the test page's own link already carries it
+      if (route === "variant") {
+        expect(within(bar).getByTestId("grading-test-title")).toHaveTextContent(
+          "Midterm",
+        );
+      } else {
+        expect(
+          within(bar).queryByTestId("grading-test-title"),
+        ).not.toBeInTheDocument();
+      }
       expect(
         within(bar).getByRole("tab", { name: "By student" }),
       ).toBeInTheDocument();
@@ -132,13 +149,13 @@ describe("Feature: the grading top bar", () => {
       ).toBeInTheDocument();
       expect(
         within(bar).getByTestId("grading-student-position"),
-      ).toHaveTextContent(/Bob\s*@bob\s*‹\s*1 of 2 submitted\s*›/);
-      // Bob is first among the submitted, so ‹ goes nowhere and › opens Alice
+      ).toHaveTextContent(/Bob\s*@bob\s*‹\s*2 of 2 submitted\s*›/);
+      // Bob handed in after Alice, so ‹ opens Alice and › goes nowhere
       expect(
-        within(bar).queryByRole("link", { name: "Previous submitted student" }),
+        within(bar).queryByRole("link", { name: "Next submitted student" }),
       ).not.toBeInTheDocument();
       expect(
-        within(bar).getByRole("link", { name: "Next submitted student" }),
+        within(bar).getByRole("link", { name: "Previous submitted student" }),
       ).toHaveAttribute(
         "href",
         expect.stringContaining(`studentId=${ids.alice}`),

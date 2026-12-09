@@ -30,6 +30,7 @@ import { QuestionChangeLogService } from "./question-change-log-service";
 import { QuestionPoolService } from "./question-pool-service";
 import { QuestionService } from "./question-service";
 import { RedoRequestService } from "./redo-request-service";
+import { REQUESTED_PATH_HEADER } from "./requested-path";
 import { S3StorageService } from "./s3-storage-service";
 import { SchoolDirectory } from "./school-directory";
 import { SchoolService } from "./school-service";
@@ -117,6 +118,9 @@ function realPageGuardSessionLookup() {
     async isAdminEmail(email: string) {
       const authService = await getAuthService();
       return authService.isAdminEmail(email);
+    },
+    async getRequestedPath() {
+      return (await headers()).get(REQUESTED_PATH_HEADER);
     },
   };
 }

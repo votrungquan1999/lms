@@ -116,6 +116,7 @@ describe("Feature: handed-in choice answer while grades are not out", () => {
     render(
       await StudentTestDetailPage({
         params: Promise.resolve({ courseId: course.id, testId: test.id }),
+        searchParams: Promise.resolve({}),
       }),
     );
 

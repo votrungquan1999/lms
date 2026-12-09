@@ -20,6 +20,7 @@ import {
 import {
   useCurrentQuestion,
   useNavigatorSheet,
+  useResumeAtFirstUnanswered,
 } from "./question-navigator.state";
 import { useFlags, useSubmitCheck } from "./test-taking.state";
 
@@ -488,4 +489,21 @@ export function NavigatorQuestionsSheet({
       </SheetContent>
     </Sheet>
   );
+}
+
+/**
+ * Renders nothing; on load it takes a returning student to the first question
+ * they have left.
+ * @param questions - The test's questions, in display order.
+ * @param answeredIds - Ids of the questions whose answer is saved.
+ */
+export function ResumeAtFirstUnanswered({
+  questions,
+  answeredIds,
+}: {
+  questions: { id: string; order: number }[];
+  answeredIds: string[];
+}) {
+  useResumeAtFirstUnanswered(questions, answeredIds);
+  return null;
 }

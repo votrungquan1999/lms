@@ -367,7 +367,7 @@ describe("Feature: Student dashboard lists the tests still to do", () => {
       within(rows[0]).getByRole("link", { name: "Continue" }),
     ).toHaveAttribute(
       "href",
-      `/student/courses/${course.id}/tests/${started.test.id}`,
+      `/student/courses/${course.id}/tests/${started.test.id}?from=home`,
     );
     expect(within(rows[1]).getByText("Practice")).toBeInTheDocument();
     expect(within(rows[1]).getByText("To do")).toBeInTheDocument();

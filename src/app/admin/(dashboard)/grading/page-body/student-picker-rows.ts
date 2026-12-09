@@ -156,3 +156,25 @@ export function matchesPickerSearch(
     foldForSearch(row.username).includes(needle)
   );
 }
+
+/**
+ * The ids of the students who handed in, in the order ‹ › step through them.
+ * @param rows - The picker rows, in picker order.
+ * @param pairs - Each student's grading pair, which holds the hand-in time.
+ * @returns Ids in hand-in order, so saving a grade never moves a student.
+ */
+export function handedInIdsInOrder(
+  rows: StudentPickerRow[],
+  pairs: Map<string, PairGradingResult>,
+): string[] {
+  const handedInAt = (id: string) => pairs.get(id)?.submittedAt?.getTime() ?? 0;
+  return rows
+    .filter(
+      (r) =>
+        r.group === StudentPickerGroup.NeedsGrading ||
+        r.group === StudentPickerGroup.Graded ||
+        r.group === StudentPickerGroup.Submitted,
+    )
+    .map((r) => r.id)
+    .sort((a, b) => handedInAt(a) - handedInAt(b) || a.localeCompare(b));
+}

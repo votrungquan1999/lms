@@ -124,6 +124,35 @@ test.describe("Student sign-in card", () => {
     await context.close();
   });
 
+  test("a signed-out student opening a course link keeps the link through Continue with Google", async ({
+    browser,
+  }) => {
+    // Given a signed-out visitor, with the sign-in POST captured
+    const context = await browser.newContext({ storageState: undefined });
+    const page = await context.newPage();
+    let postedBody: Record<string, unknown> = {};
+    await page.route("**/api/auth/sign-in/social", async (route) => {
+      postedBody = route.request().postDataJSON();
+      await route.abort();
+    });
+
+    // When they open a student course link
+    await page.goto("/student/courses/abc");
+    await page.waitForURL("**/student/login?next=*");
+
+    // And continue with Google
+    const google = page.getByRole("button", { name: "Continue with Google" });
+    await hydrated(google);
+    await google.click();
+
+    // Then every callback, including a cancelled sign-in, returns to the login page holding the link
+    const back = "/student/login?next=%2Fstudent%2Fcourses%2Fabc";
+    await expect.poll(() => postedBody.callbackURL).toBe(back);
+    expect(postedBody.newUserCallbackURL).toBe(back);
+    expect(postedBody.errorCallbackURL).toBe(back);
+    await context.close();
+  });
+
   test("a student sent back by Google with an error is told sign-in didn't finish", async ({
     browser,
   }) => {
@@ -237,7 +266,7 @@ test.describe("Student sign-in card", () => {
     await hydrated(signOut);
     await signOut.click();
     // client-side navigation: no load event, so assert the URL instead of waiting for one
-    await expect(page).toHaveURL(`${BASE_URL}/`);
+    await expect(page).toHaveURL(`${BASE_URL}/student/login`);
 
     // Then the student login shows the sign-in card again
     await page.goto(`${BASE_URL}/student/login`);

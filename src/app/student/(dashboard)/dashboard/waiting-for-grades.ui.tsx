@@ -1,6 +1,6 @@
 import { Clock } from "lucide-react";
 import Link from "next/link";
-import { studentTestHref } from "../href";
+import { StudentOrigin, studentTestHref } from "../href";
 
 /** One handed-in test whose grades are not visible yet. */
 export interface WaitingRowData {
@@ -22,7 +22,7 @@ export function WaitingRow({ row }: { row: WaitingRowData }) {
   return (
     <li>
       <Link
-        href={studentTestHref(row.courseId, row.testId)}
+        href={studentTestHref(row.courseId, row.testId, StudentOrigin.Home)}
         className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-4 py-2 text-muted-foreground hover:bg-muted/50"
       >
         <Clock aria-hidden className="size-4 shrink-0" />
