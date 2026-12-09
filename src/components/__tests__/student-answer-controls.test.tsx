@@ -111,7 +111,7 @@ describe("Feature: the written answer box is a code box", () => {
     render(
       <>
         <FreeTextAnswerControl defaultValue="" />
-        <button type="button">Submit answer</button>
+        <button type="button">Save answer</button>
       </>,
     );
     const box = screen.getByRole("textbox");
@@ -119,7 +119,7 @@ describe("Feature: the written answer box is a code box", () => {
     await user.type(box, "a{Escape}{Tab}");
 
     expect(box).toHaveValue("a");
-    expect(screen.getByRole("button", { name: "Submit answer" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Save answer" })).toHaveFocus();
   });
 
   it("indents again once another key is typed after Escape", async () => {

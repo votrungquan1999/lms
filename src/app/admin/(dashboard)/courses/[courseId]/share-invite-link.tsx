@@ -1,6 +1,17 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "src/components/ui/alert-dialog";
 import { Button } from "src/components/ui/button";
 import {
   disableInviteLinkAction,
@@ -74,28 +85,65 @@ export function ShareInviteLink({
             >
               {copied ? "Copied!" : "Copy"}
             </Button>
-            <form action={regenAction}>
-              <input type="hidden" name="courseId" value={courseId} />
-              <Button
-                type="submit"
-                variant="outline"
-                size="sm"
-                disabled={regenPending}
-              >
-                {regenPending ? "Regenerating…" : "Regenerate link"}
-              </Button>
-            </form>
-            <form action={disableAction}>
-              <input type="hidden" name="courseId" value={courseId} />
-              <Button
-                type="submit"
-                variant="outline"
-                size="sm"
-                disabled={disablePending}
-              >
-                {disablePending ? "Turning off…" : "Turn off link"}
-              </Button>
-            </form>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={regenPending}
+                >
+                  {regenPending ? "Regenerating…" : "Regenerate link"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Make a new link?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    The old link stops working.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <form action={regenAction}>
+                  <input type="hidden" name="courseId" value={courseId} />
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction asChild>
+                      <Button type="submit">Make new link</Button>
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </form>
+              </AlertDialogContent>
+            </AlertDialog>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={disablePending}
+                >
+                  {disablePending ? "Turning off…" : "Turn off link"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Turn off this link?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    It stops working for good. To let students join again, get a
+                    new link.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <form action={disableAction}>
+                  <input type="hidden" name="courseId" value={courseId} />
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction asChild>
+                      <Button type="submit">Turn off</Button>
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </form>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
           <p className="text-[13px] text-muted-foreground">
             Anyone with this link can ask to join; you approve each request

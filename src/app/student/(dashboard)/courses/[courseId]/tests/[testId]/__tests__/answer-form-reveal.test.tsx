@@ -55,7 +55,7 @@ describe("Feature: the practice reveal hides while the student edits", () => {
     // When the student edits, picks B and saves
     await user.click(screen.getByRole("button", { name: "Edit answer" }));
     await user.click(screen.getByRole("radio", { name: "B" }));
-    await user.click(screen.getByRole("button", { name: "Submit answer" }));
+    await user.click(screen.getByRole("button", { name: "Save answer" }));
 
     // Then the old verdict (built for A) is gone until the page refreshes
     expect(
@@ -112,7 +112,7 @@ describe("Feature: the practice reveal hides while the student edits", () => {
       screen.getByPlaceholderText("Type your answer here..."),
       " and more",
     );
-    await user.click(screen.getByRole("button", { name: "Submit answer" }));
+    await user.click(screen.getByRole("button", { name: "Save answer" }));
     expect(
       await screen.findByRole("button", { name: "Edit answer" }),
     ).toBeTruthy();

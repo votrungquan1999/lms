@@ -49,9 +49,9 @@ export function gradeReleaseState(
 export function gradeReleaseText(state: GradeReleaseState): string {
   switch (state.kind) {
     case GradeReleaseKind.ShownOnSubmit:
-      return "Shown on submit";
+      return "Grades shown on submit";
     case GradeReleaseKind.Released:
-      return "Released";
+      return "Grades released";
     case GradeReleaseKind.ReleasedToSome:
       return `Released to ${state.releasedTo} of ${state.fullyGraded}`;
     case GradeReleaseKind.NotReleased:

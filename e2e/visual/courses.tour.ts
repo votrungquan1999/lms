@@ -178,21 +178,19 @@ test("courses: detail of a course titled with one unbroken string", async ({
   });
 });
 
-test("courses: manage enrollments dialog listing every student", async ({
-  page,
-}) => {
+test("courses: add students dialog on the seeded course", async ({ page }) => {
   await page.goto(`/admin/courses/${SEED_COURSE_ID}/students`);
   await expect(
     page.getByRole("heading", { name: "Sandbox: Fundamentals" }),
   ).toBeVisible({ timeout: 30000 });
   await page.getByRole("button", { name: "Add students" }).click();
   await expect(
-    page.getByRole("heading", { name: "Manage Enrollments" }),
+    page.getByRole("heading", { name: "Add students" }),
   ).toBeVisible();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("@visual-student")).toBeAttached();
+  await expect(dialog.getByText("@visual-student")).toHaveCount(0);
   await expect(
-    dialog.getByRole("button", { name: "Confirm Enrollments" }),
+    dialog.getByRole("button", { name: "Add students" }),
   ).toBeVisible();
   await snap(page, "courses/enrollments-dialog", {
     sources: [
@@ -212,7 +210,7 @@ test("courses: manage enrollments on a course with nobody enrolled", async ({
   });
   await page.getByRole("button", { name: "Add students" }).click();
   await expect(
-    page.getByRole("heading", { name: "Manage Enrollments" }),
+    page.getByRole("heading", { name: "Add students" }),
   ).toBeVisible();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("@visual-student")).toBeAttached();

@@ -73,7 +73,12 @@ export default async function SchoolDetailPage({
         )}
         {admins.map((admin) => (
           <Card key={admin.id} data-testid={`school-admin-row-${admin.id}`}>
-            <SchoolAdminRow schoolId={school.id} userId={admin.id}>
+            <SchoolAdminRow
+              schoolId={school.id}
+              schoolName={school.name}
+              userId={admin.id}
+              email={admin.email}
+            >
               <div className="flex min-w-0 items-center gap-3">
                 <Initials name={admin.name} />
                 <div className="min-w-0 wrap-anywhere">

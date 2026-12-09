@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
@@ -12,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "src/components/ui/dialog";
-import { type SetEnrollmentsState, setEnrollmentsAction } from "./actions";
+import { type AddStudentsState, addStudentsToCourseAction } from "./actions";
 
 interface StudentItem {
   id: string;
@@ -21,10 +22,18 @@ interface StudentItem {
 }
 
 /**
- * Client component: manage enrollments dialog.
- * Pre-ticks currently enrolled students. Unticking = unenroll on submit.
- * Uses idempotent setEnrollmentsAction (compare-and-set, not PUT/replace —
- * see setEnrolledStudents).
+ * The submit button text: names how many students it adds, plain "Add students" while none is ticked.
+ * @param count - How many students are ticked.
+ */
+function addButtonLabel(count: number): string {
+  if (count === 0) return "Add students";
+  return `Add ${count} student${count === 1 ? "" : "s"}`;
+}
+
+/**
+ * Client component: add students to the course. Lists only school students
+ * who are not in the course yet; removing stays on each row of the students
+ * list.
  */
 export function ManageEnrollmentsDialog({
   courseId,
@@ -35,14 +44,17 @@ export function ManageEnrollmentsDialog({
   students: StudentItem[];
   enrolledStudentIds: string[];
 }) {
-  const [selected, setSelected] = useState<Set<string>>(
-    () => new Set(enrolledStudentIds),
-  );
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [open, setOpen] = useState(false);
   const [state, formAction, isPending] = useActionState<
-    SetEnrollmentsState | null,
+    AddStudentsState | null,
     FormData
-  >(setEnrollmentsAction, null);
+  >(addStudentsToCourseAction, null);
+
+  const enrolled = new Set(enrolledStudentIds);
+  const available = students.filter((student) => !enrolled.has(student.id));
+  // Added students leave the list on refresh; their ticks go with them.
+  const ticked = available.filter((student) => selected.has(student.id));
 
   function toggleStudent(studentId: string) {
     setSelected((prev) => {
@@ -58,9 +70,8 @@ export function ManageEnrollmentsDialog({
 
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen);
-    // Reset selection to enrolled state when reopening
     if (nextOpen) {
-      setSelected(new Set(enrolledStudentIds));
+      setSelected(new Set());
     }
   }
 
@@ -71,10 +82,8 @@ export function ManageEnrollmentsDialog({
       </DialogTrigger>
       <DialogContent className="max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Manage Enrollments</DialogTitle>
-          <DialogDescription>
-            Tick students to enroll. Untick to unenroll.
-          </DialogDescription>
+          <DialogTitle>Add students</DialogTitle>
+          <DialogDescription>Tick the students to add.</DialogDescription>
         </DialogHeader>
 
         <form
@@ -87,28 +96,18 @@ export function ManageEnrollmentsDialog({
           className="space-y-4"
         >
           <input type="hidden" name="courseId" value={courseId} />
-          {Array.from(selected).map((id) => (
+          {ticked.map((student) => (
             <input
-              key={`selected-${id}`}
+              key={`selected-${student.id}`}
               type="hidden"
               name="studentIds"
-              value={id}
-            />
-          ))}
-          {/* The dialog's own enrollment snapshot (BUG-2) — never the live
-              `selected` state, which the admin is actively editing. */}
-          {enrolledStudentIds.map((id) => (
-            <input
-              key={`observed-${id}`}
-              type="hidden"
-              name="observedStudentIds"
-              value={id}
+              value={student.id}
             />
           ))}
 
-          {students.length > 0 ? (
+          {available.length > 0 ? (
             <div className="space-y-3">
-              {students.map((student) => (
+              {available.map((student) => (
                 <label
                   key={student.id}
                   htmlFor={`enroll-${student.id}`}
@@ -132,12 +131,26 @@ export function ManageEnrollmentsDialog({
             </div>
           ) : (
             <p className="py-4 text-center text-sm text-muted-foreground">
-              No students found. Create student accounts first.
+              {students.length === 0 ? (
+                <>
+                  Your school has no students yet. Create them on the{" "}
+                  <Link href="/admin/students" className="underline">
+                    Students page
+                  </Link>{" "}
+                  first.
+                </>
+              ) : (
+                "Everyone in your school is already in this course."
+              )}
             </p>
           )}
 
-          <Button type="submit" disabled={isPending} className="w-full">
-            {isPending ? "Updating…" : "Confirm Enrollments"}
+          <Button
+            type="submit"
+            disabled={isPending || ticked.length === 0}
+            className="w-full"
+          >
+            {isPending ? "Adding…" : addButtonLabel(ticked.length)}
           </Button>
         </form>
 

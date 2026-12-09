@@ -16,7 +16,7 @@ Living spec for the bar pinned to the top of the student test page (`src/app/stu
 
 ### 1. Answered count and one box per question
 - Top row: "N / M answered", counting only questions that still exist (an answer to a deleted question does not count).
-- One numbered box per question, in question order. A box is filled once that question's answer is saved with Submit Answer. Typing without saving leaves it empty.
+- One numbered box per question, in question order. A box is filled once that question's answer is saved with Save answer. Typing without saving leaves it empty.
 - Each box's spoken name is "Question N, answered" or "Question N, not answered".
 - The bar stays at the top of the window while the student scrolls.
 - This bar replaces the old progress block in the page header (its percentage and progress bar are gone).

@@ -1,13 +1,20 @@
 // @vitest-environment jsdom
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { ReleaseMode } from "src/app/admin/(dashboard)/grading/page-body/grading-page-body.type";
 import type { SubmissionRow } from "src/lib/test-submissions-read";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   SubmissionsListProvider,
   useSubmissionsList,
   useSubmissionsListActions,
 } from "../(tabs)/submissions/submissions-list.state";
+import { SubmissionsList } from "../(tabs)/submissions/submissions-list.ui";
+import { releaseTestAction } from "../grading/actions";
+
+vi.mock("../grading/actions", () => ({ releaseTestAction: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 function row(
   studentId: string,
@@ -186,5 +193,96 @@ describe("Feature: ticking students on the Submissions list", () => {
     // Then the pressed chip reads as All instead of hiding every row
     expect(view.result.current.list.chip).toBe("all");
     expect(view.result.current.list.visible).toHaveLength(3);
+  });
+});
+
+describe("Feature: releasing one student's grade from the Submissions table", () => {
+  function renderList(rows: SubmissionRow[]) {
+    render(
+      <SubmissionsListProvider rows={rows}>
+        <SubmissionsList
+          isPractice={false}
+          offerSelection
+          courseId="course-1"
+          testId="test-1"
+          testTitle="Midterm"
+        />
+      </SubmissionsListProvider>,
+    );
+  }
+
+  it("a Graded row whose grade is hidden has a Release button that releases that student alone with one request", async () => {
+    // Given Alice is graded and not released, Bob is graded and Cara is waiting
+    vi.mocked(releaseTestAction).mockResolvedValue({
+      success: true,
+      message: "",
+    });
+    renderList([
+      row("a", "graded", true),
+      row("b", "graded", false),
+      row("c", "waiting", false),
+    ]);
+
+    // Then only Alice's row offers a Release button
+    expect(
+      screen.getAllByRole("button", { name: /^Release grade to/ }),
+    ).toHaveLength(1);
+
+    // When the teacher presses it
+    await userEvent.click(
+      screen.getByRole("button", { name: "Release grade to A" }),
+    );
+
+    // Then one request carries the Chosen mode and Alice only
+    expect(releaseTestAction).toHaveBeenCalledTimes(1);
+    const form = vi.mocked(releaseTestAction).mock.calls[0][1];
+    expect(form.get("mode")).toBe(ReleaseMode.Chosen);
+    expect(form.get("testId")).toBe("test-1");
+    expect(form.get("courseId")).toBe("course-1");
+    expect(form.getAll("studentId")).toEqual(["a"]);
+    expect(form.get("alsoCorrectAnswers")).toBeNull();
+
+    // And the table says so
+    expect(await screen.findByText("Released to 1 student.")).toBeVisible();
+  });
+
+  it("releasing one row keeps the teacher's other ticks", async () => {
+    // Given Alice and Bob are ticked and Cara is graded and not ticked
+    vi.mocked(releaseTestAction).mockResolvedValue({
+      success: true,
+      message: "",
+    });
+    renderList([
+      row("a", "graded", true),
+      row("b", "graded", true),
+      row("c", "graded", true),
+    ]);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select A" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select B" }));
+
+    // When the teacher presses Release on Cara's row
+    await userEvent.click(
+      screen.getByRole("button", { name: "Release grade to C" }),
+    );
+
+    // Then the result line shows and Alice and Bob stay ticked
+    expect(await screen.findByText("Released to 1 student.")).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: "Select A" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Select B" })).toBeChecked();
+  });
+
+  it("a refused release shows its reason beside the row and no result line", async () => {
+    vi.mocked(releaseTestAction).mockResolvedValue({
+      success: false,
+      message: "Her redo is open.",
+    });
+    renderList([row("a", "graded", true)]);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Release grade to A" }),
+    );
+
+    expect(await screen.findByText("Her redo is open.")).toBeVisible();
+    expect(screen.queryByText(/^Released to/)).toBeNull();
   });
 });

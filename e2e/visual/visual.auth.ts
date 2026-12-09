@@ -134,11 +134,13 @@ setup("create and authenticate a student", async ({ browser }) => {
     ).toBeVisible();
     await admin.getByRole("button", { name: "Add students" }).click();
     await expect(
-      admin.getByRole("heading", { name: "Manage Enrollments" }),
+      admin.getByRole("heading", { name: "Add students" }),
     ).toBeVisible();
     await admin.getByText(`@${STUDENT_USERNAME}`).click();
-    await admin.getByRole("button", { name: "Confirm Enrollments" }).click();
-    await expect(admin.getByText("updated")).toBeVisible({ timeout: 15000 });
+    await admin.getByRole("button", { name: "Add 1 student" }).click();
+    await expect(admin.getByText("Added 1 student.")).toBeVisible({
+      timeout: 15000,
+    });
   }
 
   await adminContext.close();

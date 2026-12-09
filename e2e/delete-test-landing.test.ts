@@ -21,7 +21,10 @@ test.describe("Deleting a test from its own page", () => {
     await expect(deleteButton).toBeVisible();
     await hydrated(deleteButton);
     await deleteButton.click();
-    await page.getByRole("button", { name: "Continue" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete test", exact: true })
+      .click();
 
     await expect(page).toHaveURL(new RegExp(`/admin/courses/${courseId}$`));
     await expect(

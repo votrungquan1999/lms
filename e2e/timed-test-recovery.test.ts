@@ -68,7 +68,7 @@ test.describe("Timed test redo", () => {
     await student
       .getByPlaceholder("Type your answer here...")
       .fill("first attempt");
-    await student.getByRole("button", { name: "Submit Answer" }).click();
+    await student.getByRole("button", { name: "Save answer" }).click();
     await expect(
       student.getByRole("button", { name: "Edit Answer" }),
     ).toBeVisible({ timeout: 10000 });
@@ -119,7 +119,7 @@ test.describe("Timed test redo", () => {
     await student
       .getByPlaceholder("Type your answer here...")
       .fill("second attempt");
-    await student.getByRole("button", { name: "Submit Answer" }).click();
+    await student.getByRole("button", { name: "Save answer" }).click();
     await expect(
       student.getByRole("button", { name: "Edit Answer" }),
     ).toBeVisible({ timeout: 10000 });

@@ -233,7 +233,7 @@ test.describe("Course layout", () => {
     await page.goto(`/admin/courses/${courseId}/students`);
     await page.getByRole("button", { name: "Add students" }).click();
 
-    const dialog = page.getByRole("dialog", { name: "Manage Enrollments" });
+    const dialog = page.getByRole("dialog", { name: "Add students" });
     await expect(dialog.getByText(unbrokenName, { exact: true })).toBeVisible();
     await expect(
       dialog.getByText(`@${unbrokenUsername}`, { exact: true }),

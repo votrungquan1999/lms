@@ -198,7 +198,7 @@ test.describe("Question navigator", () => {
       bar.getByRole("link", { name: "Question 1, not answered" }),
     ).toBeVisible();
 
-    await q1Card.getByRole("button", { name: "Submit Answer" }).click();
+    await q1Card.getByRole("button", { name: "Save answer" }).click();
     await expect(bar).toContainText("1 / 2 answered", { timeout: 10_000 });
     await expect(
       bar.getByRole("link", { name: "Question 1, answered" }),
@@ -828,7 +828,7 @@ test.describe("Question navigator", () => {
 
     // An indented second line survives the save and a reload (only outer blanks are trimmed).
     await box.fill("def f():\n    return 1");
-    await page.getByRole("button", { name: "Submit answer" }).click();
+    await page.getByRole("button", { name: "Save answer" }).click();
     await expect(
       page.getByRole("button", { name: "Edit answer" }),
     ).toBeVisible();
@@ -841,7 +841,7 @@ test.describe("Question navigator", () => {
     await context.close();
   });
 
-  test("Tab indents in the answer box, Ctrl+Z undoes the indent, and Escape then Tab moves on to Submit answer", async ({
+  test("Tab indents in the answer box, Ctrl+Z undoes the indent, and Escape then Tab moves on to Save answer", async ({
     browser,
   }) => {
     const ids = await seedTest({ questionCount: 1, answeredOrders: [] });
@@ -862,7 +862,7 @@ test.describe("Question navigator", () => {
     await page.keyboard.press("Tab");
     await expect(box).toHaveValue("a");
     await expect(
-      page.getByRole("button", { name: "Submit answer" }),
+      page.getByRole("button", { name: "Save answer" }),
     ).toBeFocused();
 
     await context.close();

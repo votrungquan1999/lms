@@ -230,7 +230,7 @@ describe("Feature: Student test page under an open redo", () => {
     expect(screen.getByText("Redo requested")).toBeInTheDocument();
     // And the page has the button the notice names, and no Edit answer
     expect(
-      screen.getByRole("button", { name: "Submit answer" }),
+      screen.getByRole("button", { name: "Save answer" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit answer" })).toBeNull();
   });
@@ -268,7 +268,7 @@ describe("Feature: Student test page under an open redo", () => {
       screen.getByRole("button", { name: "Edit answer" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Submit answer" }),
+      screen.getByRole("button", { name: "Save answer" }),
     ).toBeInTheDocument();
   });
 

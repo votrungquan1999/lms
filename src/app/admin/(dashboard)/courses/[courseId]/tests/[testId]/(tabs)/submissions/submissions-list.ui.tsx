@@ -72,6 +72,7 @@ export function SubmissionsList({
     selectAllReleasable,
     clearSelected,
     markReleased,
+    markRowReleased,
   } = useSubmissionsListActions();
   const selection: RowSelection | undefined = offerSelection
     ? {
@@ -204,6 +205,7 @@ export function SubmissionsList({
           courseId={courseId}
           testId={testId}
           selection={selection}
+          onReleased={markRowReleased}
         />
         {visible.length === 0 && (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">

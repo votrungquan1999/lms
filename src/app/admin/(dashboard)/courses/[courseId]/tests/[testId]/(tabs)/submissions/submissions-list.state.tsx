@@ -21,7 +21,8 @@ type SubmissionsListAction =
   | { type: "TOGGLE_SELECTED"; studentId: string }
   | { type: "SELECT_ALL_RELEASABLE"; studentIds: string[] }
   | { type: "CLEAR_SELECTED" }
-  | { type: "RELEASED"; count: number };
+  | { type: "RELEASED"; count: number }
+  | { type: "ROW_RELEASED"; studentId: string };
 
 /** Applies the search box, chip and tick choices; any change to them retires the last release's result line. */
 function submissionsListReducer(
@@ -49,6 +50,12 @@ function submissionsListReducer(
       return { ...state, selected: new Set() };
     case "RELEASED":
       return { ...state, selected: new Set(), releasedCount: action.count };
+    case "ROW_RELEASED": {
+      // The row's own button releases that student only, so the other ticks stay
+      const selected = new Set(state.selected);
+      selected.delete(action.studentId);
+      return { ...state, selected, releasedCount: 1 };
+    }
     default:
       return state;
   }
@@ -178,5 +185,7 @@ export function useSubmissionsListActions() {
     },
     clearSelected: () => dispatch({ type: "CLEAR_SELECTED" }),
     markReleased: (count: number) => dispatch({ type: "RELEASED", count }),
+    markRowReleased: (studentId: string) =>
+      dispatch({ type: "ROW_RELEASED", studentId }),
   };
 }

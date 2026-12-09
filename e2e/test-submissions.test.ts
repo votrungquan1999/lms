@@ -759,6 +759,60 @@ test.describe("Submissions tab", () => {
     await expectNoPageOverflow(page);
     await page.close();
   });
+
+  test("at 1280 px a graded student with a hidden grade keeps the name and @username on one line each beside the Release and Review buttons", async () => {
+    test.setTimeout(120_000);
+
+    // Given a graded student whose grade is hidden, so the row carries Release and Review
+    const schoolId = own.schoolId;
+    const seeded = await withDb(async (db) => {
+      await clearSchoolData(db, schoolId);
+      const courseId = await insertCourse(db, { title: "Course", schoolId });
+      const testId = await insertTest(db, courseId, {
+        title: "Midterm",
+        schoolId,
+        showGradeAfterSubmit: false,
+        showCorrectAnswerAfterSubmit: false,
+      });
+      const written = await insertQuestion(db, testId, { order: 1 });
+      const studentId = await insertStudent(db, {
+        name: "Alexandra Johnson",
+        username: "alexandra",
+        schoolIds: [schoolId],
+      });
+      await enroll(db, { courseId, studentId });
+      await insertAnswer(db, {
+        testId,
+        questionId: written,
+        studentId,
+        answer: { type: "free_text", text: "x" },
+      });
+      await insertSubmission(db, { testId, studentId });
+      await insertGrade(db, { testId, questionId: written, studentId });
+      return { courseId, testId, studentId };
+    });
+
+    // When the teacher opens the Submissions tab on a 1280 px wide screen
+    const page = await own.context.newPage();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(
+      `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/submissions`,
+    );
+    const row = rowOf(page, seeded.studentId);
+    await expect(
+      row.getByRole("button", { name: /^Release grade to/ }),
+    ).toBeVisible();
+
+    // Then the name and the @username each hold one line and the column title is not clipped
+    await expectSingleLine(row.getByText("Alexandra Johnson", { exact: true }));
+    await expectSingleLine(row.getByText("@alexandra", { exact: true }));
+    await expectSingleLine(
+      page
+        .getByTestId("submissions-header-strip")
+        .getByText("Student", { exact: true }),
+    );
+    await page.close();
+  });
 });
 
 test.describe("Release to selected", () => {

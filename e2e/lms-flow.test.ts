@@ -131,15 +131,15 @@ test.describe("LMS E2E Flow", () => {
       .click();
     await page.getByRole("button", { name: "Add students" }).click();
     await expect(
-      page.getByRole("heading", { name: "Manage Enrollments" }),
+      page.getByRole("heading", { name: "Add students" }),
     ).toBeVisible();
 
     // Tick the student checkbox
     await page.getByText(`@${STUDENT_USERNAME}`).click();
-    await page.getByRole("button", { name: "Confirm Enrollments" }).click();
+    await page.getByRole("button", { name: "Add 1 student" }).click();
 
     // Then a success message appears
-    await expect(page.getByText("updated")).toBeVisible({
+    await expect(page.getByText("Added 1 student.")).toBeVisible({
       timeout: 10000,
     });
 
@@ -443,7 +443,7 @@ test.describe("LMS E2E Flow", () => {
     await q1Card
       .getByPlaceholder("Type your answer here...")
       .fill("console.log('hello world')");
-    await q1Card.getByRole("button", { name: "Submit Answer" }).click();
+    await q1Card.getByRole("button", { name: "Save answer" }).click();
     await expect(
       q1Card.getByRole("button", { name: "Edit Answer" }),
     ).toBeVisible({ timeout: 10000 });
@@ -453,7 +453,7 @@ test.describe("LMS E2E Flow", () => {
       .locator("div[data-slot='card']")
       .filter({ hasText: "Q2: MC Capital of France" });
     await q2Card.getByLabel("Paris").check();
-    await q2Card.getByRole("button", { name: "Submit Answer" }).click();
+    await q2Card.getByRole("button", { name: "Save answer" }).click();
     await expect(
       q2Card.getByRole("button", { name: "Edit Answer" }),
     ).toBeVisible({ timeout: 10000 });
@@ -464,7 +464,7 @@ test.describe("LMS E2E Flow", () => {
       .filter({ hasText: "Q3: MC Planets" });
     await q3Card.getByLabel("Earth").check();
     await q3Card.getByLabel("Mars").check();
-    await q3Card.getByRole("button", { name: "Submit Answer" }).click();
+    await q3Card.getByRole("button", { name: "Save answer" }).click();
     await expect(
       q3Card.getByRole("button", { name: "Edit Answer" }),
     ).toBeVisible({ timeout: 10000 });

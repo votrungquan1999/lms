@@ -1,6 +1,18 @@
 "use client";
 
 import { useActionState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "src/components/ui/alert-dialog";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import { Role } from "src/lib/session";
@@ -15,6 +27,7 @@ import { grantAdminAction, revokeAdminAction } from "./actions";
  */
 export function RoleRow({
   userId,
+  email,
   role,
   hasStudentProfile,
   isSelf,
@@ -22,6 +35,7 @@ export function RoleRow({
   children,
 }: {
   userId: string;
+  email: string;
   role: Role;
   hasStudentProfile: boolean;
   isSelf: boolean;
@@ -42,7 +56,7 @@ export function RoleRow({
   const label = isAdmin
     ? isPending
       ? "Revoking..."
-      : "Revoke admin"
+      : "Revoke admin (all schools)"
     : isPending
       ? "Granting..."
       : "Make admin";
@@ -59,23 +73,69 @@ export function RoleRow({
           </Badge>
           {/* Fixed width: the button's own label never shifts the badge. */}
           {showStudentSentence ? (
-            <p className="w-32 shrink-0 text-xs text-muted-foreground">
+            <p className="w-52 shrink-0 text-xs text-muted-foreground">
               Student account · can't be an admin
             </p>
           ) : (
-            <form action={formAction} className="w-32 shrink-0">
-              <input type="hidden" name="userId" value={userId} />
-              <Button
-                type="submit"
-                size="sm"
-                variant="outline"
-                disabled={isPending || isSelf}
-                aria-describedby={isSelf ? noteId : undefined}
-                className="w-full"
-              >
-                {label}
-              </Button>
-            </form>
+            <div className="w-52 shrink-0">
+              {isAdmin ? (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={isPending || isSelf}
+                      aria-describedby={isSelf ? noteId : undefined}
+                      className="w-full"
+                    >
+                      {label}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle className="wrap-anywhere">
+                        Revoke admin for {email}?
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {schoolNames.length > 0
+                          ? `They lose admin access to all their schools: ${schoolNames.join(", ")}.`
+                          : "They lose admin access to all their schools."}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <form action={formAction}>
+                      <input type="hidden" name="userId" value={userId} />
+                      <AlertDialogFooter>
+                        <AlertDialogCancel disabled={isPending}>
+                          Cancel
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                          type="submit"
+                          variant="destructive"
+                          disabled={isPending}
+                        >
+                          Revoke admin
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </form>
+                  </AlertDialogContent>
+                </AlertDialog>
+              ) : (
+                <form action={formAction}>
+                  <input type="hidden" name="userId" value={userId} />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="outline"
+                    disabled={isPending || isSelf}
+                    aria-describedby={isSelf ? noteId : undefined}
+                    className="w-full"
+                  >
+                    {label}
+                  </Button>
+                </form>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -89,9 +149,17 @@ export function RoleRow({
       )}
       {state && !state.success && (
         <div className="pr-4 pb-3 pl-[68px]">
-          <p role="alert" className="text-sm text-destructive">
-            {state.message}
-          </p>
+          {state.signedOut ? (
+            <SignedOutMessage
+              inline
+              message={state.message}
+              signInHref="/admin/login"
+            />
+          ) : (
+            <p role="alert" className="text-sm text-destructive">
+              {state.message}
+            </p>
+          )}
         </div>
       )}
     </>

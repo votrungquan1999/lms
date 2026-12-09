@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { GradingRouteKind } from "src/app/admin/(dashboard)/grading/page-body/grading-page-body.type";
 import type { AiGradeBatchInput } from "src/lib/ai/ai-client";
 import { BackgroundClaudeRunnerClient } from "src/lib/ai/background-claude-runner-client";
@@ -392,15 +391,12 @@ describe("Feature: a teacher finds the runner's finished suggestions when the gr
       ).size,
     ).toBe(0);
 
-    // And the page says the attempt did not finish and Auto-grade can be clicked again
+    // And the page says the attempt did not finish and Grade with AI can be clicked again
     expect(screen.getByTestId("ai-grading-failed")).toHaveTextContent(
       "The last AI grading attempt did not finish. You can try again.",
     );
     expect(screen.queryByTestId("ai-grading-in-progress")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: /more/i }));
-    expect(
-      await screen.findByRole("menuitem", { name: "Auto-grade with AI" }),
-    ).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Grade with AI" })).toBeEnabled();
   });
 
   it("still renders the page with the in-progress note and the job pending when the runner cannot be reached", async () => {
@@ -423,10 +419,9 @@ describe("Feature: a teacher finds the runner's finished suggestions when the gr
 
     // Then the page still says grading is in progress, with the trigger disabled
     expect(screen.getByTestId("ai-grading-in-progress")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /more/i }));
     expect(
-      await screen.findByRole("menuitem", { name: "Auto-grade with AI" }),
-    ).toHaveAttribute("aria-disabled", "true");
+      screen.getByRole("button", { name: "Grade with AI" }),
+    ).toBeDisabled();
     expect(screen.queryByTestId("ai-suggestion-row")).toBeNull();
 
     // And the job is untouched, so a later check can pick the result up

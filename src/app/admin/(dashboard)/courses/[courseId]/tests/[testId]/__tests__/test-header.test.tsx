@@ -187,4 +187,53 @@ describe("Feature: test header with nothing waiting", () => {
     );
     expect(screen.queryByText(/^Timed/)).not.toBeInTheDocument();
   });
+  it("tells the teacher students can already see a test while a question is flagged", async () => {
+    // Given a test whose written question has no model answer
+    const { services, course, test } = await createEmptyTest();
+    await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Explain",
+      content: "Explain",
+      createdBy: "admin",
+    });
+
+    // When the teacher opens the test
+    render(
+      await TestTabsLayout({
+        children: null,
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    // Then an amber line says students can already see it
+    expect(
+      screen.getByText("Students can already see this test."),
+    ).toBeInTheDocument();
+  });
+
+  it("hides that line when no question is flagged", async () => {
+    // Given a test whose only question has a model answer and an explanation
+    const { services, course, test } = await createEmptyTest();
+    await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Explain",
+      content: "Explain",
+      referenceAnswer: "Because.",
+      explanation: "It is so.",
+      createdBy: "admin",
+    });
+
+    // When the teacher opens the test
+    render(
+      await TestTabsLayout({
+        children: null,
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    // Then the line is not shown
+    expect(
+      screen.queryByText("Students can already see this test."),
+    ).not.toBeInTheDocument();
+  });
 });

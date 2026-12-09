@@ -4,6 +4,7 @@ import { Button } from "src/components/ui/button";
 import { Checkbox } from "src/components/ui/checkbox";
 import type { SubmissionRow } from "src/lib/test-submissions-read";
 import { buildStudentGradingHref } from "../../href";
+import { ReleaseGradeButton } from "./release-grade-button";
 
 /** The tick boxes of the rows and the header; absent when no student can be released one by one. */
 export interface RowSelection {
@@ -14,12 +15,12 @@ export interface RowSelection {
   releasableCount: number;
 }
 
-/** [box] | Student | Status | Choice | Written & photo | Total | Students see | action; on a phone the columns stack under the name. Written & photo is wide enough for its title to hold one line at 1280 px beside the tick box. */
+/** [box] | Student | Status | Choice | Written & photo | Total | Students see | action (Release over Grade); on a phone the columns stack under the name. Written & photo is wide enough for its title to hold one line at 1280 px beside the tick box. */
 function rowGrid(withBox: boolean): string {
-  const base = "grid gap-x-6 gap-y-2 px-4 md:items-center";
+  const base = "grid gap-x-4 gap-y-2 px-4 md:items-center";
   return withBox
-    ? `${base} grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[auto_minmax(0,1.4fr)_130px_76px_140px_60px_130px_104px]`
-    : `${base} grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.4fr)_130px_76px_140px_60px_130px_104px]`;
+    ? `${base} grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[auto_minmax(160px,1.4fr)_130px_76px_140px_60px_130px_104px]`
+    : `${base} grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(160px,1.4fr)_130px_76px_140px_60px_130px_104px]`;
 }
 
 /** Groups with more than this many enrolled students get a bar above their rows. */
@@ -66,11 +67,13 @@ function SubmissionRowView({
   courseId,
   testId,
   selection,
+  onReleased,
 }: {
   row: SubmissionRow;
   courseId: string;
   testId: string;
   selection?: RowSelection;
+  onReleased: (studentId: string) => void;
 }) {
   const badge = BADGE[row.status];
   return (
@@ -115,8 +118,16 @@ function SubmissionRowView({
         </Cell>
       </div>
       <div
-        className={`${selection ? "col-start-3" : "col-start-2"} row-start-1 justify-self-end md:col-auto md:row-auto`}
+        className={`${selection ? "col-start-3" : "col-start-2"} row-start-1 flex flex-wrap items-center justify-end gap-2 md:col-auto md:row-auto md:flex-col md:items-stretch md:flex-nowrap`}
       >
+        {row.releasable && row.status === "graded" && (
+          <ReleaseGradeButton
+            row={row}
+            courseId={courseId}
+            testId={testId}
+            onReleased={onReleased}
+          />
+        )}
         {row.action && (
           <Button
             asChild
@@ -171,6 +182,7 @@ export function SubmissionsColumnHeader({
  * @param rows - The rows to show.
  * @param showBars - Whether each status group gets a bar above its rows.
  * @param selection - The tick boxes, absent when no row can be ticked.
+ * @param onReleased - Called with the student after that row's own Release button released them.
  */
 export function SubmissionsRows({
   rows,
@@ -178,12 +190,14 @@ export function SubmissionsRows({
   courseId,
   testId,
   selection,
+  onReleased,
 }: {
   rows: SubmissionRow[];
   showBars: boolean;
   courseId: string;
   testId: string;
   selection?: RowSelection;
+  onReleased: (studentId: string) => void;
 }) {
   const groups: { status: SubmissionRow["status"]; rows: SubmissionRow[] }[] =
     [];
@@ -214,6 +228,7 @@ export function SubmissionsRows({
           courseId={courseId}
           testId={testId}
           selection={selection}
+          onReleased={onReleased}
         />
       ))}
     </div>

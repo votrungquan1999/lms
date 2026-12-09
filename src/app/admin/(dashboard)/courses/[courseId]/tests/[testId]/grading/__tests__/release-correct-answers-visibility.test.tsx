@@ -142,7 +142,9 @@ describe("Feature: this grading page shows when grades and correct answers were 
   it("shows Released with no menu once both have been released", async () => {
     await renderAfterBothReleases(false);
 
-    expect(screen.getByTestId("release-state")).toHaveTextContent(/^Released$/);
+    expect(screen.getByTestId("release-state")).toHaveTextContent(
+      /^Grades released$/,
+    );
     expect(
       screen.queryByRole("button", { name: RELEASE_MENU }),
     ).not.toBeInTheDocument();
@@ -152,7 +154,7 @@ describe("Feature: this grading page shows when grades and correct answers were 
     await renderAfterBothReleases(true);
 
     expect(screen.getByTestId("release-state")).toHaveTextContent(
-      "Shown on submit",
+      "Grades shown on submit",
     );
     expect(
       screen.queryByRole("button", { name: RELEASE_MENU }),

@@ -24,7 +24,10 @@ vi.mock("src/lib/auth-singleton", () => ({
   getAuthService: vi.fn(async () => authHolder.authService),
 }));
 
-import { setEnrollmentsAction } from "../courses/[courseId]/actions";
+import {
+  addStudentsToCourseAction,
+  setEnrollmentsAction,
+} from "../courses/[courseId]/actions";
 import { createStudentAction } from "../students/actions";
 import { PreviewStatus } from "../students/bulk-import.types";
 import {
@@ -122,6 +125,37 @@ describe("Feature: a school admin can never see or enrol another school's studen
     expect(result).toEqual({
       success: false,
       message: "One or more selected students were not found.",
+    });
+    // Counted raw: the school-bound listing would hide a leaked foreign row.
+    expect(
+      await db.collection("enrollment").countDocuments({ courseId: course.id }),
+    ).toBe(0);
+  });
+
+  it("addStudentsToCourseAction refuses a foreign student and enrolls nobody", async () => {
+    const school = await addTestSchool("School B");
+    const course = await getTestServices(school.id).courseService.createCourse({
+      title: "Own Course",
+      description: "",
+      createdBy: "admin-b",
+    });
+    const foreignStudent =
+      await getTestServices().studentService.createStudentDocument({
+        authUserId: "auth-foreign-student",
+        username: "foreign.student",
+        name: "Foreign Student",
+        createdBy: "default-school-admin",
+      });
+    signInAsSchool(school);
+    const formData = new FormData();
+    formData.set("courseId", course.id);
+    formData.append("studentIds", foreignStudent.id);
+
+    const result = await addStudentsToCourseAction(null, formData);
+
+    expect(result).toEqual({
+      success: false,
+      message: "Student not found",
     });
     // Counted raw: the school-bound listing would hide a leaked foreign row.
     expect(

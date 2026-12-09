@@ -29,9 +29,9 @@ Living spec for stage 6 of the LMS revamp. It describes the code on main (one co
 - Exactly one box is "current" and carries a ring: the first box at the start, then the question card that is on screen. When no card is on screen the last current box stays.
 - The same word, "current", names the ring in the bar and in the phone sheet.
 
-### 3. Answer cards: Submit answer, Edit answer, Cancel
+### 3. Answer cards: Save answer, Edit answer, Cancel
 
-- Each answer card has Submit answer, then Edit answer and Cancel after a save. A submitted choice pick shows in a read-only list of two columns in JetBrains Mono (see behavior 12); the picked option uses the app's teal through theme tokens.
+- Each answer card has Save answer, then Edit answer and Cancel after a save. A submitted choice pick shows in a read-only list of two columns in JetBrains Mono (see behavior 12); the picked option uses the app's teal through theme tokens.
 - A written answer is trimmed when saved: the first-line indent and trailing blank lines are dropped.
 - Editing a photo answer replaces all submitted photos and says so ("These photos replace the 2 you submitted"). Cancel keeps the old photos, and picks made before Cancel or a save are cleared.
 

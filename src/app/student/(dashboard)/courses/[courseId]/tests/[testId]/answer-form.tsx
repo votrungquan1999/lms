@@ -320,7 +320,7 @@ function AnswerFormInner(props: AnswerFormProps) {
           className={FOOTER_BUTTON_CLASS}
           disabled={isPending || !canSubmit}
         >
-          {isPending ? "Submitting..." : "Submit answer"}
+          {isPending ? "Saving…" : "Save answer"}
         </Button>
 
         {(isMC

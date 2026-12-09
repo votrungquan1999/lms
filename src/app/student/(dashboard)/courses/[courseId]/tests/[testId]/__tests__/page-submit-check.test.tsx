@@ -182,7 +182,7 @@ describe("Student test page — submit check", () => {
     });
     await openTestPage(courseId, testId);
 
-    // When the student types into question 2 without pressing Submit answer
+    // When the student types into question 2 without pressing Save answer
     await userEvent.type(
       screen.getByPlaceholderText("Type your answer here..."),
       "a draft",
@@ -205,8 +205,10 @@ describe("Student test page — submit check", () => {
       ).getAllByRole("link"),
     ).toHaveLength(1);
 
-    // And the check says to press Submit answer
-    expect(notSaved).toHaveTextContent(/Submit answer/);
+    // And the check says to save them first
+    expect(notSaved).toHaveTextContent(
+      "Save these first, or your changes won't be handed in.",
+    );
   });
 
   it("lists a saved choice under Not saved only once a different option is picked, not when Edit answer is merely opened", async () => {

@@ -14,7 +14,7 @@ interface GradePanelShellProps {
   aiJobNotes?: ReactNode;
   /** The old score when the answer was saved after its grade; omitted otherwise. */
   changedAnswerOldScore?: number;
-  /** Student-level actions shown beside the title (the More menu). */
+  /** Student-level actions shown on their own row under the title (Grade with AI, More). */
   headerAction?: ReactNode;
   children: ReactNode;
 }
@@ -42,7 +42,7 @@ export function GradePanelShell({
       data-testid="grade-card"
       data-collapsed={expanded ? undefined : ""}
     >
-      <header className="flex shrink-0 items-start justify-between gap-2 narrow:group-data-[collapsed]/panel:hidden">
+      <header className="flex shrink-0 flex-col gap-2 narrow:group-data-[collapsed]/panel:hidden">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold wrap-anywhere">
             Grade · Q{questionOrder} · {studentName}

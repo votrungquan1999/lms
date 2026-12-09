@@ -34,10 +34,10 @@ export function gradesState(
   if (state.kind === GradeReleaseKind.Released && test.gradesReleasedAt) {
     return { text: releasedText(test.gradesReleasedAt), canRelease: false };
   }
-  return {
-    text: gradeReleaseText(state),
-    canRelease: state.kind !== GradeReleaseKind.ShownOnSubmit,
-  };
+  if (state.kind === GradeReleaseKind.ShownOnSubmit) {
+    return { text: "Shown on submit", canRelease: false };
+  }
+  return { text: gradeReleaseText(state), canRelease: true };
 }
 
 /** The release state of a test's correct answers; same precedence as the grades. */

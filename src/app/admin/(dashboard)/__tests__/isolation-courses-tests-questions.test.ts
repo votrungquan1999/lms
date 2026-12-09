@@ -19,6 +19,7 @@ vi.mock("src/lib/auth-singleton", () => ({
 }));
 
 import {
+  addStudentsToCourseAction,
   createTestAction,
   disableInviteLinkAction,
   getInviteLinkAction,
@@ -224,6 +225,30 @@ describe("Feature: a school admin can never change another school's course by id
     formData.append("studentIds", student.id);
 
     const result = await setEnrollmentsAction(null, formData);
+
+    expect(result.success).toBe(false);
+    expect(
+      await getTestServices().enrollmentService.listEnrollmentsByCourse(
+        courseId,
+      ),
+    ).toEqual([]);
+  });
+
+  it("addStudentsToCourseAction refuses a foreign course and enrolls nobody", async () => {
+    await signInAsOtherSchoolAdmin();
+    const courseId = await createForeignCourse();
+    const student =
+      await getTestServices().studentService.createStudentDocument({
+        authUserId: "auth-foreign-student",
+        username: "foreign.student",
+        name: "Foreign Student",
+        createdBy: "default-school-admin",
+      });
+    const formData = new FormData();
+    formData.set("courseId", courseId);
+    formData.append("studentIds", student.id);
+
+    const result = await addStudentsToCourseAction(null, formData);
 
     expect(result.success).toBe(false);
     expect(

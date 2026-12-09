@@ -312,23 +312,26 @@ test.describe("Settings tab", () => {
 
     // Then the earlier date is kept and the header and the Grades row follow without a reload
     await expect(dialog).toBeHidden();
-    await expect(badge).toHaveText("Released");
+    await expect(badge).toHaveText("Grades released");
     await expect(grades).toContainText(/Released \d{1,2} [A-Z][a-z]{2} \d{4}/);
     await expect(answers).toContainText("Not released");
     expect((await readDates())?.gradesReleasedAt).toEqual(earlier);
 
     // And only the correct answers are left to release
     await expect(button(header, "Release correct answers…")).toHaveCount(1);
-    await expect(button(card, "Release correct answers…")).toHaveCount(1);
+    await expect(button(card, "Release correct answers…")).toHaveCount(0);
+    await expect(
+      button(page.locator("main"), "Release correct answers…"),
+    ).toHaveCount(1);
     await expect(button(page.locator("main"), "Release…")).toHaveCount(0);
     await expect(
       card.getByText(
-        "Grades are released. The correct answers go to every student in this course at once.",
+        "Grades are out. Correct answers stay hidden until you release them.",
       ),
     ).toBeVisible();
 
     // When they release the correct answers and confirm
-    await button(card, "Release correct answers…").click();
+    await button(header, "Release correct answers…").click();
     const confirm = page.getByRole("alertdialog", {
       name: "Release the correct answers?",
     });
@@ -338,11 +341,13 @@ test.describe("Settings tab", () => {
     // Then that row shows its date, no release button or sentence is left, all without a reload
     await expect(answers).toContainText(/Released \d{1,2} [A-Z][a-z]{2} \d{4}/);
     await expect(page.getByRole("button", { name: /^Release/ })).toHaveCount(0);
-    await expect(card.getByText(/go to every student/)).toHaveCount(0);
+    await expect(card.getByText(/stay hidden until you release/)).toHaveCount(
+      0,
+    );
 
     // And a reload keeps both dates and still offers no button
     await page.reload();
-    await expect(badge).toHaveText("Released");
+    await expect(badge).toHaveText("Grades released");
     await expect(page.getByRole("button", { name: /^Release/ })).toHaveCount(0);
     expect((await readDates())?.correctAnswersReleasedAt).toBeInstanceOf(Date);
     await page.close();
@@ -468,13 +473,13 @@ test.describe("Settings tab", () => {
     await form.getByRole("button", { name: "Save settings" }).click();
     await expect(form.getByText("Settings saved")).toBeVisible();
 
-    // Then grades read Shown on submit, only the correct answers are left to release and nobody can be ticked
-    await expect(badge).toHaveText("Shown on submit");
+    // Then grades read Grades shown on submit, only the correct answers are left to release and nobody can be ticked
+    await expect(badge).toHaveText("Grades shown on submit");
     await expect(card.getByRole("listitem", { name: "Grades" })).toContainText(
       "Shown on submit",
     );
     await expect(button(header, "Release correct answers…")).toBeVisible();
-    await expect(button(card, "Release correct answers…")).toBeVisible();
+    await expect(button(card, "Release correct answers…")).toHaveCount(0);
     await page.goto(`${base}/submissions`);
     await expect(page.getByRole("checkbox")).toHaveCount(0);
     await expect(
@@ -515,8 +520,8 @@ test.describe("Settings tab", () => {
     await dialog.getByRole("button", { name: "Release", exact: true }).click();
     await expect(dialog).toBeHidden();
 
-    // Then the badge reads Released and the test carries a release date it did not have before
-    await expect(badge).toHaveText("Released");
+    // Then the badge reads Grades released and the test carries a release date it did not have before
+    await expect(badge).toHaveText("Grades released");
     const stampedAt = await withDb(async (db) => {
       const test = await db.collection("test").findOne({ id: seeded.testId });
       return test?.gradesReleasedAt ?? null;
@@ -525,7 +530,7 @@ test.describe("Settings tab", () => {
     await page.close();
   });
 
-  test("a grade shown on submit reads Shown on submit with one Release correct answers… in the header and the card, which asks first and releases only the answers", async () => {
+  test("a grade shown on submit reads Grades shown on submit with one Release correct answers… in the header and the card, which asks first and releases only the answers", async () => {
     test.setTimeout(120_000);
 
     // Given two tests that show grades on submit but not the correct answers: one never released, one with grades released earlier
@@ -562,24 +567,24 @@ test.describe("Settings tab", () => {
         `/admin/courses/${seeded.courseId}/tests/${testId}/settings`,
       );
 
-      // Then Grades reads Shown on submit in the badge and the row
+      // Then Grades reads Grades shown on submit in the badge and Shown on submit in the row
       await expect(grades).toContainText("Shown on submit");
       await expect(page.getByTestId("release-badge")).toHaveText(
-        "Shown on submit",
+        "Grades shown on submit",
       );
 
-      // And the header and the card each offer only Release correct answers…, with the sentence that says so
+      // And the header alone offers Release correct answers…, with the card's sentence saying the correct answers stay hidden until then
       await expect(button(header, "Release correct answers…")).toHaveCount(1);
-      await expect(button(card, "Release correct answers…")).toHaveCount(1);
+      await expect(button(card, "Release correct answers…")).toHaveCount(0);
       await expect(button(page.locator("main"), "Release…")).toHaveCount(0);
       await expect(
         card.getByText(
-          "Students see their grade on submit. The correct answers go to every student in this course at once.",
+          "Students already see their grade when they hand in. Correct answers stay hidden until you release them.",
         ),
       ).toBeVisible();
     }
 
-    // When they open the confirm from the card and cancel
+    // When they open the confirm from the header and cancel
     const readAnswersDate = () =>
       withDb(async (db) => {
         const doc = await db
@@ -590,8 +595,8 @@ test.describe("Settings tab", () => {
           );
         return doc?.correctAnswersReleasedAt ?? null;
       });
-    await hydrated(button(card, "Release correct answers…"));
-    await button(card, "Release correct answers…").click();
+    await hydrated(button(header, "Release correct answers…"));
+    await button(header, "Release correct answers…").click();
     const confirm = page.getByRole("alertdialog", {
       name: "Release the correct answers?",
     });
@@ -602,13 +607,15 @@ test.describe("Settings tab", () => {
     expect(await readAnswersDate()).toBeNull();
 
     // When they confirm
-    await button(card, "Release correct answers…").click();
+    await button(header, "Release correct answers…").click();
     await confirm.getByRole("button", { name: "Release", exact: true }).click();
 
     // Then the answers show their date and no release button or sentence is left
     await expect(answers).toContainText(/Released \d{1,2} [A-Z][a-z]{2} \d{4}/);
     await expect(page.getByRole("button", { name: /^Release/ })).toHaveCount(0);
-    await expect(card.getByText(/go to every student/)).toHaveCount(0);
+    await expect(card.getByText(/stay hidden until you release/)).toHaveCount(
+      0,
+    );
     expect(await readAnswersDate()).toBeInstanceOf(Date);
     await page.close();
   });
@@ -693,10 +700,11 @@ test.describe("Settings tab", () => {
       name: "Show grade after submit",
     });
 
-    // When they untick Show grade after submit without saving and release the correct answers from the card
+    // When they untick Show grade after submit without saving and release the correct answers from the header
     await hydrated(showGrade);
     await showGrade.uncheck();
-    await card
+    await page
+      .locator("header#top")
       .getByRole("button", { name: "Release correct answers…", exact: true })
       .click();
     await page
@@ -708,7 +716,7 @@ test.describe("Settings tab", () => {
     // Then the unsaved edit is still there and the grades badge has not moved
     await expect(showGrade).not.toBeChecked();
     await expect(page.getByTestId("release-badge")).toHaveText(
-      "Shown on submit",
+      "Grades shown on submit",
     );
 
     // When they save the settings

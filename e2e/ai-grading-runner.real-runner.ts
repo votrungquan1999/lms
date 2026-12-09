@@ -2,7 +2,7 @@
  * Show-me run: AI grading through the REAL background Claude runner (one paid job).
  *
  * `pnpm test:e2e:real-runner` — see `playwright.real-runner.config.ts` for the
- * prerequisites. Seeds a submitted answer, clicks Auto-grade with AI and waits for
+ * prerequisites. Seeds a submitted answer, clicks Grade with AI and waits for
  * the page's own refresh to bring the suggestion; it never reloads. The job row,
  * the runner's full job and the saved suggestions land in `tmp/real-ai-runs/`
  * BEFORE any assertion, so a failed run is diagnosed from that file, not rerun.
@@ -112,8 +112,7 @@ test.describe("AI grading — real runner", () => {
     await page.goto(
       `/admin/grading/${seed.testId}?studentId=${seed.studentId}`,
     );
-    await page.getByRole("button", { name: /More/ }).click();
-    await page.getByRole("menuitem", { name: "Auto-grade with AI" }).click();
+    await page.getByRole("button", { name: "Grade with AI" }).click();
     // The in-progress note replaces the one-off "started" message once the page re-renders.
     await expect(page.getByTestId("ai-grading-in-progress")).toBeVisible();
 

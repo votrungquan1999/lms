@@ -26,7 +26,7 @@ const routes = [
   },
 ];
 
-test.describe("Auto-grade with AI from More", () => {
+test.describe("Grade with AI button", () => {
   for (const route of routes) {
     test(`on ${route.name} drafts a suggestion for the student's written answer`, async ({
       page,
@@ -50,10 +50,9 @@ test.describe("Auto-grade with AI from More", () => {
       });
 
       await page.goto(route.path(ids));
-      const more = page.getByRole("button", { name: /More/ });
-      await hydrated(more);
-      await more.click();
-      await page.getByRole("menuitem", { name: "Auto-grade with AI" }).click();
+      const gradeWithAi = page.getByRole("button", { name: "Grade with AI" });
+      await hydrated(gradeWithAi);
+      await gradeWithAi.click();
 
       // The mock grades every answer 60, so the card shows that suggestion.
       const panel = page.getByTestId("ai-suggestion-panel");
@@ -61,10 +60,10 @@ test.describe("Auto-grade with AI from More", () => {
       await expect(panel.getByText(/MSW mock: AI grade/)).toBeVisible();
 
       // The first round is over, so More offers a new round instead.
-      await page.getByRole("button", { name: /More/ }).click();
       await expect(
-        page.getByRole("menuitem", { name: "Auto-grade with AI" }),
+        page.getByRole("button", { name: "Grade with AI" }),
       ).toHaveCount(0);
+      await page.getByRole("button", { name: /More/ }).click();
       await expect(
         page.getByRole("menuitem", { name: "Regenerate all with AI…" }),
       ).toBeVisible();

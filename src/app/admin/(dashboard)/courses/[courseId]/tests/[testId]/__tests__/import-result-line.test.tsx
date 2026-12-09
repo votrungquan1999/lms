@@ -123,7 +123,10 @@ describe("Feature: JSON import result line", () => {
 
     // When the teacher deletes a question
     await user.click(screen.getByRole("button", { name: "Delete question" }));
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    const confirm = screen.getByRole("button", { name: "Delete" });
+    expect(confirm).toHaveClass("text-destructive");
+    expect(confirm).not.toHaveClass("bg-primary");
+    await user.click(confirm);
     await waitFor(() => expect(deleteQuestionAction).toHaveBeenCalled());
 
     // Then the import result line is gone

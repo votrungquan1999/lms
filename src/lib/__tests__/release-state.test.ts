@@ -39,7 +39,7 @@ describe("gradeReleaseState", () => {
     );
 
     expect(state).toEqual({ kind: GradeReleaseKind.Released });
-    expect(gradeReleaseText(state)).toBe("Released");
+    expect(gradeReleaseText(state)).toBe("Grades released");
   });
 
   it("is Shown on submit whenever the test shows grades on submit, whatever else is set", () => {
@@ -49,7 +49,7 @@ describe("gradeReleaseState", () => {
     );
 
     expect(state).toEqual({ kind: GradeReleaseKind.ShownOnSubmit });
-    expect(gradeReleaseText(state)).toBe("Shown on submit");
+    expect(gradeReleaseText(state)).toBe("Grades shown on submit");
   });
 
   it("prefers Released over a partial count when both apply", () => {

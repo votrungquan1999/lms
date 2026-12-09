@@ -410,7 +410,7 @@ test.describe("Student layout", () => {
     await page.goto(`/student/courses/${courseId}/tests/${testId}`);
 
     const radio = page.getByLabel("Paris");
-    const submitButton = page.getByRole("button", { name: "Submit Answer" });
+    const submitButton = page.getByRole("button", { name: "Save answer" });
     await expect(radio).toBeVisible();
     await expect(submitButton).toBeVisible();
 

@@ -422,7 +422,7 @@ test.describe("Course page", () => {
     // And in All tests, R now shows Released to students
     const allTests = page.getByRole("region", { name: "All tests" });
     await expect(allTests.getByTestId(`test-row-${ids.r}`)).toContainText(
-      "Released",
+      "Grades released",
     );
     await page.close();
   });
@@ -571,7 +571,7 @@ test.describe("Course page", () => {
       "2 questions · 1 single choice · 1 written",
     );
     await expect(row(ids.timed)).toContainText("Nothing submitted");
-    await expect(row(ids.timed)).toContainText("Shown on submit");
+    await expect(row(ids.timed)).toContainText("Grades shown on submit");
     await expect(row(ids.zero)).toContainText("No questions yet");
     await expect(row(ids.zero)).toContainText("0 questions");
     await expect(row(ids.waiting)).toContainText("1 of 1");
@@ -581,7 +581,7 @@ test.describe("Course page", () => {
       row(ids.waiting).getByRole("link", { name: "Grade" }),
     ).toBeVisible();
     await expect(row(ids.released)).toContainText("All graded");
-    await expect(row(ids.released)).toContainText("Released");
+    await expect(row(ids.released)).toContainText("Grades released");
     await expect(
       row(ids.released).getByRole("link", { name: "Open" }),
     ).toBeVisible();
@@ -826,15 +826,15 @@ test.describe("Course page", () => {
     await addButton.click();
     const dialog = page.getByRole("dialog");
     await expect(
-      dialog.getByRole("heading", { name: "Manage Enrollments" }),
+      dialog.getByRole("heading", { name: "Add students" }),
     ).toBeVisible();
+    // Students already in the course are not offered again
+    await expect(dialog.getByLabel(/Olive/)).toHaveCount(0);
     await dialog.getByLabel(/Newcomer Lee/).check();
-    await dialog.getByRole("button", { name: "Confirm Enrollments" }).click();
+    await dialog.getByRole("button", { name: "Add 1 student" }).click();
 
     // Then Newcomer shows as a row
-    await expect(dialog.getByRole("status")).toContainText(
-      "Enrollments updated",
-    );
+    await expect(dialog.getByRole("status")).toContainText("Added 1 student.");
     await page.keyboard.press("Escape");
     await expect(rowOf("Newcomer Lee")).toBeVisible();
     await page.close();

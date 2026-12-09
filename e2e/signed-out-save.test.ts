@@ -105,9 +105,9 @@ test.describe("Saving after sign-out", () => {
     await hydrated(box);
     await box.fill("Paris");
 
-    // When the login ends and they press Submit answer
+    // When the login ends and they press Save answer
     await context.clearCookies();
-    await page.getByRole("button", { name: "Submit answer" }).click();
+    await page.getByRole("button", { name: "Save answer" }).click();
 
     // Then the message shows, the answer is still in the box, and Sign in opens a new tab
     await expect(

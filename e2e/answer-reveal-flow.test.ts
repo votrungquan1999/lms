@@ -6,8 +6,8 @@
  * "plain" (new tests' default) writes the correct answer out as text; "diff"
  * (legacy tests' default) lines the student's answer up side-by-side against
  * the solution instead. Both gate on the question actually being graded and
- * on correct answers being visible — which a freshly-created test already is
- * by default (`showCorrectAnswerAfterSubmit` defaults to true), so grading
+ * on correct answers being visible — which each scenario turns on in the
+ * test's Settings (a test made in the app holds them back), so grading
  * the question is what "releases" the correct answer here.
  *
  * See `src/app/student/(dashboard)/courses/[courseId]/tests/[testId]/graded-question.tsx`
@@ -58,9 +58,8 @@ test.describe("Answer Reveal — plain mode", () => {
       timeout: 10000,
     });
 
-    // Left untouched: a newly-created test's answerRevealMode defaults to
-    // "plain" and showCorrectAnswerAfterSubmit defaults to true — this test
-    // exercises those defaults, not an explicit settings change.
+    // A newly-created test's answerRevealMode defaults to "plain"; correct
+    // answers are held back until the teacher turns them on in Settings below.
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByRole("button", { name: "New test" }).click();
@@ -71,6 +70,16 @@ test.describe("Answer Reveal — plain mode", () => {
     await page.goto("/admin/courses");
     await page.getByText(COURSE_TITLE).click();
     await page.getByText(TEST_TITLE).click();
+    const tabs = page.getByRole("navigation", { name: "Test sections" });
+    await tabs.getByRole("link", { name: "Settings" }).click();
+    await page
+      .getByRole("checkbox", { name: "Show correct answer after submit" })
+      .check();
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByText("Settings saved")).toBeVisible({
+      timeout: 10000,
+    });
+    await tabs.getByRole("link", { name: "Questions" }).click();
     await addWrittenQuestion(page, {
       title: QUESTION_TITLE,
       content: QUESTION_CONTENT,
@@ -98,8 +107,10 @@ test.describe("Answer Reveal — plain mode", () => {
       .click();
     await page.getByRole("button", { name: "Add students" }).click();
     await page.getByText(`@${STUDENT_USERNAME}`).click();
-    await page.getByRole("button", { name: "Confirm Enrollments" }).click();
-    await expect(page.getByText("updated")).toBeVisible({ timeout: 10000 });
+    await page.getByRole("button", { name: "Add 1 student" }).click();
+    await expect(page.getByText("Added 1 student.")).toBeVisible({
+      timeout: 10000,
+    });
   });
 
   test("student authenticates for the plain reveal scenario", async ({
@@ -140,7 +151,7 @@ test.describe("Answer Reveal — plain mode", () => {
     await page
       .getByPlaceholder("Type your answer here...")
       .fill(STUDENT_ANSWER);
-    await page.getByRole("button", { name: "Submit Answer" }).click();
+    await page.getByRole("button", { name: "Save answer" }).click();
     await expect(page.getByRole("button", { name: "Edit Answer" })).toBeVisible(
       { timeout: 10000 },
     );
@@ -263,6 +274,9 @@ test.describe("Answer Reveal — diff mode", () => {
     const tabs = page.getByRole("navigation", { name: "Test sections" });
     await tabs.getByRole("link", { name: "Settings" }).click();
     await page.getByRole("radio", { name: "Side-by-side comparison" }).click();
+    await page
+      .getByRole("checkbox", { name: "Show correct answer after submit" })
+      .check();
     await page.getByRole("button", { name: "Save settings" }).click();
     await expect(page.getByText("Settings saved")).toBeVisible({
       timeout: 10000,
@@ -295,8 +309,10 @@ test.describe("Answer Reveal — diff mode", () => {
       .click();
     await page.getByRole("button", { name: "Add students" }).click();
     await page.getByText(`@${STUDENT_USERNAME}`).click();
-    await page.getByRole("button", { name: "Confirm Enrollments" }).click();
-    await expect(page.getByText("updated")).toBeVisible({ timeout: 10000 });
+    await page.getByRole("button", { name: "Add 1 student" }).click();
+    await expect(page.getByText("Added 1 student.")).toBeVisible({
+      timeout: 10000,
+    });
   });
 
   test("student authenticates for the diff reveal scenario", async ({
@@ -337,7 +353,7 @@ test.describe("Answer Reveal — diff mode", () => {
     await page
       .getByPlaceholder("Type your answer here...")
       .fill(STUDENT_ANSWER);
-    await page.getByRole("button", { name: "Submit Answer" }).click();
+    await page.getByRole("button", { name: "Save answer" }).click();
     await expect(page.getByRole("button", { name: "Edit Answer" })).toBeVisible(
       { timeout: 10000 },
     );

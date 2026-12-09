@@ -61,7 +61,7 @@ describe("Feature: student answers an image-answer question", () => {
     await user.upload(screen.getByLabelText("Choose photo"), photo);
     expect(screen.getByText("work.png")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Submit answer" }));
+    await user.click(screen.getByRole("button", { name: "Save answer" }));
 
     // Then the photo is PUT to its presigned slot and the key is submitted
     await waitFor(() => expect(submitAnswerAction).toHaveBeenCalled());
@@ -168,7 +168,7 @@ describe("Feature: student answers an image-answer question", () => {
       screen.getByLabelText("Choose photo"),
       new File(["x"], "work.png", { type: "image/png" }),
     );
-    await user.click(screen.getByRole("button", { name: "Submit answer" }));
+    await user.click(screen.getByRole("button", { name: "Save answer" }));
     await user.click(
       await screen.findByRole("button", { name: "Edit answer" }),
     );
@@ -267,7 +267,7 @@ describe("Feature: sending photos after the login ended", () => {
       screen.getByLabelText("Choose photo"),
       new File(["x"], "work.png", { type: "image/png" }),
     );
-    await user.click(screen.getByRole("button", { name: "Submit answer" }));
+    await user.click(screen.getByRole("button", { name: "Save answer" }));
     await screen.findByText(/You were signed out/);
 
     // Then the Sign in link shows, the photo stays and nothing was submitted

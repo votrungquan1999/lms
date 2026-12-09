@@ -4,10 +4,12 @@ import { ReleaseFromList } from "src/app/admin/(dashboard)/grading/page-body/rel
 import { TimedTag } from "src/app/student/(dashboard)/_ui/timed-tag.ui";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
+import { summarizeReadiness } from "src/lib/question-readiness";
 import type { QuestionType } from "src/lib/question-service";
 import { questionTypeSummary } from "src/lib/question-type-words";
 import { gradeReleaseState, gradeReleaseText } from "src/lib/release-state";
 import { getSchoolGradingCounts } from "src/lib/school-grading-counts";
+import { getQuestionService } from "src/lib/services-singleton";
 import { buildTestGradingHref } from "../href";
 import { loadOwnedTestPage } from "../owned-test-page";
 import { ReleaseButton } from "./release-button";
@@ -43,6 +45,15 @@ export default async function TestTabsLayout({
   const submitted = testCounts?.submitted ?? 0;
   const waiting = testCounts?.waiting ?? 0;
   const enrolled = courseCounts?.students ?? 0;
+
+  // The same flags the question outline shows; a test has no Publish step, so
+  // students see it even while questions are unfinished.
+  const questions = await (
+    await getQuestionService(session.school.id)
+  ).listQuestions(testId, { raw: true });
+  const readiness = summarizeReadiness(questions);
+  const hasFlaggedQuestion =
+    readiness.noAnswerKey + readiness.noExplanation > 0;
 
   // A test missing from the counts has no graded students yet
   const releaseCounts = {
@@ -108,6 +119,12 @@ export default async function TestTabsLayout({
           )}
         </div>
       </header>
+
+      {hasFlaggedQuestion && (
+        <p className="text-sm text-amber-600">
+          Students can already see this test.
+        </p>
+      )}
 
       <div className="w-full max-w-5xl">
         <TestTabs courseId={courseId} testId={testId} />

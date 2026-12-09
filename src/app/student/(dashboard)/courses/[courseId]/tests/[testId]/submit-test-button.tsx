@@ -176,7 +176,7 @@ export function SubmitCheck({
         {unsaved.length > 0 && (
           <CheckSection title={`Not saved · ${unsaved.length}`}>
             <p className="text-xs text-muted-foreground">
-              Press Submit answer on these, or the change is not handed in.
+              Save these first, or your changes won't be handed in.
             </p>
             <NavigatorBoxes>{unsaved.map(box)}</NavigatorBoxes>
           </CheckSection>

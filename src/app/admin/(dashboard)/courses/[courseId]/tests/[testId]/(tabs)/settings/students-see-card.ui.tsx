@@ -1,6 +1,5 @@
 import { ReleaseFromList } from "src/app/admin/(dashboard)/grading/page-body/release-from-list";
 import type { Test } from "src/lib/test-service";
-import { ReleaseButton } from "../release-button";
 import {
   correctAnswersState,
   gradesState,
@@ -19,7 +18,7 @@ function Row({ label, text }: { label: string; text: string }) {
   );
 }
 
-/** The sentence under the rows that says what the one button below it does; none once everything is out. */
+/** The sentence under the rows that says what is still hidden from students; none once everything is out. */
 function releaseSentence(
   control: ReturnType<typeof releaseControl>,
   test: Test,
@@ -29,13 +28,13 @@ function releaseSentence(
   }
   if (control === "correctAnswers") {
     return test.showGradeAfterSubmit
-      ? "Students see their grade on submit. The correct answers go to every student in this course at once."
-      : "Grades are released. The correct answers go to every student in this course at once.";
+      ? "Students already see their grade when they hand in. Correct answers stay hidden until you release them."
+      : "Grades are out. Correct answers stay hidden until you release them.";
   }
   return null;
 }
 
-/** What students can see of this test's grades and correct answers, with the one release button that fits the state. */
+/** What students can see of this test's grades and correct answers, with the grades release button; the header holds the correct-answers one. */
 export function StudentsSeeCard({
   test,
   counts,
@@ -71,9 +70,6 @@ export function StudentsSeeCard({
         >
           Release…
         </ReleaseFromList>
-      )}
-      {control === "correctAnswers" && (
-        <ReleaseButton courseId={courseId} testId={testId} />
       )}
     </section>
   );

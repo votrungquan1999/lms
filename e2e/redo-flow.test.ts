@@ -70,8 +70,10 @@ test.describe("Redo Flow", () => {
 
     await page.getByRole("button", { name: "Add students" }).click();
     await page.getByText(`@${STUDENT_USERNAME}`).click();
-    await page.getByRole("button", { name: "Confirm Enrollments" }).click();
-    await expect(page.getByText("updated")).toBeVisible({ timeout: 10000 });
+    await page.getByRole("button", { name: "Add 1 student" }).click();
+    await expect(page.getByText("Added 1 student.")).toBeVisible({
+      timeout: 10000,
+    });
   });
 
   test("setup: admin creates a test and adds a question", async ({ page }) => {
@@ -153,7 +155,7 @@ test.describe("Redo Flow", () => {
     await page
       .getByPlaceholder("Type your answer here...")
       .fill("A function that calls itself.");
-    await page.getByRole("button", { name: "Submit Answer" }).click();
+    await page.getByRole("button", { name: "Save answer" }).click();
     await expect(page.getByRole("button", { name: "Edit Answer" })).toBeVisible(
       { timeout: 10000 },
     );
@@ -327,7 +329,7 @@ test.describe("Redo Flow", () => {
     await page
       .getByPlaceholder("Type your answer here...")
       .fill("Recursion is when a function calls itself with a base case.");
-    await page.getByRole("button", { name: "Submit Answer" }).click();
+    await page.getByRole("button", { name: "Save answer" }).click();
     await expect(page.getByRole("button", { name: "Edit Answer" })).toBeVisible(
       { timeout: 10000 },
     );

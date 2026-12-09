@@ -1,5 +1,6 @@
 "use client";
 
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import {
@@ -18,6 +19,8 @@ interface ReleaseMenuViewProps {
   note: { title: string; description: string } | null;
   /** The failure text of the last release, if any. */
   error: string | null;
+  /** The error is the signed-out reply, so it offers a Sign in link. */
+  errorSignedOut?: boolean;
 }
 
 export enum ReleaseChipTone {
@@ -42,13 +45,14 @@ const BADGE_VARIANTS = {
   [ReleaseChipTone.Info]: "info",
 } as const;
 
-/** "Release" with the test's release state as a chip; a menu of release actions when any are left. */
+/** The test's release state as a chip; with release actions left, the chip sits in a "Release" menu button. */
 export function ReleaseMenuView({
   stateText,
   tone,
   entries,
   note,
   error,
+  errorSignedOut,
 }: ReleaseMenuViewProps) {
   const chip = (
     <Badge variant={BADGE_VARIANTS[tone]} data-testid="release-state">
@@ -58,7 +62,7 @@ export function ReleaseMenuView({
   return (
     <div className="flex items-center gap-2">
       {entries.length === 0 ? (
-        <span className="flex items-center gap-2 text-sm">Release {chip}</span>
+        chip
       ) : (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -90,7 +94,17 @@ export function ReleaseMenuView({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error &&
+        (errorSignedOut ? (
+          <SignedOutMessage
+            inline
+            className="text-xs"
+            message={error}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <p className="text-xs text-destructive">{error}</p>
+        ))}
     </div>
   );
 }

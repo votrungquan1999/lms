@@ -100,6 +100,7 @@ export function ReplaceConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             disabled={!canConfirm || isPending}
             onClick={handleConfirm}
           >

@@ -114,6 +114,85 @@ export async function setEnrollmentsAction(
   }
 }
 
+const addStudentsSchema = z.object({
+  courseId: z.string().min(1, "Course ID is missing"),
+  studentIds: z.array(z.string()).min(1, "Pick at least one student."),
+});
+
+export interface AddStudentsState {
+  success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
+  message: string;
+}
+
+/**
+ * Server action: adds the ticked students to a course. It only adds; nobody
+ * already in the course is touched or removed. The enrolment service refuses
+ * ids outside this school before anyone is added.
+ */
+export async function addStudentsToCourseAction(
+  _prevState: AddStudentsState | null,
+  formData: FormData,
+): Promise<AddStudentsState> {
+  const requestHeaders = await headers();
+  const authService = await getAuthService();
+
+  let adminUserId: string;
+  let schoolId: string;
+  try {
+    const session = await authService.requireAdminSession(requestHeaders);
+    adminUserId = session.userId;
+    schoolId = session.school.id;
+  } catch (error) {
+    return (
+      signedOutReply(error, "add students to this course") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
+  }
+
+  const parsed = addStudentsSchema.safeParse({
+    courseId: formData.get("courseId"),
+    studentIds: formData.getAll("studentIds"),
+  });
+
+  if (!parsed.success) {
+    return { success: false, message: parsed.error.issues[0].message };
+  }
+
+  try {
+    return await withSpan(
+      "action.addStudentsToCourseAction",
+      {
+        "lms.action.name": "addStudentsToCourseAction",
+        "lms.course.id": parsed.data.courseId,
+      },
+      async () => {
+        const enrollmentService = await getEnrollmentService(schoolId);
+        const { enrolled } = await enrollmentService.enrollStudents(
+          parsed.data.courseId,
+          parsed.data.studentIds,
+          adminUserId,
+        );
+
+        revalidatePath(`/admin/courses/${parsed.data.courseId}`);
+        revalidatePath(`/admin/courses/${parsed.data.courseId}/students`);
+        return {
+          success: true,
+          message: `Added ${enrolled} student${enrolled === 1 ? "" : "s"}.`,
+        };
+      },
+    );
+  } catch (error) {
+    console.error(error instanceof Error ? error.stack : JSON.stringify(error));
+    const message =
+      error instanceof Error ? error.message : "Failed to add students";
+    return { success: false, message };
+  }
+}
+
 const inviteLinkCourseSchema = z.object({
   courseId: z.string().min(1, "Course ID is missing"),
 });
@@ -383,6 +462,8 @@ export async function createTestAction(
           description: parsed.data.description,
           createdBy: adminUserId,
           showGradeAfterSubmit: parsed.data.showGradeAfterSubmit,
+          // Answers stay hidden until the teacher turns this on in Settings.
+          showCorrectAnswerAfterSubmit: false,
         });
 
         revalidatePath(`/admin/courses/${parsed.data.courseId}`);

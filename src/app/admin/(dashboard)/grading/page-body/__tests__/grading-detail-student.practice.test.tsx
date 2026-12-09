@@ -165,10 +165,10 @@ describe("Feature: a practice test shows answers only, with no grading controls"
   it("shows both grading controls for a non-practice submitted test (proves the practice gate is conditional, not an unconditional hide)", async () => {
     await renderGradingDetail(false);
 
-    await userEvent.click(screen.getByRole("button", { name: /more/i }));
     expect(
-      await screen.findByRole("menuitem", { name: /auto-grade with ai/i }),
+      screen.getByRole("button", { name: "Grade with AI" }),
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /more/i }));
     expect(
       screen.getByRole("menuitem", { name: /request redo/i }),
     ).toBeInTheDocument();

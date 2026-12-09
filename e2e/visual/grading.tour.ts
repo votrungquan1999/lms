@@ -350,9 +350,12 @@ test("grading: empty roster and the grade-release control", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "Release" })
     .click();
-  await expect(page.getByTestId("release-state")).toHaveText("Released", {
-    timeout: 30_000,
-  });
+  await expect(page.getByTestId("release-state")).toHaveText(
+    "Grades released",
+    {
+      timeout: 30_000,
+    },
+  );
   await snap(page, "grading/grades-released", {
     sources: [
       "src/app/admin/(dashboard)/grading/[testId]/page.tsx",

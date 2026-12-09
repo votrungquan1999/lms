@@ -90,7 +90,7 @@ test.describe("People layout", () => {
       // Locked rather than refused on click: the button is disabled and the
       // reason sits in a full-width line under the row, lined up with the name.
       await expect(
-        ownRow.getByRole("button", { name: "Revoke admin" }),
+        ownRow.getByRole("button", { name: "Revoke admin (all schools)" }),
       ).toBeDisabled();
       const note = ownRow.getByText(
         "You cannot remove your own administrator access.",
@@ -135,7 +135,7 @@ test.describe("People layout", () => {
     const studentRow = userRow(page, studentEmail);
     const profileRow = userRow(page, profileEmail);
     await expect(
-      adminRow.getByRole("button", { name: "Revoke admin" }),
+      adminRow.getByRole("button", { name: "Revoke admin (all schools)" }),
     ).toBeVisible();
     await expect(
       studentRow.getByRole("button", { name: "Make admin" }),
@@ -149,7 +149,9 @@ test.describe("People layout", () => {
     const rightEdge = async (row: Locator) => {
       // The own row also carries a "You" chip, so pick the role badge by its text.
       const box = await row
-        .locator('[data-slot="badge"]', { hasText: /^(Admin|Student)$/ })
+        .locator('[data-slot="badge"]', {
+          hasText: /^(Admin|Student)( · .+)?$/,
+        })
         .boundingBox();
       if (!box) throw new Error("Role badge not found");
       return box.x + box.width;

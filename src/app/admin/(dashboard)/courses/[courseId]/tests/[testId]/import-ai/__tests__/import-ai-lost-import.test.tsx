@@ -99,7 +99,10 @@ describe("Feature: AI document import — an Add import whose call never answere
       await screen.findByLabelText(/type.*override.*to confirm/i),
       "override",
     );
-    await user.click(screen.getByRole("button", { name: "Yes, replace" }));
+    const replace = screen.getByRole("button", { name: "Yes, replace" });
+    expect(replace).toHaveClass("text-destructive");
+    expect(replace).not.toHaveClass("bg-primary");
+    await user.click(replace);
 
     const banner = await screen.findByRole("alert");
     expect(banner).toHaveTextContent(

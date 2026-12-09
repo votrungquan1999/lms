@@ -146,9 +146,7 @@ describe("Feature: teacher previews AI-drafted questions in Student view", () =>
     expect(student.queryByText(/Rayleigh/)).toBeNull();
     expect(student.queryByText(/scatter/)).toBeNull();
     expect(student.queryByText(/since 987/)).toBeNull();
-    expect(
-      student.queryByRole("button", { name: /submit answer/i }),
-    ).toBeNull();
+    expect(student.queryByRole("button", { name: /save answer/i })).toBeNull();
 
     // Nothing saved or uploaded
     expect(importAiQuestionsAction).not.toHaveBeenCalled();

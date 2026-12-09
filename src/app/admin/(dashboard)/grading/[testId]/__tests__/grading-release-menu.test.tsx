@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { GradeReleaseKind, gradeReleaseText } from "src/lib/release-state";
 import {
   getTestServices,
   servicesSingletonMockFactory,
@@ -143,7 +144,9 @@ describe("Feature: the Release ▾ chip in the grading top bar", () => {
 
     await renderPage(test.id);
 
-    expect(screen.getByTestId("release-state")).toHaveTextContent(/^Released$/);
+    expect(screen.getByTestId("release-state")).toHaveTextContent(
+      /^Grades released$/,
+    );
   });
 
   it("reads Shown on submit when grades show as soon as a student hands in", async () => {
@@ -152,8 +155,27 @@ describe("Feature: the Release ▾ chip in the grading top bar", () => {
     await renderPage(test.id);
 
     expect(screen.getByTestId("release-state")).toHaveTextContent(
-      "Shown on submit",
+      "Grades shown on submit",
     );
+  });
+
+  it("shows only the state chip, with no Release word or button, when grades and correct answers are both already out", async () => {
+    const { test } = await seedTest({
+      graded: 2,
+      showCorrectAnswerAfterSubmit: true,
+    });
+    await getTestServices().testService.releaseGrades(test.id, "admin");
+
+    await renderPage(test.id);
+
+    const chip = screen.getByTestId("release-state");
+    expect(chip).toHaveTextContent(
+      gradeReleaseText({ kind: GradeReleaseKind.Released }),
+    );
+    expect(chip.parentElement?.textContent).toBe(chip.textContent);
+    expect(
+      screen.queryByRole("button", { name: /^Release/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("offers only Release correct answers, under a note that grades are out for the whole test, once the whole test's grades were released", async () => {

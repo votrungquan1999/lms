@@ -309,7 +309,7 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
       within(card).queryByRole("button", { name: /release/i }),
     ).not.toBeInTheDocument();
     expect(
-      within(card).queryByText(/go to every student in this course at once/),
+      within(card).queryByText(/stay hidden until you release them/),
     ).not.toBeInTheDocument();
     expect(
       within(card).queryByText(/Release the whole test or chosen students/),
@@ -339,15 +339,16 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
     );
 
     const card = screen.getByRole("region", { name: "What students can see" });
+    // The header holds the one Release correct answers… button.
     expect(
-      within(card).getByRole("button", { name: "Release correct answers…" }),
-    ).toBeInTheDocument();
+      within(card).queryByRole("button", { name: "Release correct answers…" }),
+    ).not.toBeInTheDocument();
     expect(
       within(card).queryByRole("button", { name: "Release…" }),
     ).not.toBeInTheDocument();
     expect(
       within(card).getByText(
-        "Grades are released. The correct answers go to every student in this course at once.",
+        "Grades are out. Correct answers stay hidden until you release them.",
       ),
     ).toBeInTheDocument();
   });
@@ -486,15 +487,16 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
     );
 
     const card = screen.getByRole("region", { name: "What students can see" });
+    // The header holds the one Release correct answers… button.
     expect(
-      within(card).getByRole("button", { name: "Release correct answers…" }),
-    ).toBeInTheDocument();
+      within(card).queryByRole("button", { name: "Release correct answers…" }),
+    ).not.toBeInTheDocument();
     expect(
       within(card).queryByRole("button", { name: "Release…" }),
     ).not.toBeInTheDocument();
     expect(
       within(card).getByText(
-        "Students see their grade on submit. The correct answers go to every student in this course at once.",
+        "Students already see their grade when they hand in. Correct answers stay hidden until you release them.",
       ),
     ).toBeInTheDocument();
   });

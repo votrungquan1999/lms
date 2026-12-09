@@ -68,8 +68,10 @@ test.describe("Grading Hub Flow", () => {
 
     await page.getByRole("button", { name: "Add students" }).click();
     await page.getByText(`@${STUDENT_USERNAME}`).click();
-    await page.getByRole("button", { name: "Confirm Enrollments" }).click();
-    await expect(page.getByText("updated")).toBeVisible({ timeout: 10000 });
+    await page.getByRole("button", { name: "Add 1 student" }).click();
+    await expect(page.getByText("Added 1 student.")).toBeVisible({
+      timeout: 10000,
+    });
   });
 
   test("setup: admin creates a test with a free-text question", async ({
@@ -138,7 +140,7 @@ test.describe("Grading Hub Flow", () => {
     await page
       .getByPlaceholder("Type your answer here...")
       .fill("Time complexity bound.");
-    await page.getByRole("button", { name: "Submit Answer" }).click();
+    await page.getByRole("button", { name: "Save answer" }).click();
     await expect(page.getByRole("button", { name: "Edit Answer" })).toBeVisible(
       { timeout: 10000 },
     );

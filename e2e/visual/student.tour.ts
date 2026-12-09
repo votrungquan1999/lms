@@ -536,9 +536,7 @@ test("student: a saved answer in its read-only view", async ({ page }) => {
   await page.goto(`/student/courses/${COURSE_ID}/tests/${drillTestId}`);
   await hydrated(page.getByPlaceholder("Type your answer here..."));
   await page.getByPlaceholder("Type your answer here...").fill(DRILL_ANSWER);
-  await freeTextForm(page)
-    .getByRole("button", { name: "Submit Answer" })
-    .click();
+  await freeTextForm(page).getByRole("button", { name: "Save answer" }).click();
   await expect(page.getByRole("button", { name: "Edit Answer" })).toBeVisible({
     timeout: 20000,
   });
@@ -594,7 +592,7 @@ test("student: submitted test with all result visibility off", async ({
     await hydrated(page.getByPlaceholder("Type your answer here..."));
     await page.getByPlaceholder("Type your answer here...").fill(DRILL_ANSWER);
     await freeTextForm(page)
-      .getByRole("button", { name: "Submit Answer" })
+      .getByRole("button", { name: "Save answer" })
       .click();
     await expect(page.getByText("1 / 3 answered")).toBeVisible({
       timeout: 20000,
@@ -602,7 +600,7 @@ test("student: submitted test with all result visibility off", async ({
 
     await page.getByRole("radio").nth(1).check();
     await singleSelectForm(page)
-      .getByRole("button", { name: "Submit Answer" })
+      .getByRole("button", { name: "Save answer" })
       .click();
     await expect(page.getByText("2 / 3 answered")).toBeVisible({
       timeout: 20000,
@@ -611,7 +609,7 @@ test("student: submitted test with all result visibility off", async ({
     await page.getByRole("checkbox").nth(0).check();
     await page.getByRole("checkbox").nth(2).check();
     await multiSelectForm(page)
-      .getByRole("button", { name: "Submit Answer" })
+      .getByRole("button", { name: "Save answer" })
       .click();
     await expect(page.getByText("3 / 3 answered")).toBeVisible({
       timeout: 20000,

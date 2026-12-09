@@ -237,6 +237,7 @@ export async function GradingDetailQuestion({
             moreMenu={
               !test.isPractice &&
               (status === TestStatus.Submitted ||
+                status === TestStatus.Graded ||
                 releaseOffer !== null ||
                 redoOffer) ? (
                 // Remounts per student and job, so a release or "started" message never carries over.
@@ -247,6 +248,10 @@ export async function GradingDetailQuestion({
                   studentId={student.id}
                   offerAutoGrade={
                     status === TestStatus.Submitted &&
+                    suggestionsByQuestion.size === 0
+                  }
+                  autoGradeDone={
+                    status === TestStatus.Graded &&
                     suggestionsByQuestion.size === 0
                   }
                   offerRegenerateAll={

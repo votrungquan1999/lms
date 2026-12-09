@@ -179,7 +179,7 @@ describe("Feature: a teacher sees AI grading in progress and cannot start anothe
     await teardownTestDb();
   });
 
-  it("shows the in-progress note and disables Auto-grade while a job is pending", async () => {
+  it("shows the in-progress note and disables Grade with AI while a job is pending", async () => {
     // Given a submitted student whose AI grading job is still pending
     const { seed, renderPage } = await seedSubmission({
       withSuggestions: false,
@@ -202,11 +202,10 @@ describe("Feature: a teacher sees AI grading in progress and cannot start anothe
       `AI grading in progress since ${job?.createdAt.toLocaleString()}`,
     );
 
-    // And Auto-grade cannot be clicked again
-    await userEvent.click(screen.getByRole("button", { name: /more/i }));
+    // And Grade with AI cannot be clicked again
     expect(
-      await screen.findByRole("menuitem", { name: "Auto-grade with AI" }),
-    ).toHaveAttribute("aria-disabled", "true");
+      screen.getByRole("button", { name: "Grade with AI" }),
+    ).toBeDisabled();
   });
 
   it("offers Regenerate all with AI… in More once suggestions exist, opening a dialog with a reason and the already-graded option", async () => {
@@ -218,10 +217,8 @@ describe("Feature: a teacher sees AI grading in progress and cannot start anothe
     await renderPage();
 
     // When the teacher opens More and picks Regenerate all with AI…
+    expect(screen.queryByRole("button", { name: "Grade with AI" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /more/i }));
-    expect(
-      screen.queryByRole("menuitem", { name: "Auto-grade with AI" }),
-    ).toBeNull();
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Regenerate all with AI…" }),
     );
@@ -331,14 +328,13 @@ describe("Feature: the teacher's click confirmation does not outlive the job it 
     });
     const { rerender } = render(await buildPage());
 
-    // When the teacher clicks Auto-grade and sees the confirmation
-    await userEvent.click(screen.getByRole("button", { name: /more/i }));
+    // When the teacher clicks Grade with AI and sees the confirmation
     await userEvent.click(
-      await screen.findByRole("menuitem", { name: "Auto-grade with AI" }),
+      screen.getByRole("button", { name: "Grade with AI" }),
     );
     expect(await screen.findByText(/AI grading started/)).toBeInTheDocument();
 
-    // And the page re-renders with the job now pending
+    // And the page re-renders with the job pending
     rerender(await buildPage());
 
     // Then the in-progress note stands alone, without the confirmation beside it

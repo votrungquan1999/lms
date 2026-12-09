@@ -137,3 +137,74 @@ test.describe("Releasing one student's grade from More", () => {
     });
   }
 });
+
+test.describe("Releasing one student's grade from the Submissions table", () => {
+  test("a graded row's Release button releases that student alone and the row then reads Grade + answers", async ({
+    page,
+  }) => {
+    const ids = await withDb(async (db) => {
+      const courseId = await insertCourse(db);
+      const testId = await insertTest(db, courseId, {
+        title: "[release-row] Test",
+        showGradeAfterSubmit: false,
+      });
+      const questionId = await insertQuestion(db, testId, {
+        title: "[release-row] Question",
+      });
+      const students: Record<string, string> = {};
+      for (const name of ["Rita Row", "Other Omar"]) {
+        const studentId = await insertStudent(db, { name });
+        students[name] = studentId;
+        await enroll(db, { courseId, studentId });
+        await insertAnswer(db, {
+          testId,
+          questionId,
+          studentId,
+          answer: { type: "free_text", text: `${name}'s answer` },
+        });
+        await insertSubmission(db, { testId, studentId });
+        await insertGrade(db, { testId, questionId, studentId });
+      }
+      return {
+        courseId,
+        testId,
+        rita: students["Rita Row"] as string,
+        omar: students["Other Omar"] as string,
+      };
+    });
+
+    await page.goto(
+      `/admin/courses/${ids.courseId}/tests/${ids.testId}/submissions`,
+    );
+    const ritaRow = page.getByTestId(`submission-row-${ids.rita}`);
+    const omarRow = page.getByTestId(`submission-row-${ids.omar}`);
+    await expect(ritaRow.getByTestId("cell-see")).toHaveText("Answers only");
+    const release = ritaRow.getByRole("button", {
+      name: "Release grade to Rita Row",
+    });
+    await hydrated(release);
+    await release.click();
+
+    // Only her submission is stamped, and the page says so
+    await expect
+      .poll(() =>
+        withDb(async (db) =>
+          (
+            await db
+              .collection("test_submission")
+              .find({ testId: ids.testId, releasedAt: { $ne: null } })
+              .toArray()
+          ).map((doc) => doc.studentId),
+        ),
+      )
+      .toEqual([ids.rita]);
+    await expect(page.getByText("Released to 1 student.")).toBeVisible();
+    await expect(ritaRow.getByTestId("cell-see")).toHaveText("Grade + answers");
+    await expect(
+      ritaRow.getByRole("button", { name: /^Release grade to/ }),
+    ).toHaveCount(0);
+    await expect(
+      omarRow.getByRole("button", { name: "Release grade to Other Omar" }),
+    ).toBeVisible();
+  });
+});

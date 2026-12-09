@@ -21,8 +21,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("Feature: Submit answer is disabled until there is something to submit", () => {
-  it("free text: disables Submit answer when nothing has been typed", () => {
+describe("Feature: Save answer is disabled until there is something to submit", () => {
+  it("free text: disables Save answer when nothing has been typed", () => {
     // Given a free-text question with no prior answer
     render(
       <AnswerForm
@@ -35,13 +35,11 @@ describe("Feature: Submit answer is disabled until there is something to submit"
       />,
     );
 
-    // Then Submit answer starts out disabled
-    expect(
-      screen.getByRole("button", { name: "Submit answer" }),
-    ).toBeDisabled();
+    // Then Save answer starts out disabled
+    expect(screen.getByRole("button", { name: "Save answer" })).toBeDisabled();
   });
 
-  it("free text: enables Submit answer once non-blank text is typed", async () => {
+  it("free text: enables Save answer once non-blank text is typed", async () => {
     // Given a free-text question with no prior answer
     const user = userEvent.setup();
     render(
@@ -61,11 +59,11 @@ describe("Feature: Submit answer is disabled until there is something to submit"
       "Paris",
     );
 
-    // Then Submit answer becomes enabled
-    expect(screen.getByRole("button", { name: "Submit answer" })).toBeEnabled();
+    // Then Save answer becomes enabled
+    expect(screen.getByRole("button", { name: "Save answer" })).toBeEnabled();
   });
 
-  it("free text: keeps Submit answer disabled for whitespace-only text", async () => {
+  it("free text: keeps Save answer disabled for whitespace-only text", async () => {
     // Given a free-text question with no prior answer
     const user = userEvent.setup();
     render(
@@ -85,13 +83,11 @@ describe("Feature: Submit answer is disabled until there is something to submit"
       "   ",
     );
 
-    // Then Submit answer stays disabled
-    expect(
-      screen.getByRole("button", { name: "Submit answer" }),
-    ).toBeDisabled();
+    // Then Save answer stays disabled
+    expect(screen.getByRole("button", { name: "Save answer" })).toBeDisabled();
   });
 
-  it("MC: disables Submit answer when nothing is ticked", () => {
+  it("MC: disables Save answer when nothing is ticked", () => {
     // Given a multi-select question with no prior selection
     render(
       <AnswerForm
@@ -108,13 +104,11 @@ describe("Feature: Submit answer is disabled until there is something to submit"
       />,
     );
 
-    // Then Submit answer starts out disabled
-    expect(
-      screen.getByRole("button", { name: "Submit answer" }),
-    ).toBeDisabled();
+    // Then Save answer starts out disabled
+    expect(screen.getByRole("button", { name: "Save answer" })).toBeDisabled();
   });
 
-  it("MC: enables Submit answer once an option is ticked", async () => {
+  it("MC: enables Save answer once an option is ticked", async () => {
     // Given a multi-select question with no prior selection
     const user = userEvent.setup();
     render(
@@ -135,11 +129,11 @@ describe("Feature: Submit answer is disabled until there is something to submit"
     // When the student ticks an option
     await user.click(screen.getByRole("checkbox", { name: "A" }));
 
-    // Then Submit answer becomes enabled
-    expect(screen.getByRole("button", { name: "Submit answer" })).toBeEnabled();
+    // Then Save answer becomes enabled
+    expect(screen.getByRole("button", { name: "Save answer" })).toBeEnabled();
   });
 
-  it("image: disables Submit answer until a photo is selected", async () => {
+  it("image: disables Save answer until a photo is selected", async () => {
     // Given an image-answer question with no prior submission
     const user = userEvent.setup();
     render(
@@ -152,16 +146,14 @@ describe("Feature: Submit answer is disabled until there is something to submit"
         existingImageCount={0}
       />,
     );
-    expect(
-      screen.getByRole("button", { name: "Submit answer" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save answer" })).toBeDisabled();
 
     // When the student picks a photo
     const photo = new File(["x"], "work.png", { type: "image/png" });
     await user.upload(screen.getByLabelText("Choose photo"), photo);
 
-    // Then Submit answer becomes enabled
-    expect(screen.getByRole("button", { name: "Submit answer" })).toBeEnabled();
+    // Then Save answer becomes enabled
+    expect(screen.getByRole("button", { name: "Save answer" })).toBeEnabled();
   });
 });
 
@@ -189,7 +181,7 @@ describe("Feature: a refused submit keeps what the student entered", () => {
       screen.getByPlaceholderText("Type your answer here..."),
       "Paris",
     );
-    await user.click(screen.getByRole("button", { name: "Submit answer" }));
+    await user.click(screen.getByRole("button", { name: "Save answer" }));
     await screen.findByText("Time limit exceeded");
 
     // Then the box still shows what was typed — read right after the
@@ -223,7 +215,7 @@ describe("Feature: a refused submit keeps what the student entered", () => {
 
     // When the student ticks an option and submits
     await user.click(screen.getByRole("checkbox", { name: "A" }));
-    await user.click(screen.getByRole("button", { name: "Submit answer" }));
+    await user.click(screen.getByRole("button", { name: "Save answer" }));
     await screen.findByText("Time limit exceeded");
 
     // Then the tick is still visibly checked — read right after the
@@ -329,9 +321,9 @@ describe("Feature: answer card buttons and the submitted-answer list", () => {
     // When the student clicks Edit answer
     await user.click(screen.getByRole("button", { name: "Edit answer" }));
 
-    // Then the options reopen with Submit answer and Cancel
+    // Then the options reopen with Save answer and Cancel
     expect(screen.getByRole("radio", { name: "B" })).toBeChecked();
-    expect(screen.getByRole("button", { name: "Submit answer" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save answer" })).toBeEnabled();
 
     // When the student cancels
     await user.click(screen.getByRole("button", { name: "Cancel" }));
@@ -342,7 +334,7 @@ describe("Feature: answer card buttons and the submitted-answer list", () => {
     ).toBeInTheDocument();
   });
 
-  it("MC: a first answer offers Submit answer with no Cancel, since there is no saved answer to go back to", async () => {
+  it("MC: a first answer offers Save answer with no Cancel, since there is no saved answer to go back to", async () => {
     // Given a single-choice question not answered yet
     const user = userEvent.setup();
     render(
@@ -363,8 +355,8 @@ describe("Feature: answer card buttons and the submitted-answer list", () => {
     // When the student picks an option
     await user.click(screen.getByRole("radio", { name: "A" }));
 
-    // Then Submit answer is ready and there is no Cancel
-    expect(screen.getByRole("button", { name: "Submit answer" })).toBeEnabled();
+    // Then Save answer is ready and there is no Cancel
+    expect(screen.getByRole("button", { name: "Save answer" })).toBeEnabled();
     expect(
       screen.queryByRole("button", { name: "Cancel" }),
     ).not.toBeInTheDocument();
@@ -396,7 +388,7 @@ describe("Feature: saving after the login ended", () => {
       screen.getByPlaceholderText("Type your answer here..."),
       "Paris",
     );
-    await user.click(screen.getByRole("button", { name: "Submit answer" }));
+    await user.click(screen.getByRole("button", { name: "Save answer" }));
     await screen.findByText(/You were signed out/);
 
     // Then the answer is still in the box and Sign in opens the student sign-in in a new tab

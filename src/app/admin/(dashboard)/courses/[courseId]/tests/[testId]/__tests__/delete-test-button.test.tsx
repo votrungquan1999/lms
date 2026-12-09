@@ -68,7 +68,12 @@ describe("Feature: Delete Test Button", () => {
       await user.click(deleteBtn);
 
       expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-      expect(screen.getByText(/Are you absolutely sure/i)).toBeInTheDocument();
+      expect(screen.getByText("Delete this test?")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Students won't see it or be able to hand it in. Their answers and grades are kept.",
+        ),
+      ).toBeInTheDocument();
       expect(mockDeleteTest).not.toHaveBeenCalled();
     });
   });
@@ -88,7 +93,7 @@ describe("Feature: Delete Test Button", () => {
       const deleteBtn = screen.getByRole("button", { name: /delete test/i });
       await user.click(deleteBtn);
 
-      const confirmBtn = screen.getByRole("button", { name: /continue/i });
+      const confirmBtn = screen.getByRole("button", { name: "Delete test" });
       await user.click(confirmBtn);
 
       await waitFor(() => {
@@ -110,6 +115,19 @@ describe("Feature: Delete Test Button", () => {
     });
   });
 
+  describe("Scenario: the confirm button looks destructive", () => {
+    it("uses the destructive style, not the teal default", async () => {
+      const user = userEvent.setup();
+      render(<DeleteTestButton testId="test-1" courseId="course-1" />);
+
+      await user.click(screen.getByRole("button", { name: /delete test/i }));
+
+      const confirm = screen.getByRole("button", { name: "Delete test" });
+      expect(confirm).toHaveClass("text-destructive");
+      expect(confirm).not.toHaveClass("bg-primary");
+    });
+  });
+
   describe("Scenario: the login ended before the delete", () => {
     it("tells the admin to sign in again, with a Sign in link, and deletes nothing", async () => {
       const user = userEvent.setup();
@@ -118,7 +136,7 @@ describe("Feature: Delete Test Button", () => {
       render(<DeleteTestButton testId="test-1" courseId="course-1" />);
 
       await user.click(screen.getByRole("button", { name: /delete test/i }));
-      await user.click(screen.getByRole("button", { name: /continue/i }));
+      await user.click(screen.getByRole("button", { name: "Delete test" }));
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "You were signed out. Sign in again to delete the test.",

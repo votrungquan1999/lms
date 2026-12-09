@@ -86,14 +86,12 @@ function StudentRow({
                 <AlertDialogCancel disabled={isPending}>
                   Cancel
                 </AlertDialogCancel>
-                <AlertDialogAction asChild>
-                  <Button
-                    type="submit"
-                    variant="destructive"
-                    disabled={isPending}
-                  >
-                    Remove
-                  </Button>
+                <AlertDialogAction
+                  type="submit"
+                  variant="destructive"
+                  disabled={isPending}
+                >
+                  Remove
                 </AlertDialogAction>
               </AlertDialogFooter>
             </form>

@@ -36,11 +36,10 @@ export function DeleteTestButton({ courseId, testId }: DeleteTestButtonProps) {
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this test?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action will soft-delete the test. It will no longer be
-              visible to students or available for submission, but the records
-              will remain for audit purposes.
+              Students won&apos;t see it or be able to hand it in. Their answers
+              and grades are kept.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <form action={formAction}>
@@ -48,14 +47,12 @@ export function DeleteTestButton({ courseId, testId }: DeleteTestButtonProps) {
             <input type="hidden" name="testId" value={testId} />
             <AlertDialogFooter>
               <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-              <AlertDialogAction asChild>
-                <Button
-                  type="submit"
-                  variant="destructive"
-                  disabled={isPending}
-                >
-                  {isPending ? "Deleting..." : "Continue"}
-                </Button>
+              <AlertDialogAction
+                type="submit"
+                variant="destructive"
+                disabled={isPending}
+              >
+                {isPending ? "Deleting..." : "Delete test"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </form>

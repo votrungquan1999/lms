@@ -12,7 +12,7 @@ import {
   teardownTestDb,
 } from "src/tests/render-server-page";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { grantAdminAction } from "../actions";
+import { grantAdminAction, revokeAdminAction } from "../actions";
 import UserRolesPage from "../page";
 
 vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
@@ -119,6 +119,71 @@ describe("Feature: an owner sees everyone who can sign in and their current acce
 
     const adaRow = screen.getByTestId(`user-role-row-${adaId}`);
     expect(within(adaRow).getByText("Admin · Acme, Zeta")).toBeInTheDocument();
+  });
+
+  it("asks before revoking, names every school they lose, and sends one revoke only on confirm", async () => {
+    const { schoolService } = getTestServices();
+    const acme = await addTestSchool("Acme");
+    const zeta = await addTestSchool("Zeta");
+    const ada = await db.collection("user").insertOne({
+      email: "ada@example.com",
+      name: "Ada",
+      role: "admin",
+    });
+    const adaId = ada.insertedId.toString();
+    await schoolService.addMembership(zeta.id, adaId, "owner-1");
+    await schoolService.addMembership(acme.id, adaId, "owner-1");
+    vi.mocked(revokeAdminAction).mockResolvedValue({
+      success: true,
+      message: "",
+    });
+    render(await UserRolesPage());
+    const row = screen.getByTestId(`user-role-row-${adaId}`);
+
+    await userEvent.click(
+      within(row).getByRole("button", { name: "Revoke admin (all schools)" }),
+    );
+
+    const dialog = screen.getByRole("alertdialog");
+    expect(
+      within(dialog).getByText("Revoke admin for ada@example.com?"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        "They lose admin access to all their schools: Acme, Zeta.",
+      ),
+    ).toBeInTheDocument();
+    expect(revokeAdminAction).not.toHaveBeenCalled();
+
+    const confirm = within(dialog).getByRole("button", {
+      name: "Revoke admin",
+    });
+    expect(confirm).toHaveClass("text-destructive");
+    expect(confirm).not.toHaveClass("bg-primary");
+
+    await userEvent.click(confirm);
+
+    await waitFor(() => expect(revokeAdminAction).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(revokeAdminAction).mock.calls[0][1];
+    expect(sent.get("userId")).toBe(adaId);
+  });
+
+  it("sends no revoke when the owner cancels the confirm", async () => {
+    const ada = await db.collection("user").insertOne({
+      email: "ada@example.com",
+      name: "Ada",
+      role: "admin",
+    });
+    render(await UserRolesPage());
+    const row = screen.getByTestId(`user-role-row-${ada.insertedId}`);
+
+    await userEvent.click(
+      within(row).getByRole("button", { name: "Revoke admin (all schools)" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(revokeAdminAction).not.toHaveBeenCalled();
   });
 
   it('titles the list "Accounts (n)" with the sorted-by-email subtitle and shows each account\'s initials', async () => {
@@ -280,7 +345,7 @@ describe("Feature: an owner sees everyone who can sign in and their current acce
     // Then: the role decides first, so the admin can still be revoked
     const row = screen.getByTestId(`user-role-row-${inserted.insertedId}`);
     expect(
-      within(row).getByRole("button", { name: "Revoke admin" }),
+      within(row).getByRole("button", { name: "Revoke admin (all schools)" }),
     ).toBeEnabled();
     expect(
       within(row).queryByText("Student account · can't be an admin"),
@@ -315,7 +380,7 @@ describe("Feature: an owner sees everyone who can sign in and their current acce
     const ownRow = screen.getByTestId(`user-role-row-${owner.insertedId}`);
     expect(within(ownRow).getByText("You")).toBeInTheDocument();
     const revoke = within(ownRow).getByRole("button", {
-      name: "Revoke admin",
+      name: "Revoke admin (all schools)",
     });
     expect(revoke).toBeDisabled();
     expect(revoke).toHaveAccessibleDescription(
@@ -326,7 +391,9 @@ describe("Feature: an owner sees everyone who can sign in and their current acce
     const otherRow = screen.getByTestId(`user-role-row-${other.insertedId}`);
     expect(within(otherRow).queryByText("You")).not.toBeInTheDocument();
     expect(
-      within(otherRow).getByRole("button", { name: "Revoke admin" }),
+      within(otherRow).getByRole("button", {
+        name: "Revoke admin (all schools)",
+      }),
     ).toBeEnabled();
     expect(
       within(otherRow).queryByText(
@@ -359,7 +426,9 @@ describe("Feature: an owner sees everyone who can sign in and their current acce
     const ownRow = screen.getByTestId(`user-role-row-${owner.insertedId}`);
     expect(within(ownRow).getByText("You")).toBeInTheDocument();
     expect(
-      within(ownRow).getByRole("button", { name: "Revoke admin" }),
+      within(ownRow).getByRole("button", {
+        name: "Revoke admin (all schools)",
+      }),
     ).toBeDisabled();
   });
 

@@ -116,7 +116,9 @@ test.describe("Releasing a test from the grading screen", () => {
       await dialog.getByRole("button", { name: "Release" }).click();
 
       // Both release times are stamped; the chip and the menu follow.
-      await expect(page.getByTestId("release-state")).toHaveText("Released");
+      await expect(page.getByTestId("release-state")).toHaveText(
+        "Grades released",
+      );
       await expect(
         page.getByRole("button", { name: /^Release .+▾$/ }),
       ).toHaveCount(0);

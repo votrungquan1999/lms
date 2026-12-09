@@ -943,7 +943,7 @@ describe("Feature: GradingVariantPage", () => {
       }),
     );
     expect(screen.getByTestId("release-state")).toHaveTextContent(
-      "Shown on submit",
+      "Grades shown on submit",
     );
     expect(
       screen.queryByRole("button", { name: /^release/i }),

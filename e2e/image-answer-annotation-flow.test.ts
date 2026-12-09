@@ -85,9 +85,11 @@ test.describe("Image-answer + annotation flow", () => {
       .click();
     await page.getByRole("button", { name: "Add students" }).click();
     await page.getByText(`@${STUDENT_USERNAME}`).click();
-    await page.getByRole("button", { name: "Confirm Enrollments" }).click();
-    await expect(page.getByText("updated")).toBeVisible({ timeout: 10000 });
-    // The dialog stays open after Confirm (shows the success message inline) —
+    await page.getByRole("button", { name: "Add 1 student" }).click();
+    await expect(page.getByText("Added 1 student.")).toBeVisible({
+      timeout: 10000,
+    });
+    // The dialog stays open after adding (shows the success message inline) —
     // close it before continuing on the same page, or it blocks "New test".
     await page.getByRole("button", { name: "Close" }).click();
 
@@ -154,7 +156,7 @@ test.describe("Image-answer + annotation flow", () => {
     // Answer"), the same signal every other answer-submit test in this suite
     // uses.
     await page.getByLabel("Choose photo").setInputFiles(photoPath);
-    await page.getByRole("button", { name: "Submit Answer" }).click();
+    await page.getByRole("button", { name: "Save answer" }).click();
     await expect(page.getByRole("button", { name: "Edit Answer" })).toBeVisible(
       { timeout: 10000 },
     );

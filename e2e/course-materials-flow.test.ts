@@ -76,8 +76,10 @@ test.describe("Course Materials Flow", () => {
       .click();
     await page.getByRole("button", { name: "Add students" }).click();
     await page.getByText(`@${STUDENT_USERNAME}`).click();
-    await page.getByRole("button", { name: "Confirm Enrollments" }).click();
-    await expect(page.getByText("updated")).toBeVisible({ timeout: 10000 });
+    await page.getByRole("button", { name: "Add 1 student" }).click();
+    await expect(page.getByText("Added 1 student.")).toBeVisible({
+      timeout: 10000,
+    });
   });
 
   test("admin uploads a material and sees it listed", async ({ page }) => {

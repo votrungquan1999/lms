@@ -81,6 +81,7 @@ export default async function UserRolesPage() {
           >
             <RoleRow
               userId={row.id}
+              email={row.email}
               role={row.role}
               hasStudentProfile={row.hasStudentProfile}
               isSelf={row.isSelf}

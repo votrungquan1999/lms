@@ -37,11 +37,13 @@ describe("Feature: removing a student from the course", () => {
     await user.click(
       screen.getByRole("button", { name: "Remove Olive from this course" }),
     );
-    await user.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", {
-        name: "Remove",
-      }),
+    const confirm = within(await screen.findByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Remove" },
     );
+    expect(confirm).toHaveClass("text-destructive");
+    expect(confirm).not.toHaveClass("bg-primary");
+    await user.click(confirm);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "You were signed out. Sign in again to change who is in this course.",

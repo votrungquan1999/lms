@@ -111,8 +111,10 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
       .click();
     await page.getByRole("button", { name: "Add students" }).click();
     await page.getByText(`@${STUDENT_USERNAME}`).click();
-    await page.getByRole("button", { name: "Confirm Enrollments" }).click();
-    await expect(page.getByText("updated")).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: "Add 1 student" }).click();
+    await expect(page.getByText("Added 1 student.")).toBeVisible({
+      timeout: 10_000,
+    });
   });
 
   test("student answers and submits EC Delayed Test", async ({ browser }) => {
@@ -139,7 +141,7 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
       .locator("div[data-slot='card']")
       .filter({ hasText: "EC Q1: Capital of France" });
     await q1Card.getByLabel("Paris").check();
-    await q1Card.getByRole("button", { name: "Submit Answer" }).click();
+    await q1Card.getByRole("button", { name: "Save answer" }).click();
     await expect(
       q1Card.getByRole("button", { name: "Edit Answer" }),
     ).toBeVisible({ timeout: 10_000 });
@@ -209,10 +211,13 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
       .getByRole("button", { name: "Release" })
       .click();
 
-    // Then: the chip reads Released, which shows only once the release has landed and the page re-rendered.
-    await expect(page.getByTestId("release-state")).toHaveText("Released", {
-      timeout: 10_000,
-    });
+    // Then: the chip reads Grades released, which shows only once the release has landed and the page re-rendered.
+    await expect(page.getByTestId("release-state")).toHaveText(
+      "Grades released",
+      {
+        timeout: 10_000,
+      },
+    );
   });
 
   test("student sees score after admin releases grades", async ({

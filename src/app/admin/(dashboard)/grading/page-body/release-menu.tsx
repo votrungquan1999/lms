@@ -97,6 +97,7 @@ export function ReleaseMenu({
         entries={entries}
         note={note}
         error={failed?.message ?? null}
+        errorSignedOut={failed?.signedOut}
       />
       <ReleaseDialog
         testId={testId}

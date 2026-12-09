@@ -20,6 +20,7 @@ vi.mock("src/lib/auth-singleton", () => ({
 import { SignedOutError } from "src/lib/signed-out";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import {
+  addStudentsToCourseAction,
   createTestAction,
   disableInviteLinkAction,
   getInviteLinkAction,
@@ -315,6 +316,27 @@ describe("Feature: Create Test hands back the new test's id", () => {
     expect(result.success).toBe(true);
     expect(result.testId).toBe(stored.id);
   });
+
+  it("holds correct answers back on a test made in the app", async () => {
+    // Given a course to hold the new test
+    const { courseService, testService } = getTestServices();
+    const course = await courseService.createCourse({
+      title: "Algorithms",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const formData = new FormData();
+    formData.set("courseId", course.id);
+    formData.set("title", "Midterm");
+    formData.set("description", "");
+
+    // When the admin creates the test
+    await createTestAction(null, formData);
+
+    // Then students do not see correct answers on submit until the teacher turns it on
+    const [stored] = await testService.listTests(course.id);
+    expect(stored.showCorrectAnswerAfterSubmit).toBe(false);
+  });
 });
 
 /**
@@ -355,6 +377,7 @@ describe("Feature: a new test lands in its course's school", () => {
 describe("Feature: saving after the login ended", () => {
   const actionsAndEndings = [
     [setEnrollmentsAction, "change who is in this course"],
+    [addStudentsToCourseAction, "add students to this course"],
     [getInviteLinkAction, "get the join link"],
     [regenerateInviteLinkAction, "make a new join link"],
     [disableInviteLinkAction, "turn off the join link"],
@@ -394,5 +417,75 @@ describe("Feature: saving after the login ended", () => {
       message: "Unauthorized: admin access required",
     });
     expect(result).not.toHaveProperty("signedOut");
+  });
+});
+
+describe("Feature: adding students to a course", () => {
+  async function setUp() {
+    const { courseService, studentService, enrollmentService } =
+      getTestServices();
+    const course = await courseService.createCourse({
+      title: "Algorithms",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const makeStudent = (username: string) =>
+      studentService.createStudentDocument({
+        authUserId: `auth-${username}`,
+        username,
+        name: username,
+        createdBy: "admin-1",
+      });
+    return {
+      course,
+      enrollmentService,
+      already: await makeStudent("already.in"),
+      newcomer: await makeStudent("newcomer"),
+      other: await makeStudent("other.one"),
+    };
+  }
+
+  it("adds the ticked students and leaves everyone already in the course in place", async () => {
+    const { course, enrollmentService, already, newcomer, other } =
+      await setUp();
+    await enrollmentService.enrollStudent(course.id, already.id, "admin-1");
+    const formData = new FormData();
+    formData.set("courseId", course.id);
+    formData.append("studentIds", newcomer.id);
+    formData.append("studentIds", other.id);
+
+    const result = await addStudentsToCourseAction(null, formData);
+
+    expect(result).toEqual({ success: true, message: "Added 2 students." });
+    expect(
+      (await enrollmentService.listEnrollmentsByCourse(course.id)).sort(),
+    ).toEqual([already.id, newcomer.id, other.id].sort());
+    expect(revalidatePath).toHaveBeenCalledWith(
+      `/admin/courses/${course.id}/students`,
+    );
+  });
+
+  it("says 'Added 1 student.' for a single student", async () => {
+    const { course, newcomer } = await setUp();
+    const formData = new FormData();
+    formData.set("courseId", course.id);
+    formData.append("studentIds", newcomer.id);
+
+    const result = await addStudentsToCourseAction(null, formData);
+
+    expect(result).toEqual({ success: true, message: "Added 1 student." });
+  });
+
+  it("refuses an empty pick and enrolls nobody", async () => {
+    const { course, enrollmentService } = await setUp();
+    const formData = new FormData();
+    formData.set("courseId", course.id);
+
+    const result = await addStudentsToCourseAction(null, formData);
+
+    expect(result.success).toBe(false);
+    expect(await enrollmentService.listEnrollmentsByCourse(course.id)).toEqual(
+      [],
+    );
   });
 });

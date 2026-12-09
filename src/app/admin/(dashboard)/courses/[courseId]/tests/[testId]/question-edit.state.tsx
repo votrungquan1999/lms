@@ -1187,14 +1187,12 @@ export function DeleteQuestionButton({
             <input type="hidden" name="courseId" value={courseId} />
             <AlertDialogFooter>
               <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-              <AlertDialogAction asChild>
-                <Button
-                  type="submit"
-                  variant="destructive"
-                  disabled={isPending}
-                >
-                  {isPending ? "Deleting..." : "Delete"}
-                </Button>
+              <AlertDialogAction
+                type="submit"
+                variant="destructive"
+                disabled={isPending}
+              >
+                {isPending ? "Deleting..." : "Delete"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </form>

@@ -3,6 +3,7 @@
 import {
   startTransition,
   useActionState,
+  useId,
   useState,
   useTransition,
 } from "react";
@@ -28,6 +29,8 @@ interface MoreMenuProps {
   studentId: string;
   /** The student has no AI suggestions yet, so the first round is offered. */
   offerAutoGrade: boolean;
+  /** The student is past Submitted with no AI suggestions: the first-round button stays, disabled. */
+  autoGradeDone?: boolean;
   /** The student already has AI suggestions, so a new round over the whole submission is offered. */
   offerRegenerateAll: boolean;
   /** When the student's pending AI grading job started; null when none is pending. Locks the AI entries. */
@@ -42,12 +45,13 @@ interface MoreMenuProps {
   };
 }
 
-/** The "More" menu of the grade panel: the student-level actions that are not the grade itself. */
+/** The grade panel's student-level actions: the Grade with AI button, which is disabled with a reason once the student is graded, and the More menu of regenerate, release and redo, which is absent when none applies. */
 export function MoreMenu({
   testId,
   courseId,
   studentId,
   offerAutoGrade,
+  autoGradeDone = false,
   offerRegenerateAll,
   aiGradingStartedAt,
   releaseTo,
@@ -58,7 +62,8 @@ export function MoreMenu({
   const [releasedNow, setReleasedNow] = useState(false);
   const [releaseError, setReleaseError] = useState<string | null>(null);
   const [releasing, startRelease] = useTransition();
-  const [state, formAction] = useActionState<
+  const alreadyGradedId = useId();
+  const [state, formAction, autoGradePending] = useActionState<
     AutoGradeSubmissionState | null,
     FormData
   >(autoGradeSubmissionAction, null);
@@ -87,53 +92,84 @@ export function MoreMenu({
 
   const released = releaseTo?.released === true || releasedNow;
 
+  const hasMenuItems = offerRegenerateAll || releaseTo || requestRedo;
+
   return (
     <div className="space-y-1">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button type="button" size="sm" variant="outline">
-            More ▾
+      <div className="flex items-center justify-end gap-2">
+        {autoGradeDone && (
+          <>
+            <span
+              id={alreadyGradedId}
+              className="text-xs text-muted-foreground"
+            >
+              Already graded
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled
+              aria-describedby={alreadyGradedId}
+            >
+              Grade with AI
+            </Button>
+          </>
+        )}
+        {offerAutoGrade && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={aiGradingStartedAt !== null || autoGradePending}
+            onClick={autoGrade}
+          >
+            Grade with AI
           </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-auto">
-          {offerAutoGrade && (
-            <DropdownMenuItem
-              disabled={aiGradingStartedAt !== null}
-              onSelect={autoGrade}
-            >
-              Auto-grade with AI
-            </DropdownMenuItem>
-          )}
-          {offerRegenerateAll && (
-            <DropdownMenuItem
-              disabled={aiGradingStartedAt !== null}
-              onSelect={() => setRegenerateOpen(true)}
-            >
-              Regenerate all with AI…
-            </DropdownMenuItem>
-          )}
-          {releaseTo &&
-            (released ? (
-              <DropdownMenuItem disabled>
-                Released to {releaseTo.studentName}
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem disabled={releasing} onSelect={releaseGrade}>
-                <span className="flex flex-col">
-                  Release to {releaseTo.studentName}
-                  <span className="text-xs text-muted-foreground">
-                    Only {releaseTo.studentName} sees this grade now
-                  </span>
-                </span>
-              </DropdownMenuItem>
-            ))}
-          {requestRedo && (
-            <DropdownMenuItem onSelect={() => setRedoOpen(true)}>
-              Request redo…
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        )}
+        {hasMenuItems && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" size="sm" variant="outline">
+                More ▾
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto">
+              {offerRegenerateAll && (
+                <DropdownMenuItem
+                  disabled={aiGradingStartedAt !== null}
+                  onSelect={() => setRegenerateOpen(true)}
+                >
+                  Regenerate all with AI…
+                </DropdownMenuItem>
+              )}
+              {releaseTo &&
+                (released ? (
+                  <DropdownMenuItem disabled>
+                    Released to {releaseTo.studentName}
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    disabled={releasing}
+                    onSelect={releaseGrade}
+                  >
+                    <span className="flex flex-col">
+                      Release to {releaseTo.studentName}
+                      <span className="text-xs text-muted-foreground">
+                        Only {releaseTo.studentName} sees this grade now
+                      </span>
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              {requestRedo && (
+                <DropdownMenuItem onSelect={() => setRedoOpen(true)}>
+                  Request redo…
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
       {/* Beside the menu, not inside an item, so it outlives the menu closing. */}
       <RegenerateWithAiDialog
         testId={testId}

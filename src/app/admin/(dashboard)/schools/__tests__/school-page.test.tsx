@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { Db } from "mongodb";
 import { AdminSession } from "src/lib/session";
 import { StudentService } from "src/lib/student-service";
@@ -13,6 +14,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SchoolDetailBreadcrumb from "../../@breadcrumb/schools/[schoolId]/page";
 import SchoolDetailPage from "../[schoolId]/page";
+import { addSchoolAdminAction, removeSchoolAdminAction } from "../actions";
 
 vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
 vi.mock("next/navigation", () => ({
@@ -26,6 +28,11 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("not found called");
   }),
+}));
+vi.mock("../actions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../actions")>()),
+  removeSchoolAdminAction: vi.fn(),
+  addSchoolAdminAction: vi.fn(),
 }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
 
@@ -151,6 +158,40 @@ describe("Feature: the owner sees one school's admins", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("starts the Account picker on a disabled Pick an account option and sends nothing until an account is chosen", async () => {
+    const { schoolService } = getTestServices();
+    const school = await schoolService.createSchool({
+      name: "Acme",
+      slug: "acme",
+      createdBy: "owner-1",
+    });
+    const teacher = await db
+      .collection("user")
+      .insertOne({ email: "teacher@example.com", name: "Teacher" });
+
+    render(
+      await SchoolDetailPage({
+        params: Promise.resolve({ schoolId: school.id }),
+      }),
+    );
+
+    const picker = screen.getByLabelText("Account");
+    expect(picker).toHaveValue("");
+    expect(
+      screen.getByRole("option", { name: "Pick an account" }),
+    ).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add admin" }));
+    expect(addSchoolAdminAction).not.toHaveBeenCalled();
+
+    await userEvent.selectOptions(picker, "teacher@example.com");
+    await userEvent.click(screen.getByRole("button", { name: "Add admin" }));
+
+    await waitFor(() => expect(addSchoolAdminAction).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(addSchoolAdminAction).mock.calls[0][1];
+    expect(sent.get("userId")).toBe(teacher.insertedId.toString());
+  });
+
   it("offers only the first 100 accounts to pick from, and says how many exist", async () => {
     const { schoolService } = getTestServices();
     const school = await schoolService.createSchool({
@@ -171,7 +212,8 @@ describe("Feature: the owner sees one school's admins", () => {
       }),
     );
 
-    expect(screen.getAllByRole("option")).toHaveLength(100);
+    // The placeholder plus the first 100 accounts.
+    expect(screen.getAllByRole("option")).toHaveLength(101);
     expect(
       screen.queryByRole("option", { name: "teacher-100@example.com" }),
     ).not.toBeInTheDocument();
@@ -285,6 +327,94 @@ describe("Feature: the owner sees one school's admins", () => {
     expect(within(row).getByText("AL")).toBeInTheDocument();
   });
 
+  it("asks before removing an admin from the school, says it reaches this school only, and sends one removal on confirm", async () => {
+    const { schoolService } = getTestServices();
+    const school = await schoolService.createSchool({
+      name: "Acme",
+      slug: "acme",
+      createdBy: "owner-1",
+    });
+    const member = await db.collection("user").insertOne({
+      email: "ada@example.com",
+      name: "Ada Lovelace",
+      role: "admin",
+    });
+    await schoolService.addMembership(
+      school.id,
+      member.insertedId.toString(),
+      "owner-1",
+    );
+    vi.mocked(removeSchoolAdminAction).mockResolvedValue({
+      success: true,
+      message: "",
+    });
+    render(
+      await SchoolDetailPage({
+        params: Promise.resolve({ schoolId: school.id }),
+      }),
+    );
+    const row = screen.getByTestId(`school-admin-row-${member.insertedId}`);
+
+    await userEvent.click(
+      within(row).getByRole("button", { name: "Remove from this school" }),
+    );
+
+    const dialog = screen.getByRole("alertdialog");
+    expect(
+      within(dialog).getByText("Remove ada@example.com from Acme?"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("They lose access to Acme only."),
+    ).toBeInTheDocument();
+    expect(removeSchoolAdminAction).not.toHaveBeenCalled();
+
+    const confirm = within(dialog).getByRole("button", { name: "Remove" });
+    expect(confirm).toHaveClass("text-destructive");
+    expect(confirm).not.toHaveClass("bg-primary");
+
+    await userEvent.click(confirm);
+
+    await waitFor(() =>
+      expect(removeSchoolAdminAction).toHaveBeenCalledTimes(1),
+    );
+    const sent = vi.mocked(removeSchoolAdminAction).mock.calls[0][1];
+    expect(sent.get("schoolId")).toBe(school.id);
+    expect(sent.get("userId")).toBe(member.insertedId.toString());
+  });
+
+  it("sends no removal when the owner cancels the confirm", async () => {
+    const { schoolService } = getTestServices();
+    const school = await schoolService.createSchool({
+      name: "Acme",
+      slug: "acme",
+      createdBy: "owner-1",
+    });
+    const member = await db.collection("user").insertOne({
+      email: "ada@example.com",
+      name: "Ada Lovelace",
+      role: "admin",
+    });
+    await schoolService.addMembership(
+      school.id,
+      member.insertedId.toString(),
+      "owner-1",
+    );
+    render(
+      await SchoolDetailPage({
+        params: Promise.resolve({ schoolId: school.id }),
+      }),
+    );
+    const row = screen.getByTestId(`school-admin-row-${member.insertedId}`);
+
+    await userEvent.click(
+      within(row).getByRole("button", { name: "Remove from this school" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(removeSchoolAdminAction).not.toHaveBeenCalled();
+  });
+
   it("says No admins yet under an Admins (0) heading and keeps the Add admin form above it", async () => {
     const { schoolService } = getTestServices();
     const school = await schoolService.createSchool({
@@ -333,7 +463,10 @@ describe("Feature: the owner sees one school's admins", () => {
 
     expect(screen.getByText("No accounts left to add.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add admin" })).toBeDisabled();
-    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(
+      screen.getByRole("option", { name: "Pick an account" }),
+    ).toBeDisabled();
   });
 
   it("forbids a non-owner admin the breadcrumb too, so the school's name never shows", async () => {
