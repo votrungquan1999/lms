@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import type { CourseMaterial } from "src/lib/course-service";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { removeCourseMaterialAction } from "../material-actions";
 import { MaterialsSection } from "../materials-section";
 
 /**
@@ -21,6 +23,12 @@ function buildMaterial(
     ...overrides,
   };
 }
+
+vi.mock("../material-actions", () => ({
+  removeCourseMaterialAction: vi.fn(),
+  requestMaterialUploadSlotsAction: vi.fn(),
+  addCourseMaterialAction: vi.fn(),
+}));
 
 describe("MaterialsSection", () => {
   it("lists each uploaded material by file name", () => {
@@ -89,5 +97,30 @@ describe("MaterialsSection", () => {
       .slice(1)
       .map((row) => row.querySelector("td")?.textContent);
     expect(names).toEqual(["first.pdf", "older.pdf", "newer.pdf"]);
+  });
+});
+
+describe("Removing a material after the login ended", () => {
+  it("shows the signed-out message on the file's row", async () => {
+    const user = userEvent.setup();
+    vi.mocked(removeCourseMaterialAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to remove the material.",
+    });
+    render(<MaterialsSection courseId="c1" materials={[buildMaterial()]} />);
+
+    await user.click(
+      screen.getByRole("button", { name: /Remove syllabus.pdf/ }),
+    );
+
+    expect(
+      await screen.findByText(
+        "You were signed out. Sign in again to remove the material.",
+      ),
+    ).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/admin/login");
+    expect(link).toHaveAttribute("target", "_blank");
   });
 });

@@ -12,6 +12,7 @@ import {
   getUserRoleService,
 } from "src/lib/services-singleton";
 import { Role } from "src/lib/session";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 
 const setRoleSchema = z.object({
@@ -26,6 +27,8 @@ const setRoleSchema = z.object({
 
 export interface SetRoleState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -64,7 +67,12 @@ export async function grantAdminAction(
     ownerUserId = session.userId;
   } catch (error) {
     logRefusal("action.grantAdminAction", ownerRefusalAttributes(error));
-    return { success: false, message: "Unauthorized: owner access required" };
+    return (
+      signedOutReply(error, "make them a teacher") ?? {
+        success: false,
+        message: "Unauthorized: owner access required",
+      }
+    );
   }
 
   const parsed = setRoleSchema.safeParse({ userId: formData.get("userId") });
@@ -128,7 +136,12 @@ export async function revokeAdminAction(
     ownerUserId = session.userId;
   } catch (error) {
     logRefusal("action.revokeAdminAction", ownerRefusalAttributes(error));
-    return { success: false, message: "Unauthorized: owner access required" };
+    return (
+      signedOutReply(error, "remove their teacher access") ?? {
+        success: false,
+        message: "Unauthorized: owner access required",
+      }
+    );
   }
 
   const parsed = setRoleSchema.safeParse({ userId: formData.get("userId") });

@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { SignedOutError } from "src/lib/signed-out";
 import {
   addTestSchool,
   getTestServices,
@@ -150,5 +151,39 @@ describe("Feature: a new pool lands in the admin's current school", () => {
     ).questionPoolService.listPools();
     expect(ownPools.map((pool) => pool.name)).toEqual(["Geometry"]);
     expect(await getTestServices().questionPoolService.listPools()).toEqual([]);
+  });
+});
+
+describe("Feature: acting after the login ended", () => {
+  it.each([
+    ["createPoolAction", createPoolAction, "create the pool"],
+    ["renamePoolAction", renamePoolAction, "rename the pool"],
+    ["deletePoolAction", deletePoolAction, "delete the pool"],
+  ] as const)(
+    "%s answers with the signed-out reply",
+    async (_name, action, ending) => {
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const result = await action(null, new FormData());
+
+      expect(result).toEqual({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
+
+  it("keeps the plain refusal when the person is signed in but not allowed", async () => {
+    requireAdminSession.mockRejectedValueOnce(
+      new Error("Unauthorized: admin access required"),
+    );
+
+    const result = await createPoolAction(null, new FormData());
+
+    expect(result).toEqual({
+      success: false,
+      message: "Unauthorized: admin access required",
+    });
   });
 });

@@ -65,4 +65,22 @@ describe("Feature: the unmarked choice answer's marking button", () => {
       screen.getByRole("button", { name: "Mark multiple-choice answers" }),
     ).toBeEnabled();
   });
+
+  it("offers a Sign in link in a new tab when the login ended", async () => {
+    markChoiceAnswersAction.mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to mark the choice answers.",
+    });
+    const user = userEvent.setup();
+    render(<UnmarkedChoiceAnswer testId="test-1" courseId="course-1" />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Mark multiple-choice answers" }),
+    );
+
+    const link = await screen.findByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/admin/login");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
 });

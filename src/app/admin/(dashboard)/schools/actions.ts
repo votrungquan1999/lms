@@ -13,6 +13,7 @@ import {
   getUserRoleService,
 } from "src/lib/services-singleton";
 import { Role } from "src/lib/session";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 
 const createSchoolSchema = z.object({
@@ -28,7 +29,11 @@ const createSchoolSchema = z.object({
 
 export interface CreateSchoolState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
+  /** The new school's id, on success; the form opens that school. */
+  schoolId?: string;
 }
 
 const manageSchoolAdminSchema = z.object({
@@ -42,6 +47,8 @@ const manageSchoolAdminSchema = z.object({
 
 export interface ManageSchoolAdminState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -54,6 +61,12 @@ function logRefusal(action: string, attributes: Record<string, string>): void {
   console.warn(`${action}.refused`, attributes);
 }
 
+type OwnerRefusalReply = {
+  success: false;
+  message: string;
+  signedOut?: true;
+};
+
 /** A signed-in non-owner admin is logged by id; anyone else as unauthenticated. */
 function ownerRefusalAttributes(error: unknown): Record<string, string> {
   if (error instanceof OwnerRequiredError) {
@@ -64,17 +77,30 @@ function ownerRefusalAttributes(error: unknown): Record<string, string> {
 
 /**
  * Returns the caller's user id when they are the platform owner; otherwise
- * logs the refusal and returns null so the action refuses before any input.
+ * logs the refusal and returns the reply the action gives back before any
+ * input is read.
  * @param action - The action name the refusal is logged under.
+ * @param ending - What signing in again is for, for the signed-out reply.
  */
-async function ownerUserIdOrNull(action: string): Promise<string | null> {
+async function checkOwner(
+  action: string,
+  ending: string,
+): Promise<
+  | { ownerUserId: string; reply?: undefined }
+  | { ownerUserId?: undefined; reply: OwnerRefusalReply }
+> {
   const authService = await getAuthService();
   try {
     const session = await authService.requireOwnerSession(await headers());
-    return session.userId;
+    return { ownerUserId: session.userId };
   } catch (error) {
     logRefusal(action, ownerRefusalAttributes(error));
-    return null;
+    return {
+      reply: signedOutReply(error, ending) ?? {
+        success: false,
+        message: "Unauthorized: owner access required",
+      },
+    };
   }
 }
 
@@ -87,10 +113,12 @@ export async function createSchoolAction(
   _prevState: CreateSchoolState | null,
   formData: FormData,
 ): Promise<CreateSchoolState> {
-  const ownerUserId = await ownerUserIdOrNull("action.createSchoolAction");
-  if (!ownerUserId) {
-    return { success: false, message: "Unauthorized: owner access required" };
-  }
+  const owner = await checkOwner(
+    "action.createSchoolAction",
+    "create the school",
+  );
+  if (owner.reply) return owner.reply;
+  const { ownerUserId } = owner;
 
   const parsed = createSchoolSchema.safeParse({
     name: formData.get("name"),
@@ -114,7 +142,7 @@ export async function createSchoolAction(
       },
       async () => {
         const schoolService = await getSchoolService();
-        await schoolService.createSchool({
+        const school = await schoolService.createSchool({
           name: parsed.data.name,
           slug: parsed.data.slug,
           createdBy: ownerUserId,
@@ -123,7 +151,11 @@ export async function createSchoolAction(
         // The school list also renders beside every open school; a page
         // pattern is matched by its file path, route group included.
         revalidatePath("/admin/(dashboard)/schools/[schoolId]", "page");
-        return { success: true, message: "School created." };
+        return {
+          success: true,
+          message: "School created.",
+          schoolId: school.id,
+        };
       },
     );
   } catch (error) {
@@ -148,10 +180,12 @@ export async function addSchoolAdminAction(
   _prevState: ManageSchoolAdminState | null,
   formData: FormData,
 ): Promise<ManageSchoolAdminState> {
-  const ownerUserId = await ownerUserIdOrNull("action.addSchoolAdminAction");
-  if (!ownerUserId) {
-    return { success: false, message: "Unauthorized: owner access required" };
-  }
+  const owner = await checkOwner(
+    "action.addSchoolAdminAction",
+    "add the teacher",
+  );
+  if (owner.reply) return owner.reply;
+  const { ownerUserId } = owner;
 
   const parsed = manageSchoolAdminSchema.safeParse({
     schoolId: formData.get("schoolId"),
@@ -224,10 +258,12 @@ export async function removeSchoolAdminAction(
   _prevState: ManageSchoolAdminState | null,
   formData: FormData,
 ): Promise<ManageSchoolAdminState> {
-  const ownerUserId = await ownerUserIdOrNull("action.removeSchoolAdminAction");
-  if (!ownerUserId) {
-    return { success: false, message: "Unauthorized: owner access required" };
-  }
+  const owner = await checkOwner(
+    "action.removeSchoolAdminAction",
+    "remove the teacher",
+  );
+  if (owner.reply) return owner.reply;
+  const { ownerUserId } = owner;
 
   const parsed = manageSchoolAdminSchema.safeParse({
     schoolId: formData.get("schoolId"),

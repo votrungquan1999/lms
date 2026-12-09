@@ -82,6 +82,17 @@ interface AnswerImagePickerContextValue extends AnswerImagePickerState {
 const AnswerImagePickerContext =
   createContext<AnswerImagePickerContextValue | null>(null);
 
+/** A failed photo upload; `signedOut` is true when the login ended. */
+export class AnswerPhotoUploadError extends Error {
+  constructor(
+    message: string,
+    readonly signedOut: boolean,
+  ) {
+    super(message);
+    this.name = "AnswerPhotoUploadError";
+  }
+}
+
 /**
  * Provider holding the answer-image picker state and upload flow for a student
  * answering an image-answer question.
@@ -130,7 +141,10 @@ export function AnswerImagePickerProvider({
       })),
     );
     if (!slotResult.success || !slotResult.slots) {
-      throw new Error(slotResult.message);
+      throw new AnswerPhotoUploadError(
+        slotResult.message,
+        slotResult.signedOut === true,
+      );
     }
 
     const { slots } = slotResult;

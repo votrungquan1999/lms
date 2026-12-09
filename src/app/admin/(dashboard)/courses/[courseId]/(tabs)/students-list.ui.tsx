@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useActionState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -99,11 +100,19 @@ function StudentRow({
           </AlertDialogContent>
         </AlertDialog>
       </div>
-      {state && !state.success && (
-        <p role="alert" className="text-sm text-destructive">
-          {state.message}
-        </p>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            message={state.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <p role="alert" className="text-sm text-destructive">
+            {state.message}
+          </p>
+        ))}
     </li>
   );
 }

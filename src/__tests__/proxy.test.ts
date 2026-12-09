@@ -173,3 +173,40 @@ describe("Feature: student pages are protected at the proxy", () => {
     },
   );
 });
+
+/**
+ * Feature: a save made after the login ended reaches the server action, which
+ * answers on the same screen, instead of the whole page being redirected
+ */
+describe("Feature: server action requests pass the sign-in redirect", () => {
+  it.each([
+    "/student/courses/c1/tests/t1",
+    "/student/profile",
+    "/admin/courses",
+  ])(
+    "lets a %s request carrying Next-Action through without a session",
+    async (path) => {
+      // When a server action is posted to a protected page with no session
+      const response = await proxy(
+        new NextRequest(`http://localhost:3000${path}`, {
+          method: "POST",
+          headers: { "next-action": "abc123" },
+        }),
+      );
+
+      // Then it reaches the action, which answers the missing session itself
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    },
+  );
+
+  it("sends a plain POST without Next-Action to the sign-in", async () => {
+    const response = await proxy(
+      new NextRequest("http://localhost:3000/student/profile", {
+        method: "POST",
+      }),
+    );
+
+    expect(response.status).toBe(307);
+  });
+});

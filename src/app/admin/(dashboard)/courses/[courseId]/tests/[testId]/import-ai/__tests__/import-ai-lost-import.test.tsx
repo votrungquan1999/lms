@@ -113,6 +113,38 @@ describe("Feature: AI document import — an Add import whose call never answere
     ).toBeEnabled();
   });
 
+  it("keeps the way to unlock Add when a later Replace fails because the login ended", async () => {
+    const user = userEvent.setup();
+    await loseAddImport(user);
+    vi.mocked(importAiQuestionsAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to import.",
+    });
+
+    await user.click(screen.getByRole("radio", { name: /replace/i }));
+    await user.click(screen.getByRole("button", { name: "Replace questions" }));
+    await user.type(
+      await screen.findByLabelText(/type.*override.*to confirm/i),
+      "override",
+    );
+    await user.click(screen.getByRole("button", { name: "Yes, replace" }));
+
+    await screen.findByRole("link", { name: "Sign in" });
+    expect(
+      screen.getByRole("link", { name: "Open the test page" }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: "I checked the test page — nothing was added",
+      }),
+    );
+    await user.click(screen.getByRole("radio", { name: /add/i }));
+    expect(
+      screen.getByRole("button", { name: "Import questions" }),
+    ).toBeEnabled();
+  });
+
   it("keeps Add locked through edits, Undo and Redo", async () => {
     const user = userEvent.setup();
     await loseAddImport(user);

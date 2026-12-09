@@ -2,6 +2,7 @@ import type { Db } from "mongodb";
 import type { PoolQuestionDocument } from "src/lib/pool-question-service";
 import type { QuestionPoolDocument } from "src/lib/question-pool-service";
 import { MediaContentType } from "src/lib/question-service";
+import { SignedOutError } from "src/lib/signed-out";
 import {
   getFakeS3,
   getTestServices,
@@ -601,4 +602,29 @@ describe("deletePoolQuestionAction (Step 30)", () => {
       await getTestServices().poolQuestionService.listPoolQuestions("pool-1"),
     ).toHaveLength(1);
   });
+});
+
+describe("Feature: acting after the login ended", () => {
+  it.each([
+    ["addPoolQuestionAction", addPoolQuestionAction, "add the question"],
+    ["updatePoolQuestionAction", updatePoolQuestionAction, "save the question"],
+    [
+      "deletePoolQuestionAction",
+      deletePoolQuestionAction,
+      "delete the question",
+    ],
+  ] as const)(
+    "%s answers with the signed-out reply",
+    async (_name, action, ending) => {
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const result = await action(null, new FormData());
+
+      expect(result).toEqual({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
 });

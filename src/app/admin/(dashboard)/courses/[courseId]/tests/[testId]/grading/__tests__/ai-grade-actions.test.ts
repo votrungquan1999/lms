@@ -53,6 +53,7 @@ vi.mock("src/lib/services-singleton", () => ({
 
 import { AiGradeJobTrigger } from "src/lib/ai-grade-job-service";
 import { StartRoundOutcomeKind } from "src/lib/ai-grade-types";
+import { SignedOutError } from "src/lib/signed-out";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import {
   applyAiSuggestionAction,
@@ -662,6 +663,61 @@ describe("Feature: applying an AI suggestion records whether the teacher accepte
       "lms.ai.score_gap": -15,
       "lms.ai.feedback_changed": false,
       "lms.ai.solution_changed": false,
+    });
+  });
+});
+
+describe("Feature: AI grading actions after the login ended", () => {
+  const cases = [
+    [
+      "autoGradeSubmissionAction",
+      autoGradeSubmissionAction,
+      "grade this submission with AI",
+    ],
+    [
+      "regenerateSubmissionAction",
+      regenerateSubmissionAction,
+      "grade this submission with AI again",
+    ],
+    [
+      "regenerateQuestionAction",
+      regenerateQuestionAction,
+      "grade this question with AI again",
+    ],
+    [
+      "applyAiSuggestionAction",
+      applyAiSuggestionAction,
+      "use the AI suggestion",
+    ],
+  ] as const;
+
+  it.each(cases)(
+    "%s answers with the signed-out reply before any grading starts",
+    async (_name, action, ending) => {
+      startRound.mockClear();
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const result = await action(null, new FormData());
+
+      expect(result).toEqual({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+      expect(startRound).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps the plain refusal when the person is signed in but not a teacher", async () => {
+    requireAdminSession.mockRejectedValueOnce(
+      new Error("Unauthorized: admin access required"),
+    );
+
+    const result = await autoGradeSubmissionAction(null, new FormData());
+
+    expect(result).toEqual({
+      success: false,
+      message: "Unauthorized: admin access required",
     });
   });
 });

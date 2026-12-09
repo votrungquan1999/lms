@@ -9,6 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useUnsavedAnswersGuard } from "src/app/student/(dashboard)/unsaved-answers-guard.state";
 import { z } from "zod";
 
 const NO_FLAGS: ReadonlySet<string> = new Set();
@@ -168,6 +169,13 @@ export function TestTakingProvider({
     [],
   );
   const liveQuestionIds = new Set(questionIds);
+  // The layout's name menu asks before Sign out when any live question is unsaved.
+  const { setHasUnsaved } = useUnsavedAnswersGuard();
+  const hasUnsaved = [...unsavedIds].some((id) => liveQuestionIds.has(id));
+  useEffect(() => {
+    setHasUnsaved(hasUnsaved);
+    return () => setHasUnsaved(false);
+  }, [setHasUnsaved, hasUnsaved]);
   return (
     <TestTakingContext.Provider
       value={{

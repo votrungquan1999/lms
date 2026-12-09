@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { STUDENT_ACCOUNT_CANNOT_BE_ADMIN } from "src/lib/account-kind-refusals";
 import { OwnerRequiredError } from "src/lib/auth-service";
 import { SchoolService } from "src/lib/school-service";
+import { SignedOutError } from "src/lib/signed-out";
 import {
   getTestServices,
   servicesSingletonMockFactory,
@@ -342,6 +343,28 @@ describe("Feature: a refused role change records which admin tried", () => {
       expect(warn).toHaveBeenCalledWith(`action.${name}.refused`, {
         "lms.reason": "not-owner",
         "lms.owner.id": "non-owner-admin-1",
+      });
+    },
+  );
+});
+
+describe("Feature: acting after the login ended", () => {
+  it.each([
+    ["grantAdminAction", grantAdminAction, "make them a teacher"],
+    ["revokeAdminAction", revokeAdminAction, "remove their teacher access"],
+  ] as const)(
+    "%s answers with the signed-out reply",
+    async (_name, action, ending) => {
+      mockRequireOwnerSession.mockRejectedValueOnce(
+        new SignedOutError("admin"),
+      );
+
+      const result = await action(null, new FormData());
+
+      expect(result).toEqual({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
       });
     },
   );

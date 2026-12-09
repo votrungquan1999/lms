@@ -25,6 +25,7 @@ import {
   MAX_MEDIA_PER_QUESTION,
 } from "src/lib/question-media-merge";
 import type { SubmittedMedia } from "../question-media.schema";
+import { QuestionPictureUploadError } from "../question-media-picker.state";
 import {
   type ImportMode,
   importAiQuestionsAction,
@@ -123,10 +124,12 @@ interface ImportAiState {
   /** Changes taken back by Undo, most recently undone last. */
   redo: Change[];
   /** Per draft id: the failure of its last retry. */
-  retryErrors: Record<string, string>;
+  retryErrors: Record<string, { message: string; signedOut: boolean }>;
   /** Per draft id: the rejection of the last import attempt. */
   importErrors: Record<string, { message: string; reason: string }>;
   error: string | null;
+  /** The login ended, so `error` offers a Sign in link. */
+  errorSignedOut: boolean;
   phase: ImportPhase;
   /** The file being read, since the file input is cleared on every pick. */
   readingFileName: string | null;
@@ -136,6 +139,8 @@ interface ImportAiState {
   readQuestionCount: number | null;
   /** An import rejection with no specific offending question to attach to (e.g. an auth failure). */
   importFailureMessage: string | null;
+  /** The login ended, so `importFailureMessage` offers a Sign in link. */
+  importFailureSignedOut: boolean;
   /** APPEND (default) or REPLACE — chosen before Import runs. */
   mode: ImportMode;
   /** Questions whose "Retry with AI" is still running; Import waits for them. */
@@ -148,7 +153,7 @@ interface ImportAiState {
 
 type ImportAiAction =
   | { type: "READ_START"; fileName: string }
-  | { type: "ERROR"; message: string }
+  | { type: "ERROR"; message: string; signedOut?: boolean }
   | {
       type: "PARSED_READY";
       readId: string;
@@ -167,6 +172,7 @@ type ImportAiAction =
       message: string;
       /** The message without any question prefix, for views that label it themselves. */
       reason: string;
+      signedOut?: boolean;
       questionId: string | null;
       /** The call never answered, so the server may have written the questions. */
       outcomeUnknown?: boolean;
@@ -175,7 +181,7 @@ type ImportAiAction =
   | { type: "SET_MODE"; mode: ImportMode }
   | { type: "RETRY_START"; id: string }
   | { type: "RETRY_END"; id: string }
-  | { type: "RETRY_FAILED"; id: string; message: string }
+  | { type: "RETRY_FAILED"; id: string; message: string; signedOut?: boolean }
   | { type: "EDIT_OPENED"; id: string }
   | { type: "EDIT_CLOSED"; id: string };
 
@@ -189,11 +195,13 @@ const initialState: ImportAiState = {
   retryErrors: {},
   importErrors: {},
   error: null,
+  errorSignedOut: false,
   phase: "idle",
   readingFileName: null,
   lastReadFileName: null,
   readQuestionCount: null,
   importFailureMessage: null,
+  importFailureSignedOut: false,
   mode: "append",
   retryingIds: [],
   openEditIds: [],
@@ -253,14 +261,21 @@ function importAiReducer(
         phase: "reading",
         readingFileName: action.fileName,
         error: null,
+        errorSignedOut: false,
       };
     case "ERROR":
-      return { ...state, phase: "idle", error: action.message };
+      return {
+        ...state,
+        phase: "idle",
+        error: action.message,
+        errorSignedOut: action.signedOut === true,
+      };
     case "PARSED_READY":
       return {
         ...state,
         // The old list's page-level import error does not describe the new list.
         importFailureMessage: null,
+        importFailureSignedOut: false,
         phase: "idle",
         lastReadFileName: state.readingFileName,
         readQuestionCount: action.questions.length,
@@ -345,6 +360,7 @@ function importAiReducer(
         ...state,
         phase: "importing",
         importFailureMessage: null,
+        importFailureSignedOut: false,
         importErrors: {},
       };
     case "IMPORT_FAILED":
@@ -352,6 +368,7 @@ function importAiReducer(
         ...state,
         phase: "idle",
         importFailureMessage: action.questionId ? null : action.message,
+        importFailureSignedOut: !action.questionId && action.signedOut === true,
         // Replace deletes before it writes, so only a lost Add can leave duplicates behind.
         importOutcomeUnknown:
           state.importOutcomeUnknown ||
@@ -371,6 +388,7 @@ function importAiReducer(
         ...state,
         importOutcomeUnknown: false,
         importFailureMessage: null,
+        importFailureSignedOut: false,
       };
     case "SET_MODE":
       return { ...state, mode: action.mode };
@@ -391,7 +409,13 @@ function importAiReducer(
       return {
         ...state,
         retryingIds: state.retryingIds.filter((id) => id !== action.id),
-        retryErrors: { ...state.retryErrors, [action.id]: action.message },
+        retryErrors: {
+          ...state.retryErrors,
+          [action.id]: {
+            message: action.message,
+            signedOut: action.signedOut === true,
+          },
+        },
       };
     case "EDIT_OPENED":
       return {
@@ -525,7 +549,8 @@ export function ImportAiProvider({
     () =>
       replay(state.base, state.changes).map((draft) => ({
         ...draft,
-        retryError: state.retryErrors[draft.id] ?? null,
+        retryError: state.retryErrors[draft.id]?.message ?? null,
+        retrySignedOut: state.retryErrors[draft.id]?.signedOut ?? false,
         importError: state.importErrors[draft.id]?.message ?? null,
         importReason: state.importErrors[draft.id]?.reason ?? null,
       })),
@@ -642,7 +667,11 @@ export function ImportAiProvider({
       clearTimeout(giveUp);
     }
     if (!result.success || !result.questions) {
-      settle({ type: "ERROR", message: result.message });
+      settle({
+        type: "ERROR",
+        message: result.message,
+        signedOut: result.signedOut === true,
+      });
       return;
     }
 
@@ -712,7 +741,12 @@ export function ImportAiProvider({
     if (runningRetries.current.get(id) !== retry) return;
     runningRetries.current.delete(id);
     if (!result.success || !result.question) {
-      dispatch({ type: "RETRY_FAILED", id, message: result.message });
+      dispatch({
+        type: "RETRY_FAILED",
+        id,
+        message: result.message,
+        signedOut: result.signedOut === true,
+      });
       return;
     }
     dispatch({ type: "RETRY_END", id });
@@ -828,6 +862,17 @@ export function ImportAiProvider({
     // A failed upload lands on the earliest failing question, and nothing is imported.
     if (failure) {
       const { error } = failure;
+      // A lost login is not about one question, so it takes the page-level signed-out message.
+      if (error instanceof QuestionPictureUploadError && error.signedOut) {
+        dispatch({
+          type: "IMPORT_FAILED",
+          message: error.message,
+          reason: error.message,
+          signedOut: true,
+          questionId: null,
+        });
+        return false;
+      }
       const detail = error instanceof Error ? error.message : "unknown error";
       dispatch({
         type: "IMPORT_FAILED",
@@ -891,6 +936,7 @@ export function ImportAiProvider({
         type: "IMPORT_FAILED",
         message: result.message,
         reason: result.invalidQuestionReason ?? result.message,
+        signedOut: result.signedOut === true,
         questionId: offender?.id ?? null,
       });
       return false;

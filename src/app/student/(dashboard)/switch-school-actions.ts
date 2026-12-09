@@ -8,6 +8,7 @@ import {
 } from "src/lib/active-school-cookie";
 import { getAuthService } from "src/lib/auth-singleton";
 import { getSchoolDirectory } from "src/lib/services-singleton";
+import { SignedOutError } from "src/lib/signed-out";
 
 /**
  * Server action: switches the signed-in student's active school. Always
@@ -20,7 +21,14 @@ import { getSchoolDirectory } from "src/lib/services-singleton";
 export async function switchSchoolAction(formData: FormData): Promise<void> {
   const requestHeaders = await headers();
   const authService = await getAuthService();
-  const session = await authService.requireStudentSession(requestHeaders);
+  let session: Awaited<ReturnType<typeof authService.requireStudentSession>>;
+  try {
+    session = await authService.requireStudentSession(requestHeaders);
+  } catch (error) {
+    // The menu has no place for a message, so a lost login goes to sign-in.
+    if (error instanceof SignedOutError) redirect("/student/login");
+    throw error;
+  }
 
   const schoolId = String(formData.get("schoolId") ?? "");
   const schoolDirectory = await getSchoolDirectory();

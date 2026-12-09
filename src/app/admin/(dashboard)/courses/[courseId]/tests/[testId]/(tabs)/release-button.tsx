@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,9 +20,10 @@ const TITLE = "Release the correct answers?";
 const DESCRIPTION =
   "This cannot be undone. Release the correct answers to every student in this course?";
 
-/** What the release action reports back; the button only reads these two fields. */
+/** What the release action reports back; the button only reads these fields. */
 interface ReleaseActionResult {
   success: boolean;
+  signedOut?: boolean;
   message: string;
 }
 
@@ -74,11 +76,20 @@ export function ReleaseButton({
           </form>
         </AlertDialogContent>
       </AlertDialog>
-      {state && !state.success && (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {state.message}
-        </p>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            className="text-sm font-medium"
+            message={state.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {state.message}
+          </p>
+        ))}
     </>
   );
 }

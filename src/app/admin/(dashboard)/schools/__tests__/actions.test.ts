@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { STUDENT_ACCOUNT_CANNOT_BE_ADMIN } from "src/lib/account-kind-refusals";
 import { OwnerRequiredError } from "src/lib/auth-service";
 import { ensureIndexes } from "src/lib/database";
+import { SignedOutError } from "src/lib/signed-out";
 import {
   getTestServices,
   servicesSingletonMockFactory,
@@ -72,6 +73,13 @@ describe("Feature: the platform owner creates a school", () => {
     expect(state.success).toBe(true);
     const schools = await createdSchools();
     expect(schools.map((s) => s.slug)).toEqual(["acme"]);
+  });
+
+  it("returns the id of the school it created", async () => {
+    const state = await createSchoolAction(null, schoolForm("Acme", "acme"));
+
+    const [created] = await createdSchools();
+    expect(state.schoolId).toBe(created.id);
   });
 
   it("refreshes the schools page and every open school page", async () => {
@@ -499,6 +507,29 @@ describe("Feature: a refused owner-only school change records which admin tried"
       expect(warn).toHaveBeenCalledWith(`action.${name}.refused`, {
         "lms.reason": "not-owner",
         "lms.owner.id": "non-owner-admin-1",
+      });
+    },
+  );
+});
+
+describe("Feature: acting after the login ended", () => {
+  it.each([
+    ["createSchoolAction", createSchoolAction, "create the school"],
+    ["addSchoolAdminAction", addSchoolAdminAction, "add the teacher"],
+    ["removeSchoolAdminAction", removeSchoolAdminAction, "remove the teacher"],
+  ] as const)(
+    "%s answers with the signed-out reply",
+    async (_name, action, ending) => {
+      mockRequireOwnerSession.mockRejectedValueOnce(
+        new SignedOutError("admin"),
+      );
+
+      const result = await action(null, new FormData());
+
+      expect(result).toEqual({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
       });
     },
   );

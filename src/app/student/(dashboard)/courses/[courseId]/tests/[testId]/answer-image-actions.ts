@@ -7,6 +7,7 @@ import { getAuthService } from "src/lib/auth-singleton";
 import { withSpan } from "src/lib/observability/with-span";
 import { getS3StorageService } from "src/lib/services-singleton";
 import type { StudentSession } from "src/lib/session";
+import { signedOutReply } from "src/lib/signed-out";
 import {
   ANSWER_IMAGE_EXTENSION_BY_CONTENT_TYPE,
   type RequestAnswerImageUploadSlotsInput,
@@ -33,8 +34,13 @@ export async function requestAnswerImageUploadSlotsAction(
   try {
     const session = await authService.requireStudentSession(requestHeaders);
     studentId = (session as StudentSession).studentId;
-  } catch {
-    return { success: false, message: "Unauthorized: student access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "save your answer") ?? {
+        success: false,
+        message: "Unauthorized: student access required",
+      }
+    );
   }
 
   const parsed = requestAnswerImageUploadSlotsSchema.safeParse(files);

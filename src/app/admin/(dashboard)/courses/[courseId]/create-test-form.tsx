@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Checkbox } from "src/components/ui/checkbox";
 import {
@@ -146,9 +147,17 @@ export function CreateTestDialog({
             Settings tab once it is created.
           </p>
 
+          {!dismissed && state?.signedOut && (
+            <SignedOutMessage
+              message={state.message}
+              signInHref="/admin/login"
+            />
+          )}
+
           {!dismissed &&
             state &&
             !state.success &&
+            !state.signedOut &&
             !state.fieldErrors?.title && (
               <div
                 className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"

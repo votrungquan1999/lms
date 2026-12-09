@@ -1,4 +1,5 @@
 import { AnswerImageContentType } from "src/lib/answer-photo-rules";
+import { SignedOutError } from "src/lib/signed-out";
 import {
   servicesSingletonMockFactory,
   setupTestDb,
@@ -53,6 +54,20 @@ describe("Feature: student uploads answer photos", () => {
       expect(result.slots?.[0].key).toContain("answers/student-7/");
       expect(result.slots?.[1].order).toBe(1);
       expect(result.slots?.[0].key).not.toBe(result.slots?.[1].key);
+    });
+  });
+});
+
+describe("Feature: requesting photo slots after the login ended", () => {
+  it("answers with the signed-out reply when no one is signed in", async () => {
+    requireStudentSession.mockRejectedValueOnce(new SignedOutError("student"));
+
+    const result = await requestAnswerImageUploadSlotsAction([]);
+
+    expect(result).toEqual({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to save your answer.",
     });
   });
 });

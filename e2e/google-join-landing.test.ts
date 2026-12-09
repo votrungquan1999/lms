@@ -10,6 +10,11 @@ import {
   expect,
   test,
 } from "@playwright/test";
+import { ADMIN_EMAIL } from "./admin-account";
+import { hydrated } from "./hydrated";
+
+// Same account and password e2e/auth.setup.ts signs up with.
+const ADMIN_PASSWORD = "e2e-admin-password-123";
 
 const BASE_URL = `http://localhost:${process.env.E2E_PORT ?? "3001"}`;
 
@@ -117,6 +122,50 @@ test.describe("Google sign-in on a course invite link", () => {
         `Account created. Your request to join "${courseTitle}" is now waiting for admin approval.`,
       ),
     ).toBeVisible({ timeout: 10000 });
+
+    await context.close();
+  });
+
+  test("a signed-in teacher returning from Google gets the teacher card, never the sign-up form, and can sign out back to the join link", async ({
+    browser,
+  }) => {
+    // Given a teacher signed in on their own session, so signing out leaves the shared admin session intact
+    const context = await browser.newContext({ storageState: undefined });
+    const page = await context.newPage();
+    const signIn = await page.request.post(
+      `${BASE_URL}/api/auth/sign-in/email`,
+      {
+        data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+      },
+    );
+    expect(signIn.ok()).toBeTruthy();
+
+    // When they land on the invite link the way Google sends them back
+    await page.goto(`${BASE_URL}${invitePath}?google=1`);
+
+    // Then they are told join links are for students, with no sign-up form
+    await expect(
+      page.getByText(
+        /You're signed in as a teacher \(.+\)\. Join links are for students\./,
+      ),
+    ).toBeVisible({ timeout: 10000 });
+    await expect(
+      page.getByRole("link", { name: "Go to grading" }),
+    ).toHaveAttribute("href", "/admin/grading");
+    await expect(page.getByLabel("Username")).toHaveCount(0);
+
+    // When they sign out
+    const signOut = page.getByRole("button", { name: "Sign out" });
+    await hydrated(signOut);
+    await signOut.click();
+
+    // Then the join link reloads for a signed-out visitor, showing the sign-up form
+    await expect(page).toHaveURL(`${BASE_URL}${invitePath}`);
+    await expect(
+      page.getByRole("button", { name: "Create account" }),
+    ).toBeVisible({
+      timeout: 10000,
+    });
 
     await context.close();
   });

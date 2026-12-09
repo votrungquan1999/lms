@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "src/app/logout-button";
 import { SignInCard, SignInShell } from "src/components/sign-in-card";
@@ -11,7 +12,11 @@ export const metadata = {
   description: "Sign in with your Google account to access the admin dashboard",
 };
 
-export default async function AdminLoginPage() {
+export default async function AdminLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
   const requestHeaders = await headers();
   const authService = await getAuthService();
   const entryState = await authService.resolveLoginEntryState(requestHeaders);
@@ -40,6 +45,8 @@ export default async function AdminLoginPage() {
     }
   }
 
+  const googleFailed = Boolean((await searchParams).error);
+
   return (
     <SignInShell kicker="LMS Admin">
       {isUnclassified ? (
@@ -54,7 +61,18 @@ export default async function AdminLoginPage() {
           title="Admin login"
           subtitle="Sign in with your Google account to manage students and courses."
         >
+          {googleFailed && (
+            <p className="mb-3 text-sm text-destructive" role="alert">
+              Google sign-in didn&apos;t finish. Please try again.
+            </p>
+          )}
           <GoogleSignInButton />
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Student?{" "}
+            <Link href="/student/login" className="underline">
+              Student sign in
+            </Link>
+          </p>
         </SignInCard>
       )}
     </SignInShell>

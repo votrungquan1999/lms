@@ -5,6 +5,7 @@ import {
   type MarkChoiceAnswersState,
   markChoiceAnswersAction,
 } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/mark-choice-answers-action";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 
 interface UnmarkedChoiceAnswerProps {
@@ -47,11 +48,20 @@ export function UnmarkedChoiceAnswer({
       <p className="text-xs text-muted-foreground">
         Marks every unmarked multiple-choice answer in this test
       </p>
-      {state && !state.success && (
-        <p role="alert" className="text-sm text-destructive wrap-anywhere">
-          {state.message}
-        </p>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            className="text-sm wrap-anywhere"
+            message={state.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <p role="alert" className="text-sm text-destructive wrap-anywhere">
+            {state.message}
+          </p>
+        ))}
     </form>
   );
 }

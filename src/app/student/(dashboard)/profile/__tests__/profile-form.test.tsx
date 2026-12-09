@@ -66,3 +66,28 @@ describe("Feature: the Your name form", () => {
     expect(field).toHaveValue("Mai Anh");
   });
 });
+
+describe("Feature: saving a name after the login ended", () => {
+  it("keeps the typed name and shows the message with a Sign in link that opens a new tab", async () => {
+    // Given a save that comes back signed out
+    saveDisplayNameAction.mockResolvedValueOnce({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to save your name.",
+    });
+    renderForm();
+    const field = screen.getByLabelText("Your name (what teachers see)");
+    await userEvent.clear(field);
+    await userEvent.type(field, "Mai Anh");
+
+    // When the student presses Save
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText(/You were signed out/);
+
+    // Then the name stays typed and Sign in opens the student sign-in in a new tab
+    expect(field).toHaveValue("Mai Anh");
+    const link = screen.getByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/student/login");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+});

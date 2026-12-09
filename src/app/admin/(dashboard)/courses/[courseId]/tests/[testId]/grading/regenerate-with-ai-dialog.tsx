@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Checkbox } from "src/components/ui/checkbox";
 import {
@@ -103,14 +104,22 @@ export function RegenerateWithAiDialog({
             {isPending ? "Regenerating…" : "Regenerate all"}
           </Button>
 
-          {state?.message && (
-            <p
-              className={`text-sm ${
-                state.success ? "text-green-600" : "text-destructive"
-              }`}
-            >
-              {state.message}
-            </p>
+          {state?.signedOut ? (
+            <SignedOutMessage
+              inline
+              message={state.message}
+              signInHref="/admin/login"
+            />
+          ) : (
+            state?.message && (
+              <p
+                className={`text-sm ${
+                  state.success ? "text-green-600" : "text-destructive"
+                }`}
+              >
+                {state.message}
+              </p>
+            )
           )}
         </form>
       </DialogContent>

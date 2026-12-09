@@ -370,3 +370,41 @@ describe("Feature: answer card buttons and the submitted-answer list", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("Feature: saving after the login ended", () => {
+  it("keeps the typed answer and shows the message with a Sign in link that opens a new tab", async () => {
+    // Given a save that comes back signed out
+    const user = userEvent.setup();
+    vi.mocked(submitAnswerAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to save your answer.",
+    });
+    render(
+      <AnswerForm
+        testId="test-1"
+        courseId="course-1"
+        schoolId="school-a"
+        questionId="q-1"
+        questionType="free_text"
+        existingAnswer=""
+      />,
+    );
+
+    // When the student types and submits
+    await user.type(
+      screen.getByPlaceholderText("Type your answer here..."),
+      "Paris",
+    );
+    await user.click(screen.getByRole("button", { name: "Submit answer" }));
+    await screen.findByText(/You were signed out/);
+
+    // Then the answer is still in the box and Sign in opens the student sign-in in a new tab
+    expect(screen.getByPlaceholderText("Type your answer here...")).toHaveValue(
+      "Paris",
+    );
+    const link = screen.getByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/student/login");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+});

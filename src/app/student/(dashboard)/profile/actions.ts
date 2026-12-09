@@ -4,11 +4,15 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { getAuthService } from "src/lib/auth-singleton";
 import { getStudentService } from "src/lib/services-singleton";
+import type { StudentSession } from "src/lib/session";
+import { signedOutReply } from "src/lib/signed-out";
 import { displayNameSchema } from "./profile.schema";
 
 export interface SaveDisplayNameResult {
   success: boolean;
   message: string;
+  /** True when the login ended. */
+  signedOut?: boolean;
   /** The name as stored (whitespace collapsed), present on success. */
   savedName?: string;
 }
@@ -24,7 +28,14 @@ export async function saveDisplayNameAction(
   formData: FormData,
 ): Promise<SaveDisplayNameResult> {
   const authService = await getAuthService();
-  const session = await authService.requireStudentSession(await headers());
+  let session: StudentSession;
+  try {
+    session = await authService.requireStudentSession(await headers());
+  } catch (error) {
+    const signedOut = signedOutReply(error, "save your name");
+    if (signedOut) return signedOut;
+    throw error;
+  }
 
   const parsed = displayNameSchema.safeParse(formData.get("displayName") ?? "");
   if (!parsed.success) {

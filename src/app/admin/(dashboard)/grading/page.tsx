@@ -10,10 +10,11 @@ import { getPageGuard } from "src/lib/services-singleton";
 import { GradedGroupProvider } from "./graded-group.state";
 import { courseHref, coursesHref, courseTestHref } from "./href";
 import { gradingHref } from "./page-body/href";
-import { ReleaseFromList } from "./page-body/release-from-list";
+import { ReleaseFromGradedGroup } from "./page-body/release-from-graded-group";
 import {
   GradedGroupPanel,
   GradedGroupToggle,
+  ReleasedNotice,
   ToGradeColumn,
   ToGradeCount,
   ToGradeCourseLink,
@@ -182,6 +183,7 @@ export default async function ToGradePage() {
                   : "Students can see every grade you have given."}
             </ToGradeNote>
           </ToGradeSectionHeader>
+          <ReleasedNotice />
           {testsToRelease === 0 && (
             <ToGradeNote>Nothing to release.</ToGradeNote>
           )}
@@ -220,7 +222,7 @@ export default async function ToGradePage() {
                         </ToGradeRowMeta>
                       </ToGradeRowDetails>
                       <ToGradeRowActions>
-                        <ReleaseFromList
+                        <ReleaseFromGradedGroup
                           testId={test.testId}
                           courseId={test.courseId}
                           testTitle={test.title}

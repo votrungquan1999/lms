@@ -2,6 +2,7 @@ import { type Db, ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
 import { createAuthService } from "src/lib/auth-service";
 import type { AppConfig } from "src/lib/config";
+import { SignedOutError } from "src/lib/signed-out";
 import {
   addTestSchool,
   getTestServices,
@@ -772,4 +773,24 @@ describe("Feature: bulk import flags case variants within the same file", () => 
       1,
     );
   });
+});
+
+describe("Feature: acting after the login ended", () => {
+  it.each([
+    ["addExistingStudentAction", addExistingStudentAction, "add the student"],
+    ["createStudentAction", createStudentAction, "create the student account"],
+  ] as const)(
+    "%s answers with the signed-out reply",
+    async (_name, action, ending) => {
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const result = await action(null, new FormData());
+
+      expect(result).toEqual({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
 });

@@ -33,7 +33,7 @@ export function GoogleSignInButton() {
       googleUrl.searchParams.set("prompt", "select_account");
       window.location.assign(googleUrl.toString());
     } catch {
-      setError("Failed to start sign-in. Please try again.");
+      setError("Google sign-in didn't start. Try again.");
       setIsLoading(false);
     }
   }

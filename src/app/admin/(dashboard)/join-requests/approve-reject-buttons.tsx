@@ -1,8 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
-import { approveJoinRequestAction, rejectJoinRequestAction } from "./actions";
+import {
+  approveJoinRequestAction,
+  type JoinRequestActionState,
+  rejectJoinRequestAction,
+} from "./actions";
+import { useOnApproved } from "./approved-notice.state";
 
 /**
  * Approve/reject actions for one request. The caller decides when to show
@@ -22,8 +28,14 @@ export function ApproveRejectButtons({
   // Each button is named after its student, with the @username so namesakes
   // differ; the aria-label keeps that name while the visible text is pending.
   const who = `${studentName} (@${studentUsername})`;
+  const onApproved = useOnApproved();
   const [approveState, approveAction, isApproving] = useActionState(
-    approveJoinRequestAction,
+    async (prevState: JoinRequestActionState | null, formData: FormData) => {
+      const result = await approveJoinRequestAction(prevState, formData);
+      // Reported from here, not an effect: the refresh can remove this row before an effect runs.
+      if (result.success) onApproved(studentName);
+      return result;
+    },
     null,
   );
   const [rejectState, rejectAction, isRejecting] = useActionState(
@@ -60,16 +72,34 @@ export function ApproveRejectButtons({
           </Button>
         </form>
       </div>
-      {approveState && !approveState.success && (
-        <p role="alert" className="text-xs text-destructive">
-          {approveState.message}
-        </p>
-      )}
-      {rejectState && !rejectState.success && (
-        <p role="alert" className="text-xs text-destructive">
-          {rejectState.message}
-        </p>
-      )}
+      {approveState &&
+        !approveState.success &&
+        (approveState.signedOut ? (
+          <SignedOutMessage
+            inline
+            className="text-xs"
+            message={approveState.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <p role="alert" className="text-xs text-destructive">
+            {approveState.message}
+          </p>
+        ))}
+      {rejectState &&
+        !rejectState.success &&
+        (rejectState.signedOut ? (
+          <SignedOutMessage
+            inline
+            className="text-xs"
+            message={rejectState.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <p role="alert" className="text-xs text-destructive">
+            {rejectState.message}
+          </p>
+        ))}
     </div>
   );
 }

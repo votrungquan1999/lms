@@ -12,6 +12,8 @@ export interface ImportQuestionDraft extends ParsedQuestion {
   id: string;
   edited: boolean;
   retryError: string | null;
+  /** The failed retry was a signed-out reply, so its line offers a Sign in link. */
+  retrySignedOut?: boolean;
   importError: string | null;
   /** `importError` without its question prefix; Student view leads it with its own label. */
   importReason: string | null;

@@ -28,6 +28,8 @@ export interface BulkImportState {
   reportSummary: { created: number; skipped: number; failed: number } | null;
   formatError: string | null;
   actionError: string | null;
+  /** True when the login ended; the dialog shows a Sign in link. */
+  actionSignedOut: boolean;
   isBusy: boolean;
 }
 
@@ -36,7 +38,7 @@ export type BulkImportAction =
   | { type: "RESET" }
   | { type: "BUSY" }
   | { type: "FORMAT_ERROR"; message: string }
-  | { type: "ACTION_ERROR"; message: string }
+  | { type: "ACTION_ERROR"; message: string; signedOut?: boolean }
   | {
       type: "PREVIEW_READY";
       parsedRows: ImportRowInput[];

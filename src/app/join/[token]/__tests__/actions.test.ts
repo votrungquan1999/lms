@@ -7,6 +7,7 @@ import {
 } from "src/lib/course-join-request-service";
 import { ensureIndexes } from "src/lib/database";
 import { StudentSession } from "src/lib/session";
+import { SignedOutError } from "src/lib/signed-out";
 import type { StudentDocument } from "src/lib/student-service";
 import {
   addTestSchool,
@@ -995,7 +996,9 @@ describe("Feature: only a signed-in student can request to join a course", () =>
 
     // Then they are refused by the auth guard, never reaching the course lookup
     expect(result.success).toBe(false);
-    expect(result.message).toBe("Unauthorized: student access required");
+    expect(result.message).toBe(
+      "You were signed out. Sign in again to send your request.",
+    );
 
     // And no join request row was written for this course
     expect(
@@ -1193,5 +1196,24 @@ describe("Feature: a student who already has a pending request is told so, and n
       .toArray();
     expect(allRequestsForStudent).toHaveLength(1);
     expect(allRequestsForStudent[0].id).toBe(firstRequest.id);
+  });
+});
+
+describe("Feature: asking to join after the login ended", () => {
+  it("answers with the signed-out reply when no one is signed in", async () => {
+    vi.spyOn(
+      authHolder.authService as AuthService,
+      "requireStudentSession",
+    ).mockRejectedValueOnce(new SignedOutError("student"));
+    const formData = new FormData();
+    formData.set("token", "any-token");
+
+    const result = await requestToJoinAction(null, formData);
+
+    expect(result).toEqual({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to send your request.",
+    });
   });
 });

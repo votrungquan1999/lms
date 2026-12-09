@@ -12,6 +12,7 @@ import {
   isStudentSession,
   type Session,
 } from "src/lib/session";
+import { SignedOutError } from "src/lib/signed-out";
 import { StudentService } from "src/lib/student-service";
 import { realAuthServiceDeps } from "src/tests/auth-service-deps";
 import { signedInHeaders, testConfig } from "src/tests/auth-test-helpers";
@@ -849,6 +850,83 @@ describe("Feature: a student in several schools signs in to the school they chos
       const session = await authService.getSession(headers);
 
       expect(session).toBeNull();
+    },
+  );
+});
+
+describe("Feature: the require-session checks tell a lost login from a wrong role", () => {
+  async function caught(promise: Promise<unknown>): Promise<unknown> {
+    return promise.then(
+      () => null,
+      (error: unknown) => error,
+    );
+  }
+
+  dbIt(
+    "throw SignedOutError when there is no session at all",
+    async ({ db }) => {
+      const authService = realAuthService(db, ["owner@example.com"]);
+      const noCookie = new Headers();
+
+      expect(
+        await caught(authService.requireAdminSession(noCookie)),
+      ).toBeInstanceOf(SignedOutError);
+      expect(
+        await caught(authService.requireOwnerSession(noCookie)),
+      ).toBeInstanceOf(SignedOutError);
+      expect(
+        await caught(authService.requireStudentSession(noCookie)),
+      ).toBeInstanceOf(SignedOutError);
+    },
+  );
+
+  dbIt(
+    "throw a plain Error, not SignedOutError, for a signed-in user of the wrong role",
+    async ({ db }) => {
+      const authService = realAuthService(db, ["owner@example.com"]);
+      const school = await new SchoolService(db).createSchool({
+        name: "Acme School",
+        slug: "acme",
+        createdBy: "owner-1",
+      });
+      await authService.registerStudent({
+        name: "Pat",
+        username: "pat",
+        password: "password-123",
+        createdBy: "admin-test",
+        schoolId: school.id,
+      });
+      await authService.auth.api.signUpEmail({
+        body: {
+          email: "owner@example.com",
+          password: "password-123",
+          name: "Owner",
+        },
+      });
+      await db
+        .collection("user")
+        .updateOne({ email: "owner@example.com" }, { $set: { role: "admin" } });
+      const studentHeaders = await signedInHeaders(
+        authService,
+        "pat@lms.internal",
+        "password-123",
+      );
+      const adminHeaders = await signedInHeaders(
+        authService,
+        "owner@example.com",
+        "password-123",
+      );
+
+      const refusals = [
+        await caught(authService.requireAdminSession(studentHeaders)),
+        await caught(authService.requireOwnerSession(studentHeaders)),
+        await caught(authService.requireStudentSession(adminHeaders)),
+      ];
+
+      for (const refusal of refusals) {
+        expect(refusal).toBeInstanceOf(Error);
+        expect(refusal).not.toBeInstanceOf(SignedOutError);
+      }
     },
   );
 });

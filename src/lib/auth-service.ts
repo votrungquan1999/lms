@@ -13,6 +13,7 @@ import {
   type Session,
   StudentSession,
 } from "./session";
+import { SignedOutError } from "./signed-out";
 import { DuplicateUsernameError, type StudentService } from "./student-service";
 
 /**
@@ -455,7 +456,10 @@ export class AuthService {
    */
   async requireAdminSession(headers: Headers): Promise<SchoolAdminSession> {
     const session = await this.getSession(headers);
-    if (!session || session.role !== Role.Admin) {
+    if (!session) {
+      throw new SignedOutError("admin");
+    }
+    if (session.role !== Role.Admin) {
       throw new Error("Unauthorized: admin access required");
     }
     const adminSession = session as AdminSession;
@@ -474,7 +478,10 @@ export class AuthService {
    */
   async requireOwnerSession(headers: Headers): Promise<AdminSession> {
     const session = await this.getSession(headers);
-    if (!session || session.role !== Role.Admin) {
+    if (!session) {
+      throw new SignedOutError("admin");
+    }
+    if (session.role !== Role.Admin) {
       throw new Error("Unauthorized: admin access required");
     }
     const adminSession = session as AdminSession;
@@ -491,7 +498,10 @@ export class AuthService {
    */
   async requireStudentSession(headers: Headers): Promise<StudentSession> {
     const session = await this.getSession(headers);
-    if (!session || session.role !== Role.Student) {
+    if (!session) {
+      throw new SignedOutError("student");
+    }
+    if (session.role !== Role.Student) {
       throw new Error("Unauthorized: student access required");
     }
     return session as StudentSession;

@@ -12,13 +12,15 @@ import {
   getSchoolDirectory,
   getStudentService,
 } from "src/lib/services-singleton";
-import { isStudentSession } from "src/lib/session";
+import { isAdminSession, isStudentSession } from "src/lib/session";
 import { GoogleJoinButton } from "./google-join-button";
 import { GoogleUsernameForm } from "./google-username-form";
 import {
   HeaderSignInLink,
   InvalidInviteCard,
   JoinStateCard,
+  StudentHeaderLinks,
+  TeacherJoinCard,
   ValidInviteCard,
 } from "./join-page.ui";
 import { RequestToJoinForm } from "./request-to-join-form";
@@ -70,7 +72,7 @@ export default async function JoinPage({
     // The session carries no display name, so read it from the student record.
     const student = await schoolDirectory.findByUsername(session.username);
     return (
-      <SignInShell>
+      <SignInShell headerRight={<StudentHeaderLinks token={token} />}>
         <RequestToJoinForm
           token={token}
           courseTitle={course.title}
@@ -81,13 +83,23 @@ export default async function JoinPage({
     );
   }
 
+  // Runs before the Google provisioning below so a teacher returning from
+  // Google never gets a student sign-up form.
+  if (session && isAdminSession(session)) {
+    return (
+      <SignInShell>
+        <TeacherJoinCard email={session.email} token={token} />
+      </SignInShell>
+    );
+  }
+
   // M1: opening this link alone must never write anything — reachable with
   // no click at all (tab restore, back/forward, a URL handler, a future
   // prefetching <Link>). The ?google=1 marker GoogleJoinButton sets is the
   // caller's actual gesture; this is a consent signal, not a security
   // boundary — resolveUnclassifiedIdentity's own admin/student exclusion is
   // what keeps an already-classified caller safe either way.
-  const { google } = await searchParams;
+  const { google, error } = await searchParams;
   const isGoogleCallback = google === "1";
 
   let googleOutcome: GoogleProvisionOutcome | null = null;
@@ -160,6 +172,11 @@ export default async function JoinPage({
         <div className="space-y-4">
           <SelfSignupForm token={token} />
           <OrDivider />
+          {Boolean(error) && (
+            <p className="text-sm text-destructive" role="alert">
+              Google sign-in didn&apos;t finish. Please try again.
+            </p>
+          )}
           <GoogleJoinButton token={token} />
           <p className="text-center text-sm text-muted-foreground">
             Already have an account?{" "}

@@ -2,6 +2,7 @@ import type { Db } from "mongodb";
 import { ACTIVE_SCHOOL_COOKIE_NAME } from "src/lib/active-school-cookie";
 import { createAuthService } from "src/lib/auth-service";
 import { isAdminSession } from "src/lib/session";
+import { SignedOutError } from "src/lib/signed-out";
 import { signedInHeaders, testConfig } from "src/tests/auth-test-helpers";
 import {
   getTestServices,
@@ -175,5 +176,18 @@ describe("Feature: a teacher switches their active school", () => {
       id: beta.id,
       name: beta.name,
     });
+  });
+});
+
+describe("Feature: switching school after the login ended", () => {
+  it("sends the person to the teacher sign-in page", async () => {
+    requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+    await expect(switchSchoolAction(switchForm("any-school"))).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+
+    expect(mockRedirect).toHaveBeenCalledWith("/admin/login");
+    expect(mockCookieSet).not.toHaveBeenCalled();
   });
 });

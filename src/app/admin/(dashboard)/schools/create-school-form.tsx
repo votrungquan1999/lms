@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState } from "react";
 import { Button } from "src/components/ui/button";
 import {
@@ -11,17 +12,26 @@ import {
 } from "src/components/ui/card";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
-import { createSchoolAction } from "./actions";
+import { submitWithoutReset } from "src/lib/submit-without-reset";
+import { type CreateSchoolState, createSchoolAction } from "./actions";
 
 /**
  * The owner's form to create a school: a name and a short unique slug.
  * The slug is typed by the owner, never derived from the name.
  */
 export function CreateSchoolForm() {
-  const [state, formAction, isPending] = useActionState(
-    createSchoolAction,
-    null,
-  );
+  const router = useRouter();
+  const [state, formAction, isPending] = useActionState<
+    CreateSchoolState | null,
+    FormData
+  >(async (prevState, formData) => {
+    const result = await createSchoolAction(prevState, formData);
+    // The opened school is the confirmation that it exists.
+    if (result.success && result.schoolId) {
+      router.push(`/admin/schools/${result.schoolId}`);
+    }
+    return result;
+  }, null);
 
   return (
     <Card>
@@ -32,7 +42,11 @@ export function CreateSchoolForm() {
         <CardDescription>A new school starts with no admins.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={formAction} className="flex flex-col gap-3">
+        <form
+          action={formAction}
+          onSubmit={submitWithoutReset(formAction)}
+          className="flex flex-col gap-3"
+        >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="name">Name</Label>
             <Input id="name" name="name" required placeholder="School name" />

@@ -24,14 +24,6 @@ vi.mock("src/lib/auth-client", () => ({
  * As a student
  * I want a login form with username and password
  * So that I can sign in to access my courses
- *
- * Note on the minimum-password-length rule: it is enforced solely via the
- * HTML5 `minLength` attribute on the password input. jsdom does not enforce
- * constraint validation on form submission, so any behavioral test for that
- * rule in this environment is hopelessly contrived — the form actually
- * submits with a short password under jsdom. The previous attribute check
- * was a pure plumbing test and has been removed; coverage for this rule
- * belongs in an end-to-end test running in a real browser.
  */
 
 describe("Feature: Student Login Form", () => {
@@ -52,19 +44,44 @@ describe("Feature: Student Login Form", () => {
   });
 
   describe("Scenario: Student submits with empty fields", () => {
-    it("should not invoke the sign-in action when fields are empty", async () => {
+    it("shows the app's own message and never calls sign-in when fields are empty", async () => {
       // Setup
       const user = userEvent.setup();
       vi.mocked(authClient.signIn.email).mockClear();
       render(<StudentLoginForm />);
 
-      // Action — click Sign In without filling any field
+      // Action — click Sign in without filling any field
       await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-      // Assert — HTML5 validation blocks submission, so signIn is never
-      // called and no error banner is shown.
+      // Assert — the app's red line shows, sign-in is never called
+      expect(
+        screen.getByText("Enter your username and password"),
+      ).toBeVisible();
       expect(authClient.signIn.email).not.toHaveBeenCalled();
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("leaves blank-field checking to the app, not the browser's own bubbles", () => {
+      // Setup & Action
+      const { container } = render(<StudentLoginForm />);
+
+      // Assert — the browser's native checks would swallow the submit; a short
+      // password also reaches the server's own "Invalid username or password"
+      expect(container.querySelector("form")).toHaveAttribute("novalidate");
+      expect(screen.getByLabelText("Password")).not.toHaveAttribute(
+        "minlength",
+      );
+    });
+  });
+
+  describe("Scenario: Student looks for the teacher sign-in", () => {
+    it("links to the teacher sign-in page", () => {
+      // Setup & Action
+      render(<StudentLoginForm />);
+
+      // Assert
+      expect(
+        screen.getByRole("link", { name: "Teacher sign in" }),
+      ).toHaveAttribute("href", "/admin/login");
     });
   });
 
@@ -98,8 +115,7 @@ describe("Feature: Student Login Form", () => {
 
   describe("Scenario: password is only spaces", () => {
     it("names the password field, not the username, and never calls sign-in", async () => {
-      // Setup — password isn't trimmed on submit, but `minLength={8}` isn't
-      // enforced by jsdom, so 8 spaces reaches the handler as "blank".
+      // Setup — 8 spaces reach the handler and count as "blank".
       const user = userEvent.setup();
       vi.mocked(authClient.signIn.email).mockClear();
       render(<StudentLoginForm />);
@@ -143,6 +159,30 @@ describe("Feature: Student Login Form", () => {
         "true",
       );
       expect(authClient.signIn.email).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Scenario: the connection drops while signing in", () => {
+    it("shows a connection message and re-enables the Sign in button", async () => {
+      // Setup
+      const user = userEvent.setup();
+      vi.mocked(authClient.signIn.email).mockRejectedValueOnce(
+        new TypeError("Failed to fetch"),
+      );
+      render(<StudentLoginForm />);
+
+      // Action
+      await user.type(screen.getByLabelText("Username"), "some-student");
+      await user.type(screen.getByLabelText("Password"), "password-123");
+      await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+      // Assert
+      expect(
+        await screen.findByText(
+          "Can't connect right now. Check your internet and try again.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
     });
   });
 });

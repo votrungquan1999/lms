@@ -4,6 +4,10 @@ import {
   getCourseJoinRequestService,
   getPageGuard,
 } from "src/lib/services-singleton";
+import {
+  ApprovedNotice,
+  ApprovedNoticeProvider,
+} from "./approved-notice.state";
 import { joinRequestsHref } from "./href";
 import {
   JoinRequestFilter,
@@ -95,61 +99,65 @@ export default async function JoinRequestsPage({
   const isEmpty = rows.length === 0;
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-3xl font-bold tracking-tight">Join Requests</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Requests to join a course. Approve enrolls the student right away.
-        </p>
-      </header>
-
-      <nav className="flex flex-wrap gap-2" aria-label="Filter join requests">
-        {FILTER_OPTIONS.map((opt) => {
-          const isActive = filter === opt.value;
-          return (
-            <Link
-              key={opt.value}
-              href={joinRequestsHref({ filter: opt.value })}
-              scroll={false}
-              aria-current={isActive ? "page" : undefined}
-              className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                isActive
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border text-muted-foreground hover:bg-accent"
-              }`}
-            >
-              {opt.label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <section className="overflow-hidden rounded-xl border bg-card">
-        {isCaughtUp && (
-          <p className="p-6 text-center text-muted-foreground">
-            All caught up.
+    <ApprovedNoticeProvider>
+      <div className="flex flex-1 flex-col gap-6 p-6">
+        <header>
+          <h1 className="text-3xl font-bold tracking-tight">Join Requests</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Requests to join a course. Approve enrolls the student right away.
           </p>
-        )}
-        {!isCaughtUp && isEmpty && (
-          <p className="p-6 text-center text-muted-foreground">
-            No requests match.
-          </p>
-        )}
-        {rows.map((row) => (
-          <JoinRequestRow
-            key={row.id}
-            row={row}
-            canAct={filter === JoinRequestFilter.Waiting}
-          />
-        ))}
-      </section>
+        </header>
 
-      <PaginationControls
-        filter={filter}
-        page={page}
-        totalPages={totalPages}
-        total={total}
-      />
-    </div>
+        <nav className="flex flex-wrap gap-2" aria-label="Filter join requests">
+          {FILTER_OPTIONS.map((opt) => {
+            const isActive = filter === opt.value;
+            return (
+              <Link
+                key={opt.value}
+                href={joinRequestsHref({ filter: opt.value })}
+                scroll={false}
+                aria-current={isActive ? "page" : undefined}
+                className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border text-muted-foreground hover:bg-accent"
+                }`}
+              >
+                {opt.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <ApprovedNotice />
+
+        <section className="overflow-hidden rounded-xl border bg-card">
+          {isCaughtUp && (
+            <p className="p-6 text-center text-muted-foreground">
+              All caught up.
+            </p>
+          )}
+          {!isCaughtUp && isEmpty && (
+            <p className="p-6 text-center text-muted-foreground">
+              No requests match.
+            </p>
+          )}
+          {rows.map((row) => (
+            <JoinRequestRow
+              key={row.id}
+              row={row}
+              canAct={filter === JoinRequestFilter.Waiting}
+            />
+          ))}
+        </section>
+
+        <PaginationControls
+          filter={filter}
+          page={page}
+          totalPages={totalPages}
+          total={total}
+        />
+      </div>
+    </ApprovedNoticeProvider>
   );
 }

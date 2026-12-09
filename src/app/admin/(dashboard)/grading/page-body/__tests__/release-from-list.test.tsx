@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { releaseTestAction } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/actions";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { GradedGroupProvider } from "../../graded-group.state";
+import { ReleasedNotice } from "../../to-grade.ui";
 import { ReleaseMode } from "../grading-page-body.type";
+import { ReleaseFromGradedGroup } from "../release-from-graded-group";
 import { ReleaseFromList } from "../release-from-list";
 
 vi.mock(
@@ -46,6 +50,7 @@ function manualFetch() {
 describe("Feature: the Release button on a list row", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.clearAllMocks();
   });
 
   it("ignores a roster answer that belongs to an earlier opening", async () => {
@@ -132,4 +137,47 @@ describe("Feature: the Release button on a list row", () => {
       await screen.findByRole("button", { name: "Release to 1 student" }),
     ).toBeEnabled();
   });
+
+  it.each([
+    [3, "Midterm: released to 3 students."],
+    [1, "Midterm: released to 1 student."],
+  ])(
+    "says the test's name and who can see their grade after a release of %i, and links to its Submissions tab",
+    async (graded, line) => {
+      // Given a test with graded students, and a release the server accepts
+      vi.mocked(releaseTestAction).mockResolvedValue({
+        success: true,
+        message: "Released",
+      });
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({ ok: true, json: async () => rosterWith(graded) })),
+      );
+      render(
+        <GradedGroupProvider>
+          <ReleasedNotice />
+          <ReleaseFromGradedGroup
+            testId="t1"
+            courseId="c1"
+            testTitle="Midterm"
+          />
+        </GradedGroupProvider>,
+      );
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+      // When the teacher releases the whole test
+      await userEvent.click(screen.getByRole("button", { name: "Release" }));
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Release" }),
+      );
+
+      // Then the notice names the test and the number, and links to its Submissions tab
+      expect(await screen.findByRole("status")).toHaveTextContent(line);
+      expect(screen.getByRole("link", { name: "Midterm" })).toHaveAttribute(
+        "href",
+        "/admin/courses/c1/tests/t1/submissions",
+      );
+      expect(releaseTestAction).toHaveBeenCalledTimes(1);
+    },
+  );
 });

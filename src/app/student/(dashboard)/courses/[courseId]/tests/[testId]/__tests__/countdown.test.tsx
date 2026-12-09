@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TestCountdown } from "../countdown.state";
 
@@ -158,6 +158,7 @@ describe("TestCountdown — auto-submit at zero", () => {
   beforeEach(() => {
     mockNow = 0;
     submitTestActionSpy.mockReset();
+    submitTestActionSpy.mockResolvedValue({ success: true, message: "" });
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
   });
@@ -208,5 +209,73 @@ describe("TestCountdown — auto-submit at zero", () => {
     // Then the auto-submit form names that school.
     const formData = submitTestActionSpy.mock.calls[0][1] as FormData;
     expect(formData.get("expectedSchoolId")).toBe("school-a");
+  });
+});
+
+describe("TestCountdown — signed-out auto-submit", () => {
+  beforeEach(() => {
+    mockNow = 0;
+    submitTestActionSpy.mockReset();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("tells the student they were signed out, with a Sign in link that opens a new tab", async () => {
+    // Given the auto-submit comes back signed out.
+    submitTestActionSpy.mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to submit the test.",
+    });
+    render(
+      <TestCountdown
+        deadlineMs={Date.now() + 1_000}
+        testId="t-1"
+        courseId="c-1"
+        schoolId="school-a"
+        timeLimitMinutes={45}
+      />,
+    );
+
+    // When the deadline arrives.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+
+    // Then the signed-out message shows with a Sign in link that keeps this tab.
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "You were signed out. Sign in again to submit the test.",
+    );
+    const link = screen.getByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/student/login");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
+  it("shows no message when the auto-submit goes through", async () => {
+    // Given the auto-submit succeeds.
+    submitTestActionSpy.mockResolvedValue({
+      success: true,
+      message: "Test submitted for grading",
+    });
+    render(
+      <TestCountdown
+        deadlineMs={Date.now() + 1_000}
+        testId="t-1"
+        courseId="c-1"
+        schoolId="school-a"
+        timeLimitMinutes={45}
+      />,
+    );
+
+    // When the deadline arrives.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+
+    // Then nothing is announced.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

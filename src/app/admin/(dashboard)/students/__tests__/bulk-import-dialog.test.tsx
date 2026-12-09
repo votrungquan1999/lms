@@ -134,6 +134,34 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
     expect(previewImportAction).not.toHaveBeenCalled();
   });
 
+  it("shows the signed-out message with a Sign in link on the file picker when the login is lost", async () => {
+    const user = userEvent.setup();
+    vi.mocked(parseImportFile).mockResolvedValue({
+      ok: true,
+      rows: parsedRows,
+    });
+    vi.mocked(previewImportAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to keep going.",
+    });
+
+    render(<BulkImportDialog courses={courses} schoolId="school-1" />);
+    await user.click(screen.getByRole("button", { name: "Import from file" }));
+    await user.upload(screen.getByLabelText(/roster file/i), makeFile());
+
+    // The picker stays on screen, so the message and link show there
+    expect(
+      await screen.findByText(
+        "You were signed out. Sign in again to keep going.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/admin/login",
+    );
+  });
+
   it("disables the import button when no row is valid", async () => {
     const user = userEvent.setup();
     vi.mocked(parseImportFile).mockResolvedValue({

@@ -1,3 +1,4 @@
+import { SignedOutError } from "src/lib/signed-out";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import {
   getTestServices,
@@ -94,5 +95,22 @@ describe("Feature: the teacher marks the choice answers that never got their aut
     expect(retried.success).toBe(true);
     const grades = await s.gradeService.getGrades(seed.test.id, seed.ann.id);
     expect(grades.map((g) => g.score)).toEqual([100]);
+  });
+});
+
+describe("Feature: marking choice answers after the login ended", () => {
+  it("answers with the signed-out reply when no one is signed in", async () => {
+    requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+    const result = await markChoiceAnswersAction(
+      null,
+      markForm("course-1", "test-1"),
+    );
+
+    expect(result).toEqual({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to mark the choice answers.",
+    });
   });
 });

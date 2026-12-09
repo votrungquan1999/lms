@@ -4,6 +4,7 @@ import { Check, Lock } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { initialsOf } from "src/components/initials";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
@@ -39,7 +40,8 @@ export function ProfileForm({
       setName(result.savedName);
     }
   }
-  const error = result && !result.success ? result.message : null;
+  const signedOut = result?.signedOut ? result : null;
+  const error = result && !result.success && !signedOut ? result.message : null;
   const preview = name.replace(/\s+/g, " ").trim();
 
   return (
@@ -130,6 +132,12 @@ export function ProfileForm({
           </output>
         )}
       </div>
+      {signedOut && (
+        <SignedOutMessage
+          message={signedOut.message}
+          signInHref="/student/login"
+        />
+      )}
     </form>
   );
 }

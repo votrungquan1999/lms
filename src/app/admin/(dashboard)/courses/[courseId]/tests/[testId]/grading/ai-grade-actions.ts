@@ -19,6 +19,7 @@ import {
   getAiGradeJobService,
   getAiGradeService,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 import { assertGradingTarget } from "../test-parent-check";
 
@@ -52,6 +53,8 @@ const autoGradeSchema = z.object({
 
 export interface AutoGradeSubmissionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -78,8 +81,13 @@ export async function autoGradeSubmissionAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "grade this submission with AI") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = autoGradeSchema.safeParse({
@@ -184,6 +192,8 @@ const regenerateSchema = z.object({
 
 export interface RegenerateSubmissionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -213,8 +223,13 @@ export async function regenerateSubmissionAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "grade this submission with AI again") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = regenerateSchema.safeParse({
@@ -298,6 +313,8 @@ const regenerateQuestionSchema = z.object({
 
 export interface RegenerateQuestionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -323,8 +340,13 @@ export async function regenerateQuestionAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "grade this question with AI again") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = regenerateQuestionSchema.safeParse({
@@ -406,6 +428,8 @@ const applyAiSuggestionSchema = z.object({
 
 export interface ApplyAiSuggestionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -433,8 +457,13 @@ export async function applyAiSuggestionAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "use the AI suggestion") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const rawScoreOverride = formData.get("scoreOverride");

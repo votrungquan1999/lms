@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import type { Db } from "mongodb";
 import type { ReactElement } from "react";
 import { JoinRequestStatus } from "src/lib/course-join-request-service";
-import { StudentSession } from "src/lib/session";
+import { AdminSession, StudentSession } from "src/lib/session";
 import { TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
   addTestSchool,
@@ -16,6 +16,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import JoinPage from "../page";
 
 vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
 
 // This page now also resolves the caller's identity (Step 22) and, since
@@ -427,6 +430,14 @@ describe("Feature: a signed-in student opening a valid invite link is offered to
     // And no registration form and no header Sign in link
     expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    // And a way out: back to their courses, or sign out
+    expect(screen.getByRole("link", { name: "My courses" })).toHaveAttribute(
+      "href",
+      "/student/dashboard",
+    );
+    expect(
+      screen.getByRole("button", { name: "Sign out" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -754,5 +765,139 @@ describe("Feature: the join page hides the header Sign in link after a Google ro
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+  });
+});
+
+/**
+ * Feature: a signed-in teacher opening a join link is told join links are for students
+ * As a teacher who opened a student's join link
+ * I want to see that I am signed in as a teacher
+ * So that I am not shown a sign-up form that cannot work for me
+ */
+describe("Feature: a signed-in teacher opening a join link is told join links are for students", () => {
+  beforeEach(async () => {
+    await setupTestDb();
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  async function openAsTeacher(searchParams: Record<string, string>) {
+    mockResolveUnclassifiedIdentity.mockClear();
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Python Basics A1",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const token = await services.courseService.getOrCreateInviteToken(
+      course.id,
+    );
+    mockGetSession.mockResolvedValue(
+      new AdminSession({
+        userId: "admin-user-1",
+        email: "teacher@example.com",
+        school: null,
+      }),
+    );
+    mockResolveUnclassifiedIdentity.mockResolvedValue({
+      authUserId: "admin-user-1",
+      email: "teacher@example.com",
+      name: "Teacher",
+    });
+    const ui = await JoinPage({
+      params: Promise.resolve({ token }),
+      searchParams: Promise.resolve(searchParams),
+    });
+    render(ui);
+  }
+
+  function expectTeacherCard() {
+    expect(
+      screen.getByText(
+        "You're signed in as a teacher (teacher@example.com). Join links are for students.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to grading" })).toHaveAttribute(
+      "href",
+      "/admin/grading",
+    );
+    expect(
+      screen.getByRole("button", { name: "Sign out" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Create account" }),
+    ).not.toBeInTheDocument();
+  }
+
+  it("shows the teacher card instead of the sign-up form", async () => {
+    await openAsTeacher({});
+    expectTeacherCard();
+  });
+
+  it("shows the teacher card, never the sign-up form, when they return from Google", async () => {
+    await openAsTeacher({ google: "1" });
+    expectTeacherCard();
+    expect(mockResolveUnclassifiedIdentity).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Feature: a cancelled Google join tells the visitor so
+ * As a visitor who backed out of Google
+ * I want a line saying sign-in didn't finish
+ * So that I know to try again instead of wondering why the form is back
+ */
+describe("Feature: a cancelled Google join tells the visitor so", () => {
+  beforeEach(async () => {
+    await setupTestDb();
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  async function openJoin(searchParams: Record<string, string | string[]>) {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Python Basics A1",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const token = await services.courseService.getOrCreateInviteToken(
+      course.id,
+    );
+    const ui = await JoinPage({
+      params: Promise.resolve({ token }),
+      searchParams: Promise.resolve(searchParams),
+    });
+    render(ui);
+  }
+
+  it("shows the line above the Google button when the link carries error=google", async () => {
+    await openJoin({ error: "google" });
+    const line = screen.getByText(
+      "Google sign-in didn't finish. Please try again.",
+    );
+    const google = screen.getByRole("button", { name: "Continue with Google" });
+    expect(
+      line.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("shows the line when better-auth appends its own error to the link", async () => {
+    await openJoin({ error: ["google", "access_denied"] });
+    expect(
+      screen.getByText("Google sign-in didn't finish. Please try again."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no such line on a plain join link", async () => {
+    await openJoin({});
+    expect(
+      screen.queryByText("Google sign-in didn't finish. Please try again."),
+    ).not.toBeInTheDocument();
   });
 });

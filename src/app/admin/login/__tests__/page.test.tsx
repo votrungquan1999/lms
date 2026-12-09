@@ -48,14 +48,16 @@ describe("AdminLoginPage", () => {
   it("redirects to /admin/grading when the caller is already an admin", async () => {
     mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.Admin);
 
-    await expect(AdminLoginPage()).rejects.toThrow("REDIRECT");
+    await expect(
+      AdminLoginPage({ searchParams: Promise.resolve({}) }),
+    ).rejects.toThrow("REDIRECT");
     expect(mockRedirect).toHaveBeenCalledWith("/admin/grading");
   });
 
   it("shows Account not set up with a Sign out button and no Google button when unclassified", async () => {
     mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.Unclassified);
 
-    const ui = await AdminLoginPage();
+    const ui = await AdminLoginPage({ searchParams: Promise.resolve({}) });
     render(ui);
 
     expect(
@@ -72,7 +74,7 @@ describe("AdminLoginPage", () => {
   it("shows the Admin login heading, kicker, subtitle and Google sign-in button when signed out", async () => {
     mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.SignedOut);
 
-    const ui = await AdminLoginPage();
+    const ui = await AdminLoginPage({ searchParams: Promise.resolve({}) });
     render(ui);
 
     expect(
@@ -87,5 +89,47 @@ describe("AdminLoginPage", () => {
     expect(
       screen.getByRole("button", { name: /sign in with google/i }),
     ).toBeInTheDocument();
+  });
+
+  it("links the logo and name to the home page and the footer to the student sign-in", async () => {
+    mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.SignedOut);
+
+    const ui = await AdminLoginPage({ searchParams: Promise.resolve({}) });
+    render(ui);
+
+    expect(screen.getByRole("link", { name: /STEM Venture/ })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(
+      screen.getByRole("link", { name: "Student sign in" }),
+    ).toHaveAttribute("href", "/student/login");
+  });
+
+  it("tells a teacher sent back by Google with an error that sign-in didn't finish", async () => {
+    mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.SignedOut);
+
+    const ui = await AdminLoginPage({
+      searchParams: Promise.resolve({ error: "google" }),
+    });
+    render(ui);
+
+    expect(
+      screen.getByText("Google sign-in didn't finish. Please try again."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /sign in with google/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no Google failure line on a plain visit", async () => {
+    mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.SignedOut);
+
+    const ui = await AdminLoginPage({ searchParams: Promise.resolve({}) });
+    render(ui);
+
+    expect(
+      screen.queryByText("Google sign-in didn't finish. Please try again."),
+    ).not.toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import {
   Dialog,
@@ -116,14 +117,22 @@ export function CreatePoolDialog({ schoolId }: { schoolId: string }) {
           </output>
         )}
 
-        {!dismissed && state && !state.success && !state.fieldErrors?.name && (
-          <div
-            className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
-            role="alert"
-          >
-            {state.message}
-          </div>
+        {!dismissed && state?.signedOut && (
+          <SignedOutMessage message={state.message} signInHref="/admin/login" />
         )}
+
+        {!dismissed &&
+          state &&
+          !state.success &&
+          !state.signedOut &&
+          !state.fieldErrors?.name && (
+            <div
+              className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+              role="alert"
+            >
+              {state.message}
+            </div>
+          )}
       </DialogContent>
     </Dialog>
   );

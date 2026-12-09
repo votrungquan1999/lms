@@ -32,7 +32,7 @@ export function GoogleJoinButton({ token }: { token: string }) {
         provider: "google",
         callbackURL: joinUrl,
         newUserCallbackURL: joinUrl,
-        errorCallbackURL: joinUrl,
+        errorCallbackURL: `/join/${token}?error=google`,
         disableRedirect: true,
       });
       if (!data?.url) {
@@ -43,7 +43,7 @@ export function GoogleJoinButton({ token }: { token: string }) {
       googleUrl.searchParams.set("prompt", "select_account");
       window.location.assign(googleUrl.toString());
     } catch {
-      setError("Failed to start sign-in. Please try again.");
+      setError("Google sign-in didn't start. Try again.");
       setIsLoading(false);
     }
   }

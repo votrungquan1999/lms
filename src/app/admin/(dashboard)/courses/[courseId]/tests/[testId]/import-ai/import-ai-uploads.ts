@@ -1,6 +1,7 @@
 import type { MediaContentType } from "src/lib/question-service";
 import type { SubmittedMedia } from "../question-media.schema";
 import { requestUploadSlotsAction } from "../question-media-actions";
+import { QuestionPictureUploadError } from "../question-media-picker.state";
 
 /** A job of `runInOrder` that threw, by its position. */
 export interface JobFailure {
@@ -25,7 +26,10 @@ export async function uploadPictures(files: File[]): Promise<SubmittedMedia> {
     })),
   );
   if (!slotResult.success || !slotResult.slots) {
-    throw new Error(slotResult.message);
+    throw new QuestionPictureUploadError(
+      slotResult.message,
+      slotResult.signedOut === true,
+    );
   }
 
   const { slots } = slotResult;

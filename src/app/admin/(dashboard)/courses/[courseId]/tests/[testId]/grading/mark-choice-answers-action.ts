@@ -8,11 +8,14 @@ import {
   getTestService,
   getTestSubmissionService,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 import { resolveOwnedTest } from "../test-parent-check";
 
 export interface MarkChoiceAnswersState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -39,8 +42,13 @@ export async function markChoiceAnswersAction(
   try {
     const session = await authService.requireAdminSession(requestHeaders);
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "mark the choice answers") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = markChoiceAnswersSchema.safeParse({

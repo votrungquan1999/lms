@@ -9,6 +9,7 @@ import {
   getSchoolDirectory,
   getStudentService,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { DuplicateUsernameError } from "src/lib/student-service";
 import { USERNAME_PATTERN } from "src/lib/username";
 import { z } from "zod";
@@ -70,6 +71,8 @@ export interface GoogleUsernameSignupState {
 
 export interface RequestToJoinState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -283,8 +286,13 @@ export async function requestToJoinAction(
   try {
     const session = await authService.requireStudentSession(requestHeaders);
     studentId = session.studentId;
-  } catch {
-    return { success: false, message: "Unauthorized: student access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "send your request") ?? {
+        success: false,
+        message: "Unauthorized: student access required",
+      }
+    );
   }
 
   const parsed = requestToJoinSchema.safeParse({

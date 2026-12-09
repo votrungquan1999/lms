@@ -9,11 +9,14 @@ import {
   getTestService,
   getTestSubmissionService,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 import { resolveOwnedTest } from "./test-parent-check";
 
 export interface SetTestSettingsState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -54,8 +57,13 @@ export async function setTestSettingsAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "save the test settings") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = setTestSettingsSchema.safeParse({

@@ -241,3 +241,39 @@ describe("Feature: student answers an image-answer question", () => {
     expect(list.queryByAltText("d.png")).toBeNull();
   });
 });
+
+describe("Feature: sending photos after the login ended", () => {
+  it("shows the Sign in link and keeps the chosen photo when the upload step finds the login gone", async () => {
+    // Given the upload-slot step comes back signed out
+    const user = userEvent.setup();
+    vi.mocked(requestAnswerImageUploadSlotsAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to save your answer.",
+    });
+    render(
+      <AnswerForm
+        testId="test-1"
+        courseId="course-1"
+        schoolId="school-a"
+        questionId="q-1"
+        questionType="image_answer"
+        existingImageCount={0}
+      />,
+    );
+
+    // When the student picks a photo and submits
+    await user.upload(
+      screen.getByLabelText("Choose photo"),
+      new File(["x"], "work.png", { type: "image/png" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Submit answer" }));
+    await screen.findByText(/You were signed out/);
+
+    // Then the Sign in link shows, the photo stays and nothing was submitted
+    const link = screen.getByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/student/login");
+    expect(screen.getByText("work.png")).toBeInTheDocument();
+    expect(submitAnswerAction).not.toHaveBeenCalled();
+  });
+});

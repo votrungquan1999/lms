@@ -9,6 +9,7 @@ import {
   getCourseService,
   getS3StorageService,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import {
   type CourseMaterialMutationState,
   MATERIAL_EXTENSION_BY_CONTENT_TYPE,
@@ -40,8 +41,13 @@ export async function requestMaterialUploadSlotsAction(
   try {
     const session = await authService.requireAdminSession(requestHeaders);
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "upload the file") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   // courseId is interpolated into the S3 key path; reject path separators so a
@@ -119,8 +125,13 @@ export async function addCourseMaterialAction(
   try {
     const session = await authService.requireAdminSession(requestHeaders);
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "add the material") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = submittedMaterialSchema.safeParse(material);
@@ -182,8 +193,13 @@ export async function removeCourseMaterialAction(
   try {
     const session = await authService.requireAdminSession(requestHeaders);
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "remove the material") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   try {

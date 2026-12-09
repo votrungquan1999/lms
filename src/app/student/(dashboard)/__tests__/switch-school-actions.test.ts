@@ -1,3 +1,4 @@
+import { SignedOutError } from "src/lib/signed-out";
 import {
   addTestSchool,
   getTestServices,
@@ -98,5 +99,18 @@ describe("Feature: a student switches their active school", () => {
 
     expect(mockCookieSet).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("Feature: switching school after the login ended", () => {
+  it("sends the person to the student sign-in page", async () => {
+    requireStudentSession.mockRejectedValueOnce(new SignedOutError("student"));
+
+    await expect(switchSchoolAction(switchForm("any-school"))).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+
+    expect(mockRedirect).toHaveBeenCalledWith("/student/login");
+    expect(mockCookieSet).not.toHaveBeenCalled();
   });
 });

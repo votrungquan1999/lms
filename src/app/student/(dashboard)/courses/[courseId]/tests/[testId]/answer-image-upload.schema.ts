@@ -53,6 +53,8 @@ export interface AnswerImageUploadSlot {
 /** Result of requesting answer-photo upload slots. */
 export interface RequestAnswerImageUploadSlotsState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   slots?: AnswerImageUploadSlot[];
 }

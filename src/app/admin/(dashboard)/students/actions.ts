@@ -16,6 +16,7 @@ import {
   getUserRoleService,
 } from "src/lib/services-singleton";
 import { Role } from "src/lib/session";
+import { signedOutReply } from "src/lib/signed-out";
 import { DuplicateUsernameError } from "src/lib/student-service";
 import {
   ALREADY_IN_SCHOOL_MESSAGE,
@@ -25,6 +26,8 @@ import { ADD_EXISTING_HINT } from "./bulk-import.types";
 
 export interface CreateStudentState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   fieldErrors?: { username?: string; password?: string };
   student?: {
@@ -36,6 +39,8 @@ export interface CreateStudentState {
 
 export interface AddExistingStudentState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -55,8 +60,13 @@ export async function addExistingStudentAction(
   try {
     const session = await authService.requireAdminSession(requestHeaders);
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "add the student") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   // A stale tab still showing an older active school must not add here.
@@ -138,8 +148,13 @@ export async function createStudentAction(
   try {
     const session = await authService.requireAdminSession(requestHeaders);
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "create the student account") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   // A stale tab still showing an older active school must not create here.

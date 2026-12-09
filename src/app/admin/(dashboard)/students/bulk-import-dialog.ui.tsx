@@ -1,5 +1,6 @@
 "use client";
 
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import { Checkbox } from "src/components/ui/checkbox";
@@ -17,7 +18,8 @@ import { ImportStage } from "./bulk-import-dialog.type";
  * File picker stage: choose a roster file; shows a format error if unusable.
  */
 export function BulkImportFilePicker(): React.ReactNode {
-  const { selectFile, formatError, isBusy } = useBulkImport();
+  const { selectFile, formatError, actionError, actionSignedOut, isBusy } =
+    useBulkImport();
 
   return (
     <div className="space-y-3">
@@ -43,6 +45,17 @@ export function BulkImportFilePicker(): React.ReactNode {
           {formatError}
         </div>
       )}
+      {actionError && actionSignedOut && (
+        <SignedOutMessage message={actionError} signInHref="/admin/login" />
+      )}
+      {actionError && !actionSignedOut && (
+        <div
+          className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+          role="alert"
+        >
+          {actionError}
+        </div>
+      )}
     </div>
   );
 }
@@ -60,6 +73,7 @@ export function BulkImportPreview(): React.ReactNode {
     confirmImport,
     isBusy,
     actionError,
+    actionSignedOut,
   } = useBulkImport();
 
   const validCount = previewSummary?.valid ?? 0;
@@ -114,7 +128,11 @@ export function BulkImportPreview(): React.ReactNode {
         </div>
       )}
 
-      {actionError && (
+      {actionError && actionSignedOut && (
+        <SignedOutMessage message={actionError} signInHref="/admin/login" />
+      )}
+
+      {actionError && !actionSignedOut && (
         <div
           className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
           role="alert"

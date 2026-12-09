@@ -26,6 +26,7 @@ import {
   UnfinishedReplyError,
 } from "src/lib/ai/ai-call-telemetry";
 import { ImportProviderSettingError } from "src/lib/ai/import-ai-client";
+import { SignedOutError } from "src/lib/signed-out";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import { parseQuestionsAction } from "../actions";
 
@@ -291,5 +292,44 @@ describe("Feature: parseQuestionsAction turns extracted document text into a rev
 
     expect(state.message).toBe("Extracted 1 question");
     expect(state.message).not.toContain("question(s)");
+  });
+});
+
+describe("Feature: saving after the login ended", () => {
+  const actionsAndEndings = [[parseQuestionsAction, "read the file"]] as const;
+
+  it.each(actionsAndEndings)(
+    "%p answers with the signed-out reply when no one is signed in",
+    async (action, ending) => {
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const call = action as unknown as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      const result = await call(null, new FormData());
+
+      expect(result).toMatchObject({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
+
+  it("keeps the plain refusal when the person is signed in but not a teacher", async () => {
+    requireAdminSession.mockRejectedValueOnce(
+      new Error("Unauthorized: admin access required"),
+    );
+
+    const call = parseQuestionsAction as unknown as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
+    const result = await call(null, new FormData());
+
+    expect(result).toMatchObject({
+      success: false,
+      message: "Unauthorized: admin access required",
+    });
+    expect(result).not.toHaveProperty("signedOut");
   });
 });

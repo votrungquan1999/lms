@@ -18,12 +18,21 @@ export function GoogleSignInButton() {
     setError(null);
 
     try {
-      await authClient.signIn.social({
+      const { data } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/admin/grading",
+        errorCallbackURL: "/admin/login?error=google",
+        disableRedirect: true,
       });
+      if (!data?.url) {
+        throw new Error("Missing Google sign-in address");
+      }
+      // Asks for the account picker so a teacher on a shared computer isn't signed in as the last Google user.
+      const googleUrl = new URL(data.url);
+      googleUrl.searchParams.set("prompt", "select_account");
+      window.location.assign(googleUrl.toString());
     } catch {
-      setError("Failed to start sign-in. Please try again.");
+      setError("Google sign-in didn't start. Try again.");
       setIsLoading(false);
     }
   }

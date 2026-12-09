@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
+import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type ImportQuestionsState, importQuestionsAction } from "./actions";
 
 /**
@@ -22,18 +24,28 @@ export function ImportQuestionsForm({
   courseId: string;
   onSuccess?: (message: string) => void;
 }) {
+  const [formKey, setFormKey] = useState(0);
   // Reporting from the action, not an effect, so it fires exactly once even if the form unmounts on success
   const [state, formAction, isPending] = useActionState<
     ImportQuestionsState | null,
     FormData
   >(async (prevState, formData) => {
     const result = await importQuestionsAction(prevState, formData);
-    if (result.success) onSuccess?.(result.message);
+    if (result.success) {
+      // A new key empties the file input after an import; a refusal keeps the file.
+      setFormKey((k) => k + 1);
+      onSuccess?.(result.message);
+    }
     return result;
   }, null);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form
+      key={formKey}
+      action={formAction}
+      onSubmit={submitWithoutReset(formAction)}
+      className="space-y-4"
+    >
       <input type="hidden" name="testId" value={testId} />
       <input type="hidden" name="courseId" value={courseId} />
 
@@ -52,7 +64,11 @@ export function ImportQuestionsForm({
         {isPending ? "Importing…" : "Import Questions"}
       </Button>
 
-      {state && !state.success && (
+      {state?.signedOut && (
+        <SignedOutMessage message={state.message} signInHref="/admin/login" />
+      )}
+
+      {state && !state.success && !state.signedOut && (
         <div
           className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
           role="alert"

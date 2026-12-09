@@ -38,6 +38,8 @@ export interface PreviewRow {
 /** Result of previewing a roster: per-row statuses plus summary counts. */
 export interface PreviewState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   rows?: PreviewRow[];
   summary?: { total: number; valid: number; skipped: number };
@@ -60,6 +62,8 @@ export interface ImportReportRow {
 /** Result of a bulk import: per-row report plus summary counts. */
 export interface ImportState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   report?: ImportReportRow[];
   summary?: { created: number; skipped: number; failed: number };

@@ -9,6 +9,7 @@ import {
 } from "src/lib/expected-school";
 import { withSpan } from "src/lib/observability/with-span";
 import { getCourseService } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 
 const createCourseSchema = z.object({
@@ -19,6 +20,8 @@ const createCourseSchema = z.object({
 export interface CreateCourseState {
   success: boolean;
   message: string;
+  /** True when the login ended; the dialog shows a Sign in link. */
+  signedOut?: boolean;
   fieldErrors?: { title?: string };
 }
 
@@ -38,8 +41,13 @@ export async function createCourseAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "create the course") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   // A stale tab still showing an older active school must not create here.

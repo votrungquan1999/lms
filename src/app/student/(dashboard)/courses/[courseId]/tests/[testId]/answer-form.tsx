@@ -3,6 +3,7 @@
 import { type ReactNode, useActionState, useState } from "react";
 import { AnswerCodeText } from "src/components/answer-code-text";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   FreeTextAnswerControl,
   ImageAnswerControl,
@@ -16,6 +17,7 @@ import { type SubmitAnswerState, submitAnswerAction } from "./actions";
 import { AnswerCardFooter } from "./answer-card-footer";
 import {
   AnswerImagePickerProvider,
+  AnswerPhotoUploadError,
   useAnswerImagePickerActions,
   useAnswerImagePickerState,
 } from "./answer-image-picker.state";
@@ -163,6 +165,7 @@ function AnswerFormInner(props: AnswerFormProps) {
         return {
           success: false,
           message: err instanceof Error ? err.message : "Photo upload failed",
+          signedOut: err instanceof AnswerPhotoUploadError && err.signedOut,
         };
       }
       rawFormData.set("mediaKeys", JSON.stringify(mediaKeys));
@@ -343,7 +346,13 @@ function AnswerFormInner(props: AnswerFormProps) {
           </Button>
         )}
 
-        {state?.message && (
+        {state?.signedOut && (
+          <SignedOutMessage
+            message={state.message}
+            signInHref="/student/login"
+          />
+        )}
+        {state?.message && !state.signedOut && (
           <p
             className={`text-sm ${state.success ? "text-green-600" : "text-destructive"}`}
           >

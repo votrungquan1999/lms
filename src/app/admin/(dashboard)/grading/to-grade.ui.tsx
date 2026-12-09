@@ -4,6 +4,8 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "src/components/ui/card";
+import { pluralize } from "src/lib/pluralize";
+import { buildTestSubmissionsHref } from "../courses/[courseId]/tests/[testId]/href";
 import { useGradedGroup } from "./graded-group.state";
 
 /** The page column: a short queue reads better in a calm column than stretched wide. */
@@ -201,4 +203,22 @@ export function ToGradeSectionHeader({ children }: { children: ReactNode }) {
 /** A quiet note under or beside a heading. */
 export function ToGradeNote({ children }: { children: ReactNode }) {
   return <span className="text-[13px] text-muted-foreground">{children}</span>;
+}
+
+/** Says which test was released last and to how many students; it stays after the test's row leaves the list. */
+export function ReleasedNotice() {
+  const { lastRelease } = useGradedGroup();
+  if (!lastRelease) return null;
+  const { testId, courseId, testTitle, count } = lastRelease;
+  return (
+    <output className="block text-sm">
+      <Link
+        href={buildTestSubmissionsHref(courseId, testId)}
+        className="font-semibold underline underline-offset-2"
+      >
+        {testTitle}
+      </Link>
+      : released to {count} {pluralize(count, "student")}.
+    </output>
+  );
 }

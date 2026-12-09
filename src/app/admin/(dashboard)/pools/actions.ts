@@ -9,6 +9,7 @@ import {
 } from "src/lib/expected-school";
 import { withSpan } from "src/lib/observability/with-span";
 import { getQuestionPoolService } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 
 const createPoolSchema = z.object({
@@ -27,6 +28,8 @@ const deletePoolSchema = z.object({
 
 export interface PoolActionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   fieldErrors?: { name?: string };
 }
@@ -47,8 +50,13 @@ export async function createPoolAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "create the pool") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   // A stale tab still showing an older active school must not create here.
@@ -116,8 +124,13 @@ export async function renamePoolAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "rename the pool") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = renamePoolSchema.safeParse({
@@ -169,8 +182,13 @@ export async function deletePoolAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "delete the pool") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = deletePoolSchema.safeParse({

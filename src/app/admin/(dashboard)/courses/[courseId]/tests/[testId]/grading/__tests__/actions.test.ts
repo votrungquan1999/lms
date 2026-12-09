@@ -40,10 +40,13 @@ vi.mock("src/lib/services-singleton", () => ({
   getTestStartService: vi.fn(async () => ({ clearActiveStart })),
 }));
 
+import { SignedOutError } from "src/lib/signed-out";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import {
+  releaseCorrectAnswersAction,
   releaseTestAction,
   requestRedoAction,
+  saveAndNextAction,
   setTestFeedbackAction,
 } from "../actions";
 
@@ -148,5 +151,72 @@ describe("Feature: a redo request gives a student who already handed in a fresh 
     expect(clearActiveStart.mock.invocationCallOrder[0]).toBeLessThan(
       requestRedo.mock.invocationCallOrder[0],
     );
+  });
+});
+
+describe("Feature: grading actions after the login ended", () => {
+  const signedOutCases = [
+    [
+      "setTestFeedbackAction",
+      (f: FormData) => setTestFeedbackAction(null, f),
+      "save your feedback",
+    ],
+    [
+      "releaseTestAction",
+      (f: FormData) => releaseTestAction(null, f),
+      "release the grades",
+    ],
+    [
+      "requestRedoAction",
+      (f: FormData) => requestRedoAction(null, f),
+      "ask for a redo",
+    ],
+    [
+      "saveAndNextAction",
+      (f: FormData) => saveAndNextAction(f),
+      "save the grade",
+    ],
+  ] as const;
+
+  it.each(signedOutCases)(
+    "%s answers with the signed-out reply when no one is signed in",
+    async (_name, run, ending) => {
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const result = await run(new FormData());
+
+      expect(result).toEqual({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
+
+  it("releaseCorrectAnswersAction answers with the signed-out reply and no release time", async () => {
+    requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+    const result = await releaseCorrectAnswersAction(null, new FormData());
+
+    expect(result).toEqual({
+      success: false,
+      signedOut: true,
+      message:
+        "You were signed out. Sign in again to show the correct answers.",
+      releasedAt: null,
+    });
+  });
+
+  it("keeps the plain refusal when the person is signed in but not a teacher", async () => {
+    requireAdminSession.mockRejectedValueOnce(
+      new Error("Unauthorized: admin access required"),
+    );
+
+    const result = await releaseTestAction(null, new FormData());
+
+    expect(result).toEqual({
+      success: false,
+      message: "Unauthorized: admin access required",
+    });
   });
 });

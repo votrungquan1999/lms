@@ -11,6 +11,7 @@ import {
 } from "react";
 import { MarkdownContent } from "src/components/markdown-content";
 import { QuestionEditModal } from "src/components/question-edit-modal.state";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   type StudentCardQuestion,
   StudentQuestionCard,
@@ -109,6 +110,7 @@ export function ImportAiFilePicker(): React.ReactNode {
   const {
     selectFile,
     error,
+    errorSignedOut,
     isBusy,
     isReading,
     readingFileName,
@@ -205,14 +207,17 @@ export function ImportAiFilePicker(): React.ReactNode {
             " The list below is from your previous file."}
         </output>
       )}
-      {error && (
-        <div
-          className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
-          role="alert"
-        >
-          {error}
-        </div>
-      )}
+      {error &&
+        (errorSignedOut ? (
+          <SignedOutMessage message={error} signInHref="/admin/login" />
+        ) : (
+          <div
+            className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+            role="alert"
+          >
+            {error}
+          </div>
+        ))}
     </div>
   );
 }
@@ -550,6 +555,7 @@ function ImportQuestionsButton({
     isBusy,
     isImporting,
     importFailureMessage,
+    importFailureSignedOut,
     importOutcomeUnknown,
     confirmNothingAdded,
     questions,
@@ -591,6 +597,29 @@ function ImportQuestionsButton({
     }
   }
 
+  // A lost Add leaves duplicates possible, so these stay reachable under either failure box.
+  const outcomeUnknownControls = importOutcomeUnknown && (
+    <div className="mt-2 grid justify-items-start gap-2">
+      {/* A new tab keeps this review list while the teacher checks. */}
+      <a
+        href={`/admin/courses/${courseId}/tests/${testId}`}
+        target="_blank"
+        rel="noreferrer"
+        className="font-medium underline"
+      >
+        Open the test page
+      </a>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={confirmNothingAdded}
+      >
+        I checked the test page — nothing was added
+      </Button>
+    </div>
+  );
+
   return (
     <div className="space-y-2">
       <Button
@@ -619,35 +648,23 @@ function ImportQuestionsButton({
           Save or cancel your open edits first
         </p>
       )}
-      {(importFailureMessage ?? questionRejection) && (
-        <div
-          role="alert"
-          className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
-        >
-          <p>{importFailureMessage ?? questionRejection}</p>
-          {importOutcomeUnknown && (
-            <div className="mt-2 grid justify-items-start gap-2">
-              {/* A new tab keeps this review list while the teacher checks. */}
-              <a
-                href={`/admin/courses/${courseId}/tests/${testId}`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium underline"
-              >
-                Open the test page
-              </a>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={confirmNothingAdded}
-              >
-                I checked the test page — nothing was added
-              </Button>
-            </div>
-          )}
-        </div>
+      {importFailureSignedOut && importFailureMessage && (
+        <SignedOutMessage
+          message={importFailureMessage}
+          signInHref="/admin/login"
+        />
       )}
+      {importFailureSignedOut && importFailureMessage && outcomeUnknownControls}
+      {!importFailureSignedOut &&
+        (importFailureMessage ?? questionRejection) && (
+          <div
+            role="alert"
+            className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+          >
+            <p>{importFailureMessage ?? questionRejection}</p>
+            {outcomeUnknownControls}
+          </div>
+        )}
       <ReplaceConfirmDialog
         open={isConfirmOpen}
         onOpenChange={setIsConfirmOpen}
@@ -834,14 +851,20 @@ function QuestionCard({
           <MarkdownContent content={question.explanation} compact />
         </div>
       )}
-      {question.retryError && (
-        <div
-          role="alert"
-          className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
-        >
-          {question.retryError}
-        </div>
-      )}
+      {question.retryError &&
+        (question.retrySignedOut ? (
+          <SignedOutMessage
+            message={question.retryError}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <div
+            role="alert"
+            className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+          >
+            {question.retryError}
+          </div>
+        ))}
       {question.importError && (
         <div
           role="alert"

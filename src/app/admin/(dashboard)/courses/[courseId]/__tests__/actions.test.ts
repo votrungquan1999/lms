@@ -17,12 +17,14 @@ vi.mock("src/lib/auth-singleton", () => ({
   getAuthService: vi.fn(async () => ({ requireAdminSession })),
 }));
 
+import { SignedOutError } from "src/lib/signed-out";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import {
   createTestAction,
   disableInviteLinkAction,
   getInviteLinkAction,
   regenerateInviteLinkAction,
+  setEnrollmentsAction,
 } from "../actions";
 
 const UUID_PATTERN =
@@ -347,5 +349,50 @@ describe("Feature: a new test lands in its course's school", () => {
     );
     expect(ownTests.map((test) => test.title)).toEqual(["Quiz 1"]);
     expect(await getTestServices().testService.listAllTests()).toEqual([]);
+  });
+});
+
+describe("Feature: saving after the login ended", () => {
+  const actionsAndEndings = [
+    [setEnrollmentsAction, "change who is in this course"],
+    [getInviteLinkAction, "get the join link"],
+    [regenerateInviteLinkAction, "make a new join link"],
+    [disableInviteLinkAction, "turn off the join link"],
+    [createTestAction, "create the test"],
+  ] as const;
+
+  it.each(actionsAndEndings)(
+    "%p answers with the signed-out reply when no one is signed in",
+    async (action, ending) => {
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const call = action as unknown as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      const result = await call(null, new FormData());
+
+      expect(result).toMatchObject({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
+
+  it("keeps the plain refusal when the person is signed in but not a teacher", async () => {
+    requireAdminSession.mockRejectedValueOnce(
+      new Error("Unauthorized: admin access required"),
+    );
+
+    const call = setEnrollmentsAction as unknown as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
+    const result = await call(null, new FormData());
+
+    expect(result).toMatchObject({
+      success: false,
+      message: "Unauthorized: admin access required",
+    });
+    expect(result).not.toHaveProperty("signedOut");
   });
 });

@@ -23,7 +23,7 @@ interface ReleaseDialogProps {
   initialMode?: ReleaseMode;
   /** Students ticked on opening; ones the roster does not list as Graded are dropped. */
   initialChosenIds?: ReadonlySet<string>;
-  /** Called once a release went through, with the mode used and the students ticked in chosen mode. */
+  /** Called once a release went through, with the mode used and how many students it reached. */
   onReleased?: (result: { mode: ReleaseMode; count: number }) => void;
 }
 
@@ -98,7 +98,11 @@ export function ReleaseDialog({
     startTransition(async () => {
       const result = await releaseTestAction(null, form);
       if (result.success) {
-        onReleased?.({ mode, count: chosenIds.size });
+        // Whole-test mode reaches every student graded now, not the ticks.
+        onReleased?.({
+          mode,
+          count: mode === ReleaseMode.Chosen ? chosenIds.size : counts.graded,
+        });
         changeOpen(false);
       } else setError(result.message);
     });

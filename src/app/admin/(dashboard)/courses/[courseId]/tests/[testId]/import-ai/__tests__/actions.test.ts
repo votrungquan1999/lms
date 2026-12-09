@@ -7,6 +7,7 @@ import {
   type QuestionDocument,
   type SingleSelectQuestion,
 } from "src/lib/question-service";
+import { SignedOutError } from "src/lib/signed-out";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import {
   getTestServices,
@@ -775,5 +776,46 @@ describe("Feature: the import confirmation reads the imported count with correct
 
     expect(result.message).toBe("Imported 1 question");
     expect(result.message).not.toContain("question(s)");
+  });
+});
+
+describe("Feature: saving after the login ended", () => {
+  const actionsAndEndings = [
+    [importAiQuestionsAction, "add the questions"],
+  ] as const;
+
+  it.each(actionsAndEndings)(
+    "%p answers with the signed-out reply when no one is signed in",
+    async (action, ending) => {
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const call = action as unknown as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      const result = await call(null, new FormData());
+
+      expect(result).toMatchObject({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
+
+  it("keeps the plain refusal when the person is signed in but not a teacher", async () => {
+    requireAdminSession.mockRejectedValueOnce(
+      new Error("Unauthorized: admin access required"),
+    );
+
+    const call = importAiQuestionsAction as unknown as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
+    const result = await call(null, new FormData());
+
+    expect(result).toMatchObject({
+      success: false,
+      message: "Unauthorized: admin access required",
+    });
+    expect(result).not.toHaveProperty("signedOut");
   });
 });

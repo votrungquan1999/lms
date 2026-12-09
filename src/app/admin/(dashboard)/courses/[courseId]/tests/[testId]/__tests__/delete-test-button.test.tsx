@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { SignedOutError } from "src/lib/signed-out";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DeleteTestButton } from "../delete-test-button";
@@ -106,6 +107,27 @@ describe("Feature: Delete Test Button", () => {
       expect(
         screen.queryByText(/unauthorized: admin access required/i),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Scenario: the login ended before the delete", () => {
+    it("tells the admin to sign in again, with a Sign in link, and deletes nothing", async () => {
+      const user = userEvent.setup();
+      mockRequireAdminSession.mockRejectedValue(new SignedOutError("admin"));
+
+      render(<DeleteTestButton testId="test-1" courseId="course-1" />);
+
+      await user.click(screen.getByRole("button", { name: /delete test/i }));
+      await user.click(screen.getByRole("button", { name: /continue/i }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "You were signed out. Sign in again to delete the test.",
+      );
+      expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+        "href",
+        "/admin/login",
+      );
+      expect(mockDeleteTest).not.toHaveBeenCalled();
     });
   });
 });

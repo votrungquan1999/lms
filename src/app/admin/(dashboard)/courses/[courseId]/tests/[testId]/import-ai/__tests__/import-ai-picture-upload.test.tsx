@@ -404,3 +404,28 @@ describe("Feature: AI document import — pictures upload several questions at a
     expect(importAiQuestionsAction).not.toHaveBeenCalled();
   });
 });
+
+describe("Feature: AI document import — a lost login while pictures upload", () => {
+  it("shows the signed-out message with a Sign in link and imports nothing", async () => {
+    const user = userEvent.setup();
+    await uploadDocument(user, 1, [{ title: "Câu 1", imageNumbers: [1] }]);
+    vi.mocked(requestUploadSlotsAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to upload the picture.",
+    });
+
+    await user.click(screen.getByRole("button", { name: /import questions/i }));
+
+    expect(
+      await screen.findByText(/You were signed out\. Sign in again to upload/),
+    ).toHaveTextContent(
+      "You were signed out. Sign in again to upload the picture.",
+    );
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/admin/login",
+    );
+    expect(importAiQuestionsAction).not.toHaveBeenCalled();
+  });
+});

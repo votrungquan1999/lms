@@ -16,6 +16,7 @@ import {
   getS3StorageService,
   getTestService,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { buildTestSubmissionsHref } from "./href";
 import {
   mediaChangeSchemaFor,
@@ -31,6 +32,8 @@ import {
 
 export interface AddQuestionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   /** The stored question, so the page can scroll to it. Present on success. */
   questionId?: string;
@@ -39,6 +42,8 @@ export interface AddQuestionState {
 
 export interface UpdateQuestionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -59,8 +64,13 @@ export async function updateQuestionAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "save the question") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   // Options arrive as a JSON string (mirrors addQuestionAction) — only
@@ -223,6 +233,8 @@ export async function updateQuestionAction(
 
 export interface ImportQuestionsState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -242,8 +254,13 @@ export async function addQuestionAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "add the question") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const type = (formData.get("type") ?? "free_text").toString() as
@@ -398,8 +415,13 @@ export async function importQuestionsAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "import the questions") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const testId = formData.get("testId")?.toString() ?? "";
@@ -466,6 +488,8 @@ export async function importQuestionsAction(
 
 export interface DeleteTestState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -485,8 +509,13 @@ export async function deleteTestAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "delete the test") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const testId = formData.get("testId")?.toString() ?? "";
@@ -525,6 +554,8 @@ export async function deleteTestAction(
 
 export interface DeleteQuestionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -544,8 +575,13 @@ export async function deleteQuestionAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "delete the question") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const questionId = formData.get("questionId")?.toString() ?? "";

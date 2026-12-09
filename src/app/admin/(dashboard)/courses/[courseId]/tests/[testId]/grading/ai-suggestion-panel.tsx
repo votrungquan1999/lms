@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 import { useGradeLocked } from "src/app/admin/(dashboard)/grading/page-body/still-writing-confirm";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -325,9 +326,18 @@ function SuggestionRow({
             : `${isPreview ? "Use this" : "Use"} · saves score, feedback & solution`}
         </Button>
         {/* A successful use shows the "Used" badge, so only a refusal needs a line. */}
-        {state?.message && !state.success && (
-          <p className="text-xs mt-1 text-destructive">{state.message}</p>
-        )}
+        {state?.message &&
+          !state.success &&
+          (state.signedOut ? (
+            <SignedOutMessage
+              inline
+              className="text-xs mt-1"
+              message={state.message}
+              signInHref="/admin/login"
+            />
+          ) : (
+            <p className="text-xs mt-1 text-destructive">{state.message}</p>
+          ))}
       </form>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

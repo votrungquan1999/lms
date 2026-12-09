@@ -10,6 +10,7 @@ import {
   getStudentService,
   getTestService,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 
 const setEnrollmentsSchema = z.object({
@@ -20,6 +21,8 @@ const setEnrollmentsSchema = z.object({
 
 export interface SetEnrollmentsState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -44,8 +47,13 @@ export async function setEnrollmentsAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "change who is in this course") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = setEnrollmentsSchema.safeParse({
@@ -112,6 +120,8 @@ const inviteLinkCourseSchema = z.object({
 
 export interface InviteLinkState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -131,11 +141,13 @@ export async function getInviteLinkAction(
   try {
     const session = await authService.requireAdminSession(requestHeaders);
     schoolId = session.school.id;
-  } catch {
-    return {
-      success: false,
-      message: "Unauthorized: admin access required",
-    };
+  } catch (error) {
+    return (
+      signedOutReply(error, "get the join link") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = inviteLinkCourseSchema.safeParse({
@@ -188,11 +200,13 @@ export async function regenerateInviteLinkAction(
   try {
     const session = await authService.requireAdminSession(requestHeaders);
     schoolId = session.school.id;
-  } catch {
-    return {
-      success: false,
-      message: "Unauthorized: admin access required",
-    };
+  } catch (error) {
+    return (
+      signedOutReply(error, "make a new join link") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = inviteLinkCourseSchema.safeParse({
@@ -244,11 +258,13 @@ export async function disableInviteLinkAction(
   try {
     const session = await authService.requireAdminSession(requestHeaders);
     schoolId = session.school.id;
-  } catch {
-    return {
-      success: false,
-      message: "Unauthorized: admin access required",
-    };
+  } catch (error) {
+    return (
+      signedOutReply(error, "turn off the join link") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = inviteLinkCourseSchema.safeParse({
@@ -298,6 +314,8 @@ const createTestSchema = z.object({
 
 export interface CreateTestState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   testId?: string;
   fieldErrors?: { title?: string };
@@ -319,8 +337,13 @@ export async function createTestAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "create the test") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = createTestSchema.safeParse({

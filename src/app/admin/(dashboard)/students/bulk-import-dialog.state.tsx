@@ -23,6 +23,7 @@ const initialState: BulkImportState = {
   reportSummary: null,
   formatError: null,
   actionError: null,
+  actionSignedOut: false,
   isBusy: false,
 };
 
@@ -49,11 +50,22 @@ function bulkImportReducer(
     case "RESET":
       return initialState;
     case "BUSY":
-      return { ...state, isBusy: true, formatError: null, actionError: null };
+      return {
+        ...state,
+        isBusy: true,
+        formatError: null,
+        actionError: null,
+        actionSignedOut: false,
+      };
     case "FORMAT_ERROR":
       return { ...initialState, formatError: action.message };
     case "ACTION_ERROR":
-      return { ...state, isBusy: false, actionError: action.message };
+      return {
+        ...state,
+        isBusy: false,
+        actionError: action.message,
+        actionSignedOut: action.signedOut === true,
+      };
     case "PREVIEW_READY":
       return {
         ...state,
@@ -122,7 +134,11 @@ export function BulkImportProvider({
     dispatch({ type: "BUSY" });
     const result = await previewImportAction(parsed.rows);
     if (!result.success || !result.rows || !result.summary) {
-      dispatch({ type: "ACTION_ERROR", message: result.message });
+      dispatch({
+        type: "ACTION_ERROR",
+        message: result.message,
+        signedOut: result.signedOut,
+      });
       return;
     }
     dispatch({
@@ -142,7 +158,11 @@ export function BulkImportProvider({
       schoolId,
     );
     if (!result.success || !result.report || !result.summary) {
-      dispatch({ type: "ACTION_ERROR", message: result.message });
+      dispatch({
+        type: "ACTION_ERROR",
+        message: result.message,
+        signedOut: result.signedOut,
+      });
       return;
     }
     dispatch({

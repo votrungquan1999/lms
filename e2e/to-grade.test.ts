@@ -293,6 +293,15 @@ test.describe("To grade: tests with work waiting", () => {
 
     // Then R leaves the group, the count drops and the summary follows
     await expect(page.getByTestId(`hub-test-card-${ids.r}`)).toHaveCount(0);
+    // And the section says who can see their grade, linking to the test's Submissions tab
+    const notice = page.getByRole("status").filter({ hasText: "Review R" });
+    await expect(notice).toHaveText("Review R: released to 3 students.");
+    await expect(
+      notice.getByRole("link", { name: "Review R" }),
+    ).toHaveAttribute(
+      "href",
+      `/admin/courses/${ids.course}/tests/${ids.r}/submissions`,
+    );
     await expect(toggle).toContainText("(1)");
     await expect(
       page.getByText("1 submission waiting · 1 test graded but not released"),

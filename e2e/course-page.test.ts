@@ -909,6 +909,9 @@ test.describe("Course page", () => {
       roster.getByRole("listitem").filter({ hasText: "Older Asker" }),
     ).toBeVisible();
     await expect(
+      roster.getByText("Older Asker is in the course now."),
+    ).toBeVisible();
+    await expect(
       requests.getByRole("heading", { name: "Join requests (1)" }),
     ).toBeVisible();
     await expect(joinLink).toContainText("2");

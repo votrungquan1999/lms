@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useActionState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { type RequestToJoinState, requestToJoinAction } from "./actions";
 import { JoinStateCard } from "./join-page.ui";
@@ -88,7 +89,14 @@ export function RequestToJoinForm({
       <form action={formAction} className="mt-4 space-y-4">
         <input type="hidden" name="token" value={token} />
 
-        {state && !state.success && (
+        {state?.signedOut && (
+          <SignedOutMessage
+            message={state.message}
+            signInHref="/student/login"
+          />
+        )}
+
+        {state && !state.success && !state.signedOut && (
           <div
             className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
             role="alert"

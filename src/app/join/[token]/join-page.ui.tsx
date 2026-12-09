@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LogoutButton } from "src/app/logout-button";
+import { studentDashboardHref } from "src/app/student/(dashboard)/href";
 import { SignInCard } from "src/components/sign-in-card";
 import { Button } from "src/components/ui/button";
 
@@ -82,5 +84,45 @@ export function HeaderSignInLink() {
     <Button asChild variant="outline" className="h-10">
       <Link href="/student/login">Sign in</Link>
     </Button>
+  );
+}
+
+/** Header links for a signed-in student: back to their courses, or sign out. */
+export function StudentHeaderLinks({ token }: { token: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Button asChild variant="outline" className="h-10">
+        <Link href={studentDashboardHref()}>My courses</Link>
+      </Button>
+      <LogoutButton label="Sign out" redirectTo={`/join/${token}`} />
+    </div>
+  );
+}
+
+/**
+ * Shown to a signed-in teacher who opened a student's join link.
+ * @param email - The teacher's sign-in email.
+ * @param token - The invite token, so Sign out returns to this same link.
+ */
+export function TeacherJoinCard({
+  email,
+  token,
+}: {
+  email: string;
+  token: string;
+}) {
+  return (
+    <JoinStateCard>
+      <p className="text-sm">
+        You&apos;re signed in as a teacher ({email}). Join links are for
+        students.
+      </p>
+      <div className="mt-6 flex gap-3">
+        <Button asChild className="h-11">
+          <Link href="/admin/grading">Go to grading</Link>
+        </Button>
+        <LogoutButton label="Sign out" redirectTo={`/join/${token}`} />
+      </div>
+    </JoinStateCard>
   );
 }

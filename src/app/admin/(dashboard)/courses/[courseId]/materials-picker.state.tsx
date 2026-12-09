@@ -20,6 +20,8 @@ interface SelectedMaterialFile {
 interface MaterialsPickerState {
   selectedFiles: SelectedMaterialFile[];
   validationError: string | null;
+  /** The error is the signed-out reply, so it offers a Sign in link. */
+  validationSignedOut: boolean;
   isUploading: boolean;
 }
 
@@ -34,6 +36,7 @@ interface RemoveFileAction {
 interface SetErrorAction {
   type: "SET_ERROR";
   error: string | null;
+  signedOut?: boolean;
 }
 interface SetUploadingAction {
   type: "SET_UPLOADING";
@@ -53,6 +56,7 @@ type MaterialsPickerAction =
 const initialState: MaterialsPickerState = {
   selectedFiles: [],
   validationError: null,
+  validationSignedOut: false,
   isUploading: false,
 };
 
@@ -77,9 +81,14 @@ function materialsPickerReducer(
         ...state,
         selectedFiles: state.selectedFiles.filter((f) => f.id !== action.id),
         validationError: null,
+        validationSignedOut: false,
       };
     case "SET_ERROR":
-      return { ...state, validationError: action.error };
+      return {
+        ...state,
+        validationError: action.error,
+        validationSignedOut: action.signedOut === true,
+      };
     case "SET_UPLOADING":
       return { ...state, isUploading: action.isUploading };
     case "RESET":
@@ -97,6 +106,17 @@ interface MaterialsPickerContextValue extends MaterialsPickerState {
 
 const MaterialsPickerContext =
   createContext<MaterialsPickerContextValue | null>(null);
+
+/** A failed material upload; `signedOut` is true when the login ended. */
+class MaterialUploadError extends Error {
+  constructor(
+    message: string,
+    readonly signedOut: boolean,
+  ) {
+    super(message);
+    this.name = "MaterialUploadError";
+  }
+}
 
 /**
  * Provider holding the course-materials picker state and upload flow.
@@ -157,7 +177,10 @@ export function MaterialsPickerProvider({
         })),
       );
       if (!slotResult.success || !slotResult.slots) {
-        throw new Error(slotResult.message);
+        throw new MaterialUploadError(
+          slotResult.message,
+          slotResult.signedOut === true,
+        );
       }
 
       const { slots } = slotResult;
@@ -180,7 +203,12 @@ export function MaterialsPickerProvider({
           fileName: slot.fileName,
           size: slot.size,
         });
-        if (!persisted.success) throw new Error(persisted.message);
+        if (!persisted.success) {
+          throw new MaterialUploadError(
+            persisted.message,
+            persisted.signedOut === true,
+          );
+        }
       }
 
       dispatch({ type: "RESET" });
@@ -188,6 +216,7 @@ export function MaterialsPickerProvider({
       dispatch({
         type: "SET_ERROR",
         error: error instanceof Error ? error.message : "Upload failed",
+        signedOut: error instanceof MaterialUploadError && error.signedOut,
       });
     } finally {
       dispatch({ type: "SET_UPLOADING", isUploading: false });
@@ -222,6 +251,7 @@ export function useMaterialsPickerState(): MaterialsPickerState {
   return {
     selectedFiles: value.selectedFiles,
     validationError: value.validationError,
+    validationSignedOut: value.validationSignedOut,
     isUploading: value.isUploading,
   };
 }

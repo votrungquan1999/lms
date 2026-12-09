@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { OrDivider, SignInCard } from "src/components/sign-in-card";
@@ -65,13 +66,20 @@ export function StudentLoginForm({
       return;
     }
 
-    const { error: signInError } = await authClient.signIn.email({
-      email: `${username}@lms.internal`,
-      password,
-    });
+    try {
+      const { error: signInError } = await authClient.signIn.email({
+        email: `${username}@lms.internal`,
+        password,
+      });
 
-    if (signInError) {
-      setError("Invalid username or password");
+      if (signInError) {
+        setError("Invalid username or password");
+        setIsLoading(false);
+        return;
+      }
+    } catch {
+      // A dropped connection throws instead of returning an error.
+      setError("Can't connect right now. Check your internet and try again.");
       setIsLoading(false);
       return;
     }
@@ -84,7 +92,7 @@ export function StudentLoginForm({
       title="Student sign in"
       subtitle="Sign in to see your courses and tests."
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="username">Username</Label>
           <Input
@@ -114,7 +122,6 @@ export function StudentLoginForm({
             name="password"
             type="password"
             required
-            minLength={8}
             autoComplete="current-password"
             disabled={isLoading}
             className="h-11"
@@ -159,6 +166,11 @@ export function StudentLoginForm({
         Joined with Google? Use Continue with Google.
         <br />
         No account yet? Open your teacher&apos;s invite link.
+        <br />
+        Teacher?{" "}
+        <Link href="/admin/login" className="underline">
+          Teacher sign in
+        </Link>
       </p>
     </SignInCard>
   );

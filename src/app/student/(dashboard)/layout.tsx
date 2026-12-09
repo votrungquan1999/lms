@@ -5,6 +5,7 @@ import {
   getSchoolService,
 } from "src/lib/services-singleton";
 import { StudentTopBar } from "./student-top-bar";
+import { UnsavedAnswersGuardProvider } from "./unsaved-answers-guard.state";
 
 /** Shell for all student dashboard pages: the pinned top bar over the page. */
 export default async function StudentDashboardLayout({
@@ -26,16 +27,18 @@ export default async function StudentDashboardLayout({
 
   return (
     <TooltipProvider>
-      {/* Bars pinned under the top bar read its height (h-14, md:h-16) from this variable. */}
-      <div className="[--student-top-bar-height:3.5rem] md:[--student-top-bar-height:4rem]">
-        <StudentTopBar
-          name={student?.name ?? session.username}
-          username={session.username}
-          school={school}
-          schools={schools}
-        />
-        {children}
-      </div>
+      <UnsavedAnswersGuardProvider>
+        {/* Bars pinned under the top bar read its height (h-14, md:h-16) from this variable. */}
+        <div className="[--student-top-bar-height:3.5rem] md:[--student-top-bar-height:4rem]">
+          <StudentTopBar
+            name={student?.name ?? session.username}
+            username={session.username}
+            school={school}
+            schools={schools}
+          />
+          {children}
+        </div>
+      </UnsavedAnswersGuardProvider>
     </TooltipProvider>
   );
 }

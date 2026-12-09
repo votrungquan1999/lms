@@ -36,8 +36,13 @@ export default async function proxy(req: NextRequest) {
     path.startsWith(route),
   );
 
+  // A server action posted after the login ended must reach the action: it
+  // answers the missing session on the same screen, where a redirect would
+  // replace the page and lose what was typed.
+  const isServerAction = req.headers.has("next-action");
+
   // Redirect to login if accessing protected route without session
-  if (isProtectedRoute && !sessionCookie) {
+  if (isProtectedRoute && !sessionCookie && !isServerAction) {
     const loginPath = path.startsWith("/admin")
       ? "/admin/login"
       : "/student/login";

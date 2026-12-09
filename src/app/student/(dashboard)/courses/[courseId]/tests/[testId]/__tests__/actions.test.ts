@@ -61,6 +61,7 @@ vi.mock("src/lib/services-singleton", () => ({
   })),
 }));
 
+import { SignedOutError } from "src/lib/signed-out";
 import { startTest, submitAnswerAction, submitTestAction } from "../actions";
 
 const STUDENT_IN_A = {
@@ -507,4 +508,56 @@ describe("submitTestAction — stale school tab", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/student/dashboard");
     expect(revalidatePath).toHaveBeenCalledWith("/student/results");
   });
+});
+
+describe("Feature: saving an answer after the login ended", () => {
+  it("answers with the signed-out reply and saves nothing when no one is signed in", async () => {
+    requireStudentSession.mockRejectedValueOnce(new SignedOutError("student"));
+    const form = new FormData();
+    form.set("answer", "Paris");
+
+    const result = await submitAnswerAction(null, form);
+
+    expect(result).toEqual({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to save your answer.",
+    });
+    expect(submitAnswer).not.toHaveBeenCalled();
+  });
+
+  it("keeps the plain refusal when a signed-in person is not a student", async () => {
+    requireStudentSession.mockRejectedValueOnce(
+      new Error("Unauthorized: student access required"),
+    );
+
+    const result = await submitAnswerAction(null, new FormData());
+
+    expect(result).toEqual({
+      success: false,
+      message: "Unauthorized: student access required",
+    });
+  });
+});
+
+describe("Feature: acting after the login ended", () => {
+  it.each([
+    ["startTest", startTest, "start the test"],
+    ["submitTestAction", submitTestAction, "submit the test"],
+  ] as const)(
+    "%s answers with the signed-out reply",
+    async (_name, action, ending) => {
+      requireStudentSession.mockRejectedValueOnce(
+        new SignedOutError("student"),
+      );
+
+      const result = await action(null, new FormData());
+
+      expect(result).toEqual({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
 });

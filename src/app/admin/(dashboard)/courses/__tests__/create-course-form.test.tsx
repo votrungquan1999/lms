@@ -94,6 +94,34 @@ describe("Feature: Course Creation Dialog", () => {
     });
   });
 
+  describe("Scenario: The login ended before the save", () => {
+    it("keeps the typed title and shows the message with a Sign in link that opens a new tab", async () => {
+      const user = userEvent.setup();
+      vi.mocked(createCourseAction).mockResolvedValue({
+        success: false,
+        signedOut: true,
+        message: "You were signed out. Sign in again to create the course.",
+      });
+      render(
+        <CreateCourseDialog schoolId="school-1">
+          <NewCourseButton />
+        </CreateCourseDialog>,
+      );
+      await user.click(screen.getByRole("button", { name: "New course" }));
+
+      await user.type(screen.getByLabelText("Course title"), "Algorithms 101");
+      await user.click(screen.getByRole("button", { name: "Create course" }));
+      await screen.findByText(/You were signed out/);
+
+      expect(screen.getByLabelText("Course title")).toHaveValue(
+        "Algorithms 101",
+      );
+      const link = screen.getByRole("link", { name: "Sign in" });
+      expect(link).toHaveAttribute("href", "/admin/login");
+      expect(link).toHaveAttribute("target", "_blank");
+    });
+  });
+
   describe("Scenario: Closing and reopening the dialog abandons the last attempt", () => {
     it("shows a fresh form with no stale success banner after reopening", async () => {
       // Setup — a successful submit, then close the dialog.

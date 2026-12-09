@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import {
   Dialog,
@@ -175,9 +176,14 @@ export function CreateStudentDialog({ schoolId }: { schoolId: string }) {
           </output>
         )}
 
+        {!dismissed && state?.signedOut && (
+          <SignedOutMessage message={state.message} signInHref="/admin/login" />
+        )}
+
         {!dismissed &&
           state &&
           !state.success &&
+          !state.signedOut &&
           !state.fieldErrors?.username &&
           !state.fieldErrors?.password && (
             <div

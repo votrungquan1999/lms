@@ -29,6 +29,7 @@ import {
   getQuestionService,
   getTestService,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 import {
   type SubmittedMedia,
@@ -50,6 +51,8 @@ const parseQuestionsSchema = z
 
 export interface ParseQuestionsState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   questions?: ParsedQuestion[];
 }
@@ -71,8 +74,13 @@ export async function parseQuestionsAction(
 
   try {
     await authService.requireAdminSession(requestHeaders);
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "read the file") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = parseQuestionsSchema.safeParse(documentText);
@@ -151,6 +159,8 @@ const retryQuestionSchema = z.object({
 
 export interface RetryQuestionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   question?: Omit<ParsedQuestion, "imageNumbers">;
 }
@@ -175,8 +185,13 @@ export async function retryQuestionAction(
 
   try {
     await authService.requireAdminSession(requestHeaders);
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "try that question again") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = retryQuestionSchema.safeParse({
@@ -249,6 +264,8 @@ type ReviewCheck = QuestionRejection | AcceptedQuestions;
 
 export interface ImportAiQuestionsState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   importedCount?: number;
   /** 0-indexed position of the offender named in `message`, so the review screen shows it on that question, not in a bare banner. */
@@ -484,8 +501,13 @@ export async function importAiQuestionsAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "add the questions") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   // An empty list would make REPLACE wipe the test and write nothing.

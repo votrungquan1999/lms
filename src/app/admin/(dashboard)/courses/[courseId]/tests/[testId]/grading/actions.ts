@@ -40,18 +40,23 @@ import {
   getTestStatusService,
   getTestSubmissionService,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { TestStatus } from "src/lib/test-status-service";
 import { z } from "zod";
 import { assertGradingTarget, resolveOwnedTest } from "../test-parent-check";
 
 export interface ReleaseTestState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
 /** Why Save & next stayed on the answer; a successful save redirects instead of returning. */
 export interface SaveAndNextState {
   message: string;
+  /** True when the login ended. */
+  signedOut?: boolean;
 }
 
 const testFeedbackSchema = z.object({
@@ -84,6 +89,8 @@ const annotationEntriesSchema = z.array(
 
 export interface TestFeedbackState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -103,8 +110,13 @@ export async function setTestFeedbackAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "save your feedback") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = testFeedbackSchema.safeParse({
@@ -242,11 +254,13 @@ export async function releaseTestAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return {
-      success: false,
-      message: "Unauthorized: admin access required",
-    };
+  } catch (error) {
+    return (
+      signedOutReply(error, "release the grades") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = releaseTestSchema.safeParse({
@@ -322,6 +336,8 @@ const requestRedoSchema = z.object({
 
 export interface RequestRedoState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -343,8 +359,13 @@ export async function requestRedoAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "ask for a redo") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = requestRedoSchema.safeParse({
@@ -465,8 +486,12 @@ export async function saveAndNextAction(
   let session: Awaited<ReturnType<typeof authService.requireAdminSession>>;
   try {
     session = await authService.requireAdminSession(requestHeaders);
-  } catch {
-    return { message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "save the grade") ?? {
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = saveAndNextSchema.safeParse({
@@ -629,6 +654,8 @@ const releaseCorrectAnswersSchema = z.object({
 
 export interface ReleaseCorrectAnswersState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   releasedAt: string | null;
 }
@@ -650,7 +677,9 @@ export async function releaseCorrectAnswersAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
+  } catch (error) {
+    const signedOut = signedOutReply(error, "show the correct answers");
+    if (signedOut) return { ...signedOut, releasedAt: null };
     return {
       success: false,
       message: "Unauthorized: admin access required",

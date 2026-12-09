@@ -142,11 +142,11 @@ test.describe("Course Join Request Flow", () => {
     // When the admin approves it
     await row.getByRole("button", { name: "Approve" }).click();
 
-    // Then the request leaves the Waiting queue (approve has no inline success
-    // message — only failures render one, per approve-reject-buttons.tsx)
-    await expect(page.getByText(STUDENT_NAME)).not.toBeVisible({
-      timeout: 10000,
-    });
+    // Then the request leaves the Waiting queue and the page says who is in
+    await expect(row).toHaveCount(0, { timeout: 10000 });
+    await expect(
+      page.getByText(`${STUDENT_NAME} is in the course now.`),
+    ).toBeVisible();
   });
 
   // ─── The student, signed in, sees the course ──────────────────────────────

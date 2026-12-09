@@ -1,6 +1,7 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
@@ -16,7 +17,7 @@ import {
  * @returns The upload control element.
  */
 export function MaterialsUploadControl(): React.ReactNode {
-  const { selectedFiles, validationError, isUploading } =
+  const { selectedFiles, validationError, validationSignedOut, isUploading } =
     useMaterialsPickerState();
   const { addFiles, removeFile, uploadSelectedFiles } =
     useMaterialsPickerActions();
@@ -55,9 +56,16 @@ export function MaterialsUploadControl(): React.ReactNode {
         </ul>
       )}
 
-      {validationError && (
-        <p className="text-sm text-destructive">{validationError}</p>
-      )}
+      {validationError &&
+        (validationSignedOut ? (
+          <SignedOutMessage
+            inline
+            message={validationError}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <p className="text-sm text-destructive">{validationError}</p>
+        ))}
 
       <Button
         type="button"
@@ -98,6 +106,10 @@ export function MaterialRow({
   uploaded: string;
 }): React.ReactNode {
   const [isPending, startTransition] = useTransition();
+  const [removeError, setRemoveError] = useState<{
+    message: string;
+    signedOut: boolean;
+  } | null>(null);
 
   return (
     <tr className="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-b px-4 py-3 last:border-b-0 hover:bg-muted/30 md:table-row md:p-0">
@@ -130,13 +142,40 @@ export function MaterialRow({
             aria-label={`Remove ${fileName}`}
             onClick={() =>
               startTransition(async () => {
-                await removeCourseMaterialAction(courseId, materialKey);
+                const result = await removeCourseMaterialAction(
+                  courseId,
+                  materialKey,
+                );
+                setRemoveError(
+                  result.success
+                    ? null
+                    : {
+                        message: result.message,
+                        signedOut: result.signedOut === true,
+                      },
+                );
               })
             }
           >
             Remove
           </Button>
         </div>
+        {removeError &&
+          (removeError.signedOut ? (
+            <SignedOutMessage
+              inline
+              className="mt-1 text-xs md:text-right"
+              message={removeError.message}
+              signInHref="/admin/login"
+            />
+          ) : (
+            <p
+              role="alert"
+              className="mt-1 text-xs text-destructive md:text-right"
+            >
+              {removeError.message}
+            </p>
+          ))}
       </td>
     </tr>
   );

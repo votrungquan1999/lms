@@ -2,6 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useActionState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -61,11 +62,20 @@ export function DeleteTestButton({ courseId, testId }: DeleteTestButtonProps) {
         </AlertDialogContent>
       </AlertDialog>
 
-      {state && !state.success && (
-        <div className="mt-2 text-sm text-destructive font-medium">
-          {state.message}
-        </div>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            className="mt-2 text-sm"
+            message={state.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <div className="mt-2 text-sm text-destructive font-medium">
+            {state.message}
+          </div>
+        ))}
     </>
   );
 }

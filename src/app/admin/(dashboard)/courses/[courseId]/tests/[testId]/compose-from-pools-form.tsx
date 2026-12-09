@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useReducer } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
@@ -320,7 +321,13 @@ export function ComposeFromPoolsForm({
         </output>
       )}
 
-      {state && !state.success && (
+      {state?.signedOut && (
+        <div className="lg:col-span-2">
+          <SignedOutMessage message={state.message} signInHref="/admin/login" />
+        </div>
+      )}
+
+      {state && !state.success && !state.signedOut && (
         <div
           className="rounded-md bg-destructive/10 p-3 text-sm text-destructive lg:col-span-2"
           role="alert"

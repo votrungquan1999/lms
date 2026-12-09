@@ -54,6 +54,28 @@ describe("Feature: Pool Creation Dialog", () => {
     });
   });
 
+  describe("Scenario: The login ended before the save", () => {
+    it("keeps the typed name and shows the message with a Sign in link that opens a new tab", async () => {
+      const user = userEvent.setup();
+      vi.mocked(createPoolAction).mockResolvedValue({
+        success: false,
+        signedOut: true,
+        message: "You were signed out. Sign in again to create the pool.",
+      });
+      render(<CreatePoolDialog schoolId="school-1" />);
+      await user.click(screen.getByRole("button", { name: "New pool" }));
+
+      await user.type(screen.getByLabelText("Name"), "Algebra basics");
+      await user.click(screen.getByRole("button", { name: "Create pool" }));
+      await screen.findByText(/You were signed out/);
+
+      expect(screen.getByLabelText("Name")).toHaveValue("Algebra basics");
+      const link = screen.getByRole("link", { name: "Sign in" });
+      expect(link).toHaveAttribute("href", "/admin/login");
+      expect(link).toHaveAttribute("target", "_blank");
+    });
+  });
+
   describe("Scenario: The server refuses the name itself", () => {
     it("marks the name field invalid and names the problem next to it", async () => {
       const user = userEvent.setup();

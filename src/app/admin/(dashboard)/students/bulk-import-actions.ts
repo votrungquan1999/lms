@@ -10,6 +10,7 @@ import {
   getEnrollmentService,
   getSchoolDirectory,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 import {
   ImportOutcome,
@@ -127,8 +128,13 @@ export async function previewImportAction(
   const authService = await getAuthService();
   try {
     await authService.requireAdminSession(requestHeaders);
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "check the file") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = importRowsSchema.safeParse(rows);
@@ -191,8 +197,13 @@ export async function bulkImportStudentsAction(
   try {
     const session = await authService.requireAdminSession(requestHeaders);
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "add the students") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   // A stale tab still showing an older active school must not import here.

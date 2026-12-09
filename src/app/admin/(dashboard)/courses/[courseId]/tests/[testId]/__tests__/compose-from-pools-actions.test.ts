@@ -17,6 +17,7 @@ vi.mock("src/lib/auth-singleton", () => ({
   getAuthService: vi.fn(async () => ({ requireAdminSession })),
 }));
 
+import { SignedOutError } from "src/lib/signed-out";
 import type { TestDocument } from "src/lib/test-service";
 import { TEST_SCHOOL, TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import { insertRawPool } from "src/tests/insert-raw-pool";
@@ -158,5 +159,46 @@ describe("composeFromPoolsAction", () => {
     expect(
       await getTestServices().questionService.listQuestions("test-1"),
     ).toHaveLength(0);
+  });
+});
+
+describe("Feature: saving after the login ended", () => {
+  const actionsAndEndings = [
+    [composeFromPoolsAction, "add the questions"],
+  ] as const;
+
+  it.each(actionsAndEndings)(
+    "%p answers with the signed-out reply when no one is signed in",
+    async (action, ending) => {
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const call = action as unknown as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      const result = await call(null, new FormData());
+
+      expect(result).toMatchObject({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
+
+  it("keeps the plain refusal when the person is signed in but not a teacher", async () => {
+    requireAdminSession.mockRejectedValueOnce(
+      new Error("Unauthorized: admin access required"),
+    );
+
+    const call = composeFromPoolsAction as unknown as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
+    const result = await call(null, new FormData());
+
+    expect(result).toMatchObject({
+      success: false,
+      message: "Unauthorized: admin access required",
+    });
+    expect(result).not.toHaveProperty("signedOut");
   });
 });

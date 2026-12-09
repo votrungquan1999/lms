@@ -16,6 +16,7 @@ vi.mock("src/lib/services-singleton", () => ({
 
 import { APICallError } from "ai";
 import { RefusalError } from "src/lib/ai/ai-call-telemetry";
+import { SignedOutError } from "src/lib/signed-out";
 import { TEST_SCHOOL } from "src/tests/create-test-db";
 import { retryQuestionAction } from "../actions";
 
@@ -174,5 +175,46 @@ describe("Feature: retryQuestionAction re-reads one question, addressing a teach
 
       expect(message).toMatch(/contact the developer/i);
     });
+  });
+});
+
+describe("Feature: saving after the login ended", () => {
+  const actionsAndEndings = [
+    [retryQuestionAction, "try that question again"],
+  ] as const;
+
+  it.each(actionsAndEndings)(
+    "%p answers with the signed-out reply when no one is signed in",
+    async (action, ending) => {
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const call = action as unknown as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      const result = await call(null, new FormData());
+
+      expect(result).toMatchObject({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
+
+  it("keeps the plain refusal when the person is signed in but not a teacher", async () => {
+    requireAdminSession.mockRejectedValueOnce(
+      new Error("Unauthorized: admin access required"),
+    );
+
+    const call = retryQuestionAction as unknown as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
+    const result = await call(null, new FormData());
+
+    expect(result).toMatchObject({
+      success: false,
+      message: "Unauthorized: admin access required",
+    });
+    expect(result).not.toHaveProperty("signedOut");
   });
 });

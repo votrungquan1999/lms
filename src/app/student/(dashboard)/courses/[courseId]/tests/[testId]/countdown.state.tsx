@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { useNow } from "src/hooks/use-now";
 import { EXPECTED_SCHOOL_FIELD } from "src/lib/expected-school";
-import { submitTestAction } from "./actions";
+import { type SubmitTestState, submitTestAction } from "./actions";
 
 interface TestCountdownProps {
   deadlineMs: number;
@@ -71,6 +72,7 @@ export function TestCountdown({
 }: TestCountdownProps) {
   const now = useNow();
   const remainingSeconds = Math.max(0, Math.ceil((deadlineMs - now) / 1000));
+  const [handInReply, setHandInReply] = useState<SubmitTestState | null>(null);
 
   useEffect(() => {
     const fire = () => {
@@ -78,22 +80,34 @@ export function TestCountdown({
       formData.set("testId", testId);
       formData.set("courseId", courseId);
       formData.set(EXPECTED_SCHOOL_FIELD, schoolId);
-      submitTestAction(null, formData);
+      // Only a signed-out reply needs the student; other refusals are picked up on reload.
+      submitTestAction(null, formData).then(setHandInReply);
     };
     const timer = setTimeout(fire, Math.max(0, deadlineMs - Date.now()));
     return () => clearTimeout(timer);
   }, [deadlineMs, testId, courseId, schoolId]);
 
   return (
-    <span
-      role="timer"
-      aria-label={`Time left ${speakRemaining(remainingSeconds)}, of ${speakRemaining(timeLimitMinutes * 60)}`}
-      className="whitespace-nowrap font-medium"
-    >
-      <span className="font-mono tabular-nums">
-        {formatRemaining(remainingSeconds)}
+    <>
+      <span
+        role="timer"
+        aria-label={`Time left ${speakRemaining(remainingSeconds)}, of ${speakRemaining(timeLimitMinutes * 60)}`}
+        className="whitespace-nowrap font-medium"
+      >
+        <span className="font-mono tabular-nums">
+          {formatRemaining(remainingSeconds)}
+        </span>
+        <span className="hidden md:inline"> left</span>
       </span>
-      <span className="hidden md:inline"> left</span>
-    </span>
+      {handInReply?.signedOut && (
+        // Pinned to the bottom of the screen so it never covers the question bar, scrolled or not.
+        <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-lg bg-background shadow-lg">
+          <SignedOutMessage
+            message={handInReply.message}
+            signInHref="/student/login"
+          />
+        </div>
+      )}
+    </>
   );
 }

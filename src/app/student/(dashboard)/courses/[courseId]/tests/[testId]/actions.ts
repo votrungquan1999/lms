@@ -20,6 +20,7 @@ import {
   getTestSubmissionService,
 } from "src/lib/services-singleton";
 import type { StudentSession } from "src/lib/session";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 import {
   studentCourseHref,
@@ -110,6 +111,8 @@ const submitAnswerSchema = z.object({
 export interface SubmitAnswerState {
   success: boolean;
   message: string;
+  /** True when the login ended. */
+  signedOut?: boolean;
 }
 
 /**
@@ -128,8 +131,13 @@ export async function submitAnswerAction(
     session = (await authService.requireStudentSession(
       requestHeaders,
     )) as StudentSession;
-  } catch {
-    return { success: false, message: "Unauthorized: student access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "save your answer") ?? {
+        success: false,
+        message: "Unauthorized: student access required",
+      }
+    );
   }
   const { studentId, schoolId } = session;
   const staleRefusal = await staleSchoolRefusal(formData, session);
@@ -266,6 +274,8 @@ const startTestSchema = z.object({
 
 export interface StartTestState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -286,8 +296,13 @@ export async function startTest(
     session = (await authService.requireStudentSession(
       requestHeaders,
     )) as StudentSession;
-  } catch {
-    return { success: false, message: "Unauthorized: student access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "start the test") ?? {
+        success: false,
+        message: "Unauthorized: student access required",
+      }
+    );
   }
   const { studentId, schoolId } = session;
 
@@ -338,6 +353,8 @@ export async function startTest(
 
 export interface SubmitTestState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -357,8 +374,13 @@ export async function submitTestAction(
     session = (await authService.requireStudentSession(
       requestHeaders,
     )) as StudentSession;
-  } catch {
-    return { success: false, message: "Unauthorized: student access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "submit the test") ?? {
+        success: false,
+        message: "Unauthorized: student access required",
+      }
+    );
   }
   const { studentId, schoolId } = session;
   const staleRefusal = await staleSchoolRefusal(formData, session);

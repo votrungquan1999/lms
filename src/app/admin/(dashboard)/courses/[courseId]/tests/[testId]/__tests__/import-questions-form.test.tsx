@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { importQuestionsAction } from "../actions";
@@ -48,6 +48,35 @@ describe("Feature: Import Questions Form", () => {
       // nothing happens (no import, no success/error banner).
       expect(importQuestionsAction).not.toHaveBeenCalled();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Scenario: The import is refused", () => {
+    it("should keep the chosen file in the input", async () => {
+      // Setup
+      const user = userEvent.setup();
+      vi.mocked(importQuestionsAction).mockResolvedValue({
+        success: false,
+        message: "The file is not valid JSON",
+      });
+      render(<ImportQuestionsForm testId="test-1" courseId="course-1" />);
+      const file = new File(["[]"], "questions.json", {
+        type: "application/json",
+      });
+
+      // Action
+      const reset = vi.spyOn(HTMLFormElement.prototype, "reset");
+      await user.upload(screen.getByLabelText("JSON File"), file);
+      // jsdom does not count an uploaded file toward `required`, so the form is submitted directly.
+      const input = screen.getByLabelText("JSON File") as HTMLInputElement;
+      fireEvent.submit(input.form as HTMLFormElement);
+      await screen.findByRole("alert");
+
+      // Assert
+      // jsdom cannot empty a file input, so the form reset itself is what is checked.
+      expect(reset).not.toHaveBeenCalled();
+      expect(input.files?.[0].name).toBe("questions.json");
+      reset.mockRestore();
     });
   });
 });

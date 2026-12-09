@@ -13,6 +13,7 @@ import {
   getQuestionService,
   getS3StorageService,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import {
   mediaChangeSchemaFor,
   type SubmittedMedia,
@@ -25,6 +26,8 @@ import {
 
 export interface AddPoolQuestionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -45,8 +48,13 @@ export async function addPoolQuestionAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "add the question") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const type = (formData.get("type") ?? "free_text").toString() as
@@ -165,6 +173,8 @@ export async function addPoolQuestionAction(
 
 export interface UpdatePoolQuestionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -185,8 +195,13 @@ export async function updatePoolQuestionAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "save the question") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const optionsJson = formData.get("options")?.toString();
@@ -327,6 +342,8 @@ export async function updatePoolQuestionAction(
 
 export interface DeletePoolQuestionState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -346,8 +363,13 @@ export async function deletePoolQuestionAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "delete the question") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const poolQuestionId = formData.get("poolQuestionId")?.toString() ?? "";

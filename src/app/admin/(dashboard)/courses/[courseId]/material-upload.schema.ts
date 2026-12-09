@@ -77,6 +77,8 @@ export interface MaterialUploadSlot {
 /** Result of requesting material upload slots. */
 export interface RequestMaterialUploadSlotsState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   slots?: MaterialUploadSlot[];
 }
@@ -92,5 +94,7 @@ export type SubmittedMaterial = z.infer<typeof submittedMaterialSchema>;
 /** Result of a course-material mutation (persist / remove). */
 export interface CourseMaterialMutationState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }

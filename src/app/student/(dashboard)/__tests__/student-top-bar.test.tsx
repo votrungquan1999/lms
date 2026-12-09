@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { push, refresh, signOut, switchSchoolAction } = vi.hoisted(() => ({
@@ -19,18 +20,34 @@ vi.mock("src/lib/auth-client", () => ({ authClient: { signOut } }));
 vi.mock("../switch-school-actions", () => ({ switchSchoolAction }));
 
 import { StudentTopBar } from "../student-top-bar";
+import {
+  UnsavedAnswersGuardProvider,
+  useUnsavedAnswersGuard,
+} from "../unsaved-answers-guard.state";
 
 const alpha = { id: "school-a", name: "Alpha School" };
 const beta = { id: "school-b", name: "Beta School" };
 
-function renderBar(schools = [alpha]) {
+/** Stands in for a test page that holds an answer that is not saved. */
+function UnsavedAnswer() {
+  const { setHasUnsaved } = useUnsavedAnswersGuard();
+  useEffect(() => {
+    setHasUnsaved(true);
+  }, [setHasUnsaved]);
+  return null;
+}
+
+function renderBar(schools = [alpha], { unsaved = false } = {}) {
   render(
-    <StudentTopBar
-      name="Kid Nguyen"
-      username="kid"
-      school={alpha}
-      schools={schools}
-    />,
+    <UnsavedAnswersGuardProvider>
+      {unsaved ? <UnsavedAnswer /> : null}
+      <StudentTopBar
+        name="Kid Nguyen"
+        username="kid"
+        school={alpha}
+        schools={schools}
+      />
+    </UnsavedAnswersGuardProvider>,
   );
 }
 
@@ -130,6 +147,66 @@ describe("Feature: the student top bar", () => {
 
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith("/student/login");
+  });
+
+  describe("with an answer that is not saved", () => {
+    async function clickSignOut() {
+      await userEvent.click(
+        screen.getByRole("button", { name: /^Kid Nguyen/ }),
+      );
+      await userEvent.click(
+        await screen.findByRole("menuitem", { name: "Sign out" }),
+      );
+    }
+
+    it("asks first and stays signed in on Keep working", async () => {
+      renderBar([alpha], { unsaved: true });
+
+      await clickSignOut();
+
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "Sign out?",
+      });
+      expect(dialog).toHaveTextContent(
+        "You have answers you haven't saved. Signing out loses them.",
+      );
+      expect(signOut).not.toHaveBeenCalled();
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Keep working" }),
+      );
+      expect(signOut).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    it("signs out and lands on the student sign-in page on Sign out in the dialog", async () => {
+      renderBar([alpha], { unsaved: true });
+
+      await clickSignOut();
+      const dialog = await screen.findByRole("alertdialog");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Sign out" }),
+      );
+
+      expect(signOut).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledWith("/student/login");
+    });
+
+    it("asks from the phone sheet too", async () => {
+      renderBar([alpha], { unsaved: true });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Menu, signed in as Kid Nguyen" }),
+      );
+      const sheet = await screen.findByRole("dialog");
+      await userEvent.click(
+        within(sheet).getByRole("button", { name: "Sign out" }),
+      );
+
+      expect(
+        await screen.findByRole("alertdialog", { name: "Sign out?" }),
+      ).toBeInTheDocument();
+      expect(signOut).not.toHaveBeenCalled();
+    });
   });
 
   describe("on a phone", () => {

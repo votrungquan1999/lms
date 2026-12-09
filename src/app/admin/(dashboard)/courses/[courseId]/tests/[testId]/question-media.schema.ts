@@ -125,6 +125,8 @@ export interface UploadSlot {
 
 export interface RequestUploadSlotsState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
   slots?: UploadSlot[];
 }

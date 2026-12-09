@@ -9,6 +9,7 @@ import {
   useStudentMenuActions,
 } from "./student-menu-actions";
 import { StudentTopBarUi } from "./student-top-bar.ui";
+import { useUnsavedAnswersGuard } from "./unsaved-answers-guard.state";
 
 /** The pinned top bar of every student page: logo, My courses and the name menu. */
 export function StudentTopBar({
@@ -24,6 +25,7 @@ export function StudentTopBar({
 }) {
   const pathname = usePathname();
   const { switchSchool, signOut } = useStudentMenuActions(school?.id);
+  const { requestSignOut } = useUnsavedAnswersGuard();
   const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
   const isPhone = useScreenSize() === ScreenSize.Phone;
 
@@ -46,7 +48,8 @@ export function StudentTopBar({
       }}
       onSignOut={() => {
         setPhoneMenuOpen(false);
-        return signOut();
+        // The menu does not wait for sign-out to finish, so the dialog (or the sign-out) runs on its own.
+        requestSignOut(() => void signOut());
       }}
     />
   );

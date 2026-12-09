@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import {
   Dialog,
@@ -13,6 +14,7 @@ import {
 } from "src/components/ui/dialog";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
+import { submitWithoutReset } from "src/lib/submit-without-reset";
 import {
   type AddExistingStudentState,
   addExistingStudentAction,
@@ -25,10 +27,16 @@ import {
  *   form so the action can refuse an add from a stale tab.
  */
 export function AddExistingStudentDialog({ schoolId }: { schoolId: string }) {
+  const [formKey, setFormKey] = useState(0);
   const [state, formAction, isPending] = useActionState<
     AddExistingStudentState | null,
     FormData
-  >(addExistingStudentAction, null);
+  >(async (prevState, formData) => {
+    const result = await addExistingStudentAction(prevState, formData);
+    // A new key empties the field after an add; a refusal keeps what was typed.
+    if (result.success) setFormKey((k) => k + 1);
+    return result;
+  }, null);
 
   return (
     <Dialog>
@@ -44,7 +52,12 @@ export function AddExistingStudentDialog({ schoolId }: { schoolId: string }) {
           </DialogDescription>
         </DialogHeader>
 
-        <form action={formAction} className="space-y-4">
+        <form
+          key={formKey}
+          action={formAction}
+          onSubmit={submitWithoutReset(formAction)}
+          className="space-y-4"
+        >
           <ExpectedSchoolField schoolId={schoolId} />
           <div className="space-y-2">
             <Label htmlFor="existing-username">Username</Label>
@@ -67,7 +80,11 @@ export function AddExistingStudentDialog({ schoolId }: { schoolId: string }) {
             {state.message}
           </output>
         )}
-        {state && !state.success && (
+        {state?.signedOut && (
+          <SignedOutMessage message={state.message} signInHref="/admin/login" />
+        )}
+
+        {state && !state.success && !state.signedOut && (
           <div
             className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
             role="alert"

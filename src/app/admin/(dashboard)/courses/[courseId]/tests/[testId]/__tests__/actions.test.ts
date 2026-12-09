@@ -8,6 +8,7 @@ import {
   type QuestionDocument,
   type SingleSelectQuestion,
 } from "src/lib/question-service";
+import { SignedOutError } from "src/lib/signed-out";
 import type { TestDocument } from "src/lib/test-service";
 import { TEST_SCHOOL, TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
@@ -21,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addQuestionAction,
   deleteQuestionAction,
+  deleteTestAction,
   importQuestionsAction,
   updateQuestionAction,
 } from "../actions";
@@ -1253,5 +1255,51 @@ describe("Feature: a teacher re-marks students' answers after changing a choice 
       "student-2",
     );
     expect(grade.score).toBe(100);
+  });
+});
+
+describe("Feature: saving after the login ended", () => {
+  const actionsAndEndings = [
+    [updateQuestionAction, "save the question"],
+    [addQuestionAction, "add the question"],
+    [importQuestionsAction, "import the questions"],
+    [deleteQuestionAction, "delete the question"],
+    [deleteTestAction, "delete the test"],
+    [requestUploadSlotsAction, "upload the picture"],
+  ] as const;
+
+  it.each(actionsAndEndings)(
+    "%p answers with the signed-out reply when no one is signed in",
+    async (action, ending) => {
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const call = action as unknown as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      const result = await call(null, new FormData());
+
+      expect(result).toMatchObject({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
+
+  it("keeps the plain refusal when the person is signed in but not a teacher", async () => {
+    requireAdminSession.mockRejectedValueOnce(
+      new Error("Unauthorized: admin access required"),
+    );
+
+    const call = updateQuestionAction as unknown as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
+    const result = await call(null, new FormData());
+
+    expect(result).toMatchObject({
+      success: false,
+      message: "Unauthorized: admin access required",
+    });
+    expect(result).not.toHaveProperty("signedOut");
   });
 });

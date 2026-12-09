@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { getAuthService } from "src/lib/auth-singleton";
 import { withSpan } from "src/lib/observability/with-span";
 import { getS3StorageService } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import {
   EXTENSION_BY_CONTENT_TYPE,
   type RequestUploadSlotsInput,
@@ -28,8 +29,13 @@ export async function requestUploadSlotsAction(
   try {
     const session = await authService.requireAdminSession(requestHeaders);
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "upload the picture") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const parsed = requestUploadSlotsSchema.safeParse(files);

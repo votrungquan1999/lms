@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Checkbox } from "src/components/ui/checkbox";
 import {
@@ -146,7 +147,11 @@ export function ManageEnrollmentsDialog({
           </output>
         )}
 
-        {state && !state.success && (
+        {state?.signedOut && (
+          <SignedOutMessage message={state.message} signInHref="/admin/login" />
+        )}
+
+        {state && !state.success && !state.signedOut && (
           <div
             className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
             role="alert"

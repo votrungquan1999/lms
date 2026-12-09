@@ -16,6 +16,7 @@ vi.mock("src/lib/auth-singleton", () => ({
   getAuthService: vi.fn(async () => ({ requireStudentSession })),
 }));
 
+import { SignedOutError } from "src/lib/signed-out";
 import { saveDisplayNameAction } from "../actions";
 
 beforeEach(async () => {
@@ -188,5 +189,22 @@ describe("Feature: a student saves their display name", () => {
     });
     const [saved] = await studentService.findByIds([olive.id]);
     expect(saved.displayName).toBe(sixtyEmoji);
+  });
+});
+
+describe("Feature: saving a name after the login ended", () => {
+  it("answers with the signed-out reply when no one is signed in", async () => {
+    requireStudentSession.mockRejectedValueOnce(new SignedOutError("student"));
+
+    const result = await saveDisplayNameAction(
+      null,
+      form({ displayName: "Olive" }),
+    );
+
+    expect(result).toEqual({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to save your name.",
+    });
   });
 });

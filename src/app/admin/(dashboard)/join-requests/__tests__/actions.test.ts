@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { JoinRequestStatus } from "src/lib/course-join-request-service";
+import { SignedOutError } from "src/lib/signed-out";
 import {
   addTestSchool,
   getTestServices,
@@ -526,4 +527,28 @@ describe("Feature: Reject a course join request", () => {
     const unchanged = await courseJoinRequestService.getRequest(request.id);
     expect(unchanged?.status).toBe(JoinRequestStatus.Pending);
   });
+});
+
+describe("Feature: acting after the login ended", () => {
+  it.each([
+    [
+      "approveJoinRequestAction",
+      approveJoinRequestAction,
+      "approve the request",
+    ],
+    ["rejectJoinRequestAction", rejectJoinRequestAction, "reject the request"],
+  ] as const)(
+    "%s answers with the signed-out reply",
+    async (_name, action, ending) => {
+      requireAdminSession.mockRejectedValueOnce(new SignedOutError("admin"));
+
+      const result = await action(null, new FormData());
+
+      expect(result).toEqual({
+        success: false,
+        signedOut: true,
+        message: `You were signed out. Sign in again to ${ending}.`,
+      });
+    },
+  );
 });

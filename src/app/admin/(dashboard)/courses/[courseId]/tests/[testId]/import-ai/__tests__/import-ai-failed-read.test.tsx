@@ -302,4 +302,21 @@ describe("Feature: AI document import — a failed read keeps the list on screen
 
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
+
+  it("offers a Sign in link in a new tab when the login ended during the read", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+    await readFirstFile(user);
+    vi.mocked(parseQuestionsAction).mockResolvedValueOnce({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to read the file.",
+    });
+
+    await pickSecondFileAndConfirm(user);
+
+    const link = await screen.findByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/admin/login");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
 });

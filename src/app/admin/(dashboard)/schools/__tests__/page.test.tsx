@@ -14,6 +14,7 @@ import SchoolsPage from "../page";
 
 vi.mock("src/lib/services-singleton", () => servicesSingletonMockFactory());
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   redirect: vi.fn(() => {
     throw new Error("redirect called");
   }),

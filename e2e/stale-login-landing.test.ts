@@ -54,6 +54,32 @@ test.describe("Landing from the home page", () => {
   });
 });
 
+test.describe("Short addresses", () => {
+  test("a signed-in admin opening /admin reaches To grade", async ({
+    page,
+  }) => {
+    await page.goto("/admin");
+
+    await page.waitForURL("**/admin/grading");
+    await expect(page.getByRole("heading", { name: "To grade" })).toBeVisible();
+  });
+
+  test("a signed-out visitor opening /admin or /student reaches a sign-in page", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ storageState: undefined });
+    const page = await context.newPage();
+
+    await page.goto("/admin");
+    await page.waitForURL("**/admin/login");
+
+    await page.goto("/student");
+    await page.waitForURL("**/student/login");
+
+    await context.close();
+  });
+});
+
 test.describe("Landing with a stale login", () => {
   test("a visitor whose saved login has gone stale lands on the home page signed out", async ({
     browser,

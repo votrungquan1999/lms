@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /** Brand tile; drawn in CSS because no logo asset exists. */
@@ -18,7 +19,7 @@ export function SignInShell({
   return (
     <div className="min-h-screen bg-muted">
       <header className="flex h-16 items-center justify-between border-b bg-background px-6">
-        <div className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-3">
           <LogoTile className="size-8 rounded-lg" />
           <div className="flex flex-col leading-tight">
             {kicker && (
@@ -26,7 +27,7 @@ export function SignInShell({
             )}
             <span className="font-bold">STEM Venture</span>
           </div>
-        </div>
+        </Link>
         {headerRight}
       </header>
       <main className="flex justify-center px-4 py-10">{children}</main>

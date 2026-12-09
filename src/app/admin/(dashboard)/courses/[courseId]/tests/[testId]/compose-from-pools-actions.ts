@@ -10,6 +10,7 @@ import {
   getQuestionService,
   getTestService,
 } from "src/lib/services-singleton";
+import { signedOutReply } from "src/lib/signed-out";
 import { z } from "zod";
 import { resolveOwnedTest } from "./test-parent-check";
 
@@ -34,6 +35,8 @@ const composeSchema = z.object({
 
 export interface ComposeFromPoolsState {
   success: boolean;
+  /** True when the login ended. */
+  signedOut?: boolean;
   message: string;
 }
 
@@ -55,8 +58,13 @@ export async function composeFromPoolsAction(
     const session = await authService.requireAdminSession(requestHeaders);
     adminUserId = session.userId;
     schoolId = session.school.id;
-  } catch {
-    return { success: false, message: "Unauthorized: admin access required" };
+  } catch (error) {
+    return (
+      signedOutReply(error, "add the questions") ?? {
+        success: false,
+        message: "Unauthorized: admin access required",
+      }
+    );
   }
 
   const selectionsJson = formData.get("selections")?.toString();

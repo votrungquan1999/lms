@@ -11,6 +11,10 @@ import {
   getStudentService,
 } from "src/lib/services-singleton";
 import { setByYouName } from "src/lib/set-by-you";
+import {
+  ApprovedNotice,
+  ApprovedNoticeProvider,
+} from "../../../../join-requests/approved-notice.state";
 import { ManageEnrollmentsDialog } from "../../enroll-student-form";
 import { ShareInviteLink } from "../../share-invite-link";
 import { JoinRequestsCard } from "../join-requests-card";
@@ -71,44 +75,47 @@ export default async function CourseStudentsPage({
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 
   return (
-    <div className="w-full max-w-5xl space-y-6">
-      <JoinRequestsCard requests={pendingRequests} now={new Date()} />
+    <ApprovedNoticeProvider>
+      <div className="w-full max-w-5xl space-y-6">
+        <JoinRequestsCard requests={pendingRequests} now={new Date()} />
 
-      <ShareInviteLink courseId={courseId} inviteToken={course.inviteToken} />
+        <ShareInviteLink courseId={courseId} inviteToken={course.inviteToken} />
 
-      <Separator />
+        <Separator />
 
-      <section aria-label="Students" className="space-y-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h2 className="whitespace-nowrap text-[17px] font-semibold">
-            Students{" "}
-            <span className="font-medium text-muted-foreground">
-              ({rows.length})
+        <section aria-label="Students" className="space-y-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h2 className="whitespace-nowrap text-[17px] font-semibold">
+              Students{" "}
+              <span className="font-medium text-muted-foreground">
+                ({rows.length})
+              </span>
+            </h2>
+            <span className="text-[13px] text-muted-foreground">
+              New students go on the{" "}
+              <Link href="/admin/students" className="text-primary underline">
+                Students page
+              </Link>{" "}
+              first
             </span>
-          </h2>
-          <span className="text-[13px] text-muted-foreground">
-            New students go on the{" "}
-            <Link href="/admin/students" className="text-primary underline">
-              Students page
-            </Link>{" "}
-            first
-          </span>
-          <div className="md:ml-auto">
-            <ManageEnrollmentsDialog
-              courseId={courseId}
-              students={students}
-              enrolledStudentIds={enrolledStudentIds}
-            />
+            <div className="md:ml-auto">
+              <ManageEnrollmentsDialog
+                courseId={courseId}
+                students={students}
+                enrolledStudentIds={enrolledStudentIds}
+              />
+            </div>
           </div>
-        </div>
-        <StudentsListProvider rows={rows}>
-          <StudentsList courseId={courseId} />
-        </StudentsListProvider>
-        <p className="text-[13px] text-muted-foreground">
-          Removing a student takes them out of this course only; their account
-          stays on the Students page.
-        </p>
-      </section>
-    </div>
+          <ApprovedNotice />
+          <StudentsListProvider rows={rows}>
+            <StudentsList courseId={courseId} />
+          </StudentsListProvider>
+          <p className="text-[13px] text-muted-foreground">
+            Removing a student takes them out of this course only; their account
+            stays on the Students page.
+          </p>
+        </section>
+      </div>
+    </ApprovedNoticeProvider>
   );
 }
