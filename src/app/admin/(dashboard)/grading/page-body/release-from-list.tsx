@@ -56,7 +56,7 @@ export function ReleaseFromList({
   testId,
   courseId,
   testTitle,
-  children = "Release",
+  children = "Release…",
   variant,
   size = "sm",
   disabled,

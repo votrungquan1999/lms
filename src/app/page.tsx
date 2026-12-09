@@ -13,9 +13,7 @@ export default function Home() {
     <main className="flex min-h-screen flex-col items-center justify-center p-8">
       <div className="w-full max-w-lg space-y-8 text-center">
         <div className="space-y-3">
-          <h1 className="text-4xl font-bold tracking-tight">
-            Learning Management System
-          </h1>
+          <h1 className="text-4xl font-bold tracking-tight">STEM Venture</h1>
           <p className="text-lg text-muted-foreground">
             Take tests, download lesson files, and track your learning progress.
           </p>
@@ -32,21 +30,21 @@ export default function Home() {
             </CardHeader>
             <CardContent>
               <Button asChild className="w-full">
-                <Link href="/student/login">Student Login</Link>
+                <Link href="/student/login">Student sign in</Link>
               </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Administrator</CardTitle>
+              <CardTitle className="text-lg">Teacher</CardTitle>
               <CardDescription>
-                Manage student accounts, courses, and content.
+                Sign in with your school Google account.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Button asChild variant="outline" className="w-full">
-                <Link href="/admin/login">Admin Login</Link>
+                <Link href="/admin/login">Teacher sign in</Link>
               </Button>
             </CardContent>
           </Card>

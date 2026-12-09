@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getAuthService } from "src/lib/auth-singleton";
 import { getPageGuard } from "src/lib/services-singleton";
+import { isSchoolAdminSession } from "src/lib/session";
 
 export const metadata = {
-  title: "Not part of a school — LMS Admin",
+  title: "Not part of a school — STEM Venture",
   description: "This account isn't part of any school yet",
 };
 
@@ -16,6 +18,10 @@ export const metadata = {
 export default async function NoSchoolPage() {
   const guard = await getPageGuard();
   const adminSession = await guard.requireAdminLogin();
+  // Once added to a school, reloading this page goes into the app.
+  if (isSchoolAdminSession(adminSession)) {
+    redirect("/admin/grading");
+  }
   // A fresh install's owner has no school yet; point them at where to make one.
   const authService = await getAuthService();
   const isOwner = await authService.isAdminEmail(adminSession.email);

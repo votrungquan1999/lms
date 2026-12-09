@@ -11,7 +11,7 @@ import { AllTestsSection } from "./tests-list.ui";
 import { TestRowView, TestsColumnHeader } from "./tests-table.ui";
 
 export const metadata = {
-  title: "Course Detail — LMS Admin",
+  title: "Course Detail — STEM Venture",
   description: "Manage course enrollments and tests",
 };
 

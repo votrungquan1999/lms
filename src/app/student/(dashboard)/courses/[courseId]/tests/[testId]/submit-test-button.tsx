@@ -186,8 +186,8 @@ export function SubmitCheck({
           <CheckSection title={`Flagged for review · ${flagged.length}`}>
             <p className="text-xs text-muted-foreground">
               {allFlaggedAnswered && flaggedNote(flagged.length)}{" "}
-              {isPhone && "Flags don't stop you submitting. "}Flags are only on
-              this device and clear when you submit.
+              {isPhone && "Flags don't stop you submitting. "}Flags stay on this
+              device and clear when you submit the test.
             </p>
             <NavigatorBoxes>{flagged.map(box)}</NavigatorBoxes>
           </CheckSection>

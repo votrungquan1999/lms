@@ -57,9 +57,9 @@ describe("Feature: the Release button on a list row", () => {
     // Given the teacher opened the dialog, closed it before the roster came back, and opened it again
     const answers = manualFetch();
     render(<ReleaseFromList testId="t1" courseId="c1" testTitle="Midterm" />);
-    await userEvent.click(screen.getByRole("button", { name: "Release" }));
+    await userEvent.click(screen.getByRole("button", { name: "Release…" }));
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(screen.getByRole("button", { name: "Release" }));
+    await userEvent.click(screen.getByRole("button", { name: "Release…" }));
     expect(answers).toHaveLength(2);
 
     // When the first opening's answer arrives late
@@ -166,7 +166,7 @@ describe("Feature: the Release button on a list row", () => {
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
       // When the teacher releases the whole test
-      await userEvent.click(screen.getByRole("button", { name: "Release" }));
+      await userEvent.click(screen.getByRole("button", { name: "Release…" }));
       await userEvent.click(
         await screen.findByRole("button", { name: "Release" }),
       );

@@ -14,7 +14,7 @@ import {
 } from "./results-report-selection.ui";
 
 export const metadata = {
-  title: "Export results — LMS Admin",
+  title: "Export results — STEM Venture",
   description: "Export a student's results across selected tests as a PDF",
 };
 

@@ -489,7 +489,7 @@ describe("Feature: GradingVariantPage", () => {
     ).toHaveAttribute("aria-current", "true");
   });
 
-  it("should show 'X of Y' fully-graded students in the progress fraction in student-mode", async () => {
+  it("should show how many answers are waiting in student-mode", async () => {
     const services = getTestServices();
 
     const course = await services.courseService.createCourse({
@@ -547,12 +547,13 @@ describe("Feature: GradingVariantPage", () => {
     });
     render(ui);
 
-    // Then: a progress fraction reads "2 of 3" — two fully-graded, three enrolled.
-    const fraction = screen.getByTestId("grading-progress-fraction");
-    expect(fraction.textContent).toMatch(/2\s*of\s*3/);
+    // Then: the top bar counts C's one answer as waiting.
+    expect(screen.getByTestId("grading-answers-waiting")).toHaveTextContent(
+      "1 answer waiting",
+    );
   });
 
-  it("when I'm grading question-by-question, the progress bar counts students fully graded across the whole test, not just this question", async () => {
+  it("when I'm grading question-by-question, the top bar counts the answers waiting across the whole test, not just this question", async () => {
     const services = getTestServices();
 
     const course = await services.courseService.createCourse({
@@ -617,9 +618,9 @@ describe("Feature: GradingVariantPage", () => {
     });
     render(ui);
 
-    // Then: only x is fully graded, out of the 3 who handed in.
-    expect(screen.getByTestId("grading-progress-fraction")).toHaveTextContent(
-      "1 of 3 fully graded",
+    // Then: y's Q2 and both of z's answers count, not just Q1's.
+    expect(screen.getByTestId("grading-answers-waiting")).toHaveTextContent(
+      "3 answers waiting",
     );
   });
 

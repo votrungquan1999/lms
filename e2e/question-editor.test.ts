@@ -16,6 +16,7 @@ import {
   insertCourse,
   insertQuestion,
   insertStudent,
+  insertSubmission,
   insertTest,
   withDb,
 } from "./seed";
@@ -69,6 +70,7 @@ test.describe("Question editor", () => {
           studentId,
           answer: { type: "mc", selectedIds: ["a"] },
         });
+        await insertSubmission(db, { testId, studentId });
       }
       return { courseId, testId };
     });
@@ -208,8 +210,8 @@ test.describe("Question editor", () => {
     });
     const page = await own.context.newPage();
     await page.goto(`/admin/courses/${ids.courseId}/tests/${ids.testId}`);
-    const meta = page.getByText(/^\d+ questions? · /);
-    await expect(meta).toContainText("6 questions");
+    const cards = page.getByText(/^Question \d+: /);
+    await expect(cards).toHaveCount(6);
 
     // When the teacher opens Add question and writes a multiple choice question
     await chooseAddQuestionItem(page, "Write one");
@@ -235,8 +237,7 @@ test.describe("Question editor", () => {
     await expect(page.locator("#question-8")).toBeInViewport();
 
     // And the header, the number row and the legend already count it
-    await expect(meta).toContainText("7 questions");
-    await expect(meta).toContainText("1 multiple choice");
+    await expect(cards).toHaveCount(7);
     const outline = page.getByRole("region", { name: "Question outline" });
     await expect(
       outline.getByRole("link", { name: /^Question 8, multiple choice/ }),

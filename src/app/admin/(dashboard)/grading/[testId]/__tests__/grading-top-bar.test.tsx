@@ -43,7 +43,7 @@ describe("Feature: the grading top bar", () => {
     ["To grade", "variant"],
     ["the test page", "course"],
   ])(
-    "opened from %s shows the back link, the pivot, the student's place among submitted students and the fully graded count over submitted students",
+    "opened from %s shows the back link, the pivot, the student's ‹ › steps and the answers still waiting",
     async (_label, route) => {
       const services = getTestServices();
       const course = await services.courseService.createCourse({
@@ -149,7 +149,7 @@ describe("Feature: the grading top bar", () => {
       ).toBeInTheDocument();
       expect(
         within(bar).getByTestId("grading-student-position"),
-      ).toHaveTextContent(/Bob\s*@bob\s*‹\s*2 of 2 submitted\s*›/);
+      ).toHaveTextContent(/Bob\s*@bob\s*‹\s*›/);
       // Bob handed in after Alice, so ‹ opens Alice and › goes nowhere
       expect(
         within(bar).queryByRole("link", { name: "Next submitted student" }),
@@ -161,8 +161,8 @@ describe("Feature: the grading top bar", () => {
         expect.stringContaining(`studentId=${ids.alice}`),
       );
       expect(
-        within(bar).getByTestId("grading-progress-fraction"),
-      ).toHaveTextContent("1 of 2 fully graded");
+        within(bar).getByTestId("grading-answers-waiting"),
+      ).toHaveTextContent("1 answer waiting");
       // Two students handed in, so the empty-state message stays away
       expect(
         screen.queryByText("Nobody has submitted yet."),
@@ -170,7 +170,7 @@ describe("Feature: the grading top bar", () => {
     },
   );
 
-  it("leaves a student with an open redo out of both numbers of the fully graded count", async () => {
+  it("leaves the answers of a student with an open redo out of the answers waiting", async () => {
     const services = getTestServices();
     const course = await services.courseService.createCourse({
       title: "Algebra 101",
@@ -233,9 +233,9 @@ describe("Feature: the grading top bar", () => {
       }),
     );
 
-    // Then: Bob is in neither the x nor the N
-    expect(screen.getByTestId("grading-progress-fraction")).toHaveTextContent(
-      "1 of 2 fully graded",
+    // Then: only Carol's answer counts as waiting
+    expect(screen.getByTestId("grading-answers-waiting")).toHaveTextContent(
+      "1 answer waiting",
     );
   });
 });

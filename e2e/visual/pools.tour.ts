@@ -156,7 +156,7 @@ async function fillQuestion(page: Page, spec: QuestionSpec): Promise<void> {
   }
 
   if (spec.modelAnswer) {
-    await form.getByLabel("Model Answer").fill(spec.modelAnswer);
+    await form.getByLabel("Model answer").fill(spec.modelAnswer);
   }
   if (spec.explanation) {
     await form.getByLabel("Explanation").fill(spec.explanation);

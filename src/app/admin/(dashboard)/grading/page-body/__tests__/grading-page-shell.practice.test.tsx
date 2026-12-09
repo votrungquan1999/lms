@@ -127,10 +127,10 @@ describe("Feature: a practice test's grading screen shows answers only", () => {
     expect(
       within(bar).queryByText(/release/i, { selector: "button" }),
     ).toBeNull();
-    expect(screen.queryByTestId("grading-progress-fraction")).toBeNull();
-    expect(screen.getByTestId("grading-student-position")).toHaveTextContent(
-      "1 of 1 submitted",
-    );
+    expect(screen.queryByTestId("grading-answers-waiting")).toBeNull();
+    expect(
+      screen.getByTestId("grading-student-position"),
+    ).not.toHaveTextContent("submitted");
     expect(screen.getByText("Ann's answer")).toBeInTheDocument();
     expect(screen.queryByTestId("grade-card")).toBeNull();
 

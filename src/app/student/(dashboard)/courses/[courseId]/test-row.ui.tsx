@@ -16,7 +16,7 @@ export interface CourseRowData {
   testId: string;
   courseId: string;
   title: string;
-  /** "30 questions · 20 single choice · 10 written". */
+  /** "30 questions". */
   meta: string;
   timeLimitMinutes: number | null;
   isPractice: boolean;

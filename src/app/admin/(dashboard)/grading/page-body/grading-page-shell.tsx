@@ -16,7 +16,7 @@ import { GradingDetailQuestion } from "./grading-detail-question";
 import { GradingDetailStudent } from "./grading-detail-student";
 import { GradingRouteKind } from "./grading-page-body.type";
 import {
-  GradingProgress,
+  AnswersWaiting,
   GradingScreenLayout,
   PivotToggle,
 } from "./grading-page-shell.ui";
@@ -312,12 +312,8 @@ export async function GradingPageShell({
       </p>
     );
 
-  // Both modes count students fully graded over the students who handed in.
-  const progress = {
-    numerator: screen.counts?.fullyGraded ?? 0,
-    denominator: screen.counts?.submitted ?? 0,
-    label: "fully graded",
-  };
+  // Both modes count every answer still to grade on the test.
+  const answersWaiting = screen.counts?.answersLeft ?? 0;
 
   // ‹ › step through the students who handed in, in hand-in order.
   const submittedIds = handedInIdsInOrder(pickerRows, screen.pairs);
@@ -403,8 +399,6 @@ export async function GradingPageShell({
                       isPractice={test.isPractice}
                     />
                   }
-                  index={focusedIndex === -1 ? null : focusedIndex + 1}
-                  submittedCount={submittedIds.length}
                   previousHref={studentHref(previousId)}
                   nextHref={studentHref(nextId)}
                 />
@@ -425,7 +419,7 @@ export async function GradingPageShell({
               )
             }
             progress={
-              test.isPractice ? null : <GradingProgress {...progress} />
+              test.isPractice ? null : <AnswersWaiting count={answersWaiting} />
             }
             actions={
               test.isPractice ? (

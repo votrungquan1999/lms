@@ -8,9 +8,6 @@ import { Badge } from "src/components/ui/badge";
 interface StudentPositionProps {
   /** The student picker, naming the student on screen. */
   picker: ReactNode;
-  /** 1-based place among the submitted students; null when the student is not one of them. */
-  index: number | null;
-  submittedCount: number;
   /** Null at the first / last submitted student. */
   previousHref: string | null;
   nextHref: string | null;
@@ -86,11 +83,9 @@ export function GradingTopBar({
   );
 }
 
-/** The student picker with ‹ k of N submitted › to step through the students who handed in. */
+/** The student picker with ‹ › to step through the students who handed in. */
 export function StudentPosition({
   picker,
-  index,
-  submittedCount,
   previousHref,
   nextHref,
 }: StudentPositionProps) {
@@ -103,9 +98,6 @@ export function StudentPosition({
       <StepControl href={previousHref} label="Previous submitted student">
         ‹
       </StepControl>
-      <span className="whitespace-nowrap text-muted-foreground">
-        {index ?? "–"} of {submittedCount} submitted
-      </span>
       <StepControl href={nextHref} label="Next submitted student">
         ›
       </StepControl>

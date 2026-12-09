@@ -124,7 +124,7 @@ describe("Feature: the sidebar shows the teacher's current school and a switcher
  */
 describe("Feature: the admin shell names the active school once", () => {
   it("shows the school name in the sidebar only, not in a top bar or the footer", async () => {
-    const school = await addTestSchool("STEM Venture");
+    const school = await addTestSchool("Riverside School");
     signInAs(
       new AdminSession({
         userId: "507f1f77bcf86cd799439011",
@@ -139,7 +139,7 @@ describe("Feature: the admin shell names the active school once", () => {
     });
     render(ui);
 
-    expect(screen.getAllByText("STEM Venture")).toHaveLength(1);
+    expect(screen.getAllByText("Riverside School")).toHaveLength(1);
     expect(screen.queryByTestId("school-badge")).not.toBeInTheDocument();
   });
 });
@@ -152,7 +152,7 @@ describe("Feature: the admin shell names the active school once", () => {
  */
 describe("Feature: a failed badge count leaves the page working", () => {
   it("renders the page with no badges when the count throws", async () => {
-    const school = await addTestSchool("STEM Venture");
+    const school = await addTestSchool("Riverside School");
     signInAs(
       new AdminSession({
         userId: "507f1f77bcf86cd799439011",

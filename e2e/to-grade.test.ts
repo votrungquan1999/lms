@@ -145,7 +145,7 @@ test.describe("To grade: tests with work waiting", () => {
     // And each row names who waited longest, what is left, and the question types
     await expect(first).toContainText("1 waiting");
     await expect(first).toContainText(
-      "Ann submitted 3 days ago · 1 answer left to grade · 1 of 2 submitted students fully graded",
+      "Ann submitted 3 days ago · 1 answer left to grade",
     );
     await expect(first).toContainText("1 question · 1 written");
     await expect(second).toContainText("Cy submitted yesterday");
@@ -279,10 +279,10 @@ test.describe("To grade: tests with work waiting", () => {
     const rowR = page.getByTestId(`hub-test-card-${ids.r}`);
     const rowQ = page.getByTestId(`hub-test-card-${ids.q}`);
     await expect(rowR).toContainText("3 graded");
-    await expect(rowR).toContainText("Not released");
+    await expect(rowR).not.toContainText("Released to");
     await expect(rowR).toContainText("all 3 submissions graded");
-    await expect(rowQ).toContainText("Released to 1 of 3");
-    await expect(rowR.getByRole("button", { name: "Release" })).toBeVisible();
+    await expect(rowQ).toContainText("Released to 1 of 3 graded students");
+    await expect(rowR.getByRole("button", { name: "Release…" })).toBeVisible();
     for (const hidden of [ids.s, ids.p]) {
       await expect(page.getByTestId(`hub-test-card-${hidden}`)).toHaveCount(0);
     }
@@ -295,11 +295,11 @@ test.describe("To grade: tests with work waiting", () => {
     ).toHaveCount(0);
 
     // When R is released from the dialog the button opens
-    await rowR.getByRole("button", { name: "Release" }).click();
+    await rowR.getByRole("button", { name: "Release…" }).click();
     const dialog = page.getByRole("dialog", {
       name: "Release grades · Review R",
     });
-    await expect(dialog).toContainText("3 graded · 0 waiting");
+    await expect(dialog).toContainText("3 graded students");
     await expect(page.getByTestId(`hub-test-card-${ids.r}`)).toHaveCount(1);
     await dialog.getByRole("button", { name: "Release", exact: true }).click();
 
@@ -343,7 +343,7 @@ test.describe("To grade: tests with work waiting", () => {
       page.getByText("Nothing waiting", { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Needs grading (0)" }),
+      page.getByRole("heading", { name: "Needs grading", exact: true }),
     ).toBeVisible();
     await expect(page.getByText("All caught up")).toBeVisible();
     await expect(

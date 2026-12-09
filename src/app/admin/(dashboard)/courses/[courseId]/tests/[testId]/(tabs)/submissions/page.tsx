@@ -15,7 +15,7 @@ import { SubmissionsListProvider } from "./submissions-list.state";
 import { SubmissionsList } from "./submissions-list.ui";
 
 export const metadata = {
-  title: "Test Submissions — LMS Admin",
+  title: "Test Submissions — STEM Venture",
   description: "See who handed in the test",
 };
 

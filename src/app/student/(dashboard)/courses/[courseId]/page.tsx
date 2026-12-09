@@ -12,7 +12,6 @@ import { Button } from "src/components/ui/button";
 import { attachCourseMaterialUrls } from "src/lib/course-material-urls";
 import type { PairGradingResult } from "src/lib/grading-count-service";
 import { pluralize } from "src/lib/pluralize";
-import { questionTypeSummary } from "src/lib/question-type-words";
 import { getCourseService, getPageGuard } from "src/lib/services-singleton";
 import { CourseRowGroup, courseRowWord } from "src/lib/student-status-words";
 import {
@@ -29,7 +28,7 @@ import { MaterialsList } from "./materials-list";
 import type { CourseRowData } from "./test-row.ui";
 
 export const metadata = {
-  title: "Course — LMS",
+  title: "Course — STEM Venture",
   description: "View course tests",
 };
 
@@ -85,7 +84,7 @@ export default async function StudentCourseDetailPage({
       testId: test.testId,
       courseId: test.courseId,
       title: test.title,
-      meta: questionTypeSummary(test.questionCount, test.typeCounts),
+      meta: `${test.questionCount} ${pluralize(test.questionCount, "question")}`,
       timeLimitMinutes: test.timeLimitMinutes,
       isPractice: test.isPractice,
       hasNoQuestions: test.questionCount === 0,

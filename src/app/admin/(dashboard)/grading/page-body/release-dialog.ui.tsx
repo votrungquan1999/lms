@@ -49,17 +49,9 @@ export interface ReleaseStudentCounts {
   notStarted: number;
 }
 
-/** "2 graded · 1 waiting · 0 still writing · 2 not started", with the redo part only when there is one. */
+/** "6 graded students", singular for one. */
 export function releaseSummary(counts: ReleaseStudentCounts): string {
-  return [
-    `${counts.graded} graded`,
-    `${counts.waiting} waiting`,
-    `${counts.stillWriting} still writing`,
-    ...(counts.redoRequested > 0
-      ? [`${counts.redoRequested} redo requested`]
-      : []),
-    `${counts.notStarted} not started`,
-  ].join(" · ");
+  return `${counts.graded} graded ${counts.graded === 1 ? "student" : "students"}`;
 }
 
 /** Who sees their grades, and whether the correct answers come with them. */

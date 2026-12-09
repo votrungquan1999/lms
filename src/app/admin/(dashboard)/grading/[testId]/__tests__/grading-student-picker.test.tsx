@@ -425,8 +425,7 @@ describe("Feature: ‹ › step through the students who handed in, in hand-in o
     // When the teacher opens Amy
     const position = await openAt(test.id, amy.id);
 
-    // Then she is 3 of 3, ‹ opens Zed and there is no ›
-    expect(position).toHaveTextContent(/3 of 3 submitted/);
+    // Then ‹ opens Zed and there is no ›
     expect(
       within(position).getByRole("link", {
         name: "Previous submitted student",
@@ -448,13 +447,12 @@ describe("Feature: ‹ › step through the students who handed in, in hand-in o
     const position = await openAt(test.id, bea.id);
 
     // Then there is no next student
-    expect(position).toHaveTextContent(/2 of 2 submitted/);
     expect(
       within(position).queryByRole("link", { name: "Next submitted student" }),
     ).toBeNull();
   });
 
-  it("from a student outside the list, › opens the first student and ‹ the last, and the place reads – of N", async () => {
+  it("from a student outside the list, › opens the first student and ‹ the last", async () => {
     // Given Zed waits, Bea is graded, and Dot has an open redo
     const { test, addStudent } = await seedTest();
     const zed = await addStudent("Zed", "waiting");
@@ -464,8 +462,7 @@ describe("Feature: ‹ › step through the students who handed in, in hand-in o
     // When the teacher opens Dot
     const position = await openAt(test.id, dot.id);
 
-    // Then the place has no number, › goes to Zed and ‹ to Bea
-    expect(position).toHaveTextContent(/–\s*of 2 submitted/);
+    // Then › goes to Zed and ‹ to Bea
     expect(
       within(position).getByRole("link", { name: "Next submitted student" }),
     ).toHaveAttribute("href", expect.stringContaining(`studentId=${zed.id}`));

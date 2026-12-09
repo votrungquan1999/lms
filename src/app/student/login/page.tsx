@@ -8,7 +8,7 @@ import { safeReturnPath } from "src/lib/return-path";
 import { StudentLoginForm } from "./student-login-form";
 
 export const metadata = {
-  title: "Student sign in — LMS",
+  title: "Student sign in — STEM Venture",
   description: "Sign in with your credentials to access courses and lessons",
 };
 

@@ -17,7 +17,7 @@ import { JoinRequestRow } from "./join-request-row";
 import { PaginationControls } from "./pagination-controls";
 
 export const metadata = {
-  title: "Join Requests — LMS Admin",
+  title: "Join Requests — STEM Venture",
   description: "Requests waiting for admin approval to join a course",
 };
 

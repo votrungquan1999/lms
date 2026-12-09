@@ -11,6 +11,7 @@ import {
 import { OptionalTextField } from "src/components/optional-text-field";
 import { PictureReferenceWarning } from "src/components/picture-reference-warning.ui";
 import { QuestionEditModal } from "src/components/question-edit-modal.state";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -58,6 +59,7 @@ import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { KeptMediaList } from "../../courses/[courseId]/tests/[testId]/question-kept-media.ui";
 import {
   QuestionMediaPickerProvider,
+  QuestionPictureUploadError,
   useQuestionMediaPickerActions,
   useQuestionMediaPickerState,
 } from "../../courses/[courseId]/tests/[testId]/question-media-picker.state";
@@ -253,7 +255,12 @@ function PoolQuestionEditForm({
       } catch (error) {
         const message =
           error instanceof Error ? error.message : "Upload failed";
-        return { success: false, message };
+        return {
+          success: false,
+          message,
+          signedOut:
+            error instanceof QuestionPictureUploadError && error.signedOut,
+        };
       }
     }
     // Typed [image N] markers become links; untouched fields keep their stored text
@@ -456,7 +463,7 @@ function PoolQuestionEditForm({
             <OptionalTextField
               id={`pool-reference-answer-${question.id}`}
               name="referenceAnswer"
-              label="Model Answer"
+              label="Model answer"
               placeholder="Write a sample correct answer…"
               defaultValue={originalReferenceAnswer}
             />
@@ -641,11 +648,19 @@ function PoolQuestionEditForm({
         </div>
       </fieldset>
 
-      {state && !state.success && (
-        <div className="text-sm text-destructive" role="alert">
-          {state.message}
-        </div>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            message={state.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <div className="text-sm text-destructive" role="alert">
+            {state.message}
+          </div>
+        ))}
     </form>
   );
 }
@@ -760,25 +775,32 @@ export function DeletePoolQuestionButton({
             <input type="hidden" name="poolId" value={poolId} />
             <AlertDialogFooter>
               <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-              <AlertDialogAction asChild>
-                <Button
-                  type="submit"
-                  variant="destructive"
-                  disabled={isPending}
-                >
-                  {isPending ? "Deleting..." : "Delete"}
-                </Button>
+              <AlertDialogAction
+                type="submit"
+                variant="destructive"
+                disabled={isPending}
+              >
+                {isPending ? "Deleting..." : "Delete"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </form>
         </AlertDialogContent>
       </AlertDialog>
 
-      {state && !state.success && (
-        <div className="mt-2 text-sm text-destructive" role="alert">
-          {state.message}
-        </div>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            className="mt-2 text-sm"
+            message={state.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <div className="mt-2 text-sm text-destructive" role="alert">
+            {state.message}
+          </div>
+        ))}
     </>
   );
 }

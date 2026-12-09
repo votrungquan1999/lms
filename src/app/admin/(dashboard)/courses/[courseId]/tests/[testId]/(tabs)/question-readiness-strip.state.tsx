@@ -37,6 +37,15 @@ const READINESS_NOTE: Record<QuestionReadiness, string> = {
   [QuestionReadiness.Ready]: "",
 };
 
+/** The cards' own word when every counted question shares it, else both words. */
+function noAnswerKeyLabel(summary: ReadinessSummary): string {
+  if (summary.noAnswerKeyWritten === 0) return "No answer key";
+  if (summary.noAnswerKeyWritten === summary.noAnswerKey) {
+    return "No model answer";
+  }
+  return "No answer key or model answer";
+}
+
 /**
  * The teacher's question outline: a numbered box per question coloured by
  * what it lacks, with a legend. It tracks which card is in view and whether
@@ -129,7 +138,7 @@ export function QuestionReadinessStrip({
         <OutlineLegend>
           <OutlineLegendItem
             tone={OutlineBoxTone.Red}
-            label="No answer key"
+            label={noAnswerKeyLabel(summary)}
             count={summary.noAnswerKey}
           />
           <OutlineLegendItem

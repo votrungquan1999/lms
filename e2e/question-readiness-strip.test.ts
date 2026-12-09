@@ -99,7 +99,7 @@ test.describe("Question readiness strip", () => {
     const boxes = outline.getByRole("navigation", { name: "Jump to question" });
 
     // Then the legend counts each state once
-    await expect(outline).toContainText("No answer key 3");
+    await expect(outline).toContainText("No answer key or model answer 3");
     await expect(outline).toContainText("No explanation 1");
     await expect(outline).toContainText("Ready 10");
 

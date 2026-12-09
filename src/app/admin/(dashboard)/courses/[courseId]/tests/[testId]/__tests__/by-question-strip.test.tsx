@@ -84,4 +84,31 @@ describe("Feature: By question strip wording", () => {
       "/admin/courses/course-1/tests/test-1/grading?mode=question&questionId=q2",
     );
   });
+
+  it("names the unit in its legend and leaves out states with no questions", () => {
+    render(
+      <ByQuestionStrip
+        courseId="course-1"
+        testId="test-1"
+        summary={{
+          submittedCount: 1,
+          waitingTotal: 1,
+          questions: [
+            {
+              questionId: "q1",
+              order: 1,
+              type: "free_text",
+              state: "waiting",
+              waiting: 1,
+              graded: 0,
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Questions with answers waiting 1")).toBeVisible();
+    expect(screen.queryByText(/Auto-graded/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/All answers graded/)).not.toBeInTheDocument();
+  });
 });

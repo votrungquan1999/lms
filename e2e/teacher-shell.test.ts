@@ -49,7 +49,7 @@ test.describe("Teacher shell: school at the top of the sidebar", () => {
 
     // Then the sidebar top shows the app name and the school, with no switcher
     const sidebar = page.locator(SIDEBAR);
-    await expect(sidebar.getByText("LMS Admin")).toBeVisible();
+    await expect(sidebar.getByText("STEM Venture")).toBeVisible();
     await expect(sidebar.getByText("E2E School")).toHaveCount(1);
     await expect(
       sidebar.getByRole("button", { name: /E2E School/ }),

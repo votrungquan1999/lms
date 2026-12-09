@@ -1,4 +1,4 @@
-import type { Collection, Db } from "mongodb";
+import type { Collection, Db, Document } from "mongodb";
 import { isPastEnforcementDeadline } from "./enforcement-deadline";
 import type { QuestionService } from "./question-service";
 import type { TestService } from "./test-service";
@@ -267,23 +267,55 @@ export class AnswerService {
    * Batch-counts distinct students who have answered each of the given
    * questions. `answer` is append-only, so a naive row count overstates a
    * revised answer as multiple students — this groups by student first.
+   * With `handedInOnly`, a student who has not handed in the test is left out,
+   * so no count can pass the test's hand-in total.
    */
   async countAnsweredStudentsByQuestionIds(
     questionIds: string[],
+    options: { handedInOnly?: boolean } = {},
   ): Promise<Map<string, number>> {
     if (questionIds.length === 0) {
       return new Map();
     }
 
-    const pipeline = [
+    const pipeline: Document[] = [
       { $match: { questionId: { $in: questionIds } } },
       // Collapse to one row per (question, student) before counting, so a
       // student's revision history (append-only) is never counted twice.
       {
-        $group: { _id: { questionId: "$questionId", studentId: "$studentId" } },
+        $group: {
+          _id: { questionId: "$questionId", studentId: "$studentId" },
+          testId: { $first: "$testId" },
+        },
       },
-      { $group: { _id: "$_id.questionId", count: { $sum: 1 } } },
     ];
+    if (options.handedInOnly) {
+      pipeline.push(
+        {
+          $lookup: {
+            from: "test_submission",
+            let: { testId: "$testId", studentId: "$_id.studentId" },
+            pipeline: [
+              {
+                $match: {
+                  deletedAt: null,
+                  $expr: {
+                    $and: [
+                      { $eq: ["$testId", "$$testId"] },
+                      { $eq: ["$studentId", "$$studentId"] },
+                    ],
+                  },
+                },
+              },
+              { $limit: 1 },
+            ],
+            as: "handIn",
+          },
+        },
+        { $match: { handIn: { $ne: [] } } },
+      );
+    }
+    pipeline.push({ $group: { _id: "$_id.questionId", count: { $sum: 1 } } });
 
     const results = await this.answers
       .aggregate<{ _id: string; count: number }>(pipeline)

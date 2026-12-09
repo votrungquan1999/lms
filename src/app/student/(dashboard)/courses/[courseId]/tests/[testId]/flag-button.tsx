@@ -16,7 +16,7 @@ export function FlagButton({ questionId }: { questionId: string }) {
     <div className="flex items-center gap-3">
       {flagged && (
         <p className="hidden text-xs text-muted-foreground md:block">
-          Only you see flags. They clear when you submit.
+          Flags stay on this device and clear when you submit the test.
         </p>
       )}
       <button

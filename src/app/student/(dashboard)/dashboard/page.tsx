@@ -23,7 +23,7 @@ import { WaitingList, WaitingRow } from "./waiting-for-grades.ui";
 const RECENT_RESULT_COUNT = 3;
 
 export const metadata = {
-  title: "My courses — LMS",
+  title: "My courses — STEM Venture",
   description: "View your enrolled courses",
 };
 

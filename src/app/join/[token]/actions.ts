@@ -160,7 +160,7 @@ export async function joinSignupAction(
 
         return {
           success: true,
-          message: `Account created. Your request to join "${course.title}" is now waiting for admin approval.`,
+          message: `Account created. Your request to join ${course.title} is now waiting for your teacher to approve.`,
         };
       },
     );
@@ -255,7 +255,7 @@ export async function googleUsernameSignupAction(
 
         return {
           success: true,
-          message: `Account created. Your request to join "${course.title}" is now waiting for admin approval.`,
+          message: `Account created. Your request to join ${course.title} is now waiting for your teacher to approve.`,
         };
       },
     );
@@ -327,7 +327,7 @@ export async function requestToJoinAction(
         if (alreadyEnrolled) {
           return {
             success: true,
-            message: `You're already enrolled in "${course.title}".`,
+            message: `You're already in ${course.title}.`,
           };
         }
 
@@ -344,7 +344,7 @@ export async function requestToJoinAction(
         if (existingPending) {
           return {
             success: true,
-            message: `Your request to join "${course.title}" is already waiting for admin approval.`,
+            message: `Your request to join ${course.title} is already waiting for your teacher to approve.`,
           };
         }
 
@@ -355,7 +355,7 @@ export async function requestToJoinAction(
 
         return {
           success: true,
-          message: `Your request to join "${course.title}" is now waiting for your teacher to approve.`,
+          message: `Your request to join ${course.title} is now waiting for your teacher to approve.`,
         };
       },
     );

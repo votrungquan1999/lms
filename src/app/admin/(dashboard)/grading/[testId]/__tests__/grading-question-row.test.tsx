@@ -30,7 +30,7 @@ vi.mock(
 );
 
 /** A student who handed in a test with one question in each state the row can show. */
-async function seedOneOfEachState() {
+async function seedOneOfEachState({ withBlank = true } = {}) {
   const services = getTestServices();
   const course = await services.courseService.createCourse({
     title: "Algebra",
@@ -65,7 +65,7 @@ async function seedOneOfEachState() {
   const q3 = await choice("Wrong choice");
   const q4 = await written("Graded written");
   const q5 = await written("Waiting written");
-  const q6 = await written("Left blank");
+  const q6 = withBlank ? await written("Left blank") : null;
   const student = await services.studentService.createStudentDocument({
     authUserId: "auth-olive",
     username: "olive",
@@ -109,7 +109,11 @@ async function seedOneOfEachState() {
       gradedBy: "admin",
     });
   }
-  return { test, student, questions: [q1, q2, q3, q4, q5, q6] };
+  return {
+    test,
+    student,
+    questions: [q1, q2, q3, q4, q5, ...(q6 ? [q6] : [])],
+  };
 }
 
 describe("Feature: the question number row", () => {
@@ -155,10 +159,42 @@ describe("Feature: the question number row", () => {
       "href",
       expect.stringContaining(`questionId=${q1.id}`),
     );
-    // And: the legend counts each state
-    expect(screen.getByTestId("question-row-legend")).toHaveTextContent(
-      "Correct 1 · Wrong 1 · Partly right 1 · Graded by you 1 · Needs grade 1 · Blank 1",
+    // And: the legend counts each state, a teacher-graded written box under its score colour
+    const legendItems = [...screen.getByTestId("question-row-legend").children];
+    expect(legendItems.map((item) => item.textContent)).toEqual([
+      "Correct 1",
+      "Wrong 1",
+      "Partly right 2",
+      "Needs grade 1",
+      "Blank 1",
+    ]);
+    // And: each score colour wears its box colour in a swatch
+    expect(legendItems[0].firstElementChild).toHaveClass("bg-green-100");
+    expect(legendItems[1].firstElementChild).toHaveClass("bg-red-100");
+    expect(legendItems[2].firstElementChild).toHaveClass("bg-sky-100");
+  });
+
+  it("leaves a state out of the legend when no question is in it", async () => {
+    // Given: a graded test where every question was answered, so none is blank
+    const { test, student, questions } = await seedOneOfEachState({
+      withBlank: false,
+    });
+
+    // When: the teacher opens the page
+    render(
+      await GradingVariantPage({
+        params: Promise.resolve({ testId: test.id }),
+        searchParams: Promise.resolve({
+          studentId: student.id,
+          questionId: questions[4].id,
+        }),
+      }),
     );
+
+    // Then: the legend lists the states that have questions and skips Blank
+    const legend = screen.getByTestId("question-row-legend");
+    expect(legend).toHaveTextContent("Needs grade 1");
+    expect(legend).not.toHaveTextContent("Blank");
   });
 
   it("colours a teacher-graded written box by its score and keeps the graded marker", async () => {

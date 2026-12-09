@@ -433,14 +433,14 @@ test.describe("Settings tab", () => {
     await page.getByRole("button", { name: "Release to selected" }).click();
     await dialog.getByRole("button", { name: "Release to 1 student" }).click();
     await expect(dialog).toBeHidden();
-    await expect(badge).toHaveText("Released to 1 of 1");
+    await expect(badge).toHaveText("Released to 1 of 1 graded student");
     await expect(page.getByText("2 of 3 submitted")).toBeVisible();
     await expect(button(header, "Release…")).toBeVisible();
 
     // And Settings and the Grades row say the same
     await page.goto(`${base}/settings`);
     await expect(card.getByRole("listitem", { name: "Grades" })).toContainText(
-      "Released to 1 of 1",
+      "Released to 1 of 1 graded student",
     );
 
     // When Cy's answer gets graded
@@ -454,13 +454,13 @@ test.describe("Settings tab", () => {
     await page.reload();
 
     // Then two students are graded and one can see her grade, and the course's Tests tab agrees
-    await expect(badge).toHaveText("Released to 1 of 2");
+    await expect(badge).toHaveText("Released to 1 of 2 graded students");
     await page.goto(`/admin/courses/${seeded.courseId}`);
     await expect(
       page
         .getByRole("region", { name: "All tests" })
         .getByTestId(`test-row-${seeded.testId}`),
-    ).toContainText("Released to 1 of 2");
+    ).toContainText("Released to 1 of 2 graded students");
 
     // When Show grade after submit is ticked and saved
     await page.goto(`${base}/settings`);
@@ -494,7 +494,7 @@ test.describe("Settings tab", () => {
     await expect(form.getByText("Settings saved")).toBeVisible();
 
     // Then the per-student state is back, Ann's box is disabled and Cy's can be ticked
-    await expect(badge).toHaveText("Released to 1 of 2");
+    await expect(badge).toHaveText("Released to 1 of 2 graded students");
     await expect(button(header, "Release…")).toBeVisible();
     await page.goto(`${base}/submissions`);
     await expect(

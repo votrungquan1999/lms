@@ -9,7 +9,7 @@ import { safeReturnPath } from "src/lib/return-path";
 import { GoogleSignInButton } from "./google-sign-in-button";
 
 export const metadata = {
-  title: "Admin Login — LMS",
+  title: "Teacher sign in — STEM Venture",
   description: "Sign in with your Google account to access the admin dashboard",
 };
 
@@ -57,7 +57,7 @@ export default async function AdminLoginPage({
     : null;
 
   return (
-    <SignInShell kicker="LMS Admin">
+    <SignInShell>
       {isUnclassified ? (
         <SignInCard
           title="Account not set up"
@@ -72,7 +72,7 @@ export default async function AdminLoginPage({
         </SignInCard>
       ) : (
         <SignInCard
-          title="Admin login"
+          title="Teacher sign in"
           subtitle="Sign in with your Google account to manage students and courses."
         >
           {googleFailed && (

@@ -8,6 +8,7 @@ import type {
   PoolSingleSelectQuestion,
 } from "src/lib/pool-question-service";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { requestUploadSlotsAction } from "../../../courses/[courseId]/tests/[testId]/question-media-actions";
 import {
   deletePoolQuestionAction,
   updatePoolQuestionAction,
@@ -20,6 +21,11 @@ import {
 beforeEach(() => {
   vi.clearAllMocks();
 });
+
+vi.mock(
+  "../../../courses/[courseId]/tests/[testId]/question-media-actions",
+  () => ({ requestUploadSlotsAction: vi.fn() }),
+);
 
 vi.mock("../../pool-question-actions", () => ({
   updatePoolQuestionAction: vi.fn(),
@@ -255,6 +261,76 @@ describe("Feature: Pool question edit panel — a refused save keeps what's on s
   });
 });
 
+describe("Feature: a lost login on the pool question forms shows a Sign in link", () => {
+  it("shows the Sign in link in the edit panel when the save finds the login ended", async () => {
+    const user = userEvent.setup();
+    vi.mocked(updatePoolQuestionAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to save the question.",
+    });
+
+    const dialog = await openEditModal(freeTextQuestion());
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "You were signed out. Sign in again to save the question.",
+    );
+    expect(
+      within(dialog).getByRole("link", { name: "Sign in" }),
+    ).toHaveAttribute("href", "/admin/login");
+  });
+
+  it("shows the Sign in link in the edit panel when the login ended while a picture was uploading", async () => {
+    const user = userEvent.setup();
+    vi.mocked(requestUploadSlotsAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to upload the picture.",
+    });
+
+    const dialog = await openEditModal(freeTextQuestion());
+    await user.upload(
+      within(dialog).getByLabelText("Media Files"),
+      new File(["png"], "a.png", { type: "image/png" }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "You were signed out. Sign in again to upload the picture.",
+    );
+    expect(
+      within(dialog).getByRole("link", { name: "Sign in" }),
+    ).toHaveAttribute("href", "/admin/login");
+    expect(updatePoolQuestionAction).not.toHaveBeenCalled();
+  });
+
+  it("shows the Sign in link by the delete button when the delete finds the login ended", async () => {
+    const user = userEvent.setup();
+    vi.mocked(deletePoolQuestionAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to delete the question.",
+    });
+
+    render(<DeletePoolQuestionButton poolQuestionId="pq-1" poolId="pool-1" />);
+    await user.click(screen.getByRole("button", { name: /delete question/i }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: /^delete$/i,
+      }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You were signed out. Sign in again to delete the question.",
+    );
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/admin/login",
+    );
+  });
+});
+
 describe("Feature: Delete pool question button (Step 30)", () => {
   it("deletes the pool question on confirm", async () => {
     const user = userEvent.setup();
@@ -266,11 +342,13 @@ describe("Feature: Delete pool question button (Step 30)", () => {
     render(<DeletePoolQuestionButton poolQuestionId="pq-1" poolId="pool-1" />);
 
     await user.click(screen.getByRole("button", { name: /delete question/i }));
-    await user.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", {
-        name: /^delete$/i,
-      }),
+    const confirm = within(await screen.findByRole("alertdialog")).getByRole(
+      "button",
+      { name: /^delete$/i },
     );
+    expect(confirm).toHaveClass("text-destructive");
+    expect(confirm).not.toHaveClass("bg-primary");
+    await user.click(confirm);
 
     await waitFor(() => {
       expect(deletePoolQuestionAction).toHaveBeenCalled();

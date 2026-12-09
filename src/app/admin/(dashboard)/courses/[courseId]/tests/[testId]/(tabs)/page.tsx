@@ -24,7 +24,7 @@ import { QuestionsToolbar } from "./questions-toolbar";
 import { StatusLineLink } from "./status-line-link.state";
 
 export const metadata = {
-  title: "Test Questions — LMS Admin",
+  title: "Test Questions — STEM Venture",
   description: "Manage test questions",
 };
 
@@ -91,10 +91,14 @@ export default async function TestDetailPage({
     },
   ].filter((sentence) => sentence.questions.length > 0);
 
-  // One batch call for the answered-student count of every question on the test.
+  // Batch calls for the answered-student count of every question on the test: all students for the edit warnings, handed-in ones for the strip label.
   const answerService = await getAnswerService(session.school.id);
-  const answeredCounts = await answerService.countAnsweredStudentsByQuestionIds(
-    questions.map((q) => q.id),
+  const questionIds = questions.map((q) => q.id);
+  const answeredCounts =
+    await answerService.countAnsweredStudentsByQuestionIds(questionIds);
+  const handedInCounts = await answerService.countAnsweredStudentsByQuestionIds(
+    questionIds,
+    { handedInOnly: true },
   );
 
   const questionList = (
@@ -102,6 +106,7 @@ export default async function TestDetailPage({
       questions={questions}
       courseId={courseId}
       answeredCounts={answeredCounts}
+      handedInCounts={handedInCounts}
       isPractice={test.isPractice}
     />
   );

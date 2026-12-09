@@ -236,7 +236,7 @@ describe("Feature: the submit check", () => {
     expect(
       within(check).getByRole("region", { name: "Flagged for review · 1" }),
     ).toHaveTextContent(
-      "It is answered. Flags don't stop you submitting. Flags are only on this device and clear when you submit.",
+      "It is answered. Flags don't stop you submitting. Flags stay on this device and clear when you submit the test.",
     );
 
     // And Keep working replaces Cancel
@@ -280,7 +280,7 @@ describe("Feature: the submit check", () => {
       name: "Flagged for review · 2",
     });
     expect(flagged).toHaveTextContent(
-      "Flags are only on this device and clear when you submit.",
+      "Flags stay on this device and clear when you submit the test.",
     );
     expect(flagged).not.toHaveTextContent("Both are answered.");
   });

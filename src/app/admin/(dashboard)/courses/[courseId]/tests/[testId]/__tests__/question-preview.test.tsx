@@ -60,7 +60,7 @@ describe("Feature: Test question preview", () => {
   });
 
   it("shows each question as the student card with the full text, a type label, the answer key and the header actions", async () => {
-    // Given: a long free-text question and a multi-select one, one already answered
+    // Given: a long free-text question and a multi-select one, one answered by a student who handed in
     const services = getTestServices();
     const course = await services.courseService.createCourse({
       title: "Course",
@@ -99,6 +99,7 @@ describe("Feature: Test question preview", () => {
       studentId: "student-1",
       answer: { type: "free_text", text: "My attempt" },
     });
+    await services.testSubmissionService.submitTest(test.id, "student-1");
 
     // When: the teacher opens the test page
     render(

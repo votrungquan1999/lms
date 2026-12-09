@@ -515,7 +515,7 @@ test.describe("LMS E2E Flow", () => {
       .getByPlaceholder("Feedback for this question")
       .fill("Good job, but use return instead of console.log");
     await q1Form
-      .getByPlaceholder("Enter the correct solution")
+      .getByPlaceholder("Leave blank to show the question's model answer")
       .fill("function hello() { return 'hello world'; }");
     await q1Form.getByRole("button", { name: /^Save & (next|finish)/ }).click();
 

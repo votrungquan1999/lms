@@ -29,7 +29,7 @@ import { RequestToJoinForm } from "./request-to-join-form";
 import { SelfSignupCard } from "./self-signup-form";
 
 export const metadata = {
-  title: "Join a Course — LMS",
+  title: "Join a Course — STEM Venture",
   description: "Accept a course invite link",
 };
 
@@ -76,6 +76,8 @@ export default async function JoinPage({
       getEnrollmentService(schoolId),
       getCourseJoinRequestService(schoolId),
     ]);
+    // The session carries no display name, so read it from the student record.
+    const student = await schoolDirectory.findByUsername(session.username);
     const statusMessage = (await enrollmentService.isEnrolled(
       course.id,
       session.studentId,
@@ -90,12 +92,14 @@ export default async function JoinPage({
     if (statusMessage) {
       return (
         <SignInShell headerRight={<StudentHeaderLinks token={token} />}>
-          <StudentJoinStatusCard message={statusMessage} />
+          <StudentJoinStatusCard
+            message={statusMessage}
+            name={student?.name ?? session.username}
+            username={session.username}
+          />
         </SignInShell>
       );
     }
-    // The session carries no display name, so read it from the student record.
-    const student = await schoolDirectory.findByUsername(session.username);
     return (
       <SignInShell headerRight={<StudentHeaderLinks token={token} />}>
         <RequestToJoinForm
@@ -176,8 +180,8 @@ export default async function JoinPage({
       <SignInShell>
         <ValidInviteCard title={course.title}>
           <output className="block text-sm text-muted-foreground">
-            Signed in with Google. Your request to join &quot;{course.title}
-            &quot; is now waiting for admin approval.{" "}
+            Signed in with Google. Your request to join {course.title} is now
+            waiting for your teacher to approve.{" "}
             <a href="/student/dashboard" className="underline">
               Go to your dashboard
             </a>
@@ -190,13 +194,19 @@ export default async function JoinPage({
 
   return (
     <SignInShell headerRight={<HeaderSignInLink />}>
-      <SelfSignupCard token={token} courseTitle={course.title}>
+      <SelfSignupCard
+        token={token}
+        courseTitle={course.title}
+        notice={
+          Boolean(error) && (
+            <p className="text-sm text-destructive" role="alert">
+              Google sign-in didn&apos;t finish. Use Continue with Google below
+              to try again.
+            </p>
+          )
+        }
+      >
         <OrDivider />
-        {Boolean(error) && (
-          <p className="text-sm text-destructive" role="alert">
-            Google sign-in didn&apos;t finish. Please try again.
-          </p>
-        )}
         <GoogleJoinButton token={token} />
         <p className="text-center text-sm text-muted-foreground">
           Already have an account?{" "}

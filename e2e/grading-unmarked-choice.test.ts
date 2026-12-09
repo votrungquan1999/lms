@@ -177,7 +177,7 @@ test.describe("Save & next reaches an unmarked choice answer", () => {
       const panel = page.getByTestId("grade-card");
 
       // The button names the choice question as the next stop
-      const save = panel.getByRole("button", { name: "Save & next: Q2 ›" });
+      const save = panel.getByRole("button", { name: "Save & next: Q2" });
       await hydrated(save);
       await panel.getByLabel("Score (0–100):").fill("80");
       await save.click();

@@ -123,7 +123,7 @@ describe("Feature: the Release ▾ chip in the grading top bar", () => {
     );
   });
 
-  it("reads Released to 1 of 2 once one of two graded students was released on her own", async () => {
+  it("reads Released to 1 of 2 graded students once one of two graded students was released on her own", async () => {
     const { test, students } = await seedTest({ graded: 2 });
     await getTestServices().testSubmissionService.releaseGradeToStudent(
       test.id,
@@ -134,7 +134,7 @@ describe("Feature: the Release ▾ chip in the grading top bar", () => {
     await renderPage(test.id);
 
     expect(screen.getByTestId("release-state")).toHaveTextContent(
-      "Released to 1 of 2",
+      "Released to 1 of 2 graded students",
     );
   });
 
@@ -328,11 +328,7 @@ describe("Feature: the Release ▾ chip in the grading top bar", () => {
     );
 
     const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByText(
-        "1 graded · 1 waiting · 0 still writing · 0 not started",
-      ),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByText("1 graded student")).toBeInTheDocument();
     expect(
       within(dialog).queryByRole("checkbox", {
         name: /also show correct answers/i,

@@ -67,7 +67,7 @@ import { TestQuestionsSection } from "./test-questions-section";
 import { TestTakingProvider } from "./test-taking.state";
 
 export const metadata = {
-  title: "Test — LMS",
+  title: "Test — STEM Venture",
   description: "Answer test questions",
 };
 

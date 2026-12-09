@@ -84,7 +84,7 @@ test.describe("Google sign-in on a course invite link", () => {
     // Then their join request is waiting for approval, not the sign-up form
     await expect(
       studentPage.getByText(
-        `Your request to join "${courseTitle}" is now waiting for admin approval.`,
+        `Your request to join ${courseTitle} is now waiting for your teacher to approve.`,
       ),
     ).toBeVisible({ timeout: 10000 });
 
@@ -119,7 +119,7 @@ test.describe("Google sign-in on a course invite link", () => {
     // Then the account exists and the join request awaits approval
     await expect(
       studentPage.getByText(
-        `Account created. Your request to join "${courseTitle}" is now waiting for admin approval.`,
+        `Account created. Your request to join ${courseTitle} is now waiting for your teacher to approve.`,
       ),
     ).toBeVisible({ timeout: 10000 });
 
@@ -154,8 +154,15 @@ test.describe("Google sign-in on a course invite link", () => {
     ).toHaveAttribute("href", "/admin/grading");
     await expect(page.getByLabel("Username")).toHaveCount(0);
 
-    // When they sign out
+    // And the two buttons are the same height
     const signOut = page.getByRole("button", { name: "Sign out" });
+    const gradingBox = await page
+      .getByRole("link", { name: "Go to grading" })
+      .boundingBox();
+    const signOutBox = await signOut.boundingBox();
+    expect(signOutBox?.height).toBe(gradingBox?.height);
+
+    // When they sign out
     await hydrated(signOut);
     await signOut.click();
 
@@ -166,6 +173,30 @@ test.describe("Google sign-in on a course invite link", () => {
     ).toBeVisible({
       timeout: 10000,
     });
+
+    await context.close();
+  });
+
+  test("a cancelled Google sign-in shows its message inside a 1280x720 screen", async ({
+    browser,
+  }) => {
+    // Given a signed-out visitor on a small desktop screen
+    const context = await browser.newContext({
+      storageState: undefined,
+      viewport: { width: 1280, height: 720 },
+    });
+    const page = await context.newPage();
+
+    // When they come back to the join link after cancelling at Google
+    await page.goto(`${BASE_URL}${invitePath}?error=google`);
+
+    // Then the message ends above the bottom of the screen
+    const message = page.getByText(
+      "Google sign-in didn't finish. Use Continue with Google below to try again.",
+    );
+    await expect(message).toBeVisible({ timeout: 10000 });
+    const box = await message.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan(720);
 
     await context.close();
   });

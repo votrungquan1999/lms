@@ -84,8 +84,8 @@ test.describe("A practice test's grading screen shows answers only", () => {
       await expect(
         bar.getByText("Practice · no grades released"),
       ).toBeVisible();
-      await expect(bar.getByText("1 of 1 submitted")).toBeVisible();
-      await expect(bar.getByText(/fully graded/)).toHaveCount(0);
+      await expect(bar.getByText(/submitted/)).toHaveCount(0);
+      await expect(bar.getByText(/waiting/)).toHaveCount(0);
       await expect(bar.getByText(/^Release/)).toHaveCount(0);
       await expect(page.getByTestId("grade-card")).toHaveCount(0);
       await expect(page.getByRole("button", { name: /^More/ })).toHaveCount(0);
@@ -95,7 +95,7 @@ test.describe("A practice test's grading screen shows answers only", () => {
       await expect(page.getByText("Teacher note from before")).toHaveCount(0);
       await expect(page.getByText(/Needs grading only/)).toHaveCount(0);
       await expect(page.getByTestId("question-row-legend")).toHaveText(
-        "Answered 1 · Blank 0",
+        "Answered 1",
       );
 
       const picker = page.getByRole("button", { name: "Student picker" });
@@ -136,9 +136,10 @@ test.describe("A practice test's grading screen shows answers only", () => {
       ).toHaveCount(0);
       await expect(page.getByText("Teacher note from before")).toHaveCount(0);
       await expect(page.getByText(/Needs grading only/)).toHaveCount(0);
-      await expect(page.getByTestId("question-row-legend")).toHaveText(
-        "Answered 1 · Still writing 1 · Blank 0",
-      );
+      const legend = page.getByTestId("question-row-legend");
+      await expect(legend.getByText("Answered 1")).toBeVisible();
+      await expect(legend.getByText("Still writing 1")).toBeVisible();
+      await expect(legend.getByText(/Blank/)).toHaveCount(0);
 
       // A student still writing opens from her box without a confirm dialog
       await page

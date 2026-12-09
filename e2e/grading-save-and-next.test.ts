@@ -63,7 +63,7 @@ test.describe("Save & next", () => {
       const panel = page.getByTestId("grade-card");
       const save = panel.getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(save);
-      await expect(save).toHaveText("Save & next: Q2 ›");
+      await expect(save).toHaveText("Save & next: Q2");
 
       // Within Ann: Q1 moves to Q2
       await panel.getByLabel("Score (0–100):").fill("70");

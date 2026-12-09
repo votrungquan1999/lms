@@ -147,8 +147,21 @@ describe("Feature: the By question student row", () => {
     // And the students who have not started are counted, not boxed
     expect(within(row).getByText("1 not started")).toBeInTheDocument();
     // And the legend names this mode's states
-    expect(within(row).getByTestId("question-row-legend")).toHaveTextContent(
-      "Graded by you 1 · Needs grade 1 · Still writing 1 · Redo requested 1 · Blank 0",
+    const legend = within(row).getByTestId("question-row-legend");
+    expect([...legend.children].map((item) => item.textContent)).toEqual([
+      "Partly right 1",
+      "Needs grade 1",
+      "Still writing 1",
+      "Redo requested 1",
+    ]);
+    // And a teacher-graded box is counted under its score colour, with that colour in the swatch
+    expect(legend.children[0].firstElementChild).toHaveClass("bg-sky-100");
+    // And each other count wears its box colour in a small swatch
+    expect(legend.children[1].firstElementChild).toHaveClass("bg-amber-100");
+    // And the dark blue Still writing swatch is clearly darker than the light blue one
+    expect(legend.children[2].firstElementChild).toHaveClass(
+      "bg-blue-600",
+      "text-white",
     );
     // And a redo student's grey box cannot be clicked
     expect(
@@ -230,9 +243,16 @@ describe("Feature: the By question student row", () => {
     );
 
     // Then the legend counts each choice state and says which blue is which
-    expect(screen.getByTestId("question-row-legend")).toHaveTextContent(
-      "Correct 1 · Partly right (light blue) 1 · Wrong 1 · Still writing (dark blue) 1 · Redo requested 0 · Blank 0",
-    );
+    expect(
+      [...screen.getByTestId("question-row-legend").children].map(
+        (item) => item.textContent,
+      ),
+    ).toEqual([
+      "Correct 1",
+      "Partly right (light blue) 1",
+      "Wrong 1",
+      "Still writing (dark blue) 1",
+    ]);
   });
 
   it("with Needs grading only on, keeps the students who need a grade and the one on screen", async () => {

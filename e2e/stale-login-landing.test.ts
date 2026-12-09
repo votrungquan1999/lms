@@ -177,7 +177,7 @@ test.describe("Landing with a stale login", () => {
 
     // Then the home page shows, signed out, with no leftover login cookie
     await expect(
-      page.getByRole("heading", { name: "Learning Management System" }),
+      page.getByRole("heading", { name: "STEM Venture" }),
     ).toBeVisible();
     expect(new URL(page.url()).pathname).toBe("/");
     const cookies = await context.cookies();
@@ -201,7 +201,7 @@ test.describe("Landing with a stale login", () => {
 
     // Then the home page shows (no ERR_TOO_MANY_REDIRECTS) and the cookie is gone
     await expect(
-      page.getByRole("heading", { name: "Learning Management System" }),
+      page.getByRole("heading", { name: "STEM Venture" }),
     ).toBeVisible();
     const cookies = await context.cookies();
     expect(

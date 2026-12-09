@@ -98,15 +98,11 @@ test.describe("Test page tabs", () => {
     const tabs = page.getByRole("navigation", { name: "Test sections" });
     const crumb = page.getByRole("navigation", { name: "breadcrumb" });
 
-    // Then the header names the test and counts its questions and hand-ins
+    // Then the header names the test and counts its hand-ins
     await expect(
       main.getByRole("heading", { level: 1, name: "Quarterly Quiz" }),
     ).toBeVisible();
-    await expect(
-      main.getByText(
-        "4 questions · 1 single choice · 1 multiple choice · 1 written · 1 photo · 2 of 5 submitted",
-      ),
-    ).toBeVisible();
+    await expect(main.getByText("2 of 5 submitted")).toBeVisible();
 
     // And the Grade button says how many are waiting and opens grading
     await expect(

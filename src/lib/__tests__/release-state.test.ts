@@ -29,7 +29,7 @@ describe("gradeReleaseState", () => {
       releasedTo: 2,
       fullyGraded: 5,
     });
-    expect(gradeReleaseText(state)).toBe("Released to 2 of 5");
+    expect(gradeReleaseText(state)).toBe("Released to 2 of 5 graded students");
   });
 
   it("is Released once the whole test was released, even when no student is counted yet", () => {

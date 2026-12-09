@@ -65,17 +65,17 @@ test.describe("entry — logged out", () => {
   test("entry: landing page", async ({ page }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { name: "Learning Management System" }),
+      page.getByRole("heading", { name: "STEM Venture" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Student Login" }),
+      page.getByRole("link", { name: "Student sign in" }),
     ).toBeVisible();
     await snap(page, "entry/landing", { sources: LANDING_SOURCES });
   });
 
   test("entry: admin login", async ({ page }) => {
     await page.goto("/admin/login");
-    await expect(page.getByText("Admin Login")).toBeVisible();
+    await expect(page.getByText("Teacher sign in")).toBeVisible();
     await snap(page, "entry/admin-login", { sources: ADMIN_LOGIN_SOURCES });
   });
 
@@ -174,7 +174,7 @@ test.describe("entry — logged out", () => {
 
   test("entry: admin URL opened with no session", async ({ page }) => {
     await page.goto("/admin/students");
-    await expect(page.getByText("Admin Login")).toBeVisible();
+    await expect(page.getByText("Teacher sign in")).toBeVisible();
     await snap(page, "entry/admin-url-logged-out", {
       sources: [
         "src/proxy.ts",

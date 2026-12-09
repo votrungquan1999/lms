@@ -54,3 +54,20 @@ describe("Feature: switching school asks first when work is unsaved", () => {
     expect(switchSchoolAction.mock.calls[0][0].get("schoolId")).toBe("beta");
   });
 });
+
+describe("Feature: the sidebar top uses the app name", () => {
+  it("shows STEM Venture with the school name", () => {
+    render(
+      <TooltipProvider>
+        <SidebarProvider>
+          <LeaveGuardProvider>
+            <AdminSchoolHeader school={alpha} schools={[alpha, beta]} />
+          </LeaveGuardProvider>
+        </SidebarProvider>
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByText("STEM Venture")).toBeInTheDocument();
+    expect(screen.getByText("Alpha School")).toBeInTheDocument();
+  });
+});

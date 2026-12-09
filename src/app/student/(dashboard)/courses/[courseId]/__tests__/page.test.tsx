@@ -360,9 +360,8 @@ describe("Feature: Student course page rows for every kind of test", () => {
     ).toBeInTheDocument();
     const row = rowOf("Timed exam");
     expect(within(row).getByText("Timed 45 min")).toBeInTheDocument();
-    expect(
-      within(row).getByText("2 questions · 2 written"),
-    ).toBeInTheDocument();
+    expect(within(row).getByText("2 questions")).toBeInTheDocument();
+    expect(within(row).queryByText(/written/)).toBeNull();
     expect(screen.queryByText(/Bring a calculator/)).toBeNull();
   });
 

@@ -51,7 +51,7 @@ test.describe("Pool layout", () => {
     await expect(page.getByText("1 question", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("region", { name: "Question outline" }),
-    ).toContainText("No answer key 1");
+    ).toContainText("No model answer 1");
     // Row and banner boxes are both read here, after the click's own
     // auto-scroll has settled — comparing a pre-scroll box against a
     // post-scroll one would compare two different coordinate systems.
@@ -95,7 +95,7 @@ test.describe("Pool layout", () => {
     await page.setViewportSize({ width: 1280, height: 600 });
     await page.goto(`/admin/pools/${poolId}`);
     const outline = page.getByRole("region", { name: "Question outline" });
-    await expect(outline).toContainText("No answer key 3");
+    await expect(outline).toContainText("No model answer 3");
     await expect(outline).toContainText("Ready 11");
 
     // And clicks box 12

@@ -1,4 +1,3 @@
-import { ReleaseFromList } from "src/app/admin/(dashboard)/grading/page-body/release-from-list";
 import type { Test } from "src/lib/test-service";
 import {
   correctAnswersState,
@@ -34,17 +33,13 @@ function releaseSentence(
   return null;
 }
 
-/** What students can see of this test's grades and correct answers, with the grades release button; the header holds the correct-answers one. */
+/** What students can see of this test's grades and correct answers; the release buttons live in the test header. */
 export function StudentsSeeCard({
   test,
   counts,
-  courseId,
-  testId,
 }: {
   test: Test;
   counts: { releasedTo: number; fullyGraded: number };
-  courseId: string;
-  testId: string;
 }) {
   const control = releaseControl(test, counts);
   const sentence = releaseSentence(control, test);
@@ -61,16 +56,6 @@ export function StudentsSeeCard({
         <Row label="Correct answers" text={correctAnswersState(test).text} />
       </ul>
       {sentence && <p className="text-sm text-muted-foreground">{sentence}</p>}
-      {control === "grades" && (
-        <ReleaseFromList
-          testId={testId}
-          courseId={courseId}
-          testTitle={test.title}
-          variant="outline"
-        >
-          Release…
-        </ReleaseFromList>
-      )}
     </section>
   );
 }

@@ -42,7 +42,8 @@ function answerKeyText(question: Question): string | null {
  * @param question - The question, with picture references already resolved for display.
  * @param storedQuestion - The question as stored, which the Edit form works on.
  * @param courseId - The course the test belongs to.
- * @param answeredCount - Distinct students who have answered this question.
+ * @param answeredCount - Distinct students who have answered this question, handed in or not; the edit and delete warnings use it.
+ * @param handedInCount - Distinct students who answered this question and handed in the test; the strip shows it.
  * @param isPractice - Whether the test is a practice test.
  */
 export function TeacherStrip({
@@ -50,12 +51,14 @@ export function TeacherStrip({
   storedQuestion,
   courseId,
   answeredCount,
+  handedInCount,
   isPractice,
 }: {
   question: Question;
   storedQuestion: Question;
   courseId: string;
   answeredCount: number;
+  handedInCount: number;
   isPractice: boolean;
 }) {
   const keyText = answerKeyText(question);
@@ -97,11 +100,11 @@ export function TeacherStrip({
             />
           </span>
         )}
-        {answeredCount > 0 && (
+        {handedInCount > 0 && (
           <span className="text-muted-foreground">
-            {answeredCount === 1
+            {handedInCount === 1
               ? "1 student answered"
-              : `${answeredCount} students answered`}
+              : `${handedInCount} students answered`}
           </span>
         )}
         <span className="ml-auto flex items-center gap-1">

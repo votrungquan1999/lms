@@ -10,7 +10,7 @@ import { RoleRow } from "./role-row";
 import type { UserRoleRow } from "./user-roles-page.type";
 
 export const metadata = {
-  title: "User Roles — LMS Admin",
+  title: "User Roles — STEM Venture",
   description: "See who can sign in and manage administrator access",
 };
 

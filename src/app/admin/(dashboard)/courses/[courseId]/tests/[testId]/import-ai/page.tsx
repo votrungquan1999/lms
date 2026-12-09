@@ -9,7 +9,7 @@ import { ImportAiProvider } from "./import-ai-form.state";
 import { ImportAiFilePicker, QuestionPreviewList } from "./question-preview.ui";
 
 export const metadata = {
-  title: "Import Questions with AI — LMS Admin",
+  title: "Import Questions with AI — STEM Venture",
   description: "Upload a document and let AI draft questions for review",
 };
 

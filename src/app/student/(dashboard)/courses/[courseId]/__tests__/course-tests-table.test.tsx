@@ -15,7 +15,7 @@ function row(title: string, overrides: Partial<CourseRowData>): CourseRowData {
     testId: title,
     courseId: "c1",
     title,
-    meta: "3 questions · 3 written",
+    meta: "3 questions",
     timeLimitMinutes: null,
     isPractice: false,
     hasNoQuestions: false,

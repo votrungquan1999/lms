@@ -343,7 +343,7 @@ function AddPoolQuestionFormInner({
                   <OptionalTextField
                     id="question-reference-answer"
                     name="referenceAnswer"
-                    label="Model Answer"
+                    label="Model answer"
                     placeholder="Write a sample correct answer…"
                   />
                   <OptionalTextField

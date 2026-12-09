@@ -79,12 +79,12 @@ test.describe("Grading a student after a redo", () => {
       await expect(
         page.getByTestId("grade-card").getByLabel("Score (0–100):"),
       ).toBeEnabled();
-      await expect(page.getByTestId("grading-progress-fraction")).toHaveText(
-        "0 of 1 fully graded",
+      await expect(page.getByTestId("grading-answers-waiting")).toHaveText(
+        "1 answer waiting",
       );
     });
 
-    test(`on ${route.name} a student whose redo is open is read-only and left out of the fully graded count`, async ({
+    test(`on ${route.name} a student whose redo is open is read-only and left out of the answers waiting`, async ({
       page,
     }) => {
       const ids = await withDb(async (db) => {
@@ -140,8 +140,8 @@ test.describe("Grading a student after a redo", () => {
       await expect(
         page.getByRole("button", { name: /^Save & (next|finish)/ }),
       ).toHaveCount(0);
-      await expect(page.getByTestId("grading-progress-fraction")).toHaveText(
-        "1 of 2 fully graded",
+      await expect(page.getByTestId("grading-answers-waiting")).toHaveText(
+        "1 answer waiting",
       );
     });
   }

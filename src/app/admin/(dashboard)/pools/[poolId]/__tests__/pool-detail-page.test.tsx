@@ -348,7 +348,7 @@ describe("Feature: Pool detail page — question preview formatting", () => {
     expect(screen.getByText("0 questions")).toBeInTheDocument();
   });
 
-  it("says 'None yet' for a blank model answer or explanation and 'Use the test's setting' for an unset reveal mode", async () => {
+  it("says 'None yet' for a blank model answer or explanation and 'Use test setting' for an unset reveal mode", async () => {
     // Given: a written question with a spaces-only model answer and nothing else set
     const services = getTestServices();
     const pool = await services.questionPoolService.createPool({
@@ -380,7 +380,7 @@ describe("Feature: Pool detail page — question preview formatting", () => {
     expect(line(/^Model answer:$/)).toHaveTextContent("None yet");
     expect(line(/^Explanation:$/)).toHaveTextContent("None yet");
     expect(line(/^How students see their answer:$/)).toHaveTextContent(
-      "Use the test's setting",
+      "Use test setting",
     );
   });
 

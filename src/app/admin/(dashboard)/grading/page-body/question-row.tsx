@@ -3,7 +3,7 @@ import type { Grade } from "src/lib/grade-service";
 import { GradingMode } from "src/lib/grading-mode";
 import type { Question } from "src/lib/question-service";
 import { gradingHref } from "./href";
-import { QuestionRowUi } from "./question-row.ui";
+import { type LegendEntry, QuestionRowUi } from "./question-row.ui";
 import {
   countBoxStates,
   QuestionBoxState,
@@ -102,7 +102,7 @@ export function QuestionRow({
       }
       // Counts stay over every question so the legend does not shift with the filter.
       legend={legendOf(
-        countBoxStates(boxes.map((box) => box.state)),
+        countBoxStates(boxes.map((box) => box.tone ?? box.state)),
         isPractice,
       )}
       isPractice={isPractice}
@@ -121,31 +121,92 @@ export function QuestionRow({
   );
 }
 
-/** The legend line under the By student number row: how many questions are in each state. */
+/** One legend entry per state that has at least one box; a zero count would only add noise. */
+function entriesOf(
+  counts: Record<QuestionBoxState, number>,
+  parts: [string, QuestionBoxState][],
+  swatch: boolean,
+): LegendEntry[] {
+  return parts
+    .filter(([, state]) => counts[state] > 0)
+    .map(([label, state]) => ({
+      text: `${label} ${counts[state]}`,
+      swatch: swatch ? state : undefined,
+    }));
+}
+
+/** The legend under the By student number row: how many questions are in each state. */
 function legendOf(
   counts: Record<QuestionBoxState, number>,
   isPractice: boolean,
-): string {
+): LegendEntry[] {
   if (isPractice) {
-    return `Answered ${counts[QuestionBoxState.Answered]} · Blank ${counts[QuestionBoxState.Blank]}`;
+    return entriesOf(
+      counts,
+      [
+        ["Answered", QuestionBoxState.Answered],
+        ["Blank", QuestionBoxState.Blank],
+      ],
+      false,
+    );
   }
-  return `Correct ${counts[QuestionBoxState.Correct]} · Wrong ${counts[QuestionBoxState.Wrong]} · Partly right ${counts[QuestionBoxState.PartlyRight]} · Graded by you ${counts[QuestionBoxState.Graded]} · Needs grade ${counts[QuestionBoxState.NeedsGrade]} · Blank ${counts[QuestionBoxState.Blank]}`;
+  return entriesOf(
+    counts,
+    [
+      ["Correct", QuestionBoxState.Correct],
+      ["Wrong", QuestionBoxState.Wrong],
+      ["Partly right", QuestionBoxState.PartlyRight],
+      ["Needs grade", QuestionBoxState.NeedsGrade],
+      ["Blank", QuestionBoxState.Blank],
+    ],
+    true,
+  );
 }
 
-/** The legend line under the By question row: how many students' boxes are in each state. */
+/** The legend under the By question row: how many students' boxes are in each state, each with its box colour. */
 function studentLegendOf(
   counts: Record<QuestionBoxState, number>,
   isPractice: boolean,
   isChoice: boolean,
-): string {
+): LegendEntry[] {
   if (isPractice) {
-    return `Answered ${counts[QuestionBoxState.Answered]} · Still writing ${counts[QuestionBoxState.StillWriting]} · Blank ${counts[QuestionBoxState.Blank]}`;
+    return entriesOf(
+      counts,
+      [
+        ["Answered", QuestionBoxState.Answered],
+        ["Still writing", QuestionBoxState.StillWriting],
+        ["Blank", QuestionBoxState.Blank],
+      ],
+      true,
+    );
   }
   if (isChoice) {
-    // The two blues sit close together, so the legend names which is which.
-    return `Correct ${counts[QuestionBoxState.Correct]} · Partly right (light blue) ${counts[QuestionBoxState.PartlyRight]} · Wrong ${counts[QuestionBoxState.Wrong]} · Still writing (dark blue) ${counts[QuestionBoxState.StillWriting]} · Redo requested ${counts[QuestionBoxState.RedoRequested]} · Blank ${counts[QuestionBoxState.Blank]}`;
+    return entriesOf(
+      counts,
+      [
+        ["Correct", QuestionBoxState.Correct],
+        ["Partly right (light blue)", QuestionBoxState.PartlyRight],
+        ["Wrong", QuestionBoxState.Wrong],
+        ["Still writing (dark blue)", QuestionBoxState.StillWriting],
+        ["Redo requested", QuestionBoxState.RedoRequested],
+        ["Blank", QuestionBoxState.Blank],
+      ],
+      true,
+    );
   }
-  return `Graded by you ${counts[QuestionBoxState.Graded]} · Needs grade ${counts[QuestionBoxState.NeedsGrade]} · Still writing ${counts[QuestionBoxState.StillWriting]} · Redo requested ${counts[QuestionBoxState.RedoRequested]} · Blank ${counts[QuestionBoxState.Blank]}`;
+  return entriesOf(
+    counts,
+    [
+      ["Correct", QuestionBoxState.Correct],
+      ["Partly right", QuestionBoxState.PartlyRight],
+      ["Wrong", QuestionBoxState.Wrong],
+      ["Needs grade", QuestionBoxState.NeedsGrade],
+      ["Still writing", QuestionBoxState.StillWriting],
+      ["Redo requested", QuestionBoxState.RedoRequested],
+      ["Blank", QuestionBoxState.Blank],
+    ],
+    true,
+  );
 }
 
 /** The student row of By question: one box per student for the question on screen. */
@@ -184,7 +245,8 @@ export function StudentRow({
     askStudent:
       state === QuestionBoxState.StillWriting && !isPractice ? row : undefined,
   }));
-  const counts = countBoxStates(boxes.map((box) => box.state));
+  // A teacher-graded box counts under its score colour.
+  const counts = countBoxStates(boxes.map((box) => box.tone ?? box.state));
   return (
     <QuestionRowUi
       boxes={

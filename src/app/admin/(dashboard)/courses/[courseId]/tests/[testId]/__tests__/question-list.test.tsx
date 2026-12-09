@@ -178,7 +178,7 @@ describe("Feature: Question card shows the answered-student count", () => {
         <QuestionList
           questions={[question]}
           courseId="course-1"
-          answeredCounts={new Map([[question.id, 3]])}
+          handedInCounts={new Map([[question.id, 3]])}
         />,
       );
 
@@ -251,12 +251,54 @@ describe("Feature: Test detail page wires the answered-student count", () => {
       answer: { type: "free_text", text: "Revised attempt" },
     });
 
+    await services.testSubmissionService.submitTest(test.id, "student-1");
+
     const page = await TestDetailPage({
       params: Promise.resolve({ courseId: course.id, testId: test.id }),
     });
     render(page);
 
     expect(screen.getByText(/1 student answered/i)).toBeInTheDocument();
+  });
+
+  it("leaves out a student who answered but has not handed in", async () => {
+    // Given one student who handed in and one who is still writing, on the same question
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+    });
+    const question = await services.questionService.addQuestion(test.id, {
+      title: "Explain gravity",
+      content: "In your own words.",
+      createdBy: "admin",
+    });
+    for (const studentId of ["student-1", "student-2"]) {
+      await services.answerService.submitAnswer({
+        testId: test.id,
+        questionId: question.id,
+        studentId,
+        answer: { type: "free_text", text: `Answer from ${studentId}` },
+      });
+    }
+    await services.testSubmissionService.submitTest(test.id, "student-1");
+
+    // When the teacher opens the test page
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    // Then the strip counts only the student who handed in
+    expect(screen.getByText("1 student answered")).toBeInTheDocument();
+    expect(screen.queryByText(/2 students answered/)).not.toBeInTheDocument();
   });
 });
 
@@ -548,6 +590,7 @@ describe("Feature: the teacher strip under each question card", () => {
         studentId,
         answer: { type: "mc", selectedIds: [singleOptionId] },
       });
+      await services.testSubmissionService.submitTest(test.id, studentId);
     }
 
     // When the teacher opens the Questions tab
@@ -609,7 +652,7 @@ describe("Feature: the teacher strip under each question card", () => {
 
     // And a written card shows its model answer and explanation
     const writtenStrip = stripOf("Explain gravity");
-    expect(writtenStrip).toHaveTextContent("Answer key: Masses attract.");
+    expect(writtenStrip).toHaveTextContent("Model answer: Masses attract.");
     expect(writtenStrip).toHaveTextContent("Explanation: Think of apples.");
     expect(
       within(cardOf("Explain gravity")).getByText("Written answer"),

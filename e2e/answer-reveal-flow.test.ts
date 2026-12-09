@@ -385,7 +385,7 @@ test.describe("Answer Reveal — diff mode", () => {
     const gradeForm = page.getByTestId("grade-card");
     await gradeForm.getByLabel("Score (0–100):").fill("60");
     await gradeForm
-      .getByPlaceholder("Enter the correct solution")
+      .getByPlaceholder("Leave blank to show the question's model answer")
       .fill(GRADED_SOLUTION);
     await gradeForm.getByLabel("Feedback:", { exact: true }).fill(FEEDBACK);
     await gradeForm

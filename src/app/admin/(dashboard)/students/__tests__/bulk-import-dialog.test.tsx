@@ -84,6 +84,9 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
 
     // Open the dialog
     await user.click(screen.getByRole("button", { name: "Import from file" }));
+    expect(
+      screen.getByRole("heading", { name: "Import students from file" }),
+    ).toBeInTheDocument();
 
     // Upload a file → parse + preview run
     await user.upload(screen.getByLabelText(/roster file/i), makeFile());

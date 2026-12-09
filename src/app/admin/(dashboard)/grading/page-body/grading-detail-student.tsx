@@ -207,7 +207,7 @@ export async function GradingDetailStudent({
     needsOnly,
     ...(next && nextQuestion && next.studentId === student.id
       ? {
-          label: `Save & next: Q${nextQuestion.order} ›`,
+          label: `Save & next: Q${nextQuestion.order}`,
           leftLine: `${answersLeftHere} ${answersLeftKind}${answersLeftHere === 1 ? "answer" : "answers"} left for ${student.name}`,
         }
       : next

@@ -120,12 +120,11 @@ export function buildTestRows(
           ? RowAction.Release
           : RowAction.Open;
 
-    const answersLeft = c?.answersLeft ?? 0;
     const actionLine =
       action === RowAction.Grade
-        ? `${c?.oldestWaitingStudentName ?? "A student"} submitted ${
+        ? `Oldest: ${c?.oldestWaitingStudentName ?? "A student"}, ${
             c?.oldestWaitingAt ? relativeDay(c.oldestWaitingAt, now) : "earlier"
-          } · ${answersLeft} ${pluralize(answersLeft, "answer")} left · ${questionCount} ${pluralize(questionCount, "question")}`
+          }`
         : `All ${submitted} ${pluralize(submitted, "submission")} graded · students can't see their grades yet`;
 
     const tags: string[] = [];

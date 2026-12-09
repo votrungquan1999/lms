@@ -390,7 +390,7 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
     ).toBeInTheDocument();
   });
 
-  it("reads Released to 1 of 2 on the Grades row after one of two graded students was released", async () => {
+  it("reads Released to 1 of 2 graded students on the Grades row after one of two graded students was released", async () => {
     // Given two graded students and a release to the first
     const services = getTestServices();
     const course = await services.courseService.createCourse({
@@ -459,7 +459,7 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
     const card = screen.getByRole("region", { name: "What students can see" });
     expect(
       within(card).getByRole("listitem", { name: "Grades" }),
-    ).toHaveTextContent("Released to 1 of 2");
+    ).toHaveTextContent("Released to 1 of 2 graded students");
     expect(
       within(card).getByRole("button", { name: "Release…" }),
     ).toBeInTheDocument();

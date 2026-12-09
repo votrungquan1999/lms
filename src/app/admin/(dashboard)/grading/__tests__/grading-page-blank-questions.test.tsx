@@ -136,7 +136,7 @@ describe("Feature: Admin grading hub treats a submitted test with one blank ques
     ).toBeInTheDocument();
   });
 
-  it("counts an all-blank Graded student in the 'fully graded' fraction over the students who handed in", async () => {
+  it("shows no answers waiting when the only hand-in is all blank and Graded", async () => {
     // Given a 1-question test with two enrolled students: one submits
     // having answered nothing at all (Graded, all-blank); the other never
     // opens the test (NotStarted).
@@ -189,13 +189,11 @@ describe("Feature: Admin grading hub treats a submitted test with one blank ques
     });
     render(ui);
 
-    // Then: the all-blank Graded student counts toward "fully graded" and
-    // the untouched student, who has not handed in, is not in the total — 1 of 1.
-    const fraction = screen.getByTestId("grading-progress-fraction");
-    expect(fraction.textContent).toBe("1 of 1 fully graded");
+    // Then: nothing waits, so the top bar shows no count.
+    expect(screen.queryByTestId("grading-answers-waiting")).toBeNull();
   });
 
-  it("counts a submitted student's blank answer toward the By-question 'fully graded' fraction", async () => {
+  it("counts only the unscored answer as waiting in By question when another hand-in is blank", async () => {
     // Given a 1-question test with three enrolled students: one submits
     // having left the question blank (counts as 0, nothing left to grade);
     // one submits an answer the teacher has not scored yet; the other
@@ -269,9 +267,9 @@ describe("Feature: Admin grading hub treats a submitted test with one blank ques
     render(ui);
 
     // Then: the whole-test count has the submitted blank fully graded, the
-    // unscored answer not, and the untouched student, who has not handed in, out of the total — 1 of 2.
-    const fraction = screen.getByTestId("grading-progress-fraction");
-    expect(fraction.textContent).toBe("1 of 2 fully graded");
+    // unscored answer is the one waiting.
+    const waiting = screen.getByTestId("grading-answers-waiting");
+    expect(waiting.textContent).toBe("1 answer waiting");
   });
 
   it("does not call an unanswered question blank while the student can still answer it", async () => {

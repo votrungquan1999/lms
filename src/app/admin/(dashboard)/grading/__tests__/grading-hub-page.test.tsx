@@ -67,6 +67,10 @@ describe("Feature: To grade page", () => {
       screen.getByRole("heading", { name: "To grade" }),
     ).toBeInTheDocument();
     expect(screen.getByText("1 submission waiting")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Needs grading (1 test)" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/fully graded/)).toBeNull();
     const row = within(screen.getByTestId(`hub-test-card-${test.id}`));
     expect(row.getByRole("link", { name: "Quiz" })).toHaveAttribute(
       "href",
@@ -182,6 +186,9 @@ describe("Feature: To grade page", () => {
     render(await GradingHubPage());
 
     expect(screen.getByText("Nothing waiting")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Needs grading" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/every graded test is released/)).toBeNull();
     expect(screen.getAllByText("Nothing to release.")).toHaveLength(1);
   });

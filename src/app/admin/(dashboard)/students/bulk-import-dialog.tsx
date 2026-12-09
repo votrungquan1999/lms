@@ -38,7 +38,7 @@ export function BulkImportDialog({
       </DialogTrigger>
       <DialogContent className="max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Import Students from File</DialogTitle>
+          <DialogTitle>Import students from file</DialogTitle>
           <DialogDescription>
             Upload a CSV or Excel file to create many students at once.
           </DialogDescription>

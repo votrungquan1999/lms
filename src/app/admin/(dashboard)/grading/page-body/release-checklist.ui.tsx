@@ -63,7 +63,7 @@ export function ReleaseChecklist({
           disabled={tickable.length === 0}
           onClick={() => onSelectAllGraded(tickable)}
         >
-          Select all graded ({tickable.length})
+          Select all not yet released ({tickable.length})
         </Button>
       </div>
       <div className="max-h-64 space-y-3 overflow-y-auto">
@@ -74,7 +74,7 @@ export function ReleaseChecklist({
               <ChecklistRow
                 key={student.id}
                 student={student}
-                checked={released || chosenIds.has(student.id)}
+                checked={!released && chosenIds.has(student.id)}
                 disabled={released}
                 note={released ? FIXED_STATUS_TEXT[student.status] : undefined}
                 onToggle={onToggle}

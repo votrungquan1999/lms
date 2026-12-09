@@ -108,21 +108,27 @@ export function ByQuestionStrip({
         })}
       </nav>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <LegendItem
-          tone={BoxTone.Green}
-          label="Auto-graded"
-          count={autoGraded}
-        />
-        <LegendItem
-          tone={BoxTone.Green}
-          label="All answers graded"
-          count={allGraded}
-        />
-        <LegendItem
-          tone={BoxTone.Amber}
-          label="Answers waiting"
-          count={waiting}
-        />
+        {autoGraded > 0 && (
+          <LegendItem
+            tone={BoxTone.Green}
+            label="Auto-graded"
+            count={autoGraded}
+          />
+        )}
+        {allGraded > 0 && (
+          <LegendItem
+            tone={BoxTone.Green}
+            label="All answers graded"
+            count={allGraded}
+          />
+        )}
+        {waiting > 0 && (
+          <LegendItem
+            tone={BoxTone.Amber}
+            label="Questions with answers waiting"
+            count={waiting}
+          />
+        )}
       </div>
     </section>
   );

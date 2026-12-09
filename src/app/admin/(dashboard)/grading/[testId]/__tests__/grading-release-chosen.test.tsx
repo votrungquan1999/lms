@@ -131,13 +131,13 @@ describe("Feature: the release dialog's Only chosen students checklist", () => {
     const { test, ids } = await seedTest();
     const dialog = await openChosenMode(test.id);
 
-    // Then Bob and Dana can be ticked, Alice is ticked and fixed, Cy and Eli are fixed unticked
+    // Then Bob and Dana can be ticked, Alice is unticked and fixed, Cy and Eli are fixed unticked
     const box = (name: string) =>
       within(dialog).getByRole("checkbox", { name: new RegExp(name) });
     expect(box("Bob")).toBeEnabled();
     expect(box("Bob")).not.toBeChecked();
     expect(box("Alice")).toBeDisabled();
-    expect(box("Alice")).toBeChecked();
+    expect(box("Alice")).not.toBeChecked();
     expect(box("Cy")).toBeDisabled();
     expect(box("Eli")).toBeDisabled();
 
@@ -157,7 +157,7 @@ describe("Feature: the release dialog's Only chosen students checklist", () => {
     );
   });
 
-  it("narrows the list with search, ticks every graded student with Select all graded, and cannot release none", async () => {
+  it("narrows the list with search, ticks every student not yet released with Select all not yet released, and cannot release none", async () => {
     // Given the dialog in chosen mode with nobody ticked
     releaseTestAction.mockResolvedValue({ success: true, message: "" });
     const { test, ids } = await seedTest();
@@ -178,9 +178,11 @@ describe("Feature: the release dialog's Only chosen students checklist", () => {
       within(dialog).queryByRole("checkbox", { name: /Dana/ }),
     ).not.toBeInTheDocument();
 
-    // When she picks Select all graded while the search is on
+    // When she picks Select all not yet released while the search is on
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Select all graded (2)" }),
+      within(dialog).getByRole("button", {
+        name: "Select all not yet released (2)",
+      }),
     );
 
     // Then every graded student not yet released is ticked, not only the one shown

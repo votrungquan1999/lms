@@ -6,6 +6,7 @@ import { GradingMode } from "src/lib/grading-mode";
 import { pluralize } from "src/lib/pluralize";
 import { questionTypeSummary } from "src/lib/question-type-words";
 import { relativeDay } from "src/lib/relative-time";
+import { GradeReleaseKind, gradeReleaseText } from "src/lib/release-state";
 import { getSchoolGradingCounts } from "src/lib/school-grading-counts";
 import { getPageGuard } from "src/lib/services-singleton";
 import { GradedGroupProvider } from "./graded-group.state";
@@ -46,7 +47,7 @@ import {
 } from "./to-grade-groups";
 
 export const metadata = {
-  title: "To grade — LMS Admin",
+  title: "To grade — STEM Venture",
   description: "Tests with work waiting for a grade",
 };
 
@@ -87,7 +88,15 @@ export default async function ToGradePage() {
 
       <ToGradeSection>
         <ToGradeSectionHeading>
-          Needs grading <ToGradeCount>({testsWaiting})</ToGradeCount>
+          Needs grading
+          {testsWaiting > 0 && (
+            <>
+              {" "}
+              <ToGradeCount>
+                ({testsWaiting} {pluralize(testsWaiting, "test")})
+              </ToGradeCount>
+            </>
+          )}
         </ToGradeSectionHeading>
         {groups.length === 0 && (
           <ToGradeEmptyCard>
@@ -138,7 +147,6 @@ export default async function ToGradePage() {
                       left
                     </ToGradeEmphasis>{" "}
                     to grade
-                    {` · ${test.fullyGraded} of ${test.submitted} submitted students fully graded`}
                   </ToGradeRowLine>
                   <ToGradeRowMeta>
                     {questionTypeSummary(test.questionCount, test.typeCounts)}
@@ -227,11 +235,15 @@ export default async function ToGradePage() {
                           <Badge variant="success">
                             {test.fullyGraded} graded
                           </Badge>
-                          <Badge variant="secondary">
-                            {test.releasedTo === 0
-                              ? "Not released"
-                              : `Released to ${test.releasedTo} of ${test.fullyGraded}`}
-                          </Badge>
+                          {test.releasedTo > 0 && (
+                            <Badge variant="secondary">
+                              {gradeReleaseText({
+                                kind: GradeReleaseKind.ReleasedToSome,
+                                releasedTo: test.releasedTo,
+                                fullyGraded: test.fullyGraded,
+                              })}
+                            </Badge>
+                          )}
                         </ToGradeRowTitle>
                         <ToGradeRowMeta>
                           {`${questionTypeSummary(test.questionCount, test.typeCounts)} · all ${test.submitted} ${pluralize(test.submitted, "submission")} graded`}

@@ -654,6 +654,58 @@ describe("AnswerService - Answered Student Counts", () => {
     },
   );
 
+  dbIt(
+    "counts only students who handed in when asked, so the count cannot pass the hand-in total",
+    async ({ db }) => {
+      await insertRawTest(db, "test-1");
+      await insertRawTest(db, "test-mc");
+      await seedQuestion(db, "test-1", "q-1");
+      const questionService = new QuestionService(db, buildTestService(db));
+      const answerService = new AnswerService(
+        db,
+        questionService,
+        buildTestService(db),
+        new TestStartService(db),
+      );
+
+      // Three students answer; one has not handed in, one hand-in was replaced
+      for (const studentId of ["student-1", "student-2", "student-3"]) {
+        await answerService.submitAnswer({
+          testId: "test-1",
+          questionId: "q-1",
+          studentId,
+          answer: { type: "free_text", text: `Answer from ${studentId}` },
+        });
+      }
+      const handIn = (studentId: string, deletedAt: Date | null) => ({
+        id: `sub-${studentId}`,
+        testId: "test-1",
+        studentId,
+        submittedAt: new Date(),
+        deletedAt,
+        releasedAt: null,
+        releasedBy: null,
+      });
+      await db
+        .collection("test_submission")
+        .insertMany([
+          handIn("student-1", null),
+          handIn("student-2", new Date()),
+        ]);
+
+      const handedIn = await answerService.countAnsweredStudentsByQuestionIds(
+        ["q-1"],
+        { handedInOnly: true },
+      );
+      const everyone = await answerService.countAnsweredStudentsByQuestionIds([
+        "q-1",
+      ]);
+
+      expect(handedIn.get("q-1")).toBe(1);
+      expect(everyone.get("q-1")).toBe(3);
+    },
+  );
+
   dbIt("returns an empty map for an empty question id list", async ({ db }) => {
     await insertRawTest(db, "test-1");
     await insertRawTest(db, "test-mc");

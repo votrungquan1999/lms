@@ -29,7 +29,7 @@ function resolvePage(raw: string | string[] | undefined): number {
 }
 
 export const metadata = {
-  title: "Students — LMS Admin",
+  title: "Students — STEM Venture",
   description: "Manage student accounts",
 };
 

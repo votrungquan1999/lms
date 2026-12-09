@@ -150,13 +150,13 @@ function GradeInputs({
           htmlFor={`solution-${questionId}`}
           className="text-sm font-medium"
         >
-          Correct Solution{" "}
+          Model answer for this student{" "}
           <span className="text-muted-foreground">(optional)</span>:
         </label>
         <Textarea
           id={`solution-${questionId}`}
           name="solution"
-          placeholder="Enter the correct solution..."
+          placeholder="Leave blank to show the question's model answer"
           defaultValue={existingSolution ?? ""}
           onChange={(event) => setTypedSolution(event.target.value)}
           rows={3}

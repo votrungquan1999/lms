@@ -376,14 +376,12 @@ test.describe("Course page", () => {
     await expect(card.getByText("Practice Quiz")).toHaveCount(0);
     await expect(card.getByText("Untouched Quiz")).toHaveCount(0);
 
-    // And W shows who waits, what is left, and Grade into the course grading page
+    // And W shows who waits longest, and Grade into the course grading page
     const rowW = card.getByTestId(`test-row-${ids.w}`);
     await expect(rowW).toContainText("2 of 5");
     await expect(rowW).toContainText("1 waiting");
     await expect(rowW).toContainText("Not released");
-    await expect(rowW).toContainText(
-      "Olive submitted yesterday · 1 answer left · 2 questions",
-    );
+    await expect(rowW).toContainText("Oldest: Olive, yesterday");
     await expect(rowW.getByRole("link", { name: "Grade" })).toHaveAttribute(
       "href",
       `/admin/courses/${ids.courseId}/tests/${ids.w}/grading`,
@@ -405,7 +403,7 @@ test.describe("Course page", () => {
     const dialog = page.getByRole("dialog", {
       name: "Release grades · Release Quiz",
     });
-    await expect(dialog).toContainText("1 graded · 0 waiting");
+    await expect(dialog).toContainText("1 graded student");
     await dialog.getByRole("button", { name: "Release", exact: true }).click();
 
     // Then R leaves the card and W stays

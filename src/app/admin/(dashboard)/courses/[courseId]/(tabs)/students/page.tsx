@@ -25,7 +25,7 @@ import {
 import { StudentsList } from "../students-list.ui";
 
 export const metadata = {
-  title: "Course students — LMS Admin",
+  title: "Course students — STEM Venture",
   description: "Manage course enrollments",
 };
 

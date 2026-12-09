@@ -1064,9 +1064,7 @@ describe("Feature: a student who is already in the course, or already waiting on
     const result = await requestToJoinAction(null, formData);
 
     // Then they're told they're already enrolled, and no request is filed
-    expect(result.message).toBe(
-      `You're already enrolled in "Intro to Algorithms".`,
-    );
+    expect(result.message).toBe("You're already in Intro to Algorithms.");
     const pending = await services.courseJoinRequestService.getPendingRequest(
       course.id,
       student.id,
@@ -1127,7 +1125,7 @@ describe("Feature: a signed-in student can ask to join a course in another schoo
     // Then the request waits for approval in the invite's school only
     expect(result).toEqual({
       success: true,
-      message: `Your request to join "Geometry" is now waiting for your teacher to approve.`,
+      message: `Your request to join Geometry is now waiting for your teacher to approve.`,
     });
     const requests = await db
       .collection<CourseJoinRequestDocument>("course_join_request")
@@ -1188,7 +1186,7 @@ describe("Feature: a student who already has a pending request is told so, and n
 
     // Then they're told it's already waiting, and no second row is created
     expect(result.message).toBe(
-      `Your request to join "Intro to Algorithms" is already waiting for admin approval.`,
+      `Your request to join Intro to Algorithms is already waiting for your teacher to approve.`,
     );
     const allRequestsForStudent = await db
       .collection("course_join_request")

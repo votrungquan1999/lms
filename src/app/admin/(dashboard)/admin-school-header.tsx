@@ -20,7 +20,7 @@ import { switchSchoolAction } from "./switch-school-actions";
 const tileClass =
   "relative group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center";
 
-/** Logo tile, "LMS Admin" and the school name, shared by the link and the switcher forms of the header. */
+/** Logo tile, "STEM Venture" and the school name, shared by the link and the switcher forms of the header. */
 function HeaderLabel({ schoolName }: { schoolName?: string }) {
   return (
     <>
@@ -28,7 +28,7 @@ function HeaderLabel({ schoolName }: { schoolName?: string }) {
         <BookOpen className="size-4" />
       </div>
       <div className="flex min-w-0 flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden">
-        <span className="font-semibold">LMS Admin</span>
+        <span className="font-semibold">STEM Venture</span>
         {schoolName && (
           <span
             className="truncate text-xs text-muted-foreground"
@@ -59,9 +59,9 @@ export function AdminSchoolHeader({
       <SidebarMenuButton
         size="lg"
         asChild
-        aria-label={school ? `LMS Admin, ${school.name}` : "LMS Admin"}
+        aria-label={school ? `STEM Venture, ${school.name}` : "STEM Venture"}
         className={tileClass}
-        tooltip={school?.name ?? "LMS Admin"}
+        tooltip={school?.name ?? "STEM Venture"}
       >
         <GuardedLink href="/admin/grading" onClick={() => setOpenMobile(false)}>
           <HeaderLabel schoolName={school?.name} />

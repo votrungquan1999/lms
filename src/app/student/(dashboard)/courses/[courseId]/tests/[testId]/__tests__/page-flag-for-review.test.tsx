@@ -100,7 +100,9 @@ describe("Student test page — flag for review", () => {
     const { courseId, testId } = await seedTest(["First", "Second"]);
     await openTestPage(courseId, testId);
     const bar = screen.getByRole("navigation", { name: "Question navigator" });
-    expect(screen.queryByText(/Only you see flags/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Flags stay on this device/),
+    ).not.toBeInTheDocument();
     expect(within(bar).getByText("Flagged")).toBeInTheDocument();
 
     // When the student flags the first question
@@ -116,7 +118,7 @@ describe("Student test page — flag for review", () => {
     );
 
     // And the card says who sees flags, once
-    expect(screen.getAllByText(/Only you see flags/)).toHaveLength(1);
+    expect(screen.getAllByText(/Flags stay on this device/)).toHaveLength(1);
 
     // And only box 1 says flagged
     expect(

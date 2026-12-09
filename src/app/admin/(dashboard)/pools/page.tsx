@@ -8,7 +8,7 @@ import { CreatePoolDialog } from "./create-pool-form";
 import { PoolsTable } from "./pools-table.ui";
 
 export const metadata = {
-  title: "Question Bank — LMS Admin",
+  title: "Question Bank — STEM Venture",
   description: "Manage question pools",
 };
 

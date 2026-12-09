@@ -17,7 +17,7 @@ import { studentDashboardHref } from "../href";
 import { PhoneBackLink, ResultList, ResultRow } from "./result-row.ui";
 
 export const metadata = {
-  title: "All results — LMS",
+  title: "All results — STEM Venture",
   description: "Every released result",
 };
 

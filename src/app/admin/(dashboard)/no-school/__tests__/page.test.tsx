@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
+import { redirect } from "next/navigation";
 import { AdminSession } from "src/lib/session";
 import {
   servicesSingletonMockFactory,
@@ -110,5 +111,34 @@ describe("Feature: the no-school page tells a school-less admin what happened", 
     render(await NoSchoolPage());
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("sends an admin who now belongs to a school into the app", async () => {
+    signInAs(
+      new AdminSession({
+        userId: "admin-1",
+        email: "admin@example.com",
+        school: { id: "school-1", name: "Test School" },
+      }),
+    );
+
+    await expect(NoSchoolPage()).rejects.toThrow("redirect called");
+
+    expect(redirect).toHaveBeenCalledWith("/admin/grading");
+  });
+
+  it("sends the platform owner into the app once they belong to a school", async () => {
+    ownerEmails.add("owner@example.com");
+    signInAs(
+      new AdminSession({
+        userId: "owner-1",
+        email: "owner@example.com",
+        school: { id: "school-1", name: "Test School" },
+      }),
+    );
+
+    await expect(NoSchoolPage()).rejects.toThrow("redirect called");
+
+    expect(redirect).toHaveBeenCalledWith("/admin/grading");
   });
 });

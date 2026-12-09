@@ -4,7 +4,7 @@ import { ProfileForm } from "./profile-form";
 import { signInWayOf } from "./sign-in-way";
 
 export const metadata = {
-  title: "Your name — LMS",
+  title: "Your name — STEM Venture",
 };
 
 /** "Your name": the nickname teachers see, the read-only username and how the student signs in. */

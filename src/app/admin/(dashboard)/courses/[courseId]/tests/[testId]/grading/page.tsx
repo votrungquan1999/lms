@@ -5,7 +5,7 @@ import { GradingMode } from "src/lib/grading-mode";
 import { getPageGuard, getTestService } from "src/lib/services-singleton";
 
 export const metadata = {
-  title: "Grade Test — LMS Admin",
+  title: "Grade Test — STEM Venture",
   description: "Grade student submissions",
 };
 

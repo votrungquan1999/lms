@@ -199,7 +199,7 @@ test.describe("Submissions tab", () => {
     await expect(gina.getByText("Graded", { exact: true })).toBeVisible();
     await expect(gina).toContainText("2 / 2");
     await expect(gina).toContainText("3 of 3 graded");
-    await expect(gina.getByTestId("cell-total")).toHaveText("76");
+    await expect(gina.getByTestId("cell-total")).toHaveText("76/100");
     await expect(gina.getByTestId("cell-see")).toHaveText("Nothing yet");
     await expect(gina.getByRole("link", { name: "Review" })).toHaveAttribute(
       "href",
@@ -736,7 +736,9 @@ test.describe("Submissions tab", () => {
     // And the legend counts questions per state
     await expect(strip.getByText("Auto-graded 1")).toBeVisible();
     await expect(strip.getByText("All answers graded 2")).toBeVisible();
-    await expect(strip.getByText("Answers waiting 3")).toBeVisible();
+    await expect(
+      strip.getByText("Questions with answers waiting 3"),
+    ).toBeVisible();
 
     // And Grade by question opens the grading page by question
     await expect(
@@ -1241,7 +1243,7 @@ test.describe("Release to selected", () => {
       page.getByRole("checkbox", { name: "Select Hana Expired" }),
     ).toBeEnabled();
     await expect(rowOf(page, seeded.ivan).getByTestId("cell-total")).toHaveText(
-      "0",
+      "0/100",
     );
 
     // When she ticks both and releases

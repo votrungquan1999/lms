@@ -291,8 +291,15 @@ export async function readTestSubmissions({
       }
       const handAnswered = handIds.filter((id) => answered.has(id));
       const handDone = handAnswered.filter((id) => !stillWaits(student.id, id));
-      if (handAnswered.length > 0) {
-        handGraded = `${handDone.length} of ${handAnswered.length} graded`;
+      if (handIds.length > 0) {
+        // Every written question counts; a skipped one is named, not hidden
+        const blank = handIds.length - handAnswered.length;
+        handGraded =
+          blank === handIds.length
+            ? "All blank"
+            : `${handDone.length} of ${handIds.length} graded${
+                blank > 0 ? ` · ${blank} blank` : ""
+              }`;
       }
       if (status === "graded" && !pair.assumedHandIn) {
         const studentScores = new Map(
@@ -301,7 +308,7 @@ export async function readTestSubmissions({
             return score === undefined ? [] : [[q.id, score] as const];
           }),
         );
-        total = String(weightedMeanScore(questions, studentScores));
+        total = `${weightedMeanScore(questions, studentScores)}/100`;
       }
       if (status === "graded" && !pair.gradedHidden) {
         studentsSee = answersOpen ? "Grade + answers" : "Grade";

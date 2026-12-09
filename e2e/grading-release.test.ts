@@ -189,7 +189,7 @@ test.describe("The release dialog's list of chosen students", () => {
       await page.goto(`/admin/courses/${ids.courseId}`);
       const release = page
         .getByTestId(`test-row-${ids.testId}`)
-        .getByRole("button", { name: "Release", exact: true })
+        .getByRole("button", { name: "Release…", exact: true })
         .first();
       await hydrated(release);
       await release.click();

@@ -83,7 +83,7 @@ describe("gradesState", () => {
 describe("gradesState after per-student releases", () => {
   it("reads Released to x of N and still offers a release", () => {
     expect(gradesState(hidden, { releasedTo: 1, fullyGraded: 2 })).toEqual({
-      text: "Released to 1 of 2",
+      text: "Released to 1 of 2 graded students",
       canRelease: true,
     });
   });

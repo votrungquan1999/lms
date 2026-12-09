@@ -362,7 +362,7 @@ describe("readTestSubmissions", () => {
         note: "Submitted today",
         choice: "2 / 2",
         handGraded: "3 of 3 graded",
-        total: "76",
+        total: "76/100",
         studentsSee: "Nothing yet",
         action: "review",
       });
@@ -421,7 +421,7 @@ describe("readTestSubmissions", () => {
         const average = await gradeService.getAverageScore(test.id, student.id);
         expect(average).not.toBeNull();
         expect(rows.find((r) => r.studentId === student.id)?.total).toBe(
-          String(average),
+          `${average}/100`,
         );
       }
     },
@@ -487,10 +487,10 @@ describe("readTestSubmissions", () => {
         const average = await gradeService.getAverageScore(test.id, student.id);
         expect(average).not.toBeNull();
         expect(rows.find((r) => r.studentId === student.id)?.total).toBe(
-          String(average),
+          `${average}/100`,
         );
       }
-      expect(rows.find((r) => r.studentId === half.id)?.total).toBe("51");
+      expect(rows.find((r) => r.studentId === half.id)?.total).toBe("51/100");
     },
   );
 
@@ -636,6 +636,39 @@ describe("readTestSubmissions", () => {
   );
 
   dbIt(
+    "counts every written question in the written cell and names the blank ones, leaving no blank note at zero",
+    async ({ db }) => {
+      // Given three written questions, one student who left the third blank and one who answered all
+      const seed = seeds(db);
+      const courseId = await seed.course();
+      const test = await seed.test(courseId);
+      const [w1, w2, w3] = [
+        await seed.question(test.id, 1, "free_text"),
+        await seed.question(test.id, 2, "free_text"),
+        await seed.question(test.id, 3, "free_text"),
+      ];
+      const gap = await seed.student(courseId, "Gap");
+      const full = await seed.student(courseId, "Full");
+      for (const q of [w1, w2]) await seed.answer(test.id, q, gap.id);
+      await seed.handIn(test.id, gap.id, 5);
+      await seed.grade(test.id, w1.id, gap.id, 80);
+      await seed.grade(test.id, w2.id, gap.id, 60);
+      for (const q of [w1, w2, w3]) await seed.answer(test.id, q, full.id);
+      await seed.handIn(test.id, full.id, 5);
+      for (const q of [w1, w2, w3])
+        await seed.grade(test.id, q.id, full.id, 70);
+
+      // When the table is read
+      const { rows } = await read(db, test, [gap, full]);
+
+      // Then the blank answer is named, and a student with no blanks gets no blank note
+      const byName = Object.fromEntries(rows.map((r) => [r.name, r]));
+      expect(byName.Gap.handGraded).toBe("2 of 3 graded · 1 blank");
+      expect(byName.Full.handGraded).toBe("3 of 3 graded");
+    },
+  );
+
+  dbIt(
     "shows dashes for Choice and Total on a hand-in inferred from an expired attempt that is not written yet",
     async ({ db }) => {
       // Given a 10-minute test and a student who started it 30 minutes ago and never handed in
@@ -716,8 +749,8 @@ describe("readTestSubmissions", () => {
         expect(row).toMatchObject({
           status: "graded",
           choice: "0 / 1",
-          handGraded: "—",
-          total: "0",
+          handGraded: "All blank",
+          total: "0/100",
           action: "review",
         });
       }

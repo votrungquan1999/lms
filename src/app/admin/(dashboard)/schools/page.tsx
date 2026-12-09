@@ -2,7 +2,7 @@ import { getPageGuard, getSchoolService } from "src/lib/services-singleton";
 import { SchoolsColumns } from "./schools-columns.ui";
 
 export const metadata = {
-  title: "Schools — LMS Admin",
+  title: "Schools — STEM Venture",
   description: "Create schools and see every school on the platform",
 };
 

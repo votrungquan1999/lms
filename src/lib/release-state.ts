@@ -1,3 +1,4 @@
+import { pluralize } from "src/lib/pluralize";
 import type { Test } from "src/lib/test-service";
 import { TestStatus } from "src/lib/test-status-service";
 
@@ -53,7 +54,7 @@ export function gradeReleaseText(state: GradeReleaseState): string {
     case GradeReleaseKind.Released:
       return "Grades released";
     case GradeReleaseKind.ReleasedToSome:
-      return `Released to ${state.releasedTo} of ${state.fullyGraded}`;
+      return `Released to ${state.releasedTo} of ${state.fullyGraded} graded ${pluralize(state.fullyGraded, "student")}`;
     case GradeReleaseKind.NotReleased:
       return "Not released";
   }

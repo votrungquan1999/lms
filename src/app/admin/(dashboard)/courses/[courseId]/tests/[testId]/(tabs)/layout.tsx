@@ -5,8 +5,6 @@ import { TimedTag } from "src/app/student/(dashboard)/_ui/timed-tag.ui";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import { summarizeReadiness } from "src/lib/question-readiness";
-import type { QuestionType } from "src/lib/question-service";
-import { questionTypeSummary } from "src/lib/question-type-words";
 import { gradeReleaseState, gradeReleaseText } from "src/lib/release-state";
 import { getSchoolGradingCounts } from "src/lib/school-grading-counts";
 import { getQuestionService } from "src/lib/services-singleton";
@@ -16,16 +14,9 @@ import { ReleaseButton } from "./release-button";
 import { releaseControl } from "./release-wording";
 import { TestTabs } from "./test-tabs";
 
-const NO_TYPE_COUNTS: Record<QuestionType, number> = {
-  free_text: 0,
-  single_select: 0,
-  multi_select: 0,
-  image_answer: 0,
-};
-
 /**
  * The test page frame shared by the Questions, Submissions and Settings tabs:
- * the title, a counts line, the Grade button and the tab strip.
+ * the title, a hand-in count line, the Grade button and the tab strip.
  */
 export default async function TestTabsLayout({
   children,
@@ -86,11 +77,7 @@ export default async function TestTabsLayout({
             </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {questionTypeSummary(
-              questionCount,
-              testCounts?.typeCounts ?? NO_TYPE_COUNTS,
-            )}{" "}
-            · {submitted} of {enrolled} submitted
+            {submitted} of {enrolled} submitted
           </p>
           {test.description && (
             <p className="mt-1 text-sm text-muted-foreground wrap-anywhere">

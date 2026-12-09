@@ -68,7 +68,9 @@ test.describe("Grade panel", () => {
       await fifty.click();
       await expect(panel.getByLabel("Score (0–100):")).toHaveValue("50");
       await panel.getByLabel("Feedback:", { exact: true }).fill("Good start");
-      await panel.getByLabel(/Correct Solution/).fill("the fixed answer");
+      await panel
+        .getByLabel(/Model answer for this student/)
+        .fill("the fixed answer");
       await panel
         .getByRole("button", { name: /^Save & (next|finish)/ })
         .click();

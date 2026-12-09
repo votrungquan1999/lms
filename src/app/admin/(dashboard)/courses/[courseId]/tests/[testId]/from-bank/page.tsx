@@ -7,7 +7,7 @@ import { ComposeFromPoolsForm } from "../compose-from-pools-form";
 import { loadOwnedTestPage } from "../owned-test-page";
 
 export const metadata = {
-  title: "Add from question bank — LMS Admin",
+  title: "Add from question bank — STEM Venture",
   description: "Draw questions from your pools into a test",
 };
 

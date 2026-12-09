@@ -113,7 +113,7 @@ test.describe("Grading workspace", () => {
       await page.setViewportSize({ width: 1440, height: 520 });
 
       // Then: the panel scrolls inside itself and the save button is still on screen
-      const solution = panel.getByLabel(/Correct Solution/);
+      const solution = panel.getByLabel(/Model answer for this student/);
       expect(await inViewport(solution)).toBe(false);
       // A wheel, not scrollIntoView: scrollIntoView also scrolls a panel that hides its overflow.
       await panel.getByText("Score (0–100):").hover();

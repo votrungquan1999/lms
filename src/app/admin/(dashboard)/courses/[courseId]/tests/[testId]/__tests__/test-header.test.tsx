@@ -85,8 +85,8 @@ describe("Feature: test header with nothing waiting", () => {
     // Then the button reads "Grade" with no waiting count
     const grade = screen.getByRole("link", { name: /^Grade/ });
     expect(grade).toHaveTextContent(/^Grade$/);
-    expect(screen.getByText(/1 question · 1 written/)).toHaveTextContent(
-      "1 question · 1 written · 0 of 1 submitted",
+    expect(screen.getByText(/of 1 submitted/)).toHaveTextContent(
+      /^0 of 1 submitted$/,
     );
   });
 
@@ -103,8 +103,8 @@ describe("Feature: test header with nothing waiting", () => {
     );
 
     // Then the counts line reads zeros and the button stays plain
-    expect(screen.getByText(/^0 questions/)).toHaveTextContent(
-      "0 questions · 0 of 0 submitted",
+    expect(screen.getByText(/of 0 submitted/)).toHaveTextContent(
+      /^0 of 0 submitted$/,
     );
     expect(screen.getByRole("link", { name: /^Grade/ })).toHaveTextContent(
       /^Grade$/,
@@ -134,11 +134,11 @@ describe("Feature: test header with nothing waiting", () => {
       }),
     );
 
-    // Then the tag sits beside the title and the line counts zero questions
+    // Then the tag sits beside the title and the line counts only hand-ins
     const heading = screen.getByRole("heading", { level: 1, name: "Quiz" });
     expect(heading.parentElement).toHaveTextContent("No questions yet");
-    expect(screen.getByText(/^0 questions/)).toHaveTextContent(
-      "0 questions · 0 of 1 submitted",
+    expect(screen.getByText(/of 1 submitted/)).toHaveTextContent(
+      /^0 of 1 submitted$/,
     );
   });
 

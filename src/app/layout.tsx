@@ -20,7 +20,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LMS — Learning Management System",
+  title: "STEM Venture",
   description:
     "A learning management system for students to take tests and download lesson files",
 };

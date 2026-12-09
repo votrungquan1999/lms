@@ -1,9 +1,9 @@
 "use client";
 
 import { GuardedLink } from "src/app/admin/(dashboard)/guarded-link";
-import { Progress } from "src/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger } from "src/components/ui/tabs";
 import { GradingMode } from "src/lib/grading-mode";
+import { pluralize } from "src/lib/pluralize";
 import { gradingHref } from "./href";
 
 interface GradingScreenLayoutProps {
@@ -33,32 +33,20 @@ export function GradingScreenLayout({
   );
 }
 
-interface GradingProgressProps {
-  numerator: number;
-  denominator: number;
-  label: string;
+interface AnswersWaitingProps {
+  count: number;
 }
 
-/**
- * Top-of-page progress bar. Renders an "X of Y" fraction next to a bar.
- * The shell passes the same counts in both modes.
- */
-export function GradingProgress({
-  numerator,
-  denominator,
-  label,
-}: GradingProgressProps) {
-  const value = denominator > 0 ? (numerator / denominator) * 100 : 0;
+/** Top-of-page count of answers still to grade; nothing once none are left. */
+export function AnswersWaiting({ count }: AnswersWaitingProps) {
+  if (count === 0) return null;
   return (
-    <div className="flex items-center gap-3">
-      <span
-        className="text-xs text-muted-foreground"
-        data-testid="grading-progress-fraction"
-      >
-        {numerator} of {denominator} {label}
-      </span>
-      <Progress value={value} className="w-32" />
-    </div>
+    <span
+      className="text-xs text-muted-foreground"
+      data-testid="grading-answers-waiting"
+    >
+      {count} {pluralize(count, "answer")} waiting
+    </span>
   );
 }
 

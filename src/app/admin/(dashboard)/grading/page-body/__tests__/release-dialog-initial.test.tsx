@@ -101,6 +101,50 @@ describe("Feature: the release dialog opens pre-set", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("shows only the graded count in the subtitle", () => {
+    // Given two graded students and one waiting
+    renderDialog();
+
+    // Then the subtitle names the graded count and nothing else
+    expect(screen.getByText("2 graded students")).toBeInTheDocument();
+    expect(screen.queryByText(/waiting/)).not.toBeInTheDocument();
+  });
+
+  it("says 1 graded student in the singular", () => {
+    renderDialog({
+      counts: {
+        graded: 1,
+        waiting: 0,
+        stillWriting: 0,
+        redoRequested: 0,
+        notStarted: 0,
+      },
+    });
+    expect(screen.getByText("1 graded student")).toBeInTheDocument();
+  });
+
+  it("counts the students not yet released on the select-all button and draws released ones unticked", () => {
+    // Given Alice is released, Bob is graded, and the dialog is in chosen mode
+    renderDialog({
+      initialMode: ReleaseMode.Chosen,
+      students: [
+        { ...students[0], status: ReleaseStudentStatus.Released },
+        students[1],
+        students[2],
+      ] as ReleaseStudent[],
+    });
+
+    // Then the button counts only Bob, and Alice is disabled, unticked and noted Released
+    expect(
+      screen.getByRole("button", { name: "Select all not yet released (1)" }),
+    ).toBeEnabled();
+    const alice = screen.getByRole("checkbox", { name: /Alice/ });
+    expect(alice).toBeDisabled();
+    expect(alice).not.toBeChecked();
+    expect(screen.getByText("Released")).toBeInTheDocument();
+    expect(screen.getByText("0 selected")).toBeInTheDocument();
+  });
+
   it("goes back to the initial mode and ticks after it is closed", async () => {
     // Given the dialog opened with Alice ticked in chosen mode, and the teacher switched to the whole test
     const onOpenChange = vi.fn();

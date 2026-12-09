@@ -129,7 +129,7 @@ describe("Feature: the Save & next button says where it goes", () => {
     // Then the pinned button names the next question and the line counts what is left
     const panel = screen.getByTestId("grade-card");
     expect(
-      within(panel).getByRole("button", { name: "Save & next: Q2 ›" }),
+      within(panel).getByRole("button", { name: "Save & next: Q2" }),
     ).toBeInTheDocument();
     expect(
       within(panel).getByText("3 written answers left for Ann"),
@@ -209,7 +209,7 @@ describe("Feature: the Save & next label for the last and earlier answers", () =
     // Then Save & next goes back to Q1 and counts it as the one answer left
     const panel = screen.getByTestId("grade-card");
     expect(
-      within(panel).getByRole("button", { name: "Save & next: Q1 ›" }),
+      within(panel).getByRole("button", { name: "Save & next: Q1" }),
     ).toBeInTheDocument();
     expect(
       within(panel).getByText("1 written answer left for Ann"),
@@ -334,7 +334,7 @@ describe("Feature: the Save & next label matches where Save & next goes", () => 
     // Then the button names Q2 and the line counts both answers, not as written ones
     const panel = screen.getByTestId("grade-card");
     expect(
-      within(panel).getByRole("button", { name: "Save & next: Q2 ›" }),
+      within(panel).getByRole("button", { name: "Save & next: Q2" }),
     ).toBeInTheDocument();
     expect(
       within(panel).getByText("2 answers left for Ann"),

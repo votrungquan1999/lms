@@ -476,7 +476,7 @@ export function NavigatorQuestionsSheet({
         </nav>
         <div className="grid shrink-0 gap-3 border-t pt-3">
           <p className="text-[13px] text-muted-foreground">
-            Only you see flags. They clear when you submit.
+            Flags stay on this device and clear when you submit the test.
           </p>
           <Button
             type="button"

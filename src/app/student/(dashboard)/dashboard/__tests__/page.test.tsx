@@ -48,7 +48,7 @@ afterEach(async () => {
  */
 describe("Feature: Student dashboard greets the student by name", () => {
   it('titles the tab with the same "My courses" casing as the top bar', () => {
-    expect(metadata.title).toBe("My courses — LMS");
+    expect(metadata.title).toBe("My courses — STEM Venture");
   });
 
   it("says hi with the nickname the student set, not the username", async () => {

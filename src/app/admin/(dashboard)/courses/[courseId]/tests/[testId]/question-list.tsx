@@ -15,12 +15,15 @@ export function QuestionList({
   questions,
   courseId,
   answeredCounts = new Map(),
+  handedInCounts = new Map(),
   isPractice = false,
 }: {
   questions: Question[];
   courseId: string;
   /** Distinct answered-student count per question id (Step 23 / D49). Absent id means nobody has answered yet. */
   answeredCounts?: Map<string, number>;
+  /** Same count, but only students who handed in; it never passes the test's hand-in total. */
+  handedInCounts?: Map<string, number>;
   /** Practice tests are never graded at hand-in, so their edits offer no re-mark. */
   isPractice?: boolean;
 }) {
@@ -52,6 +55,7 @@ export function QuestionList({
               storedQuestion={storedQuestion}
               courseId={courseId}
               answeredCount={answeredCounts.get(question.id) ?? 0}
+              handedInCount={handedInCounts.get(question.id) ?? 0}
               isPractice={isPractice}
             />
           </StudentQuestionCard>

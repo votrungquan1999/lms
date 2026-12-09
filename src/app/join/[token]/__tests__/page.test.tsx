@@ -525,6 +525,9 @@ describe("Feature: a signed-in student who is enrolled or waiting is told so", (
         "Your request to join Intro to Algorithms is waiting for your teacher to approve.",
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText(/Signed in as/).closest("p")).toHaveTextContent(
+      "Signed in as Returning Student · @returning-student",
+    );
     expect(
       screen.getByRole("link", { name: "Go to my courses" }),
     ).toHaveAttribute("href", "/student/dashboard");
@@ -700,7 +703,9 @@ describe("Feature: an identity already provisioned in another school is offered 
     });
     render(ui);
 
-    expect(screen.getByText(/waiting for admin approval/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/waiting for your teacher to approve/i),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/another school/i)).toBeNull();
     const queue = await schoolServices.courseJoinRequestService.listByStatus(
       JoinRequestStatus.Pending,
@@ -816,7 +821,9 @@ describe("Feature: the join page hides the header Sign in link after a Google ro
     render(ui);
 
     // Then they are told the request is waiting, with no Sign in link
-    expect(screen.getByText(/waiting for admin approval/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/waiting for your teacher to approve/i),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 
@@ -908,10 +915,10 @@ describe("Feature: a signed-in teacher opening a join link is told join links ar
 
   function expectTeacherCard() {
     expect(
-      screen.getByText(
-        "You're signed in as a teacher (teacher@example.com). Join links are for students.",
-      ),
-    ).toBeInTheDocument();
+      screen.getByText(/You're signed in as a teacher/).closest("p"),
+    ).toHaveTextContent(
+      "You're signed in as a teacher (teacher@example.com). Join links are for students.",
+    );
     expect(screen.getByRole("link", { name: "Go to grading" })).toHaveAttribute(
       "href",
       "/admin/grading",
@@ -919,6 +926,22 @@ describe("Feature: a signed-in teacher opening a join link is told join links ar
     expect(
       screen.getByRole("button", { name: "Sign out" }),
     ).toBeInTheDocument();
+    // The brackets sit inside the truncating span so they never strand on their own line
+    expect(screen.getByText("(teacher@example.com)")).toHaveClass(
+      "inline-block",
+      "max-w-full",
+      "truncate",
+    );
+    expect(screen.getByText("(teacher@example.com)")).toHaveAttribute(
+      "title",
+      "teacher@example.com",
+    );
+    expect(screen.getByRole("link", { name: "Go to grading" })).toHaveClass(
+      "h-11",
+    );
+    expect(screen.getByRole("button", { name: "Sign out" })).toHaveClass(
+      "h-11",
+    );
     expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Create account" }),
@@ -969,28 +992,33 @@ describe("Feature: a cancelled Google join tells the visitor so", () => {
     render(ui);
   }
 
-  it("shows the line above the Google button when the link carries error=google", async () => {
+  it("shows the line above the sign-up form when the link carries error=google, so it is in view", async () => {
     await openJoin({ error: "google" });
     const line = screen.getByText(
-      "Google sign-in didn't finish. Please try again.",
+      "Google sign-in didn't finish. Use Continue with Google below to try again.",
     );
-    const google = screen.getByRole("button", { name: "Continue with Google" });
+    const firstField = screen.getByLabelText("Full name");
     expect(
-      line.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING,
+      line.compareDocumentPosition(firstField) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
   it("shows the line when better-auth appends its own error to the link", async () => {
     await openJoin({ error: ["google", "access_denied"] });
     expect(
-      screen.getByText("Google sign-in didn't finish. Please try again."),
+      screen.getByText(
+        "Google sign-in didn't finish. Use Continue with Google below to try again.",
+      ),
     ).toBeInTheDocument();
   });
 
   it("shows no such line on a plain join link", async () => {
     await openJoin({});
     expect(
-      screen.queryByText("Google sign-in didn't finish. Please try again."),
+      screen.queryByText(
+        "Google sign-in didn't finish. Use Continue with Google below to try again.",
+      ),
     ).not.toBeInTheDocument();
   });
 });

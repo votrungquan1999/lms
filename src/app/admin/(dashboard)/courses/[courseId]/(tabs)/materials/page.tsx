@@ -4,7 +4,7 @@ import { getCourseService, getPageGuard } from "src/lib/services-singleton";
 import { MaterialsSection } from "../../materials-section";
 
 export const metadata = {
-  title: "Course materials — LMS Admin",
+  title: "Course materials — STEM Venture",
   description: "Manage course materials",
 };
 

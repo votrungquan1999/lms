@@ -1,6 +1,7 @@
 import type { PoolQuestion } from "src/lib/pool-question-service";
 import {
   ANSWER_REVEAL_MODE_HEADING,
+  ANSWER_REVEAL_MODE_INHERIT_LABEL,
   ANSWER_REVEAL_MODE_LABELS,
   MC_GRADING_STRATEGY_LABELS,
 } from "src/lib/question-labels";
@@ -9,8 +10,6 @@ import { isBlank } from "src/lib/question-readiness";
 const STRIP_HEADING = "Answer key · only teachers see this";
 const KEY_PREFIX = "Correct:";
 const BLANK_VALUE = "None yet";
-// A pool question has no test yet, so an unset reveal mode defers to the test it is composed into.
-const REVEAL_MODE_INHERIT = "Use the test's setting";
 
 /** The text of a teacher-written field, or the "None yet" placeholder when it is blank. */
 function fieldValue(text: string | undefined) {
@@ -54,7 +53,7 @@ export function PoolTeacherStrip({ question }: { question: PoolQuestion }) {
           <p>
             <span className="font-medium">{ANSWER_REVEAL_MODE_HEADING}:</span>{" "}
             {question.answerRevealMode === undefined
-              ? REVEAL_MODE_INHERIT
+              ? ANSWER_REVEAL_MODE_INHERIT_LABEL
               : ANSWER_REVEAL_MODE_LABELS[question.answerRevealMode]}
           </p>
         </>

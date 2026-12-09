@@ -11,7 +11,7 @@ import {
 import { CreateCourseDialog, NewCourseButton } from "./create-course-form";
 
 export const metadata = {
-  title: "Courses — LMS Admin",
+  title: "Courses — STEM Venture",
   description: "Manage courses",
 };
 

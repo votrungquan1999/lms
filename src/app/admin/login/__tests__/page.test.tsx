@@ -132,16 +132,17 @@ describe("AdminLoginPage", () => {
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/admin/login"));
   });
 
-  it("shows the Admin login heading, kicker, subtitle and Google sign-in button when signed out", async () => {
+  it("shows the Teacher sign in heading, app name, subtitle and Google sign-in button when signed out", async () => {
     mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.SignedOut);
 
     const ui = await AdminLoginPage({ searchParams: Promise.resolve({}) });
     render(ui);
 
     expect(
-      screen.getByRole("heading", { name: "Admin login" }),
+      screen.getByRole("heading", { name: "Teacher sign in" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("LMS Admin")).toBeInTheDocument();
+    expect(screen.queryByText("LMS Admin")).not.toBeInTheDocument();
+    expect(screen.getAllByText("STEM Venture")).toHaveLength(1);
     expect(
       screen.getByText(
         "Sign in with your Google account to manage students and courses.",

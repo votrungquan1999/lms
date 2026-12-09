@@ -12,8 +12,8 @@ import type { StudentPickerRow } from "./student-picker-rows";
 
 interface QuestionRowProps {
   boxes: QuestionBoxModel[];
-  /** The state counts in words, e.g. "Needs grade 2 · Blank 0". */
-  legend: string;
+  /** The state counts worth showing, e.g. "Needs grade 2", in reading order. */
+  legend: LegendEntry[];
   needsOnly: boolean;
   /** The row's own address with the filter flipped. */
   toggleHref: string;
@@ -23,6 +23,12 @@ interface QuestionRowProps {
   testTitle?: string;
   /** A practice test has no grading, so the row offers no "Needs grading only" filter. */
   isPractice?: boolean;
+}
+
+export interface LegendEntry {
+  text: string;
+  /** The state whose box colour a small swatch shows before the text; none for a text-only entry. */
+  swatch?: QuestionBoxState;
 }
 
 export interface QuestionBoxModel {
@@ -52,7 +58,7 @@ const BOX_STYLE: Record<QuestionBoxState, string> = {
   [QuestionBoxState.Blank]:
     "border border-dashed border-gray-400 bg-background text-muted-foreground",
   [QuestionBoxState.Answered]: "bg-slate-100 text-slate-700",
-  [QuestionBoxState.StillWriting]: "bg-blue-100 text-blue-800",
+  [QuestionBoxState.StillWriting]: "bg-blue-600 text-white",
   [QuestionBoxState.RedoRequested]: "bg-gray-200 text-gray-600",
 };
 
@@ -181,10 +187,12 @@ export function QuestionRowUi({
         )}
       </div>
       <p
-        className="text-xs text-muted-foreground"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"
         data-testid="question-row-legend"
       >
-        {legend}
+        {legend.map((entry) => (
+          <LegendItem key={entry.text} entry={entry} />
+        ))}
       </p>
       <StillWritingConfirm
         student={asking}
@@ -197,5 +205,21 @@ export function QuestionRowUi({
         }}
       />
     </div>
+  );
+}
+
+/** One legend entry: its text, with a swatch in the box colour when it has one. */
+function LegendItem({ entry }: { entry: LegendEntry }) {
+  if (entry.swatch === undefined) {
+    return <span>{entry.text}</span>;
+  }
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span
+        aria-hidden
+        className={cn("size-3 rounded-sm", BOX_STYLE[entry.swatch])}
+      />
+      {entry.text}
+    </span>
   );
 }

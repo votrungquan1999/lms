@@ -5,7 +5,7 @@ import { DeleteTestCard } from "./delete-test-card.ui";
 import { StudentsSeeCard } from "./students-see-card.ui";
 
 export const metadata = {
-  title: "Test Settings — LMS Admin",
+  title: "Test Settings — STEM Venture",
   description: "Change how students take the test",
 };
 
@@ -41,12 +41,7 @@ export default async function TestSettingsPage({
         answerRevealMode={test.answerRevealMode}
       />
       <div className="space-y-6">
-        <StudentsSeeCard
-          test={test}
-          counts={counts}
-          courseId={courseId}
-          testId={testId}
-        />
+        <StudentsSeeCard test={test} counts={counts} />
         <DeleteTestCard courseId={courseId} testId={testId} />
       </div>
     </div>
