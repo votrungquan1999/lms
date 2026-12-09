@@ -136,7 +136,9 @@ describe("Feature: a practice test shows answers only, with no grading controls"
     expect(screen.getByText("answer 1")).toBeInTheDocument();
     expect(screen.queryByTestId("grade-card")).toBeNull();
     expect(screen.queryByRole("button", { name: /more/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /save & next/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /save & (next|finish)/i }),
+    ).toBeNull();
   });
 
   it("shows the answer with no grade panel, More menu or Save & next in By question on a submitted practice test", async () => {
@@ -145,7 +147,9 @@ describe("Feature: a practice test shows answers only, with no grading controls"
     expect(screen.getByText("answer 1")).toBeInTheDocument();
     expect(screen.queryByTestId("grade-card")).toBeNull();
     expect(screen.queryByRole("button", { name: /more/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /save & next/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /save & (next|finish)/i }),
+    ).toBeNull();
   });
 
   it("shows a photo answer without mark tools on a practice test", async () => {

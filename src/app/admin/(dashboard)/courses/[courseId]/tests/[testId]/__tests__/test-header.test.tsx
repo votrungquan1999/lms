@@ -141,4 +141,50 @@ describe("Feature: test header with nothing waiting", () => {
       "0 questions · 0 of 1 submitted",
     );
   });
+
+  it("tags a timed test with its time limit beside the title and leaves an untimed one bare", async () => {
+    // Given a test with a 45 minute limit and another with none
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const timed = await services.testService.createTest(course.id, {
+      title: "Timed quiz",
+      description: "",
+      timeLimitMinutes: 45,
+      createdBy: "admin",
+    });
+    const untimed = await services.testService.createTest(course.id, {
+      title: "Open quiz",
+      description: "",
+      createdBy: "admin",
+    });
+
+    // When the teacher opens the timed test
+    const { unmount } = render(
+      await TestTabsLayout({
+        children: null,
+        params: Promise.resolve({ courseId: course.id, testId: timed.id }),
+      }),
+    );
+
+    // Then the tag sits beside the title
+    const heading = screen.getByRole("heading", {
+      level: 1,
+      name: "Timed quiz",
+    });
+    expect(heading.parentElement).toHaveTextContent("Timed 45 min");
+    unmount();
+
+    // And the untimed test shows no tag
+    render(
+      await TestTabsLayout({
+        children: null,
+        params: Promise.resolve({ courseId: course.id, testId: untimed.id }),
+      }),
+    );
+    expect(screen.queryByText(/^Timed/)).not.toBeInTheDocument();
+  });
 });

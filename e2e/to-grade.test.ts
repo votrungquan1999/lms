@@ -340,9 +340,7 @@ test.describe("To grade: tests with work waiting", () => {
     // Then the summary says nothing waits and both sections show their empty state
     await expect(page.getByRole("heading", { name: "To grade" })).toBeVisible();
     await expect(
-      page.getByText("Nothing waiting · every graded test is released", {
-        exact: true,
-      }),
+      page.getByText("Nothing waiting", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Needs grading (0)" }),

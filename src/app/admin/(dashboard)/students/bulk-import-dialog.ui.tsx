@@ -159,14 +159,27 @@ export function BulkImportPreview(): React.ReactNode {
  * Report stage: per-student outcomes and a summary line.
  */
 export function BulkImportReport(): React.ReactNode {
-  const { report, reportSummary } = useBulkImport();
+  const { report, reportSummary, preview, courses, selectedCourseIds } =
+    useBulkImport();
   const created = reportSummary?.created ?? 0;
+  // The report only carries usernames; the preview rows hold the same normalized usernames with names.
+  const nameByUsername = new Map(
+    preview.map((row) => [row.username, row.name]),
+  );
+  const addedCourseTitles = courses
+    .filter((course) => selectedCourseIds.includes(course.id))
+    .map((course) => course.title);
 
   return (
     <div className="space-y-3">
       <p className="text-sm font-medium">
         Imported {created} student{created === 1 ? "" : "s"}
       </p>
+      {created > 0 && addedCourseTitles.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Added to {addedCourseTitles.join(", ")}.
+        </p>
+      )}
       <div className="grid gap-2">
         {report.map((row, index) => (
           <div
@@ -174,7 +187,10 @@ export function BulkImportReport(): React.ReactNode {
             className="flex items-center justify-between rounded-md border p-2 text-sm"
           >
             <div>
-              <span>@{row.username}</span>
+              <p className="font-medium">
+                {nameByUsername.get(row.username) || "—"}
+              </p>
+              <p className="text-xs text-muted-foreground">@{row.username}</p>
               {row.reason === PreviewStatus.AlreadyExists && (
                 <p className="text-xs text-muted-foreground">
                   {ADD_EXISTING_HINT}

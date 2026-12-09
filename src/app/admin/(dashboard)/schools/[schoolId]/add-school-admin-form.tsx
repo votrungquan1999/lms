@@ -37,8 +37,12 @@ export function AddSchoolAdminForm({
           id="userId"
           name="userId"
           required
+          defaultValue=""
           className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
         >
+          <option value="" disabled>
+            Pick an account
+          </option>
           {candidates.map((candidate) => (
             <option key={candidate.id} value={candidate.id}>
               {candidate.email}

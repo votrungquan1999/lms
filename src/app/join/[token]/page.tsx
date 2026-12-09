@@ -9,6 +9,7 @@ import {
 } from "src/lib/google-student-provisioner";
 import {
   getCourseJoinRequestService,
+  getEnrollmentService,
   getSchoolDirectory,
   getStudentService,
 } from "src/lib/services-singleton";
@@ -20,11 +21,12 @@ import {
   InvalidInviteCard,
   JoinStateCard,
   StudentHeaderLinks,
+  StudentJoinStatusCard,
   TeacherJoinCard,
   ValidInviteCard,
 } from "./join-page.ui";
 import { RequestToJoinForm } from "./request-to-join-form";
-import { SelfSignupForm } from "./self-signup-form";
+import { SelfSignupCard } from "./self-signup-form";
 
 export const metadata = {
   title: "Join a Course — LMS",
@@ -69,6 +71,29 @@ export default async function JoinPage({
   // recorded STUDENT.
   const session = await authService.getSession(requestHeaders);
   if (session && isStudentSession(session)) {
+    // An enrolled or waiting student is told where they stand instead of being asked to join again.
+    const [enrollmentService, joinRequestService] = await Promise.all([
+      getEnrollmentService(schoolId),
+      getCourseJoinRequestService(schoolId),
+    ]);
+    const statusMessage = (await enrollmentService.isEnrolled(
+      course.id,
+      session.studentId,
+    ))
+      ? `You're already in ${course.title}.`
+      : (await joinRequestService.getPendingRequest(
+            course.id,
+            session.studentId,
+          ))
+        ? `Your request to join ${course.title} is waiting for your teacher to approve.`
+        : null;
+    if (statusMessage) {
+      return (
+        <SignInShell headerRight={<StudentHeaderLinks token={token} />}>
+          <StudentJoinStatusCard message={statusMessage} />
+        </SignInShell>
+      );
+    }
     // The session carries no display name, so read it from the student record.
     const student = await schoolDirectory.findByUsername(session.username);
     return (
@@ -165,29 +190,23 @@ export default async function JoinPage({
 
   return (
     <SignInShell headerRight={<HeaderSignInLink />}>
-      <ValidInviteCard
-        title={course.title}
-        subtitle="Create an account to ask to join."
-      >
-        <div className="space-y-4">
-          <SelfSignupForm token={token} />
-          <OrDivider />
-          {Boolean(error) && (
-            <p className="text-sm text-destructive" role="alert">
-              Google sign-in didn&apos;t finish. Please try again.
-            </p>
-          )}
-          <GoogleJoinButton token={token} />
-          <p className="text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link href="/student/login" className="text-primary underline">
-              Sign in
-            </Link>
-            ,<br />
-            then open this link again.
+      <SelfSignupCard token={token} courseTitle={course.title}>
+        <OrDivider />
+        {Boolean(error) && (
+          <p className="text-sm text-destructive" role="alert">
+            Google sign-in didn&apos;t finish. Please try again.
           </p>
-        </div>
-      </ValidInviteCard>
+        )}
+        <GoogleJoinButton token={token} />
+        <p className="text-center text-sm text-muted-foreground">
+          Already have an account?{" "}
+          <Link href="/student/login" className="text-primary underline">
+            Sign in
+          </Link>
+          ,<br />
+          then open this link again.
+        </p>
+      </SelfSignupCard>
     </SignInShell>
   );
 }

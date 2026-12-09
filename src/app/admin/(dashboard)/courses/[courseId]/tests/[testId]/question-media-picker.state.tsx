@@ -70,6 +70,17 @@ interface QuestionMediaPickerContextValue extends QuestionMediaPickerState {
 const QuestionMediaPickerContext =
   createContext<QuestionMediaPickerContextValue | null>(null);
 
+/** A failed picture upload; `signedOut` is true when the login ended. */
+export class QuestionPictureUploadError extends Error {
+  constructor(
+    message: string,
+    readonly signedOut: boolean,
+  ) {
+    super(message);
+    this.name = "QuestionPictureUploadError";
+  }
+}
+
 /**
  * Provider holding the media picker state for the add-question and edit forms.
  * @param props - The form subtree and how many new files it accepts.
@@ -140,7 +151,10 @@ export function QuestionMediaPickerProvider({
         })),
       );
       if (!slotResult.success || !slotResult.slots) {
-        throw new Error(slotResult.message);
+        throw new QuestionPictureUploadError(
+          slotResult.message,
+          slotResult.signedOut === true,
+        );
       }
 
       const { slots } = slotResult;

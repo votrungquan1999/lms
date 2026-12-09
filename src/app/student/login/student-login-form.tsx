@@ -3,7 +3,7 @@
 import { CircleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import { OrDivider, SignInCard } from "src/components/sign-in-card";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
@@ -26,7 +26,7 @@ export function StudentLoginForm({
 }) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReactNode>(null);
   const [googleFailed, setGoogleFailed] = useState(googleFailedOnLoad);
   const [fieldError, setFieldError] = useState<{
     field: "username" | "password";
@@ -69,6 +69,21 @@ export function StudentLoginForm({
       return;
     }
 
+    // Teachers sometimes type their email here; the username lookup would only say "Invalid".
+    if (username.includes("@")) {
+      setError(
+        <>
+          Students sign in with a username, not an email. Teachers use{" "}
+          <Link href="/admin/login" className="underline">
+            Teacher sign in
+          </Link>
+          .
+        </>,
+      );
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const { error: signInError } = await authClient.signIn.email({
         email: `${username}@lms.internal`,
@@ -76,7 +91,11 @@ export function StudentLoginForm({
       });
 
       if (signInError) {
-        setError("Invalid username or password");
+        setError(
+          signInError.status === 429
+            ? "Too many tries. Wait 10 seconds and try again."
+            : "Invalid username or password",
+        );
         setIsLoading(false);
         return;
       }

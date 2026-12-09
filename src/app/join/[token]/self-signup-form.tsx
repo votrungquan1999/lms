@@ -1,12 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { Check } from "lucide-react";
+import Link from "next/link";
+import { type ReactNode, useActionState, useState } from "react";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type JoinSignupState, joinSignupAction } from "./actions";
-import { InviteRecoveryLinks } from "./join-page.ui";
+import { InviteRecoveryLinks, ValidInviteCard } from "./join-page.ui";
 
 /**
  * Client component: lets a prospective student create their own account from
@@ -15,24 +17,23 @@ import { InviteRecoveryLinks } from "./join-page.ui";
  * into the RSC payload for this client boundary.
  * @param token - The invite token from the URL; the server action re-resolves
  * the course from it and never trusts a client-supplied courseId (D41).
+ * @param onSignedUp - Called once the account is created.
  */
-export function SelfSignupForm({ token }: { token: string }) {
+export function SelfSignupForm({
+  token,
+  onSignedUp,
+}: {
+  token: string;
+  onSignedUp: () => void;
+}) {
   const [state, formAction, isPending] = useActionState<
     JoinSignupState | null,
     FormData
-  >(joinSignupAction, null);
-
-  if (state?.success) {
-    return (
-      <output className="block text-sm text-muted-foreground">
-        {state.message}{" "}
-        <a href="/student/login" className="underline">
-          Sign in
-        </a>
-        .
-      </output>
-    );
-  }
+  >(async (previous, formData) => {
+    const result = await joinSignupAction(previous, formData);
+    if (result.success) onSignedUp();
+    return result;
+  }, null);
 
   return (
     <form
@@ -105,5 +106,67 @@ export function SelfSignupForm({ token }: { token: string }) {
         {isPending ? "Creating account…" : "Create account"}
       </Button>
     </form>
+  );
+}
+
+/**
+ * The whole sign-up card: once the account is made it swaps the form, Google
+ * button and footer (`children`) for a success card, so nothing on screen
+ * still says "sign up".
+ * @param token - The invite token from the URL, passed on to the form.
+ * @param courseTitle - The invited course, named in the success line.
+ * @param notice - Optional line shown above the form so it is in view on a short screen.
+ * @param children - The server-rendered rest of the card (divider, Google, footer).
+ */
+export function SelfSignupCard({
+  token,
+  courseTitle,
+  notice,
+  children,
+}: {
+  token: string;
+  courseTitle: string;
+  notice?: ReactNode;
+  children: ReactNode;
+}) {
+  const [signedUp, setSignedUp] = useState(false);
+
+  if (signedUp) {
+    return (
+      <section className="w-full max-w-[440px] overflow-hidden rounded-xl border border-success/30 bg-card text-card-foreground shadow-sm">
+        {/* Tint over the card, not the grey page, so it reads as light green. */}
+        <div className="bg-success/10 p-8">
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-8 items-center justify-center rounded-full bg-success/15 text-success"
+            >
+              <Check className="size-4" />
+            </span>
+            <h1 className="text-lg font-bold">You&apos;re signed up</h1>
+          </div>
+          <output className="mt-3 block text-sm text-muted-foreground">
+            Your request to join {courseTitle} is waiting for your teacher to
+            approve.
+          </output>
+          <Button asChild className="mt-4 h-11">
+            <Link href="/student/login">Sign in</Link>
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <ValidInviteCard
+      title={courseTitle}
+      subtitle="Create an account to ask to join."
+    >
+      <div className="space-y-4">
+        {notice}
+        <SelfSignupForm token={token} onSignedUp={() => setSignedUp(true)} />
+        {children}
+      </div>
+    </ValidInviteCard>
   );
 }

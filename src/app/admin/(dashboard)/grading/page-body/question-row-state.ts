@@ -1,3 +1,7 @@
+import {
+  getScoreTone,
+  ScoreTone,
+} from "src/app/student/(dashboard)/courses/[courseId]/tests/[testId]/score-tone";
 import type { Answer, StudentAnswer } from "src/lib/answer-service";
 import {
   answerNeedsGrade,
@@ -13,6 +17,8 @@ import {
 export interface StudentBoxData {
   row: StudentPickerRow;
   state: QuestionBoxState;
+  /** The colour a teacher-graded written box takes from its score; absent for every other box. */
+  tone?: QuestionBoxState;
 }
 
 interface StudentBoxesInput {
@@ -129,6 +135,19 @@ export function questionBoxState(input: QuestionBoxInput): QuestionBoxState {
 }
 
 /**
+ * The box state a score reads as, by the same thresholds as the student's result page.
+ * @param score - The saved score, 0 to 100.
+ * @returns Correct for full marks, Wrong for zero, else PartlyRight.
+ */
+export function scoreToneState(score: number): QuestionBoxState {
+  const tone = getScoreTone(score);
+  if (tone === ScoreTone.Success) return QuestionBoxState.Correct;
+  return tone === ScoreTone.Destructive
+    ? QuestionBoxState.Wrong
+    : QuestionBoxState.PartlyRight;
+}
+
+/**
  * How many boxes are in each state.
  * @param states - One state per live question.
  * @returns A count for every state, zero when none.
@@ -170,7 +189,15 @@ export function buildStudentBoxes(input: StudentBoxesInput): {
               handedIn: true,
               isPractice: input.isPractice,
             });
-    boxes.push({ row, state });
+    const grade = input.grades.get(row.id)?.get(input.question.id);
+    boxes.push({
+      row,
+      state,
+      tone:
+        state === QuestionBoxState.Graded && grade
+          ? scoreToneState(grade.score)
+          : undefined,
+    });
   }
   const opens = (box: StudentBoxData) =>
     box.state !== QuestionBoxState.RedoRequested;

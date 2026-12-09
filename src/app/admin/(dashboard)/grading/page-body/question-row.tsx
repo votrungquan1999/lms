@@ -9,6 +9,7 @@ import {
   QuestionBoxState,
   questionBoxState,
   type StudentBoxData,
+  scoreToneState,
 } from "./question-row-state";
 
 interface StudentRowProps {
@@ -59,28 +60,37 @@ export function QuestionRow({
 }: QuestionRowProps) {
   // A practice test has nothing to filter.
   const needsOnly = needsOnlyRequested && !isPractice;
-  const boxes = questions.map((question) => ({
-    id: question.id,
-    text: String(question.order),
-    label: `Q${question.order}`,
-    state: questionBoxState({
+  const boxes = questions.map((question) => {
+    const grade = grades.get(question.id);
+    const state = questionBoxState({
       question,
       answer: answers.get(question.id),
       latestAnswerAt: answerSavedAt.get(question.id),
-      grade: grades.get(question.id),
+      grade,
       handedIn,
       redoOpen,
       isPractice,
-    }),
-    href: gradingHref({
-      basePath,
-      mode: GradingMode.Student,
-      studentId,
-      questionId: question.id,
-      needsOnly,
-    }),
-    current: question.id === currentQuestionId,
-  }));
+    });
+    return {
+      id: question.id,
+      text: String(question.order),
+      label: `Q${question.order}`,
+      state,
+      // A teacher-graded written box is coloured by its score; the check marks it as graded by the teacher.
+      tone:
+        state === QuestionBoxState.Graded && grade
+          ? scoreToneState(grade.score)
+          : undefined,
+      href: gradingHref({
+        basePath,
+        mode: GradingMode.Student,
+        studentId,
+        questionId: question.id,
+        needsOnly,
+      }),
+      current: question.id === currentQuestionId,
+    };
+  });
   return (
     <QuestionRowUi
       boxes={
@@ -152,11 +162,12 @@ export function StudentRow({
 }: StudentRowProps) {
   // A practice test has nothing to filter.
   const needsOnly = needsOnlyRequested && !isPractice;
-  const models = boxes.map(({ row, state }) => ({
+  const models = boxes.map(({ row, state, tone }) => ({
     id: row.id,
     text: initialsOf(row.name),
     label: row.name,
     state,
+    tone,
     href:
       state === QuestionBoxState.RedoRequested ||
       (state === QuestionBoxState.StillWriting && !row.openable)

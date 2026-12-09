@@ -72,7 +72,11 @@ function renderShell() {
       <TooltipProvider>
         <LeaveGuardProvider>
           <SidebarProvider>
-            <AdminSidebar email="admin@test" isOwner />
+            <AdminSidebar
+              email="admin@test"
+              isOwner
+              school={{ id: "school-1", name: "Acme School" }}
+            />
             <ImportAiProvider>
               <ImportAiFilePicker />
               <QuestionPreviewList

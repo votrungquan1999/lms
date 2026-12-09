@@ -143,7 +143,7 @@ async function clickOnPhoto(page: Page, at: [number, number]) {
 /** Grades the shown answer and presses Save & next, which saves the photo marks in the same call. */
 async function gradeAndSaveNext(page: Page, score: string) {
   await page.getByLabel("Score (0–100):").fill(score);
-  await page.getByRole("button", { name: /^Save & next/ }).click();
+  await page.getByRole("button", { name: /^Save & (next|finish)/ }).click();
 }
 
 /** Opens another student from the picker, confirming the leave prompt that unsaved marks raise. */

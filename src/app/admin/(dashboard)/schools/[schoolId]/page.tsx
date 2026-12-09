@@ -3,6 +3,7 @@ import { Initials } from "src/components/initials";
 import { Card, CardDescription, CardTitle } from "src/components/ui/card";
 import {
   getPageGuard,
+  getSchoolDirectory,
   getSchoolService,
   getUserRoleService,
 } from "src/lib/services-singleton";
@@ -39,7 +40,15 @@ export default async function SchoolDetailPage({
     userRoleService.findUsersByIds(memberIds),
     userRoleService.listUsers(),
   ]);
-  const candidates = users.filter((user) => !memberIdSet.has(user.id));
+  // A student's account can't be an admin, so it is never offered.
+  const studentAccountIds = new Set(
+    await (await getSchoolDirectory()).findAuthUserIdsWithStudentProfile(
+      users.map((user) => user.id),
+    ),
+  );
+  const candidates = users.filter(
+    (user) => !memberIdSet.has(user.id) && !studentAccountIds.has(user.id),
+  );
 
   return (
     <SchoolsColumns schools={schools} currentSchoolId={school.id}>

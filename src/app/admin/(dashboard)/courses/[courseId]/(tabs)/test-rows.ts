@@ -111,9 +111,7 @@ export function buildTestRows(
 
     const see: TestRowPill = test.isPractice
       ? { text: "Answers as they go", tone: PillTone.Blue }
-      : submitted === 0
-        ? { text: "Nothing yet", tone: PillTone.Plain }
-        : seeFromState(gradeReleaseState(test, { releasedTo, fullyGraded }));
+      : seeFromState(gradeReleaseState(test, { releasedTo, fullyGraded }));
 
     const action =
       waiting > 0

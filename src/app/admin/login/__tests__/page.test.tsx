@@ -27,10 +27,12 @@ vi.mock("next/headers", () => ({
 }));
 
 const mockResolveLoginEntryState = vi.fn();
+const mockResolveSignedInEmail = vi.fn();
 vi.mock("src/lib/auth-singleton", () => ({
   getAuthService: () =>
     Promise.resolve({
       resolveLoginEntryState: mockResolveLoginEntryState,
+      resolveSignedInEmail: mockResolveSignedInEmail,
     }),
 }));
 
@@ -44,6 +46,7 @@ vi.mock("src/lib/auth-client", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mockHeaders.mockResolvedValue(new Headers());
+  mockResolveSignedInEmail.mockResolvedValue("someone@example.com");
 });
 
 describe("AdminLoginPage", () => {
@@ -99,11 +102,22 @@ describe("AdminLoginPage", () => {
       screen.getByRole("heading", { name: "Account not set up" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Sign out" }),
+      screen.getByRole("button", { name: "Sign out and use another account" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /sign in with google/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("names the signed-in email in the Account not set up message", async () => {
+    mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.Unclassified);
+    mockResolveSignedInEmail.mockResolvedValue("teacher@example.com");
+
+    render(await AdminLoginPage({ searchParams: Promise.resolve({}) }));
+
+    expect(
+      screen.getByText("teacher@example.com isn't set up for this school yet."),
+    ).toBeInTheDocument();
   });
 
   it("sends an unclassified user back to the admin sign-in after Sign out", async () => {
@@ -111,7 +125,9 @@ describe("AdminLoginPage", () => {
     const user = userEvent.setup();
     render(await AdminLoginPage({ searchParams: Promise.resolve({}) }));
 
-    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await user.click(
+      screen.getByRole("button", { name: "Sign out and use another account" }),
+    );
 
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/admin/login"));
   });

@@ -52,15 +52,23 @@ export default async function AdminLoginPage({
   }
 
   const googleFailed = Boolean(query.error);
+  const signedInEmail = isUnclassified
+    ? await authService.resolveSignedInEmail(requestHeaders)
+    : null;
 
   return (
     <SignInShell kicker="LMS Admin">
       {isUnclassified ? (
         <SignInCard
           title="Account not set up"
-          subtitle="This account isn't set up for this school yet."
+          subtitle={`${signedInEmail ?? "This account"} isn't set up for this school yet.`}
         >
-          <LogoutButton label="Sign out" redirectTo="/admin/login" />
+          <div className="grid justify-center">
+            <LogoutButton
+              label="Sign out and use another account"
+              redirectTo="/admin/login"
+            />
+          </div>
         </SignInCard>
       ) : (
         <SignInCard

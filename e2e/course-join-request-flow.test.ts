@@ -103,16 +103,19 @@ test.describe("Course Join Request Flow", () => {
     await page.getByLabel("Password").fill(STUDENT_PASSWORD);
     await page.getByRole("button", { name: "Create account" }).click();
 
-    // Then the account is created and a pending request is filed for this course
+    // Then the whole card becomes the success card, with a Sign in button
+    await expect(
+      page.getByRole("heading", { name: "You're signed up" }),
+    ).toBeVisible({ timeout: 10000 });
     await expect(
       page.getByText(
-        `Your request to join "${COURSE_TITLE}" is now waiting for admin approval.`,
+        `Your request to join ${COURSE_TITLE} is waiting for your teacher to approve.`,
       ),
-    ).toBeVisible({ timeout: 10000 });
-    // the header and the "Already have an account?" line link there too
-    await expect(
-      page.locator("output").getByRole("link", { name: "Sign in" }),
     ).toBeVisible();
+    await expect(
+      page.locator("section").getByRole("link", { name: "Sign in" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Username")).toHaveCount(0);
 
     await context.close();
   });
@@ -174,6 +177,34 @@ test.describe("Course Join Request Flow", () => {
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: "My courses" }) });
     await expect(myCourses.getByText(COURSE_TITLE)).toBeVisible();
+
+    await context.close();
+  });
+
+  // ─── An enrolled student reopening the link is not asked to join again ────
+
+  test("the approved student reopening the invite link is told they are already in", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ storageState: undefined });
+    const page = await context.newPage();
+    await page.goto(`${BASE_URL}/student/login`);
+    await page.getByLabel("Username").fill(STUDENT_USERNAME);
+    await page.getByLabel("Password").fill(STUDENT_PASSWORD);
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await page.waitForURL("**/student/dashboard", { timeout: 10000 });
+
+    await page.goto(`${BASE_URL}${inviteJoinPath}`);
+
+    await expect(
+      page.getByText(`You're already in ${COURSE_TITLE}.`),
+    ).toBeVisible({ timeout: 10000 });
+    await expect(
+      page.getByRole("link", { name: "Go to my courses" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Request to join" }),
+    ).toHaveCount(0);
 
     await context.close();
   });

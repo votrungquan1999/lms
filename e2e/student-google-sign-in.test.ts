@@ -257,7 +257,7 @@ test.describe("Student sign-in card", () => {
       page.getByRole("heading", { name: "Account not set up" }),
     ).toBeVisible();
     await expect(
-      page.getByText("This account isn't set up for this school yet."),
+      page.getByText(/isn't set up for this school yet\./),
     ).toBeVisible();
 
     // When they sign out

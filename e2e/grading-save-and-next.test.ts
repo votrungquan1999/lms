@@ -61,7 +61,7 @@ test.describe("Save & next", () => {
         `${route.path(ids)}?studentId=${ids.ann}&questionId=${ids.q1}&needsOnly=1`,
       );
       const panel = page.getByTestId("grade-card");
-      const save = panel.getByRole("button", { name: /^Save & next/ });
+      const save = panel.getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(save);
       await expect(save).toHaveText("Save & next: Q2 ›");
 
@@ -125,7 +125,7 @@ test.describe("Save & next", () => {
         `${route.path(ids)}?studentId=${ids.ann}&questionId=${ids.questionId}`,
       );
       const panel = page.getByTestId("grade-card");
-      const save = panel.getByRole("button", { name: /^Save & next/ });
+      const save = panel.getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(save);
       await panel.getByLabel("Score (0–100):").fill("70");
       await panel
@@ -197,7 +197,7 @@ test.describe("Save & next", () => {
         `${route.path(ids)}?studentId=${ids.ann}&questionId=${ids.written}`,
       );
       const panel = page.getByTestId("grade-card");
-      const save = panel.getByRole("button", { name: /^Save & next/ });
+      const save = panel.getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(save);
       await panel.getByLabel("Score (0–100):").fill("70");
       // Ann leaves the course while the teacher is grading her.
@@ -275,7 +275,9 @@ test.describe("Save & next", () => {
           `${route.path(ids)}?mode=${mode}&studentId=${ids.ann}&questionId=${ids.questionId}`,
         );
         const panel = page.getByTestId("grade-card");
-        const save = panel.getByRole("button", { name: /^Save & next/ });
+        const save = panel.getByRole("button", {
+          name: /^Save & (next|finish)/,
+        });
         await hydrated(save);
         await panel.getByLabel("Score (0–100):").fill("70");
         await page.getByText("Overall feedback for Ann Draft").click();

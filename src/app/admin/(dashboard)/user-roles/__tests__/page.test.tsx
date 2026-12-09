@@ -99,6 +99,28 @@ describe("Feature: an owner sees everyone who can sign in and their current acce
       within(studentRow as HTMLElement).getByText("Student"),
     ).toBeInTheDocument();
   });
+  it("names the schools an admin runs beside the Admin badge", async () => {
+    const { schoolService } = getTestServices();
+    const acme = await addTestSchool("Acme");
+    const zeta = await addTestSchool("Zeta");
+    const ada = await db.collection("user").insertOne({
+      email: "ada@example.com",
+      name: "Ada",
+      role: "admin",
+    });
+    const adaId = ada.insertedId.toString();
+    await schoolService.addMembership(zeta.id, adaId, "owner-1");
+    await schoolService.addMembership(acme.id, adaId, "owner-1");
+    await db
+      .collection("user")
+      .insertOne({ email: "bo@example.com", name: "Bo", role: "admin" });
+
+    render(await UserRolesPage());
+
+    const adaRow = screen.getByTestId(`user-role-row-${adaId}`);
+    expect(within(adaRow).getByText("Admin · Acme, Zeta")).toBeInTheDocument();
+  });
+
   it('titles the list "Accounts (n)" with the sorted-by-email subtitle and shows each account\'s initials', async () => {
     // Given: three accounts
     await db.collection("user").insertMany([

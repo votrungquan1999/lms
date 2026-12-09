@@ -409,6 +409,55 @@ describe("Feature: resolving what a login page should show for the current calle
   );
 });
 
+describe('Feature: naming the signed-in account on the "Account not set up" screen', () => {
+  dbIt(
+    "returns the email of a real address and null for signed-out and username accounts",
+    async ({ db }) => {
+      const authService = createAuthService(
+        db,
+        testConfig(),
+        realAuthServiceDeps(db),
+      );
+      expect(await authService.resolveSignedInEmail(new Headers())).toBeNull();
+
+      await authService.auth.api.signUpEmail({
+        body: {
+          email: "ghost@example.com",
+          password: "password-123",
+          name: "Ghost",
+        },
+      });
+      expect(
+        await authService.resolveSignedInEmail(
+          await signedInHeaders(
+            authService,
+            "ghost@example.com",
+            "password-123",
+          ),
+        ),
+      ).toBe("ghost@example.com");
+
+      // A username account's address is made up by the app, so it is never shown.
+      await authService.auth.api.signUpEmail({
+        body: {
+          email: "kid@lms.internal",
+          password: "password-123",
+          name: "Kid",
+        },
+      });
+      expect(
+        await authService.resolveSignedInEmail(
+          await signedInHeaders(
+            authService,
+            "kid@lms.internal",
+            "password-123",
+          ),
+        ),
+      ).toBeNull();
+    },
+  );
+});
+
 describe("Feature: an administrator signing in with Google is never turned into a student", () => {
   dbIt(
     "resolves a Google identity to provision only for an authenticated-but-unclassified caller, never for a signed-out visitor, a recorded admin, or a recorded student",

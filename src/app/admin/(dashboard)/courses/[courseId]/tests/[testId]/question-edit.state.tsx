@@ -12,6 +12,7 @@ import {
 import { OptionalTextField } from "src/components/optional-text-field";
 import { PictureReferenceWarning } from "src/components/picture-reference-warning.ui";
 import { QuestionEditModal } from "src/components/question-edit-modal.state";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,6 +60,7 @@ import {
   type QuestionType,
 } from "src/lib/question-service";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
+import { cn } from "src/lib/utils";
 import { useClearImportResult } from "./(tabs)/questions-page.state";
 import {
   type AddQuestionState,
@@ -70,6 +72,7 @@ import {
 import { KeptMediaList } from "./question-kept-media.ui";
 import {
   QuestionMediaPickerProvider,
+  QuestionPictureUploadError,
   useQuestionMediaPickerActions,
   useQuestionMediaPickerState,
 } from "./question-media-picker.state";
@@ -77,6 +80,22 @@ import {
   QuestionMediaFileInput,
   QuestionMediaFileList,
 } from "./question-media-picker.ui";
+
+/** How urgent the missing part of a question looks on its card. */
+export enum MissingPartTone {
+  Warning = "warning",
+  Destructive = "destructive",
+}
+
+interface AddMissingPartButtonProps
+  extends Pick<
+    QuestionEditButtonProps,
+    "question" | "courseId" | "answeredCount" | "isPractice"
+  > {
+  /** The link's words; defaults to "Add explanation". */
+  label?: string;
+  tone?: MissingPartTone;
+}
 
 interface TypeChoice {
   value: QuestionType;
@@ -485,7 +504,12 @@ function QuestionEditForm({
       } catch (error) {
         const message =
           error instanceof Error ? error.message : "Upload failed";
-        return { success: false, message };
+        return {
+          success: false,
+          message,
+          signedOut:
+            error instanceof QuestionPictureUploadError && error.signedOut,
+        };
       }
     }
     // Typed [image N] markers become links; untouched fields keep their stored text
@@ -955,11 +979,19 @@ function QuestionEditForm({
           {state.message}
         </output>
       )}
-      {state && !state.success && (
-        <div className="text-sm text-destructive" role="alert">
-          {state.message}
-        </div>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            message={state.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <div className="text-sm text-destructive" role="alert">
+            {state.message}
+          </div>
+        ))}
 
       <AlertDialog
         open={pendingChangeLabels !== null}
@@ -1174,11 +1206,20 @@ export function DeleteQuestionButton({
           {state.message}
         </output>
       )}
-      {state && !state.success && (
-        <div className="mt-2 text-sm text-destructive" role="alert">
-          {state.message}
-        </div>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            className="mt-2 text-sm"
+            message={state.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <div className="mt-2 text-sm text-destructive" role="alert">
+            {state.message}
+          </div>
+        ))}
     </>
   );
 }
@@ -1220,19 +1261,20 @@ export function QuestionEditButton({
 }
 
 /**
- * Link-styled "Add explanation" button for a card with no explanation; it
- * opens that question's Edit modal, which has no Edit button of its own here.
- * @param props - The question to edit and its answered-student count.
+ * Link-styled button for a card with something missing, such as an
+ * explanation or an answer key; it opens that question's Edit modal, which has
+ * no Edit button of its own here.
+ * @param props - The question to edit, its answered-student count, the link's
+ * words and whether the missing piece is a warning or an error.
  */
-export function AddExplanationButton({
+export function AddMissingPartButton({
   question,
   courseId,
   answeredCount,
   isPractice,
-}: Pick<
-  QuestionEditButtonProps,
-  "question" | "courseId" | "answeredCount" | "isPractice"
->) {
+  label = "Add explanation",
+  tone = MissingPartTone.Warning,
+}: AddMissingPartButtonProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -1241,10 +1283,15 @@ export function AddExplanationButton({
         type="button"
         variant="link"
         size="sm"
-        className="h-auto p-0 text-warning"
+        className={cn(
+          "h-auto p-0",
+          tone === MissingPartTone.Destructive
+            ? "text-destructive"
+            : "text-warning",
+        )}
         onClick={() => setOpen(true)}
       >
-        Add explanation
+        {label}
       </Button>
       <QuestionEditButton
         question={question}

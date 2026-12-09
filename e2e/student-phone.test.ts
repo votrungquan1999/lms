@@ -594,7 +594,7 @@ test.describe("Student phone layouts", () => {
     await context.close();
   });
 
-  test("on a phone the empty home stacks and its join notice and steps fit", async ({
+  test("on a phone the join notice fits on a home with no courses and a pending request", async ({
     browser,
   }) => {
     await withDb(async (db) => {
@@ -616,7 +616,8 @@ test.describe("Student phone layouts", () => {
     });
     const page = await context.newPage();
     await page.goto("/student/dashboard");
-    await expect(page.getByText("You're not in any course yet")).toBeVisible();
+    await expect(page.getByText(/^Join request pending/)).toBeVisible();
+    await expect(page.getByText("You're not in any course yet")).toHaveCount(0);
     // The long course name presses on the notice, so the check below has teeth
     await expectWrapped(page.getByText(/^Join request pending/));
 

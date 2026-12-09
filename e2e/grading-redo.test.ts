@@ -138,7 +138,7 @@ test.describe("Grading a student after a redo", () => {
       ).toBeVisible();
       await expect(page.getByTestId("grade-card")).toHaveCount(0);
       await expect(
-        page.getByRole("button", { name: /^Save & next/ }),
+        page.getByRole("button", { name: /^Save & (next|finish)/ }),
       ).toHaveCount(0);
       await expect(page.getByTestId("grading-progress-fraction")).toHaveText(
         "1 of 2 fully graded",

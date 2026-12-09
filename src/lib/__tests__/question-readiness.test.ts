@@ -186,6 +186,7 @@ describe("questionReadiness for a pool question", () => {
 
     expect(summarizeReadiness(questions)).toEqual({
       noAnswerKey: 1,
+      noAnswerKeyWritten: 0,
       noExplanation: 1,
       ready: 1,
     });
@@ -193,7 +194,7 @@ describe("questionReadiness for a pool question", () => {
 });
 
 describe("summarizeReadiness", () => {
-  it("counts each question once, with too-few-options questions under no answer key", () => {
+  it("counts too-few-options questions under no answer key", () => {
     const questions = [
       choiceQuestion({ options: [{ id: "a", text: "Only", isCorrect: true }] }),
       writtenQuestion({ referenceAnswer: undefined }),
@@ -204,8 +205,23 @@ describe("summarizeReadiness", () => {
 
     expect(summarizeReadiness(questions)).toEqual({
       noAnswerKey: 2,
+      noAnswerKeyWritten: 1,
       noExplanation: 1,
       ready: 2,
+    });
+  });
+
+  it("counts a question with no model answer and no explanation under both, as its card shows both badges", () => {
+    const questions = [
+      writtenQuestion({ referenceAnswer: undefined, explanation: undefined }),
+      choiceQuestion(),
+    ];
+
+    expect(summarizeReadiness(questions)).toEqual({
+      noAnswerKey: 1,
+      noAnswerKeyWritten: 1,
+      noExplanation: 1,
+      ready: 1,
     });
   });
 });

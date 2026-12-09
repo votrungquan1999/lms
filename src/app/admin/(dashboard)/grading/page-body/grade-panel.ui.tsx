@@ -12,8 +12,8 @@ interface GradePanelShellProps {
   /** The student's test score out of 100; shown when every answer is graded. */
   total?: number;
   aiJobNotes?: ReactNode;
-  /** The answer was saved after its grade, so the grade is out of date. */
-  answerChanged?: boolean;
+  /** The old score when the answer was saved after its grade; omitted otherwise. */
+  changedAnswerOldScore?: number;
   /** Student-level actions shown beside the title (the More menu). */
   headerAction?: ReactNode;
   children: ReactNode;
@@ -31,7 +31,7 @@ export function GradePanelShell({
   studentUsername,
   total,
   aiJobNotes,
-  answerChanged = false,
+  changedAnswerOldScore,
   headerAction,
   children,
 }: GradePanelShellProps) {
@@ -58,9 +58,9 @@ export function GradePanelShell({
       </header>
       <div className="space-y-3 empty:hidden narrow:group-data-[collapsed]/panel:order-first narrow:group-data-[collapsed]/panel:w-full narrow:group-data-[collapsed]/panel:space-y-1">
         {aiJobNotes}
-        {answerChanged && (
-          <p className="shrink-0 text-xs text-muted-foreground">
-            Answer changed after your grade
+        {changedAnswerOldScore !== undefined && (
+          <p className="shrink-0 rounded-md border border-warning/40 bg-warning/10 px-2 py-1 text-xs text-foreground">
+            Answer changed after your grade · was {changedAnswerOldScore}/100
           </p>
         )}
       </div>

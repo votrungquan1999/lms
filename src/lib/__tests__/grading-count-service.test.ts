@@ -958,6 +958,49 @@ describe("GradingCountService", () => {
   );
 
   dbIt(
+    "counts a waiting student as a redo when they hold a grade older than their latest answer, and not a first hand-in",
+    async ({ db }) => {
+      // Given a test with two waiting students: Ann's grade is older than her newer answer, Ben has never been graded
+      const seed = seeds(db);
+      const course = await seed.course("Course");
+      const test = await seed.test(course, { title: "Quiz" });
+      const q1 = await seed.question(test);
+      const q2 = await seed.question(test, { order: 2 });
+      const ann = await seed.student("ann");
+      const ben = await seed.student("ben");
+      await seed.enroll(course, ann);
+      await seed.enroll(course, ben);
+      const hourAgo = new Date(Date.now() - 60 * MINUTE);
+      const tenAgo = new Date(Date.now() - 10 * MINUTE);
+      await seed.answer(
+        test,
+        q1,
+        ann,
+        undefined,
+        new Date(hourAgo.getTime() - MINUTE),
+      );
+      await seed.grade(test, q1, ann, { gradedAt: hourAgo });
+      await seed.answer(test, q1, ann, undefined, tenAgo);
+      await seed.answer(test, q2, ann);
+      await seed.handIn(test, ann);
+      await seed.answer(test, q1, ben);
+      await seed.handIn(test, ben);
+
+      // When the school is counted
+      const counts = await new GradingCountService(
+        db,
+        TEST_SCHOOL_ID,
+      ).getCounts();
+
+      // Then only Ann's hand-in counts as a redo
+      expect(counts.tests.find((t) => t.testId === test)).toMatchObject({
+        waiting: 2,
+        redoWaiting: 1,
+      });
+    },
+  );
+
+  dbIt(
     "counting one test gives that test's counts and pairs as the school count does, and leaves the school's other tests and courses out",
     async ({ db }) => {
       // Given two courses of the school, each with a test that has a waiting student

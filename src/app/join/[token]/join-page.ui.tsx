@@ -99,6 +99,39 @@ export function StudentHeaderLinks({ token }: { token: string }) {
   );
 }
 
+function initialsOf(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join("");
+}
+
+/** Avatar initials and the "Signed in as" line the signed-in student cards open with. */
+export function SignedInAs({
+  name,
+  username,
+}: {
+  name: string;
+  username: string;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary"
+      >
+        {initialsOf(name)}
+      </span>
+      <p className="text-sm text-muted-foreground">
+        Signed in as <strong className="text-foreground">{name}</strong> · @
+        {username}
+      </p>
+    </div>
+  );
+}
+
 /**
  * Shown to a signed-in teacher who opened a student's join link.
  * @param email - The teacher's sign-in email.
@@ -114,15 +147,52 @@ export function TeacherJoinCard({
   return (
     <JoinStateCard>
       <p className="text-sm">
-        You&apos;re signed in as a teacher ({email}). Join links are for
-        students.
+        You&apos;re signed in as a teacher{" "}
+        <span
+          title={email}
+          className="inline-block max-w-full truncate align-bottom"
+        >
+          ({email})
+        </span>
+        . Join links are for students.
       </p>
       <div className="mt-6 flex gap-3">
         <Button asChild className="h-11">
           <Link href="/admin/grading">Go to grading</Link>
         </Button>
-        <LogoutButton label="Sign out" redirectTo={`/join/${token}`} />
+        <LogoutButton
+          label="Sign out"
+          redirectTo={`/join/${token}`}
+          className="h-11"
+        />
       </div>
+    </JoinStateCard>
+  );
+}
+
+/**
+ * Shown to a signed-in student whose standing in the course is already
+ * settled (in it, or waiting), so there is nothing to ask for.
+ * @param message - Where they stand, in one sentence.
+ * @param name - The signed-in student's name; display only.
+ * @param username - The signed-in student's username; display only.
+ */
+export function StudentJoinStatusCard({
+  message,
+  name,
+  username,
+}: {
+  message: string;
+  name: string;
+  username: string;
+}) {
+  return (
+    <JoinStateCard>
+      <SignedInAs name={name} username={username} />
+      <p className="mt-4 text-sm">{message}</p>
+      <Button asChild className="mt-4 h-11">
+        <Link href={studentDashboardHref()}>Go to my courses</Link>
+      </Button>
     </JoinStateCard>
   );
 }

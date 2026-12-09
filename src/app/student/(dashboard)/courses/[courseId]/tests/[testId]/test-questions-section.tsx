@@ -4,6 +4,7 @@ import { StudentQuestionCard } from "src/components/student-question-card.ui";
 import type { AnnotationEntry } from "src/lib/annotation-service";
 import type { AnswerImage } from "src/lib/answer-image-urls";
 import type { StudentAnswer } from "src/lib/answer-service";
+import { answerMono } from "src/lib/fonts/answer-mono";
 import type { Grade } from "src/lib/grade-service";
 import { isMcQuestion, type Question } from "src/lib/question-service";
 import type { AnswerRevealMode } from "src/lib/test-service";
@@ -11,6 +12,7 @@ import type { TestStatus } from "src/lib/test-status-service";
 import { cn } from "src/lib/utils";
 import { AnswerForm } from "./answer-form";
 import { BlankQuestionNote } from "./blank-question-note";
+import { ExplanationBox } from "./explanation-box";
 import { FlagButton } from "./flag-button";
 import { GradedQuestion } from "./graded-question";
 import { choiceReveal, writtenReveal } from "./practice-reveal";
@@ -262,7 +264,7 @@ export function TestQuestionsSection({
                   average already counts this as 0, so the student sees
                   why instead of a silently missing answer. Withheld
                   grades hide this 0 like every other score. */}
-              {gradesReleasedIn(view) && !studentAnswer && (
+              {gradesReleasedIn(view) && !studentAnswer && !isPractice && (
                 <BlankQuestionNote
                   explanation={
                     correctAnswersVisible &&
@@ -271,6 +273,40 @@ export function TestQuestionsSection({
                       : undefined
                   }
                 />
+              )}
+
+              {/* A skipped practice question has no score to explain. It shows its
+                  options unmarked (no right/wrong key) and, once correct answers
+                  are visible, the explanation; the model answer stays hidden. */}
+              {!canAnswer && !studentAnswer && isPractice && (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">Not answered</p>
+                  {editOptions.length > 0 && (
+                    <ul className="grid gap-2 md:grid-cols-2">
+                      {editOptions.map((option) => (
+                        <li
+                          key={option.id}
+                          className="flex min-h-[46px] items-center rounded-[10px] border bg-muted/50 px-3 py-2 text-sm"
+                        >
+                          <span
+                            style={answerMono.style}
+                            className="min-w-0 wrap-anywhere"
+                          >
+                            {option.text}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <ExplanationBox
+                    text={
+                      correctAnswersVisible &&
+                      (isMC || question.type === "free_text")
+                        ? question.explanation
+                        : undefined
+                    }
+                  />
+                </div>
               )}
 
               {/* The practice reveal sits inside the answer form while the student

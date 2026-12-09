@@ -229,6 +229,42 @@ export class SchoolService {
   }
 
   /**
+   * Lists the schools each of many users belongs to in two queries, schools
+   * sorted by name. A user with no membership is absent from the map.
+   * @param userIds - The hex user ids.
+   */
+  async listSchoolsForUsers(
+    userIds: string[],
+  ): Promise<Map<string, UserSchool[]>> {
+    const result = new Map<string, UserSchool[]>();
+    if (userIds.length === 0) {
+      return result;
+    }
+    const memberships = await this.memberships
+      .find({ userId: { $in: userIds } })
+      .toArray();
+    const schoolDocs = await this.schools
+      .find({ id: { $in: [...new Set(memberships.map((m) => m.schoolId))] } })
+      .toArray();
+    const schoolById = new Map(schoolDocs.map((doc) => [doc.id, doc]));
+    for (const membership of memberships) {
+      const school = schoolById.get(membership.schoolId);
+      if (!school) {
+        continue;
+      }
+      const list = result.get(membership.userId) ?? [];
+      list.push({ id: school.id, name: school.name });
+      result.set(membership.userId, list);
+    }
+    for (const list of result.values()) {
+      list.sort(
+        (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
+      );
+    }
+    return result;
+  }
+
+  /**
    * Lists the given schools by id, `{id, name}` only. A deleted school is
    * simply absent from the result.
    * @param schoolIds - The school ids from a student's record.

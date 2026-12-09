@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { authClient } from "src/lib/auth-client";
 import { describe, expect, it, vi } from "vitest";
@@ -222,6 +222,51 @@ describe("Feature: Student Login Form", () => {
         ),
       ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
+    });
+  });
+
+  describe("Scenario: a teacher types their email on the student page", () => {
+    it("points them to Teacher sign in and never calls sign-in", async () => {
+      const user = userEvent.setup();
+      vi.mocked(authClient.signIn.email).mockClear();
+      render(<StudentLoginForm />);
+
+      await user.type(screen.getByLabelText("Username"), "teacher@example.com");
+      await user.type(screen.getByLabelText("Password"), "password-123");
+      await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(
+        "Students sign in with a username, not an email. Teachers use Teacher sign in.",
+      );
+      expect(
+        within(alert).getByRole("link", { name: "Teacher sign in" }),
+      ).toHaveAttribute("href", "/admin/login");
+      expect(authClient.signIn.email).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Scenario: sign-in is refused for too many tries", () => {
+    it("tells the student to wait instead of saying the password is wrong", async () => {
+      const user = userEvent.setup();
+      vi.mocked(authClient.signIn.email).mockResolvedValueOnce({
+        data: null,
+        error: { status: 429, statusText: "Too Many Requests" },
+      } as never);
+      render(<StudentLoginForm />);
+
+      await user.type(screen.getByLabelText("Username"), "some-student");
+      await user.type(screen.getByLabelText("Password"), "password-123");
+      await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+      expect(
+        await screen.findByText(
+          "Too many tries. Wait 10 seconds and try again.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText("Invalid username or password"),
+      ).not.toBeInTheDocument();
     });
   });
 });

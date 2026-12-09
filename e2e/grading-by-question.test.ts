@@ -415,7 +415,7 @@ test.describe("Grading by question", () => {
       );
       const panel = page.getByTestId("grade-card");
       await expect(panel).toContainText("Q1");
-      const save = panel.getByRole("button", { name: /^Save & next/ });
+      const save = panel.getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(save);
       await panel.getByLabel("Score (0–100):").fill("64");
       await save.click();
@@ -495,7 +495,7 @@ test.describe("Grading by question", () => {
         `${route.path(ids)}?mode=question&questionId=${ids.questionId}&studentId=${ids.students.Ben}`,
       );
       const panel = page.getByTestId("grade-card");
-      const save = panel.getByRole("button", { name: /^Save & next/ });
+      const save = panel.getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(save);
       await expect(save).toContainText("Save & next: Cara Regrade");
       await panel.getByLabel("Score (0–100):").fill("75");
@@ -538,7 +538,9 @@ test.describe("Grading by question", () => {
         `${route.path(ids)}?mode=question&questionId=${ids.questionId}&studentId=${first}`,
       );
       const panel = page.getByTestId("grade-card");
-      await hydrated(panel.getByRole("button", { name: /^Save & next/ }));
+      await hydrated(
+        panel.getByRole("button", { name: /^Save & (next|finish)/ }),
+      );
       await panel.getByLabel("Score (0–100):").fill("55");
 
       // Pressing her box asks first; Leave opens her with an empty form.
@@ -589,7 +591,7 @@ test.describe("Grading by question", () => {
       );
       const save = page
         .getByTestId("grade-card")
-        .getByRole("button", { name: /^Save & next/ });
+        .getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(save);
       const answerScroll = page.getByTestId("grading-answer-scroll");
       const pageScrolls = () =>

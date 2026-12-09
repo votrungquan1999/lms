@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import { gradeReleaseState, gradeReleaseText } from "src/lib/release-state";
 import {
   getTestServices,
   servicesSingletonMockFactory,
@@ -66,6 +67,36 @@ describe("Feature: the Tests tab counts hand-ins against the enrolled students",
     expect(
       screen.getByRole("link", { name: "Test" }).getAttribute("href"),
     ).toBe(`/admin/courses/${course.id}/tests/${test.id}`);
+  });
+
+  it("shows the release state in Students see even when nobody has handed in", async () => {
+    // Given a test nobody has handed in to
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Quiz",
+      description: "",
+      createdBy: "admin",
+    });
+
+    // When the teacher opens the Tests tab
+    render(
+      await CourseDetailPage({
+        params: Promise.resolve({ courseId: course.id }),
+      }),
+    );
+
+    // Then Students see reads the test's release state, the same words the test page uses
+    const row = screen.getByTestId(`test-row-${test.id}`);
+    const releaseText = gradeReleaseText(
+      gradeReleaseState(test, { releasedTo: 0, fullyGraded: 0 }),
+    );
+    expect(within(row).getByText(releaseText)).toBeInTheDocument();
+    expect(within(row).queryByText("Nothing yet")).not.toBeInTheDocument();
   });
 
   it("links to the results-report export view for the course", async () => {

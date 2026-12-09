@@ -275,7 +275,7 @@ function SuggestionRow({
         {suggestion.feedback}
       </pre>
 
-      {isLatest && fix && studentAnswer && (
+      {isLatest && !isStale && fix && studentAnswer && (
         <p className="text-xs text-muted-foreground">
           Suggested fix: {fixLines} {pluralize(fixLines, "line")} changed ·
           shown on the left

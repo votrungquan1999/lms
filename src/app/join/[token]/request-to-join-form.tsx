@@ -6,16 +6,7 @@ import { useActionState } from "react";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { type RequestToJoinState, requestToJoinAction } from "./actions";
-import { JoinStateCard } from "./join-page.ui";
-
-function initialsOf(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join("");
-}
+import { JoinStateCard, SignedInAs } from "./join-page.ui";
 
 /**
  * Client component: lets an EXISTING, signed-in student ask to join a course
@@ -72,18 +63,7 @@ export function RequestToJoinForm({
 
   return (
     <JoinStateCard>
-      <div className="flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary"
-        >
-          {initialsOf(name)}
-        </span>
-        <p className="text-sm text-muted-foreground">
-          Signed in as <strong className="text-foreground">{name}</strong> · @
-          {username}
-        </p>
-      </div>
+      <SignedInAs name={name} username={username} />
       <h1 className="mt-4 text-xl font-bold">Join {courseTitle}?</h1>
 
       <form action={formAction} className="mt-4 space-y-4">

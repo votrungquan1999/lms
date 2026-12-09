@@ -74,7 +74,7 @@ test.describe("Grading workspace", () => {
         `${basePath}?studentId=${studentId}&questionId=${questionId}`,
       );
       const panel = page.getByTestId("grade-card");
-      const save = panel.getByRole("button", { name: /^Save & next/ });
+      const save = panel.getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(save);
       const answerScroll = page.getByTestId("grading-answer-scroll");
       const pageScrolls = () =>
@@ -169,7 +169,9 @@ test.describe("Leaving a grade that was typed but not saved", () => {
         `${route.path({ courseId, testId })}?studentId=${studentId}&questionId=${questionId}`,
       );
       const panel = page.getByTestId("grade-card");
-      await hydrated(panel.getByRole("button", { name: /^Save & next/ }));
+      await hydrated(
+        panel.getByRole("button", { name: /^Save & (next|finish)/ }),
+      );
       const score = panel.getByLabel("Score (0–100):");
       await score.fill("70");
 
@@ -214,7 +216,7 @@ test.describe("Leaving a grade that was typed but not saved", () => {
         `${route.path({ courseId, testId })}?studentId=${studentId}&questionId=${questionId}`,
       );
       const panel = page.getByTestId("grade-card");
-      const save = panel.getByRole("button", { name: /^Save & next/ });
+      const save = panel.getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(save);
       await panel.getByLabel("Score (0–100):").fill("70");
       await save.click();
@@ -250,7 +252,7 @@ test.describe("Leaving a grade that was typed but not saved", () => {
       await hydrated(
         page
           .getByTestId("grade-card")
-          .getByRole("button", { name: /^Save & next/ }),
+          .getByRole("button", { name: /^Save & (next|finish)/ }),
       );
       await page.getByText("Overall feedback for Ann Discard").click();
       await page.getByLabel("Overall Test Feedback:").fill("draft for Ann");
@@ -366,7 +368,9 @@ test.describe("Question number row", () => {
         `${route.path({ courseId, testId })}?studentId=${studentId}&questionId=${questionIds[0]}`,
       );
       const panel = page.getByTestId("grade-card");
-      await hydrated(panel.getByRole("button", { name: /^Save & next/ }));
+      await hydrated(
+        panel.getByRole("button", { name: /^Save & (next|finish)/ }),
+      );
       await panel.getByLabel("Score (0–100):").fill("70");
       await panel.getByLabel("Feedback:", { exact: true }).fill("draft one");
 
@@ -441,7 +445,9 @@ test.describe("Needs grading only", () => {
       );
       const row = page.getByTestId("question-row-boxes");
       const toggle = page.getByRole("link", { name: "Needs grading only" });
-      await hydrated(page.getByRole("button", { name: /^Save & next/ }));
+      await hydrated(
+        page.getByRole("button", { name: /^Save & (next|finish)/ }),
+      );
 
       // Given: every box shows
       await expect(row.getByRole("link")).toHaveCount(3);

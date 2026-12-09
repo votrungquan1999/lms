@@ -46,14 +46,19 @@ export default async function StudentLoginPage({
   }
 
   if (entryState === LoginEntryState.Unclassified) {
+    const signedInEmail =
+      await authService.resolveSignedInEmail(requestHeaders);
     return (
       <SignInShell>
         <SignInCard
           title="Account not set up"
-          subtitle="This account isn't set up for this school yet."
+          subtitle={`${signedInEmail ?? "This account"} isn't set up for this school yet.`}
         >
           <div className="grid justify-center">
-            <LogoutButton redirectTo="/student/login" />
+            <LogoutButton
+              label="Sign out and use another account"
+              redirectTo="/student/login"
+            />
           </div>
         </SignInCard>
       </SignInShell>

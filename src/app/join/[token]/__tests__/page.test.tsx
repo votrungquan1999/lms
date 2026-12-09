@@ -442,6 +442,99 @@ describe("Feature: a signed-in student opening a valid invite link is offered to
 });
 
 /**
+ * Feature: a signed-in student who is already in the course, or already
+ * waiting to get in, is told so instead of being asked to join
+ * As a student who reopens a join link
+ * I want the page to match where I actually stand
+ * So that I don't ask twice
+ */
+describe("Feature: a signed-in student who is enrolled or waiting is told so", () => {
+  beforeEach(async () => {
+    await setupTestDb();
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  async function openAsStudent(
+    prepare?: (ids: { courseId: string; studentId: string }) => Promise<void>,
+  ) {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Intro to Algorithms",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const token = await services.courseService.getOrCreateInviteToken(
+      course.id,
+    );
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-user-1",
+      username: "returning-student",
+      name: "Returning Student",
+      createdBy: "admin-1",
+    });
+    await prepare?.({ courseId: course.id, studentId: student.id });
+    mockGetSession.mockResolvedValue(
+      new StudentSession({
+        email: "student@example.com",
+        userId: "auth-user-1",
+        username: "returning-student",
+        studentId: student.id,
+        schoolId: TEST_SCHOOL_ID,
+      }),
+    );
+    const ui = await JoinPage({
+      params: Promise.resolve({ token }),
+      searchParams: Promise.resolve({}),
+    });
+    render(ui);
+  }
+
+  it("says they are already in the course and offers Go to my courses", async () => {
+    await openAsStudent(async ({ courseId, studentId }) => {
+      await getTestServices().enrollmentService.enrollStudent(
+        courseId,
+        studentId,
+        "admin-1",
+      );
+    });
+
+    expect(
+      screen.getByText("You're already in Intro to Algorithms."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Go to my courses" }),
+    ).toHaveAttribute("href", "/student/dashboard");
+    expect(
+      screen.queryByRole("button", { name: "Request to join" }),
+    ).toBeNull();
+  });
+
+  it("says their request is waiting and offers Go to my courses", async () => {
+    await openAsStudent(async ({ courseId, studentId }) => {
+      await getTestServices().courseJoinRequestService.createRequest({
+        courseId,
+        studentId,
+      });
+    });
+
+    expect(
+      screen.getByText(
+        "Your request to join Intro to Algorithms is waiting for your teacher to approve.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Go to my courses" }),
+    ).toHaveAttribute("href", "/student/dashboard");
+    expect(
+      screen.queryByRole("button", { name: "Request to join" }),
+    ).toBeNull();
+  });
+});
+
+/**
  * Feature: a signed-in student of one school still sees the request-to-join
  * path for another school's invite link — the refusal itself lives in the
  * action, not the page

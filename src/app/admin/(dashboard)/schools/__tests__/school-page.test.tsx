@@ -2,6 +2,7 @@
 import { render, screen, within } from "@testing-library/react";
 import type { Db } from "mongodb";
 import { AdminSession } from "src/lib/session";
+import { StudentService } from "src/lib/student-service";
 import {
   getTestServices,
   servicesSingletonMockFactory,
@@ -113,6 +114,41 @@ describe("Feature: the owner sees one school's admins", () => {
     expect(
       screen.getByRole("option", { name: "non-member@example.com" }),
     ).toBeInTheDocument();
+  });
+
+  it("does not offer a student's account as a candidate for admin", async () => {
+    const { schoolService } = getTestServices();
+    const school = await schoolService.createSchool({
+      name: "Acme",
+      slug: "acme",
+      createdBy: "owner-1",
+    });
+    const student = await db.collection("user").insertOne({
+      email: "pupil@lms.internal",
+      name: "Pupil",
+    });
+    await db
+      .collection("user")
+      .insertOne({ email: "teacher@example.com", name: "Teacher" });
+    await new StudentService(db, school.id).createStudentDocument({
+      authUserId: student.insertedId.toString(),
+      username: "pupil",
+      name: "Pupil",
+      createdBy: "owner-1",
+    });
+
+    render(
+      await SchoolDetailPage({
+        params: Promise.resolve({ schoolId: school.id }),
+      }),
+    );
+
+    expect(
+      screen.getByRole("option", { name: "teacher@example.com" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "pupil@lms.internal" }),
+    ).not.toBeInTheDocument();
   });
 
   it("offers only the first 100 accounts to pick from, and says how many exist", async () => {

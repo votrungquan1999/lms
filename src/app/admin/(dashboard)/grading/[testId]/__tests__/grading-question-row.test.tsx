@@ -160,4 +160,24 @@ describe("Feature: the question number row", () => {
       "Correct 1 · Wrong 1 · Partly right 1 · Graded by you 1 · Needs grade 1 · Blank 1",
     );
   });
+
+  it("colours a teacher-graded written box by its score and keeps the graded marker", async () => {
+    const { test, student, questions } = await seedOneOfEachState();
+
+    // When: the teacher opens the page
+    render(
+      await GradingVariantPage({
+        params: Promise.resolve({ testId: test.id }),
+        searchParams: Promise.resolve({
+          studentId: student.id,
+          questionId: questions[4].id,
+        }),
+      }),
+    );
+
+    // Then: the written box graded 80 wears the partly-right colour, not the full-marks one
+    const box = screen.getByRole("link", { name: "Q4 graded" });
+    expect(box).toHaveClass("bg-sky-100");
+    expect(box).not.toHaveClass("bg-green-100");
+  });
 });

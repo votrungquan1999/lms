@@ -85,6 +85,8 @@ export interface TestGradingCounts {
   waiting: number;
   /** Answers that still need a grade, summed over the waiting students. */
   answersLeft: number;
+  /** Waiting students who hold a grade older than their latest answer. */
+  redoWaiting: number;
   /** Graded students. */
   fullyGraded: number;
   oldestWaitingAt: Date | null;
@@ -491,6 +493,7 @@ export class GradingCountService {
         submitted: 0,
         waiting: 0,
         answersLeft: 0,
+        redoWaiting: 0,
         fullyGraded: 0,
         oldestWaitingAt: null,
         oldestWaitingStudentId: null,
@@ -510,6 +513,7 @@ export class GradingCountService {
 
         let status: TestStatus;
         let answersLeft = 0;
+        let hasRegradeAnswer = false;
         const answeredAt = answeredByPair.get(key);
         const answeredLive = [...(answeredAt?.keys() ?? [])].filter((q) =>
           live?.has(q),
@@ -523,7 +527,7 @@ export class GradingCountService {
           } else {
             const graded = gradedByPair.get(key);
             const auto = autoGradedByPair.get(key);
-            answersLeft = answeredLive.filter(
+            const needingGrade = answeredLive.filter(
               (q) =>
                 !auto?.has(q) &&
                 needsGrade({
@@ -533,7 +537,10 @@ export class GradingCountService {
                   // An expired attempt hands in over its redo, so the redo is closed.
                   redoOpen: redoPairs.has(key) && !inferred,
                 }),
-            ).length;
+            );
+            answersLeft = needingGrade.length;
+            // A grade on file for an answer that waits means the student changed it after the grade
+            hasRegradeAnswer = needingGrade.some((q) => graded?.has(q));
             status = answersLeft > 0 ? TestStatus.Submitted : TestStatus.Graded;
           }
         } else {
@@ -593,6 +600,7 @@ export class GradingCountService {
         if (status === TestStatus.Submitted && !t.isPractice && submittedAt) {
           counts.waiting++;
           counts.answersLeft += answersLeft;
+          if (hasRegradeAnswer) counts.redoWaiting++;
           // Equal hand-in times go to the lower student id so the pick is stable
           const older =
             !counts.oldestWaitingAt ||

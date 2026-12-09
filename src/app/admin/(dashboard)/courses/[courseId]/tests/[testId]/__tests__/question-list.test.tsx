@@ -627,6 +627,135 @@ describe("Feature: the teacher strip under each question card", () => {
     expect(stripOf("Unkeyed")).not.toHaveTextContent("Answer key");
   });
 
+  it("flags a missing key on the card with a red badge and a link that opens the editor", async () => {
+    // Given a written question with no model answer, a keyless choice question and a keyed one
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+    });
+    await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Explain gravity",
+      content: "In your words.",
+      createdBy: "admin",
+    });
+    await services.questionService.addQuestion(
+      test.id,
+      {
+        type: "single_select",
+        title: "Unkeyed",
+        content: "No key yet.",
+        options: [
+          { text: "A", isCorrect: false },
+          { text: "B", isCorrect: false },
+        ],
+        createdBy: "admin",
+      },
+      { allowMissingAnswerKey: true },
+    );
+    await services.questionService.addQuestion(test.id, {
+      type: "single_select",
+      title: "Keyed",
+      content: "Has a key.",
+      options: [
+        { text: "A", isCorrect: true },
+        { text: "B", isCorrect: false },
+      ],
+      createdBy: "admin",
+    });
+
+    // When the teacher opens the Questions tab
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+    const stripOf = (title: string) =>
+      within(
+        screen
+          .getByText(new RegExp(`^Question \\d+: ${title}$`))
+          .closest('[data-slot="card"]') as HTMLElement,
+      ).getByRole("complementary", { name: "Only you see this" });
+
+    // Then the written card says the model answer is missing and offers to add it
+    expect(stripOf("Explain gravity")).toHaveTextContent("No model answer");
+    expect(
+      within(stripOf("Explain gravity")).getByRole("button", {
+        name: "Add model answer",
+      }),
+    ).toBeInTheDocument();
+
+    // And the choice card says the answer key is missing and offers to add it
+    expect(stripOf("Unkeyed")).toHaveTextContent("No answer key");
+    const addKey = within(stripOf("Unkeyed")).getByRole("button", {
+      name: "Add answer key",
+    });
+
+    // And a keyed card shows no missing-key badge
+    expect(stripOf("Keyed")).not.toHaveTextContent("No answer key");
+    expect(stripOf("Keyed")).not.toHaveTextContent("No model answer");
+
+    // And the link opens that question's editor
+    await userEvent.setup().click(addKey);
+    expect(
+      await screen.findByRole("dialog", { name: /edit question/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("words a one-option choice card like the outline and never says there is no key next to a printed key", async () => {
+    // Given a single choice question with only one option, marked correct
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+    });
+    await services.questionService.addQuestion(
+      test.id,
+      {
+        type: "single_select",
+        title: "Lonely",
+        content: "Only one option.",
+        options: [{ text: "A", isCorrect: true }],
+        createdBy: "admin",
+      },
+      { allowMissingAnswerKey: true },
+    );
+
+    // When the teacher opens the Questions tab
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+    const strip = within(
+      screen
+        .getByText(/^Question \d+: Lonely$/)
+        .closest('[data-slot="card"]') as HTMLElement,
+    ).getByRole("complementary", { name: "Only you see this" });
+
+    // Then the card says it needs answer options, as the outline does
+    expect(strip).toHaveTextContent("Needs answer options");
+    expect(
+      within(strip).getByRole("button", { name: "Add answer options" }),
+    ).toBeInTheDocument();
+
+    // And it never claims there is no key
+    expect(strip).not.toHaveTextContent("No answer key");
+  });
+
   it("names the All or nothing rule and shows no key row on a written question without a model answer", async () => {
     // Given a multiple-choice question graded all or nothing and a written question with no model answer
     const services = getTestServices();

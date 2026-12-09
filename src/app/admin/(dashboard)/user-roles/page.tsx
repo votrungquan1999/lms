@@ -3,6 +3,7 @@ import { Badge } from "src/components/ui/badge";
 import {
   getPageGuard,
   getSchoolDirectory,
+  getSchoolService,
   getUserRoleService,
 } from "src/lib/services-singleton";
 import { RoleRow } from "./role-row";
@@ -32,12 +33,18 @@ export default async function UserRolesPage() {
     ),
   );
 
+  // One lookup for every account's schools, not one per row.
+  const schoolsByUser = await (await getSchoolService()).listSchoolsForUsers(
+    users.map((user) => user.id),
+  );
+
   const rows: UserRoleRow[] = users.map((user) => ({
     id: user.id,
     email: user.email,
     name: user.name,
     role: user.role,
     hasStudentProfile: studentAccountIds.has(user.id),
+    schoolNames: (schoolsByUser.get(user.id) ?? []).map((s) => s.name),
     isSelf: user.id.toLowerCase() === session.userId.toLowerCase(),
   }));
 
@@ -77,6 +84,7 @@ export default async function UserRolesPage() {
               role={row.role}
               hasStudentProfile={row.hasStudentProfile}
               isSelf={row.isSelf}
+              schoolNames={row.schoolNames}
             >
               <Initials name={row.name} />
               <div className="min-w-0 flex-1 wrap-anywhere">

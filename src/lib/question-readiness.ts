@@ -70,13 +70,17 @@ export function questionReadiness(
 export interface ReadinessSummary {
   /** Questions with no answer key, including choice questions with too few options. */
   noAnswerKey: number;
+  /** Of `noAnswerKey`, the written questions lacking a model answer; the rest are choice questions. */
+  noAnswerKeyWritten: number;
   noExplanation: number;
   ready: number;
 }
 
 /**
- * Counts questions for the outline legend. A choice question with too few
- * options cannot carry a key either, so it counts under "no answer key".
+ * Counts questions for the outline legend. A missing explanation is counted
+ * even when the key is missing too, because the card shows both badges. A
+ * choice question with too few options cannot carry a key either, so it
+ * counts under "no answer key". "Ready" is the questions lacking nothing.
  * @param questions - The test's or pool's questions.
  */
 export function summarizeReadiness(
@@ -84,22 +88,24 @@ export function summarizeReadiness(
 ): ReadinessSummary {
   const summary: ReadinessSummary = {
     noAnswerKey: 0,
+    noAnswerKeyWritten: 0,
     noExplanation: 0,
     ready: 0,
   };
   for (const question of questions) {
-    switch (questionReadiness(question)) {
-      case QuestionReadiness.NeedsOptions:
-      case QuestionReadiness.NoAnswerKey:
-        summary.noAnswerKey += 1;
-        break;
-      case QuestionReadiness.NoExplanation:
-        summary.noExplanation += 1;
-        break;
-      case QuestionReadiness.Ready:
-        summary.ready += 1;
-        break;
+    const readiness = questionReadiness(question);
+    if (
+      readiness === QuestionReadiness.NeedsOptions ||
+      readiness === QuestionReadiness.NoAnswerKey
+    ) {
+      summary.noAnswerKey += 1;
+      if (needsModelAnswer(question)) summary.noAnswerKeyWritten += 1;
     }
+    // A photo question has no explanation field, so it is never counted.
+    if (question.type !== "image_answer" && isBlank(question.explanation)) {
+      summary.noExplanation += 1;
+    }
+    if (readiness === QuestionReadiness.Ready) summary.ready += 1;
   }
   return summary;
 }

@@ -127,7 +127,7 @@ describe("Feature: The empty home explains how to join a course", () => {
     expect(screen.queryByText("School B Geometry")).not.toBeInTheDocument();
   });
 
-  it("keeps a pending join notice above the empty page", async () => {
+  it("shows only the pending join notice, without the ask-to-join steps, while a request waits", async () => {
     // Given a student with no courses and one pending request
     const student = await signInNewStudent();
     const { courseService, courseJoinRequestService } = getTestServices();
@@ -144,18 +144,15 @@ describe("Feature: The empty home explains how to join a course", () => {
     // When the home renders
     render(await StudentDashboardPage());
 
-    // Then the notice names the course, before the empty page's heading
+    // Then the notice names the course
     const notice = screen.getByRole("status");
     expect(
       within(notice).getByText("Join request pending · Geometry"),
     ).toBeInTheDocument();
-    const heading = screen.getByRole("heading", {
-      name: "You're not in any course yet",
-    });
+    // And the steps that tell the student to ask to join do not show
     expect(
-      notice.compareDocumentPosition(heading) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expectDrawnEmptyHome();
+      screen.queryByRole("heading", { name: "You're not in any course yet" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 });

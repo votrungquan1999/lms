@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ReleaseFromList } from "src/app/admin/(dashboard)/grading/page-body/release-from-list";
+import { TimedTag } from "src/app/student/(dashboard)/_ui/timed-tag.ui";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import type { QuestionType } from "src/lib/question-service";
@@ -64,6 +65,9 @@ export default async function TestTabsLayout({
             {questionCount === 0 && (
               <Badge variant="outline">No questions yet</Badge>
             )}
+            {test.timeLimitMinutes ? (
+              <TimedTag minutes={test.timeLimitMinutes} />
+            ) : null}
             <Badge variant="secondary" data-testid="release-badge">
               {test.isPractice
                 ? "Practice test"

@@ -5,11 +5,17 @@ import {
   ANSWER_REVEAL_MODE_LABELS,
   MC_GRADING_STRATEGY_LABELS,
 } from "src/lib/question-labels";
-import { isBlank } from "src/lib/question-readiness";
+import {
+  isBlank,
+  needsAnswerKey,
+  needsAnswerOptions,
+  needsModelAnswer,
+} from "src/lib/question-readiness";
 import { isMcQuestion, type Question } from "src/lib/question-service";
 import {
-  AddExplanationButton,
+  AddMissingPartButton,
   DeleteQuestionButton,
+  MissingPartTone,
   QuestionEditButton,
 } from "./question-edit.state";
 
@@ -30,7 +36,9 @@ function answerKeyText(question: Question): string | null {
 /**
  * The thin teacher-only strip under a question card: answer key, how many
  * students answered, Edit and Delete, then the explanation or an amber prompt
- * to add one. Photo questions have no key and no explanation field.
+ * to add one. A question missing its model answer, answer key or answer
+ * options gets a red badge with a link that opens its editor. Photo questions
+ * have no key and no explanation field.
  * @param question - The question, with picture references already resolved for display.
  * @param storedQuestion - The question as stored, which the Edit form works on.
  * @param courseId - The course the test belongs to.
@@ -51,6 +59,13 @@ export function TeacherStrip({
   isPractice: boolean;
 }) {
   const keyText = answerKeyText(question);
+  const keyLabel = needsModelAnswer(question)
+    ? { badge: "No model answer", link: "Add model answer" }
+    : needsAnswerOptions(question)
+      ? { badge: "Needs answer options", link: "Add answer options" }
+      : needsAnswerKey(question)
+        ? { badge: "No answer key", link: "Add answer key" }
+        : null;
 
   return (
     <aside
@@ -67,6 +82,19 @@ export function TeacherStrip({
             {question.type === "multi_select" && (
               <> · {MC_GRADING_STRATEGY_LABELS[question.mcGradingStrategy]}</>
             )}
+          </span>
+        )}
+        {keyLabel !== null && (
+          <span className="flex items-center gap-2">
+            <Badge variant="destructive">{keyLabel.badge}</Badge>
+            <AddMissingPartButton
+              question={storedQuestion}
+              courseId={courseId}
+              answeredCount={answeredCount}
+              isPractice={isPractice}
+              label={keyLabel.link}
+              tone={MissingPartTone.Destructive}
+            />
           </span>
         )}
         {answeredCount > 0 && (
@@ -111,7 +139,7 @@ export function TeacherStrip({
             <span className="text-muted-foreground">
               Students see why an answer is right only when there is one.
             </span>
-            <AddExplanationButton
+            <AddMissingPartButton
               question={storedQuestion}
               courseId={courseId}
               answeredCount={answeredCount}

@@ -122,7 +122,7 @@ export async function FinishPanel({
       }
       nextNote={
         nextTest
-          ? null
+          ? `${nextTest.title} · ${nextTest.waiting} waiting`
           : readyToRelease.length === 0
             ? "Nothing else waiting"
             : `Nothing else waiting · Review ${readyToRelease.length === 1 ? readyToRelease[0].title : `${readyToRelease.length} tests`} not released`

@@ -86,7 +86,9 @@ export default async function StudentDashboardPage() {
         <PendingRequestNotice key={requestId} courseTitle={courseTitle} />
       ))}
 
-      {overview.courses.length === 0 && <HomeEmpty />}
+      {overview.courses.length === 0 && pendingRequests.length === 0 && (
+        <HomeEmpty />
+      )}
 
       {recentResults.length > 0 && (
         <section className="space-y-3">

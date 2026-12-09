@@ -33,6 +33,8 @@ export interface QuestionBoxModel {
   /** Names what the box opens, e.g. "Q3" or the student's name. */
   label: string;
   state: QuestionBoxState;
+  /** The state whose colour the box wears when it differs from `state`: a teacher-graded written box takes its score's. */
+  tone?: QuestionBoxState;
   /** Where the box goes; null for a box that cannot be opened. */
   href: string | null;
   current: boolean;
@@ -102,7 +104,7 @@ export function QuestionRowUi({
           const label = `${box.label}${BOX_WORDS[box.state]}`;
           const className = cn(
             BOX_CLASS,
-            BOX_STYLE[box.state],
+            BOX_STYLE[box.tone ?? box.state],
             box.current && "ring-2 ring-teal-600 ring-offset-1",
           );
           if (box.href === null) {

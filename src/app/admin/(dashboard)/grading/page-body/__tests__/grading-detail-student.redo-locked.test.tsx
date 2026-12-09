@@ -121,7 +121,9 @@ describe("Feature: a student with an open redo is read-only", () => {
     expect(
       screen.getByText(/Grading opens again when Stu hands in/),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /save & next/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /save & (next|finish)/i }),
+    ).toBeNull();
     expect(screen.queryByRole("button", { name: /more/i })).toBeNull();
   });
 });

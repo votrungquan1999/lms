@@ -735,7 +735,7 @@ describe("Feature: GradingVariantPage", () => {
       within(detail).queryByRole("button", { name: /save grade/i }),
     ).toBeNull();
     expect(
-      within(detail).getByRole("button", { name: /save & next/i }),
+      within(detail).getByRole("button", { name: /save & (next|finish)/i }),
     ).toBeInTheDocument();
   });
 

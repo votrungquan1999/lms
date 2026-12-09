@@ -48,6 +48,7 @@ function quietTest(
     submitted,
     waiting: 0,
     answersLeft: 0,
+    redoWaiting: 0,
     fullyGraded: submitted,
     oldestWaitingAt: null,
     oldestWaitingStudentId: null,

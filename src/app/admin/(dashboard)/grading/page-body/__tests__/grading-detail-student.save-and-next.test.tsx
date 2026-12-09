@@ -155,9 +155,7 @@ describe("Feature: the Save & next button says where it goes", () => {
       within(panel).getByRole("button", { name: "Save & next student" }),
     ).toBeInTheDocument();
     expect(
-      within(panel).getByText(
-        "Ann's last answer to grade · 1 more student waiting",
-      ),
+      within(panel).getByText("1 more student waiting"),
     ).toBeInTheDocument();
   });
 });
@@ -172,7 +170,7 @@ describe("Feature: the Save & next label for the last and earlier answers", () =
     vi.clearAllMocks();
   });
 
-  it("says nothing else needs a grade when she is the only student and has no other answer to grade", async () => {
+  it("says Save & finish and that nothing else needs a grade when she is the only student and has no other answer to grade", async () => {
     // Given Ann is the only student and handed in one written answer
     const seed = await seedTest(1);
     const ann = await seed.handedInStudent("Ann");
@@ -183,7 +181,7 @@ describe("Feature: the Save & next label for the last and earlier answers", () =
     // Then the plain button says nothing else needs a grade
     const panel = screen.getByTestId("grade-card");
     expect(
-      within(panel).getByRole("button", { name: "Save & next" }),
+      within(panel).getByRole("button", { name: "Save & finish" }),
     ).toBeInTheDocument();
     expect(
       within(panel).getByText("Nothing else in this test needs a grade"),
@@ -283,9 +281,7 @@ describe("Feature: the Save & next label matches where Save & next goes", () => 
       within(panel).getByRole("button", { name: "Save & next student" }),
     ).toBeInTheDocument();
     expect(
-      within(panel).getByText(
-        "Ann's last answer to grade · 1 more student waiting",
-      ),
+      within(panel).getByText("1 more student waiting"),
     ).toBeInTheDocument();
   });
 

@@ -146,10 +146,13 @@ export async function GradingDetailQuestion({
       : next && nextQuestion
         ? {
             label: `Save & next: Q${nextQuestion.order}`,
-            leftLine: `Last Q${question.order} answer to grade`,
+            // Only true while the open answer is the one still waiting on this question.
+            ...(answersLeft > 0 && {
+              leftLine: `Last Q${question.order} answer to grade`,
+            }),
           }
         : {
-            label: "Save & next",
+            label: "Save & finish",
             leftLine: "Nothing else in this test needs a grade",
           }),
   };
@@ -186,9 +189,15 @@ export async function GradingDetailQuestion({
               test.showCorrectAnswerAfterSubmit ||
               test.correctAnswersReleasedAt !== null
             }
-            aiFix={suggestions[0]?.solution}
+            aiFix={
+              // A suggestion written for an earlier answer would compare against the wrong text.
+              suggestions[0]?.gradedAgainstAnswerId === answer?.id
+                ? suggestions[0]?.solution
+                : undefined
+            }
             gradeLine={finish?.gradeLine}
             isPractice={test.isPractice}
+            handedIn={hasSubmitted(status)}
             marksEditable={showGradePanel}
           />
         </div>

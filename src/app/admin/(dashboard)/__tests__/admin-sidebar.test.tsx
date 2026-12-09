@@ -20,11 +20,18 @@ vi.mock("src/lib/auth-client", () => ({
   authClient: { signOut },
 }));
 
+const activeSchool = { id: "school-1", name: "Acme School" };
+
 function renderSidebar(props: { isOwner?: boolean } = {}) {
   return render(
     <TooltipProvider>
       <SidebarProvider>
-        <AdminSidebar email="admin@test" {...props} />
+        <AdminSidebar
+          email="admin@test"
+          school={activeSchool}
+          schools={[activeSchool]}
+          {...props}
+        />
       </SidebarProvider>
     </TooltipProvider>,
   );
@@ -81,9 +88,7 @@ describe("Feature: AdminSidebar navigation", () => {
  * same layout without a school to show
  */
 describe("Feature: AdminSidebar renders safely with no active school", () => {
-  // Green-from-first: `school`/`schools` default to `null`/`[]`, so the
-  // no-school render path IS the scaffold — no meaningful red is possible.
-  it("shows no school name or switcher, and keeps nav and owner items intact", () => {
+  it("shows no school name or switcher and no school links, but keeps the owner items", () => {
     render(
       <TooltipProvider>
         <SidebarProvider>
@@ -95,7 +100,18 @@ describe("Feature: AdminSidebar renders safely with no active school", () => {
     expect(
       screen.queryByTestId("school-switcher-trigger"),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /To grade/ })).toBeInTheDocument();
+    for (const name of [
+      /To grade/,
+      /Courses/,
+      /Question bank/,
+      /Students/,
+      /Join requests/,
+    ]) {
+      expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
+    }
+    expect(
+      screen.getByRole("link", { name: /User roles/ }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Schools/ })).toBeInTheDocument();
   });
 });
@@ -141,7 +157,11 @@ describe("Feature: Sign out asks first when the page has unsaved work", () => {
         <LeaveGuardProvider>
           <UnsavedWork />
           <SidebarProvider>
-            <AdminSidebar email="admin@test" />
+            <AdminSidebar
+              email="admin@test"
+              school={activeSchool}
+              schools={[activeSchool]}
+            />
           </SidebarProvider>
         </LeaveGuardProvider>
       </TooltipProvider>,
@@ -174,7 +194,11 @@ describe("Feature: a count over 99 shows as 99+ only on the rail badge", () => {
       <TooltipProvider>
         <SidebarCountsProvider counts={{ toGrade: 120, joinRequests: 0 }}>
           <SidebarProvider>
-            <AdminSidebar email="admin@test" />
+            <AdminSidebar
+              email="admin@test"
+              school={activeSchool}
+              schools={[activeSchool]}
+            />
           </SidebarProvider>
         </SidebarCountsProvider>
       </TooltipProvider>,

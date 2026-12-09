@@ -142,24 +142,114 @@ describe("Feature: To grade page", () => {
     }
   }
 
-  it("does not say students can see every grade while a graded student cannot see theirs", async () => {
+  it("lists a test whose graded student cannot see their grade yet, linking to its Submissions tab, and never says there is nothing to release", async () => {
     await seedOneGradedOneWaiting(false);
+    const test = await getTestServices().testService.listAllTests();
+
+    render(await GradingHubPage());
+
+    const line = screen.getByText(
+      "1 graded student can't see their grade yet",
+      {
+        exact: false,
+      },
+    );
+    expect(line).toBeInTheDocument();
+    const link = within(line).getByRole("link", { name: "Quiz" });
+    expect(link).toHaveAttribute(
+      "href",
+      `/admin/courses/${test[0].courseId}/tests/${test[0].id}/submissions`,
+    );
+    // The link reads at the sentence's size, not as a row title.
+    expect(link).not.toHaveClass("text-[17px]");
+    expect(link).not.toHaveClass("font-semibold");
+    expect(screen.queryByText("Nothing to release yet.")).toBeNull();
+    expect(screen.queryByText("Nothing to release.")).toBeNull();
+  });
+
+  it("does not say students can see every grade or that every graded test is released", async () => {
+    await seedOneGradedOneWaiting(true);
 
     render(await GradingHubPage());
 
     expect(
       screen.queryByText("Students can see every grade you have given."),
     ).toBeNull();
-    expect(screen.getByText("Nothing to release yet.")).toBeInTheDocument();
+    expect(screen.getByText("Nothing to release.")).toBeInTheDocument();
   });
 
-  it("says students can see every grade when every graded student can see theirs", async () => {
-    await seedOneGradedOneWaiting(true);
+  it("drops the 'every graded test is released' suffix from the summary when nothing is waiting", async () => {
+    render(await GradingHubPage());
+
+    expect(screen.getByText("Nothing waiting")).toBeInTheDocument();
+    expect(screen.queryByText(/every graded test is released/)).toBeNull();
+    expect(screen.getAllByText("Nothing to release.")).toHaveLength(1);
+  });
+
+  it("shows a redo badge beside the waiting badge for a student whose answer changed after their grade", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Alpha",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Quiz",
+      description: "",
+      createdBy: "admin",
+    });
+    const question = await services.questionService.addQuestion(test.id, {
+      type: "free_text",
+      title: "Q",
+      content: "Q",
+      createdBy: "admin",
+    });
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-ann",
+      username: "ann",
+      name: "Ann",
+      createdBy: "admin",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin",
+    );
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "first" },
+    });
+    await services.gradeService.gradeQuestion({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      score: 1,
+      feedback: "ok",
+      gradedBy: "admin",
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "second" },
+    });
+    await services.testSubmissionService.submitTest(test.id, student.id);
 
     render(await GradingHubPage());
 
-    expect(
-      screen.getByText("Students can see every grade you have given."),
-    ).toBeInTheDocument();
+    const row = within(screen.getByTestId(`hub-test-card-${test.id}`));
+    expect(row.getByText("1 waiting")).toBeInTheDocument();
+    expect(row.getByText("1 redo")).toBeInTheDocument();
+  });
+
+  it("shows no redo badge for a first hand-in", async () => {
+    await seedOneGradedOneWaiting(false);
+
+    render(await GradingHubPage());
+
+    expect(screen.queryByText(/redo/)).toBeNull();
   });
 });

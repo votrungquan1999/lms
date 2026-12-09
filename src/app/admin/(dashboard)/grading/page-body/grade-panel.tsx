@@ -134,7 +134,8 @@ export function GradePanel({
           questionId={question.id}
           studentId={student.id}
           gradedAnswerAt={answerSavedAt}
-          existingScore={score}
+          // A changed answer starts with an empty Score box; the old score shows in the panel's note.
+          existingScore={answerChanged ? null : score}
           existingFeedback={grade?.feedback ?? null}
           existingSolution={grade?.solution ?? null}
           saveAndNext={saveAndNext}
@@ -156,7 +157,7 @@ export function GradePanel({
         studentUsername={student.username}
         total={total}
         aiJobNotes={aiJobNotes}
-        answerChanged={answerChanged}
+        changedAnswerOldScore={answerChanged ? grade?.score : undefined}
         headerAction={moreMenu}
       >
         <StillWritingGate

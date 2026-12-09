@@ -81,13 +81,13 @@ test.describe("Finish panel", () => {
         `${route.path(ids)}?studentId=${ids.ann}&questionId=${ids.q1}`,
       );
       const panel = page.getByTestId("grade-card");
-      const save = panel.getByRole("button", { name: /^Save & next/ });
+      const save = panel.getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(save);
       await panel.getByLabel("Score (0–100):").fill("70");
       await save.click();
       await expect(page).toHaveURL(new RegExp(`studentId=${ids.bob}`));
 
-      const last = panel.getByRole("button", { name: /^Save & next/ });
+      const last = panel.getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(last);
       await panel.getByLabel("Score (0–100):").fill("80");
       await last.click();
@@ -139,7 +139,9 @@ test.describe("Finish panel", () => {
       );
       const panel = page.getByTestId("grade-card");
       for (const score of ["70", "80"]) {
-        const save = panel.getByRole("button", { name: /^Save & next/ });
+        const save = panel.getByRole("button", {
+          name: /^Save & (next|finish)/,
+        });
         await hydrated(save);
         await panel.getByLabel("Score (0–100):").fill(score);
         await save.click();

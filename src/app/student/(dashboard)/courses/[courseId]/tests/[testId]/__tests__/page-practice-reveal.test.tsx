@@ -360,3 +360,154 @@ describe("Feature: Student test page — practice-mode reveal (free_text)", () =
     expect(modelAnswer).toHaveClass("whitespace-pre");
   });
 });
+
+describe("Feature: Student test page — skipped question on a handed-in practice test", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await setupTestDb();
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+  });
+
+  it("shows a skipped written question as Not answered, with no score line", async () => {
+    const { services, course, test, student } =
+      await seedPracticeFreeTextScenario({ isPractice: true });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    mockStudentSession(student.id);
+
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getByText("Not answered")).toBeInTheDocument();
+    expect(screen.queryByText("No answer — 0")).toBeNull();
+  });
+
+  it("shows the explanation, but not the model answer, under a skipped written question once the test is graded", async () => {
+    const { services, course, test, question, student } =
+      await seedPracticeFreeTextScenario({ isPractice: true });
+    await services.questionService.addQuestion(test.id, {
+      title: "Q2",
+      content: "Skipped question",
+      createdBy: "admin",
+      type: "free_text",
+      referenceAnswer: "Light becomes chemical energy.",
+      explanation: "Focus on the role of chlorophyll.",
+    });
+    await services.answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "my answer" },
+    });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    await services.gradeService.gradeQuestion({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      score: 80,
+      feedback: "Good",
+      gradedBy: "admin",
+    });
+    mockStudentSession(student.id);
+
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getByText("Not answered")).toBeInTheDocument();
+    expect(
+      screen.getByText("Focus on the role of chlorophyll."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Light becomes chemical energy.")).toBeNull();
+  });
+
+  it("shows the explanation, but not the model answer, under a skipped written question on a handed-in practice test nobody has graded", async () => {
+    const { services, course, test, student } =
+      await seedPracticeFreeTextScenario({
+        isPractice: true,
+        referenceAnswer: "Light becomes chemical energy.",
+        explanation: "Focus on the role of chlorophyll.",
+      });
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    mockStudentSession(student.id);
+
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getByText("Not answered")).toBeInTheDocument();
+    expect(
+      screen.getByText("Focus on the role of chlorophyll."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Light becomes chemical energy.")).toBeNull();
+  });
+
+  it("shows a skipped choice question as Not answered with every option unselected and no answer key", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+      isPractice: true,
+    });
+    await services.questionService.addQuestion(test.id, {
+      title: "Q1",
+      content: "Pick one",
+      createdBy: "admin",
+      type: "single_select",
+      options: [
+        { text: "Option right", isCorrect: true },
+        { text: "Option wrong", isCorrect: false },
+      ],
+    });
+    const student = await services.studentService.createStudentDocument({
+      authUserId: "auth-1",
+      username: "u1",
+      name: "Stu",
+      createdBy: "admin",
+    });
+    await services.enrollmentService.enrollStudent(
+      course.id,
+      student.id,
+      "admin",
+    );
+    await services.testSubmissionService.submitTest(test.id, student.id);
+    mockStudentSession(student.id);
+
+    render(
+      await StudentTestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getByText("Not answered")).toBeInTheDocument();
+    expect(screen.getByText("Option right")).toBeInTheDocument();
+    expect(screen.getByText("Option wrong")).toBeInTheDocument();
+    expect(screen.queryByText("Correct answer")).toBeNull();
+    expect(screen.queryByText(/^Your answer( ·.*)?$/)).toBeNull();
+    // And the options are two-column tiles like an answered question's
+    const list = screen.getByText("Option right").closest("ul");
+    expect(list).toHaveClass("md:grid-cols-2");
+    expect(screen.getByText("Option right").closest("li")).toHaveClass(
+      "rounded-[10px]",
+    );
+  });
+});

@@ -91,7 +91,9 @@ test.describe("Sidebar badges", () => {
     );
     const gradeCard = page.getByTestId("grade-card");
     await gradeCard.getByLabel("Score (0–100):").fill("80");
-    const save = gradeCard.getByRole("button", { name: /^Save & next/ });
+    const save = gradeCard.getByRole("button", {
+      name: /^Save & (next|finish)/,
+    });
     await hydrated(save);
     await save.click();
     await expect
@@ -139,7 +141,9 @@ test.describe("Sidebar badges", () => {
       );
       const card = page.getByTestId("grade-card");
       await card.getByLabel("Score (0–100):").fill("70");
-      const saveButton = card.getByRole("button", { name: /^Save & next/ });
+      const saveButton = card.getByRole("button", {
+        name: /^Save & (next|finish)/,
+      });
       await hydrated(saveButton);
       await saveButton.click();
       await expect

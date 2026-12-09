@@ -231,3 +231,59 @@ describe("Feature: the finish panel names three graded students, then the rest a
     );
   });
 });
+
+describe("Feature: the finish panel names the next test before the teacher clicks", () => {
+  beforeEach(async () => {
+    await setupTestDb();
+  });
+
+  afterEach(async () => {
+    await teardownTestDb();
+    vi.clearAllMocks();
+  });
+
+  it("notes the next test's title and how many hand-ins wait on it", async () => {
+    // Given Ann graded on this test and two hand-ins waiting on another test
+    const seed = await seedTest();
+    const ann = await seed.student("Ann", "graded");
+    const other = await seedTest();
+    await other.student("Bob", "waiting");
+    await other.student("Cy", "waiting");
+
+    // When the finish panel renders
+    render(
+      await FinishPanel({
+        testTitle: "Quiz",
+        backHref: "/admin/courses/c/tests/t",
+        students: [
+          {
+            id: ann.id,
+            name: "Ann",
+            storedName: "Ann",
+            username: "ann",
+            status: ReleaseStudentStatus.Graded,
+          },
+        ],
+        savedLine: "Ann's Q1 saved just now",
+        testId: seed.test.id,
+        courseId: seed.course.id,
+        schoolId: TEST_SCHOOL_ID,
+        routeKind: GradingRouteKind.Hub,
+        offerCorrectAnswers: false,
+        counts: {
+          graded: 1,
+          waiting: 0,
+          stillWriting: 0,
+          redoRequested: 0,
+          notStarted: 0,
+        },
+        choiceQuestionCount: 0,
+      }),
+    );
+
+    // Then the note under Next in To grade reads "<title> · 2 waiting"
+    expect(screen.getByTestId("finish-panel")).toHaveTextContent(
+      "Quiz · 2 waiting",
+    );
+  });
+});

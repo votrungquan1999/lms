@@ -30,14 +30,16 @@ interface AnswerPaneProps {
   gradeLine?: string;
   /** A practice test is not graded, so photos carry no marks or mark tools and there is no AI fix to compare. */
   isPractice: boolean;
+  /** The student has handed the test in; before that a missing answer may just not be reached yet. */
+  handedIn: boolean;
   /** The marking tool is on screen; false shows the saved marks read-only. */
   marksEditable: boolean;
 }
 
 /**
  * The left pane: one question as the student saw it, her answer, and for a
- * written question a folded model answer. A blank answer shows nothing here;
- * the grade panel says so.
+ * written question a folded model answer. A blank answer shows nothing here on a graded
+ * test, where the grade panel says so, and "Left blank" on a handed-in practice test.
  */
 export function AnswerPane({
   studentName,
@@ -49,6 +51,7 @@ export function AnswerPane({
   aiFix,
   gradeLine,
   isPractice,
+  handedIn,
   marksEditable,
 }: AnswerPaneProps) {
   const modelAnswer =
@@ -122,7 +125,10 @@ export function AnswerPane({
       );
     }
 
-    return null;
+    // A practice test has no grade panel, so the pane says the answer is missing once handed in.
+    return isPractice && handedIn ? (
+      <p className="text-sm text-muted-foreground">Left blank</p>
+    ) : null;
   }
 
   return (

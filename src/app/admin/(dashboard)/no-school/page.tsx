@@ -27,7 +27,7 @@ export default async function NoSchoolPage() {
       </h1>
       <p className="max-w-md text-sm text-muted-foreground">
         Ask the platform owner to add you as an admin of a school. Once you're
-        added, sign in again to reach its data.
+        added, reload this page.
       </p>
       {isOwner && (
         <Link

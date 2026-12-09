@@ -138,60 +138,63 @@ export function AdminSidebar({
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {navItems.map((item) => {
-                const count = badgeCounts[item.href] ?? 0;
-                return (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isCurrent(pathname, item.href)}
-                      aria-current={
-                        isCurrent(pathname, item.href) ? "page" : undefined
-                      }
-                      aria-label={
-                        count > 0
-                          ? `${item.title}, ${count} waiting`
-                          : undefined
-                      }
-                      className="group-data-[collapsible=icon]:size-10!"
-                      tooltip={
-                        count > 0
-                          ? `${item.title} · ${count} waiting`
-                          : item.title
-                      }
-                    >
-                      <GuardedLink href={item.href} onClick={closeSheet}>
-                        <item.icon />
-                        <span className="min-w-0 flex-1 truncate">
-                          {item.title}
-                        </span>
-                        {count > 0 && (
-                          <span
-                            className={`grid h-5 min-w-5 shrink-0 place-items-center overflow-visible! rounded-md px-1 text-xs font-medium tabular-nums group-data-[collapsible=icon]:hidden ${item.badgeClass}`}
-                          >
-                            {count}
-                          </span>
-                        )}
-                      </GuardedLink>
-                    </SidebarMenuButton>
-                    {count > 0 && (
-                      <span
-                        aria-hidden="true"
-                        data-testid="rail-badge"
-                        className={`pointer-events-none absolute top-0 right-0 hidden h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums group-data-[collapsible=icon]:grid ${item.badgeClass}`}
+        {/* Every school link leads back to the no-school screen without an active school. */}
+        {school && (
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {navItems.map((item) => {
+                  const count = badgeCounts[item.href] ?? 0;
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isCurrent(pathname, item.href)}
+                        aria-current={
+                          isCurrent(pathname, item.href) ? "page" : undefined
+                        }
+                        aria-label={
+                          count > 0
+                            ? `${item.title}, ${count} waiting`
+                            : undefined
+                        }
+                        className="group-data-[collapsible=icon]:size-10!"
+                        tooltip={
+                          count > 0
+                            ? `${item.title} · ${count} waiting`
+                            : item.title
+                        }
                       >
-                        {railCount(count)}
-                      </span>
-                    )}
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                        <GuardedLink href={item.href} onClick={closeSheet}>
+                          <item.icon />
+                          <span className="min-w-0 flex-1 truncate">
+                            {item.title}
+                          </span>
+                          {count > 0 && (
+                            <span
+                              className={`grid h-5 min-w-5 shrink-0 place-items-center overflow-visible! rounded-md px-1 text-xs font-medium tabular-nums group-data-[collapsible=icon]:hidden ${item.badgeClass}`}
+                            >
+                              {count}
+                            </span>
+                          )}
+                        </GuardedLink>
+                      </SidebarMenuButton>
+                      {count > 0 && (
+                        <span
+                          aria-hidden="true"
+                          data-testid="rail-badge"
+                          className={`pointer-events-none absolute top-0 right-0 hidden h-4 min-w-4 place-items-center rounded-full px-1 text-[10px] leading-none font-semibold tabular-nums group-data-[collapsible=icon]:grid ${item.badgeClass}`}
+                        >
+                          {railCount(count)}
+                        </span>
+                      )}
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
 
         {isOwner && (
           <SidebarGroup>

@@ -517,7 +517,7 @@ test.describe("LMS E2E Flow", () => {
     await q1Form
       .getByPlaceholder("Enter the correct solution")
       .fill("function hello() { return 'hello world'; }");
-    await q1Form.getByRole("button", { name: /^Save & next/ }).click();
+    await q1Form.getByRole("button", { name: /^Save & (next|finish)/ }).click();
 
     // Then a success message appears
     await expect(

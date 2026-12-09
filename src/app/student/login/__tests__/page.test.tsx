@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { render, screen } from "@testing-library/react";
 import { LoginEntryState } from "src/lib/auth-service";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import StudentLoginPage from "../page";
@@ -16,9 +18,13 @@ vi.mock("next/headers", () => ({
 }));
 
 const mockResolveLoginEntryState = vi.fn();
+const mockResolveSignedInEmail = vi.fn();
 vi.mock("src/lib/auth-singleton", () => ({
   getAuthService: () =>
-    Promise.resolve({ resolveLoginEntryState: mockResolveLoginEntryState }),
+    Promise.resolve({
+      resolveLoginEntryState: mockResolveLoginEntryState,
+      resolveSignedInEmail: mockResolveSignedInEmail,
+    }),
 }));
 
 vi.mock("src/lib/auth-client", () => ({
@@ -47,5 +53,19 @@ describe("StudentLoginPage", () => {
       }),
     ).rejects.toThrow("REDIRECT");
     expect(mockRedirect).toHaveBeenCalledWith("/student/dashboard");
+  });
+
+  it("names the signed-in email and offers to sign out when the account isn't set up", async () => {
+    mockResolveLoginEntryState.mockResolvedValue(LoginEntryState.Unclassified);
+    mockResolveSignedInEmail.mockResolvedValue("someone@example.com");
+
+    render(await StudentLoginPage({ searchParams: Promise.resolve({}) }));
+
+    expect(
+      screen.getByText("someone@example.com isn't set up for this school yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Sign out and use another account" }),
+    ).toBeInTheDocument();
   });
 });

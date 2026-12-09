@@ -571,7 +571,7 @@ test.describe("Course page", () => {
       "2 questions · 1 single choice · 1 written",
     );
     await expect(row(ids.timed)).toContainText("Nothing submitted");
-    await expect(row(ids.timed)).toContainText("Nothing yet");
+    await expect(row(ids.timed)).toContainText("Shown on submit");
     await expect(row(ids.zero)).toContainText("No questions yet");
     await expect(row(ids.zero)).toContainText("0 questions");
     await expect(row(ids.waiting)).toContainText("1 of 1");

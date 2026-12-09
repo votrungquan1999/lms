@@ -10,6 +10,8 @@ interface ScoreCardProps {
   summary: ResultSummary;
   /** The teacher's comment on the whole test, if they wrote one. */
   feedback: string | null;
+  /** Whether the teacher still holds the correct answers back. */
+  correctAnswersHeld: boolean;
   className?: string;
 }
 
@@ -19,12 +21,14 @@ interface ScoreCardProps {
  * @param score - The test score out of 100.
  * @param summary - Result and per-type counts of the graded questions.
  * @param feedback - The teacher's comment on the whole test.
+ * @param correctAnswersHeld - Whether the correct answers are held back.
  * @param className - Extra classes for the card's root.
  */
 export function ScoreCard({
   score,
   summary,
   feedback,
+  correctAnswersHeld,
   className,
 }: ScoreCardProps) {
   return (
@@ -50,6 +54,12 @@ export function ScoreCard({
           {summary.wrong} wrong
         </LegendItem>
       </p>
+      {/* Only a result with a missed mark has a correct answer to wait for. */}
+      {correctAnswersHeld && summary.partial + summary.wrong > 0 && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Your teacher hasn&apos;t shared the correct answers yet.
+        </p>
+      )}
       {feedback && (
         <div className="mt-3 border-t pt-3">
           <h2 className="text-sm font-semibold">Feedback from your teacher</h2>

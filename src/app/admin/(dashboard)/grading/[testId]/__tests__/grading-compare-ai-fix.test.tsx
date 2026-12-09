@@ -95,7 +95,7 @@ async function seedSuggestedAnswer(
   await db
     .collection<AiGradeSuggestionDocument>("ai_grade")
     .insertOne(suggestion);
-  return { test, student };
+  return { test, student, question };
 }
 
 async function openAnswer(testId: string, studentId: string) {
@@ -175,6 +175,64 @@ describe("Feature: Compare with AI fix", () => {
     // Then: the answer shows with no AI fix to compare with
     const pane = within(screen.getByTestId("grading-main-pane"));
     expect(pane.getByText(/line one/)).toBeInTheDocument();
+    expect(
+      pane.queryByRole("button", { name: "Compare with AI fix" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no comparison when the AI suggestion was written for an earlier answer", async () => {
+    // Given: the student changed her answer after the AI suggested a fix
+    const { test, student, question } = await seedSuggestedAnswer(
+      db,
+      "line one\nline 2\nline three",
+    );
+    await getTestServices().answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "a rewritten answer" },
+    });
+
+    // When: the teacher opens the answer
+    await openAnswer(test.id, student.id);
+
+    // Then: the new answer shows, the AI card is marked stale, and there is no comparison
+    const pane = within(screen.getByTestId("grading-main-pane"));
+    expect(pane.getByText(/a rewritten answer/)).toBeInTheDocument();
+    expect(screen.getByText("Stale")).toBeInTheDocument();
+    expect(
+      pane.queryByRole("button", { name: "Compare with AI fix" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no comparison by question when the AI suggestion was written for an earlier answer", async () => {
+    // Given: the student changed her answer after the AI suggested a fix
+    const { test, student, question } = await seedSuggestedAnswer(
+      db,
+      "line one\nline 2\nline three",
+    );
+    await getTestServices().answerService.submitAnswer({
+      testId: test.id,
+      questionId: question.id,
+      studentId: student.id,
+      answer: { type: "free_text", text: "a rewritten answer" },
+    });
+
+    // When: the teacher opens the answer on the By question page
+    render(
+      await GradingVariantPage({
+        params: Promise.resolve({ testId: test.id }),
+        searchParams: Promise.resolve({
+          mode: "question",
+          questionId: question.id,
+          studentId: student.id,
+        }),
+      }),
+    );
+
+    // Then: there is no comparison
+    const pane = within(screen.getByTestId("grading-main-pane"));
+    expect(pane.getByText(/a rewritten answer/)).toBeInTheDocument();
     expect(
       pane.queryByRole("button", { name: "Compare with AI fix" }),
     ).not.toBeInTheDocument();

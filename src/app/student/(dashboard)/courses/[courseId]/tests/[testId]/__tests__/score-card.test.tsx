@@ -36,6 +36,7 @@ describe("Score card: how each question type went", () => {
           buildQuestionResults(questions, answered, scores),
         )}
         feedback={null}
+        correctAnswersHeld={false}
       />,
     );
 
@@ -74,6 +75,7 @@ describe("Score card: the result row", () => {
           buildQuestionResults(questions, new Set(["a", "b", "c"]), scores),
         )}
         feedback={null}
+        correctAnswersHeld={false}
       />,
     );
 

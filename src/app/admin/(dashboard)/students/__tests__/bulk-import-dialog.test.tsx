@@ -116,6 +116,45 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
       screen.getByText(`skipped: ${ALREADY_EXISTS_LABEL}`),
     ).toBeInTheDocument();
     expect(screen.getByText(ADD_EXISTING_HINT)).toBeInTheDocument();
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+    expect(screen.getByText("Taker")).toBeInTheDocument();
+    expect(screen.getByText("Added to Math 101.")).toBeInTheDocument();
+  });
+
+  it("does not say students were added to courses when every row already existed at import time", async () => {
+    const user = userEvent.setup();
+    vi.mocked(parseImportFile).mockResolvedValue({
+      ok: true,
+      rows: parsedRows,
+    });
+    vi.mocked(previewImportAction).mockResolvedValue({
+      success: true,
+      message: "Preview ready",
+      rows: [{ name: "Alice", username: "alice", status: PreviewStatus.Valid }],
+      summary: { total: 1, valid: 1, skipped: 0 },
+    });
+    vi.mocked(bulkImportStudentsAction).mockResolvedValue({
+      success: true,
+      message: "Imported 0 students",
+      report: [
+        {
+          username: "alice",
+          outcome: ImportOutcome.Skipped,
+          reason: PreviewStatus.AlreadyExists,
+        },
+      ],
+      summary: { created: 0, skipped: 1, failed: 0 },
+    });
+
+    render(<BulkImportDialog courses={courses} schoolId="school-1" />);
+    await user.click(screen.getByRole("button", { name: "Import from file" }));
+    await user.upload(screen.getByLabelText(/roster file/i), makeFile());
+    await screen.findByText("@alice");
+    await user.click(screen.getByLabelText(/math 101/i));
+    await user.click(screen.getByRole("button", { name: /^import 1 /i }));
+
+    expect(await screen.findByText(/imported 0 students/i)).toBeInTheDocument();
+    expect(screen.queryByText(/added to/i)).not.toBeInTheDocument();
   });
 
   it("shows a format error and does not preview when the file is unusable", async () => {

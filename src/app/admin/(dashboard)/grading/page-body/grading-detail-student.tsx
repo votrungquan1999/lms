@@ -28,6 +28,7 @@ import {
   type NextAnswerInput,
   questionsToGrade,
 } from "src/lib/next-answer-to-grade";
+import { pluralize } from "src/lib/pluralize";
 import { attachQuestionMediaUrls } from "src/lib/question-media-urls";
 import { isMcQuestionType } from "src/lib/question-service";
 import {
@@ -119,6 +120,9 @@ export async function GradingDetailStudent({
   const selectedAnswer = selectedQuestion
     ? rawAnswerMap.get(selectedQuestion.id)
     : undefined;
+  const selectedAnswerId = selectedQuestion
+    ? latestAnswerIdByQuestion.get(selectedQuestion.id)
+    : undefined;
   const selectedGrade = selectedQuestion
     ? gradeMap.get(selectedQuestion.id)
     : undefined;
@@ -209,10 +213,13 @@ export async function GradingDetailStudent({
       : next
         ? {
             label: "Save & next student",
-            leftLine: `${student.name}'s last answer to grade · ${otherStudentsWaiting} more ${otherStudentsWaiting === 1 ? "student" : "students"} waiting`,
+            leftLine:
+              otherStudentsWaiting > 0
+                ? `${otherStudentsWaiting} more ${pluralize(otherStudentsWaiting, "student")} waiting`
+                : undefined,
           }
         : {
-            label: "Save & next",
+            label: "Save & finish",
             leftLine: "Nothing else in this test needs a grade",
           }),
   };
@@ -279,9 +286,16 @@ export async function GradingDetailStudent({
                     test.showCorrectAnswerAfterSubmit ||
                     test.correctAnswersReleasedAt !== null
                   }
-                  aiFix={selectedSuggestions[0]?.solution}
+                  aiFix={
+                    // A suggestion written for an earlier answer would compare against the wrong text.
+                    selectedSuggestions[0]?.gradedAgainstAnswerId ===
+                    selectedAnswerId
+                      ? selectedSuggestions[0]?.solution
+                      : undefined
+                  }
                   gradeLine={finish?.gradeLine}
                   isPractice={test.isPractice}
+                  handedIn={handedIn}
                   marksEditable={showGradePanel}
                 />
               </div>

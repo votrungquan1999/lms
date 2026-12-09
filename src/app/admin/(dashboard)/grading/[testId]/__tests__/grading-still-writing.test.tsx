@@ -107,7 +107,7 @@ describe("Feature: a direct link to a still-writing student", () => {
     const panel = screen.getByTestId("grade-card");
     expect(within(panel).getByLabelText(/Score/)).toBeDisabled();
     expect(
-      within(panel).getByRole("button", { name: /^Save & next/ }),
+      within(panel).getByRole("button", { name: /^Save & (next|finish)/ }),
     ).toBeDisabled();
     expect(
       within(panel).getByLabelText("Overall Test Feedback:"),
@@ -121,7 +121,7 @@ describe("Feature: a direct link to a still-writing student", () => {
     // Then the panel opens for grading
     expect(within(panel).getByLabelText(/Score/)).toBeEnabled();
     expect(
-      within(panel).getByRole("button", { name: /^Save & next/ }),
+      within(panel).getByRole("button", { name: /^Save & (next|finish)/ }),
     ).toBeEnabled();
     expect(
       within(panel).getByLabelText("Overall Test Feedback:"),
@@ -130,7 +130,7 @@ describe("Feature: a direct link to a still-writing student", () => {
     // When the teacher scores her answer and presses Save & next
     await userEvent.type(within(panel).getByLabelText(/Score/), "80");
     await userEvent.click(
-      within(panel).getByRole("button", { name: /^Save & next/ }),
+      within(panel).getByRole("button", { name: /^Save & (next|finish)/ }),
     );
 
     // Then the grade saves straight away, with no second ask

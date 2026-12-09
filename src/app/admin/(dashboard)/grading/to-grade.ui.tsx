@@ -141,6 +141,24 @@ export function ToGradeRowTitleLink({
   );
 }
 
+/** A link inside a note's sentence, at the note's own size. */
+export function ToGradeNoteLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="min-w-0 text-foreground underline underline-offset-2 [overflow-wrap:anywhere]"
+    >
+      {children}
+    </Link>
+  );
+}
+
 /** A row's main detail line. */
 export function ToGradeRowLine({ children }: { children: ReactNode }) {
   return <p className="text-sm">{children}</p>;

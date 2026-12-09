@@ -203,7 +203,7 @@ test.describe("Image-answer + annotation flow", () => {
 
     // Marks save together with the grade: Save & next is the only save.
     await page.getByLabel("Score").first().fill("80");
-    await page.getByRole("button", { name: /^Save & next/ }).click();
+    await page.getByRole("button", { name: /^Save & (next|finish)/ }).click();
     await expect(
       page.getByRole("link", { name: /^Q\d+ graded$/ }).first(),
     ).toBeVisible({ timeout: 10000 });

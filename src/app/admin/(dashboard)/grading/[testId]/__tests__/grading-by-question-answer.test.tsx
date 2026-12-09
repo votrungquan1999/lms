@@ -220,7 +220,7 @@ describe("Feature: the By question answer and grade panel", () => {
     const panel = await screen.findByTestId("grade-card");
     expect(screen.getByText(/half-finished thought/)).toBeInTheDocument();
     const save = () =>
-      within(panel).getByRole("button", { name: /^Save & next/ });
+      within(panel).getByRole("button", { name: /^Save & (next|finish)/ });
     const overall = () =>
       within(panel).getByLabelText("Overall Test Feedback:");
     expect(within(panel).getByLabelText(/Score/)).toBeDisabled();
@@ -268,5 +268,74 @@ describe("Feature: the By question answer and grade panel", () => {
       within(panel).getByRole("button", { name: "Save & next: Q2" }),
     ).toBeEnabled();
     expect(panel).toHaveTextContent("Last Q1 answer to grade");
+  });
+
+  it("shows no left-on-question line when the open answer is already graded and no other answer waits on that question", async () => {
+    // Given Ben and Cy are both graded on Q1, with Q2 still waiting
+    const { test, q1, ben, cy } = await seedAnswers();
+    for (const student of [ben, cy])
+      await getTestServices().gradeService.gradeQuestion({
+        testId: test.id,
+        questionId: q1.id,
+        studentId: student.id,
+        score: 80,
+        feedback: "ok",
+        gradedBy: "admin",
+      });
+
+    // When the teacher opens Ben's graded answer to Q1
+    render(
+      await GradingVariantPage({
+        params: Promise.resolve({ testId: test.id }),
+        searchParams: Promise.resolve({
+          mode: "question",
+          questionId: q1.id,
+          studentId: ben.id,
+        }),
+      }),
+    );
+
+    // Then Save & next still points at Q2, with no line claiming a Q1 answer waits
+    const panel = await screen.findByTestId("grade-card");
+    expect(
+      within(panel).getByRole("button", { name: "Save & next: Q2" }),
+    ).toBeEnabled();
+    expect(panel).not.toHaveTextContent("answer to grade");
+  });
+
+  it("says Save & finish when nothing else in the test needs a grade", async () => {
+    // Given every other answer is graded, so Ben's Q1 is the last one waiting
+    const { test, q1, q2, ben, cy } = await seedAnswers();
+    const grade = (questionId: string, studentId: string) =>
+      getTestServices().gradeService.gradeQuestion({
+        testId: test.id,
+        questionId,
+        studentId,
+        score: 80,
+        feedback: "ok",
+        gradedBy: "admin",
+      });
+    await grade(q1.id, cy.id);
+    await grade(q2.id, cy.id);
+    await grade(q2.id, ben.id);
+
+    // When the teacher opens Ben's answer to Q1
+    render(
+      await GradingVariantPage({
+        params: Promise.resolve({ testId: test.id }),
+        searchParams: Promise.resolve({
+          mode: "question",
+          questionId: q1.id,
+          studentId: ben.id,
+        }),
+      }),
+    );
+
+    // Then the button finishes instead of promising a next answer
+    const panel = await screen.findByTestId("grade-card");
+    expect(
+      within(panel).getByRole("button", { name: "Save & finish" }),
+    ).toBeEnabled();
+    expect(panel).toHaveTextContent("Nothing else in this test needs a grade");
   });
 });

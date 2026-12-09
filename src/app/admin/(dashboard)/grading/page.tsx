@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { buildTestSubmissionsHref } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/href";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import { GradingMode } from "src/lib/grading-mode";
@@ -25,6 +26,7 @@ import {
   ToGradeGroupHeader,
   ToGradeHeader,
   ToGradeNote,
+  ToGradeNoteLink,
   ToGradePageTitle,
   ToGradeRow,
   ToGradeRowActions,
@@ -63,9 +65,12 @@ export default async function ToGradePage() {
   const releaseGroups = groupReadyToReleaseByCourse(counts);
   const testsToRelease = counts.testsReadyToRelease;
   // A test with a hand-in still waiting is not "ready to release", yet its graded students may not see their grades
-  const someGradeHidden = counts.tests.some(
-    (t) => !t.isPractice && t.gradedHidden > 0,
-  );
+  const testsHoldingGrades = counts.tests
+    .filter((t) => !t.isPractice && t.gradedHidden > 0)
+    .sort(
+      (a, b) =>
+        a.title.localeCompare(b.title) || a.testId.localeCompare(b.testId),
+    );
 
   return (
     <ToGradeColumn>
@@ -77,9 +82,6 @@ export default async function ToGradePage() {
             : "Nothing waiting"}
           {testsToRelease > 0 &&
             ` · ${testsToRelease} ${pluralize(testsToRelease, "test")} graded but not released`}
-          {counts.waiting === 0 &&
-            testsToRelease === 0 &&
-            " · every graded test is released"}
         </ToGradeSummary>
       </ToGradeHeader>
 
@@ -119,6 +121,11 @@ export default async function ToGradePage() {
                       {test.title}
                     </ToGradeRowTitleLink>
                     <Badge variant="warning">{test.waiting} waiting</Badge>
+                    {test.redoWaiting > 0 && (
+                      <Badge variant="warning">
+                        {test.redoWaiting} {pluralize(test.redoWaiting, "redo")}
+                      </Badge>
+                    )}
                   </ToGradeRowTitle>
                   <ToGradeRowLine>
                     {test.oldestWaitingStudentName} submitted{" "}
@@ -175,18 +182,27 @@ export default async function ToGradePage() {
                 Graded, not released (0)
               </ToGradeSectionHeading>
             )}
-            <ToGradeNote>
-              {testsToRelease > 0
-                ? "Students can't see these grades until you release them."
-                : someGradeHidden
-                  ? "Nothing to release yet."
-                  : "Students can see every grade you have given."}
-            </ToGradeNote>
+            {testsToRelease > 0 && (
+              <ToGradeNote>
+                Students can&apos;t see these grades until you release them.
+              </ToGradeNote>
+            )}
           </ToGradeSectionHeader>
           <ReleasedNotice />
-          {testsToRelease === 0 && (
+          {testsToRelease === 0 && testsHoldingGrades.length === 0 && (
             <ToGradeNote>Nothing to release.</ToGradeNote>
           )}
+          {testsToRelease === 0 &&
+            testsHoldingGrades.map((test) => (
+              <ToGradeNote key={test.testId}>
+                {`${test.gradedHidden} graded ${pluralize(test.gradedHidden, "student")} can't see ${test.gradedHidden === 1 ? "their grade" : "their grades"} yet · `}
+                <ToGradeNoteLink
+                  href={buildTestSubmissionsHref(test.courseId, test.testId)}
+                >
+                  {test.title}
+                </ToGradeNoteLink>
+              </ToGradeNote>
+            ))}
           {testsToRelease > 0 && (
             <GradedGroupPanel>
               {releaseGroups.map(({ course, tests }) => (

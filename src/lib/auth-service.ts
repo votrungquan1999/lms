@@ -107,6 +107,9 @@ function isRecordedAdmin(role: unknown): boolean {
   return role === Role.Admin;
 }
 
+/** Domain of the made-up Better Auth addresses given to username accounts. */
+const INTERNAL_EMAIL_SUFFIX = "@lms.internal";
+
 /**
  * Derives the synthetic Better Auth email for a username. `username` MUST
  * already be lowercased by the caller — this only concatenates, it does not
@@ -114,7 +117,7 @@ function isRecordedAdmin(role: unknown): boolean {
  * stay in agreement.
  */
 function toInternalEmail(username: string): string {
-  return `${username}@lms.internal`;
+  return `${username}${INTERNAL_EMAIL_SUFFIX}`;
 }
 
 /** The `user` shape Better Auth's `getSession()` resolves to. */
@@ -400,6 +403,18 @@ export class AuthService {
     }
 
     return LoginEntryState.Unclassified;
+  }
+
+  /**
+   * The email of whoever holds a valid session, or null when signed out.
+   * Lets the "Account not set up" screen name the account that is signed in.
+   * A username account's made-up address is not one the person knows, so it
+   * returns null for it.
+   */
+  async resolveSignedInEmail(headers: Headers): Promise<string | null> {
+    const betterAuthSession = await this.lookupSession(headers);
+    const email = betterAuthSession?.user.email ?? null;
+    return email?.endsWith(INTERNAL_EMAIL_SUFFIX) ? null : email;
   }
 
   /**

@@ -58,12 +58,14 @@ test.describe("Grading a student who is still writing", () => {
       const gradeCard = page.getByTestId("grade-card");
       await expect(gradeCard.getByLabel("Score (0–100):")).toBeDisabled();
       await expect(
-        gradeCard.getByRole("button", { name: /^Save & next/ }),
+        gradeCard.getByRole("button", { name: /^Save & (next|finish)/ }),
       ).toBeDisabled();
 
       await gradeCard.getByRole("button", { name: "Grade anyway" }).click();
       await gradeCard.getByLabel("Score (0–100):").fill("73");
-      const save = gradeCard.getByRole("button", { name: /^Save & next/ });
+      const save = gradeCard.getByRole("button", {
+        name: /^Save & (next|finish)/,
+      });
       await hydrated(save);
       await save.click();
       await expect(

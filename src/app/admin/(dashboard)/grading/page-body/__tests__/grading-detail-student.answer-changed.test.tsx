@@ -108,13 +108,13 @@ describe("Feature: a grade panel for an answer changed after its grade", () => {
     vi.clearAllMocks();
   });
 
-  it("says the answer changed after the grade and pre-fills the old grade", async () => {
+  it("leaves the score empty, shows the old score, and keeps the feedback", async () => {
     await renderGradedStudent({ answerChangedAfterGrade: true });
 
     expect(
-      screen.getByText("Answer changed after your grade"),
+      screen.getByText("Answer changed after your grade · was 70/100"),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Score (0–100):")).toHaveValue(70);
+    expect(screen.getByLabelText("Score (0–100):")).toHaveValue(null);
     expect(screen.getByDisplayValue("solid first try")).toBeInTheDocument();
   });
 
@@ -122,6 +122,6 @@ describe("Feature: a grade panel for an answer changed after its grade", () => {
     await renderGradedStudent({ answerChangedAfterGrade: false });
 
     expect(screen.getByLabelText("Score (0–100):")).toHaveValue(70);
-    expect(screen.queryByText("Answer changed after your grade")).toBeNull();
+    expect(screen.queryByText(/Answer changed after your grade/)).toBeNull();
   });
 });

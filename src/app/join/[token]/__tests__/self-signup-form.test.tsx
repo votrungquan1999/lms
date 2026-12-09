@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { joinSignupAction } from "../actions";
-import { SelfSignupForm } from "../self-signup-form";
+import { SelfSignupCard, SelfSignupForm } from "../self-signup-form";
 
 vi.mock("../actions", () => ({
   joinSignupAction: vi.fn(),
@@ -24,7 +24,7 @@ describe("Feature: a refused self-signup keeps what was typed", () => {
         "This username already belongs to an account. Please sign in with your original method instead.",
     });
 
-    render(<SelfSignupForm token="tok-1" />);
+    render(<SelfSignupForm token="tok-1" onSignedUp={vi.fn()} />);
 
     await user.type(screen.getByLabelText("Full name"), "Alice Smith");
     await user.type(screen.getByLabelText("Username"), "alice");
@@ -54,7 +54,7 @@ describe("Feature: a sign-up refused because the invite died mid-form offers a w
       invalidInvite: true,
     });
 
-    render(<SelfSignupForm token="tok-1" />);
+    render(<SelfSignupForm token="tok-1" onSignedUp={vi.fn()} />);
 
     await user.type(screen.getByLabelText("Full name"), "Alice Smith");
     await user.type(screen.getByLabelText("Username"), "alice");
@@ -79,7 +79,7 @@ describe("Feature: a sign-up refused because the invite died mid-form offers a w
         "This username already belongs to an account. Please sign in with your original method instead.",
     });
 
-    render(<SelfSignupForm token="tok-1" />);
+    render(<SelfSignupForm token="tok-1" onSignedUp={vi.fn()} />);
 
     await user.type(screen.getByLabelText("Full name"), "Alice Smith");
     await user.type(screen.getByLabelText("Username"), "alice");
@@ -93,5 +93,55 @@ describe("Feature: a sign-up refused because the invite died mid-form offers a w
     expect(
       screen.queryByRole("link", { name: "Home" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * Feature: after a successful sign-up the whole join card says so
+ * As a new student who just created an account
+ * I want the page to stop asking me to sign up
+ * So that I know the request is sent and what to do next
+ */
+describe("Feature: a successful sign-up replaces the whole join card", () => {
+  it("swaps the form, Google button and footer for a success card with a Sign in button", async () => {
+    const user = userEvent.setup();
+    vi.mocked(joinSignupAction).mockResolvedValue({
+      success: true,
+      message: "ignored",
+    });
+
+    render(
+      <SelfSignupCard token="tok-1" courseTitle="Intro to Algorithms">
+        <button type="button">Continue with Google</button>
+      </SelfSignupCard>,
+    );
+    expect(
+      screen.getByText("Create an account to ask to join."),
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Full name"), "Alice Smith");
+    await user.type(screen.getByLabelText("Username"), "alice");
+    await user.type(screen.getByLabelText("Password"), "hunter2pass");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "You're signed up" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Your request to join Intro to Algorithms is waiting for your teacher to approve.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/student/login",
+    );
+    expect(
+      screen.queryByText("Create an account to ask to join."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Continue with Google" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
   });
 });

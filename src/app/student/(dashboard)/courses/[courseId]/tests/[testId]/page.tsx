@@ -247,10 +247,13 @@ export default async function StudentTestDetailPage({
   // - the practice reveal, for a question the student answered;
   // - the graded view, once the question is graded, grades are released to
   //   the student, and correct answers are visible;
-  // - a blank question on a released result with correct answers visible,
-  //   which opens the explanation only (never the model answer).
+  // - a skipped question with correct answers visible, on a released result
+  //   or on a handed-in practice test (which no one grades); this opens the
+  //   explanation only, never the model answer.
   const blankExplanationOpen = (q: Question) =>
-    !answerMap.has(q.id) && gradesReleased && correctAnswersVisible;
+    !answerMap.has(q.id) &&
+    correctAnswersVisible &&
+    (gradesReleased || (test.isPractice && isSubmitted && !canAnswer));
   const revealedQuestions = questions.map((question) => {
     const q = withChoiceKeyGate(question);
     if (q.type === "image_answer") return q;
@@ -501,6 +504,7 @@ export default async function StudentTestDetailPage({
               score={gradedResult.score}
               summary={summarizeResults(gradedResult.entries)}
               feedback={overallFeedback}
+              correctAnswersHeld={!correctAnswersVisible}
               className="max-md:order-1"
             />
           )}

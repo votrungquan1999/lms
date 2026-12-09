@@ -29,7 +29,7 @@ const routes = [
 
 test.describe("The grade panel of an answer changed after its grade", () => {
   for (const route of routes) {
-    test(`on ${route.name} says the answer changed and pre-fills her old grade`, async ({
+    test(`on ${route.name} says the answer changed, shows the old score and leaves the Score box empty`, async ({
       page,
     }) => {
       const ids = await withDb(async (db) => {
@@ -71,9 +71,9 @@ test.describe("The grade panel of an answer changed after its grade", () => {
       const panel = page.getByTestId("grade-card");
       await expect(page.getByText("rewritten after the grade")).toBeVisible();
       await expect(
-        panel.getByText("Answer changed after your grade"),
+        panel.getByText("Answer changed after your grade · was 70/100"),
       ).toBeVisible();
-      await expect(panel.getByLabel("Score (0–100):")).toHaveValue("70");
+      await expect(panel.getByLabel("Score (0–100):")).toHaveValue("");
       await expect(
         panel.getByPlaceholder("Feedback for this question..."),
       ).toHaveValue("solid first try");
@@ -106,7 +106,7 @@ test.describe("The grade panel of an answer changed after its grade", () => {
 
       await page.goto(answerLink);
       const panel = page.getByTestId("grade-card");
-      const save = panel.getByRole("button", { name: /^Save & next/ });
+      const save = panel.getByRole("button", { name: /^Save & (next|finish)/ });
       await hydrated(save);
       await panel.getByLabel("Score (0–100):").fill("60");
       // Her new answer lands after the teacher's screen loaded and before the save.
@@ -133,7 +133,7 @@ test.describe("The grade panel of an answer changed after its grade", () => {
       await page.goto(answerLink);
       await expect(page.getByText("answer changed meanwhile")).toBeVisible();
       await expect(
-        panel.getByText("Answer changed after your grade"),
+        panel.getByText("Answer changed after your grade · was 60/100"),
       ).toBeVisible();
     });
   }

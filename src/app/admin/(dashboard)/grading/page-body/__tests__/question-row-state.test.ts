@@ -1,6 +1,10 @@
 import type { StudentAnswer } from "src/lib/answer-service";
 import { describe, expect, it } from "vitest";
-import { QuestionBoxState, questionBoxState } from "../question-row-state";
+import {
+  QuestionBoxState,
+  questionBoxState,
+  scoreToneState,
+} from "../question-row-state";
 
 const written = { type: "free_text" } as const;
 const choice = { type: "single_select" } as const;
@@ -181,4 +185,15 @@ describe("Feature: the state a question's box shows", () => {
       ).toBe(expected);
     },
   );
+});
+
+describe("Feature: a teacher-graded written box takes its colour from the score", () => {
+  it.each([
+    ["full marks", 100, QuestionBoxState.Correct],
+    ["a part mark", 80, QuestionBoxState.PartlyRight],
+    ["a fraction below full", 99.5, QuestionBoxState.PartlyRight],
+    ["zero", 0, QuestionBoxState.Wrong],
+  ])("reads %s as its tone", (_name, score, expected) => {
+    expect(scoreToneState(score)).toBe(expected);
+  });
 });

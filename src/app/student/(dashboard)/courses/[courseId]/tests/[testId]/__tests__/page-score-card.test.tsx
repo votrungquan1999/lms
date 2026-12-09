@@ -57,9 +57,11 @@ function mockStudentSession(studentId: string) {
 async function seedGradedTest({
   comment,
   scores = [100, 80, 0],
+  showCorrectAnswerAfterSubmit = true,
 }: {
   comment?: string;
   scores?: number[];
+  showCorrectAnswerAfterSubmit?: boolean;
 }) {
   const s = getTestServices();
   const course = await s.courseService.createCourse({
@@ -72,6 +74,7 @@ async function seedGradedTest({
     description: "",
     createdBy: "admin",
     showGradeAfterSubmit: true,
+    showCorrectAnswerAfterSubmit,
   });
   const questions = [];
   for (const title of ["Alpha", "Beta", "Gamma", "Delta"]) {
@@ -203,5 +206,49 @@ describe("Feature: a graded result opens with a score card", () => {
     const bar = screen.getByRole("navigation", { name: "Question navigator" });
     expect(within(bar).getByText("67")).toBeInTheDocument();
     expect(within(bar).queryByText("66")).toBeNull();
+  });
+
+  const HELD_LINE = "Your teacher hasn't shared the correct answers yet.";
+
+  it("says the correct answers are not shared yet when the teacher holds them back and a question was not full marks", async () => {
+    // Given a released result with wrong answers and correct answers held back
+    const { course, test } = await seedGradedTest({
+      showCorrectAnswerAfterSubmit: false,
+    });
+
+    // When the student opens the test
+    await renderTestPage(course.id, test.id);
+
+    // Then the score card carries the one line
+    const card = screen.getByRole("region", { name: "Your score" });
+    expect(within(card).getByText(HELD_LINE)).toBeInTheDocument();
+  });
+
+  it("says nothing about correct answers when they are visible", async () => {
+    const { course, test } = await seedGradedTest({});
+
+    await renderTestPage(course.id, test.id);
+
+    expect(screen.queryByText(HELD_LINE)).toBeNull();
+  });
+
+  it("says nothing about correct answers when every question got full marks, even if they are held back", async () => {
+    // Given four full-mark questions (the blank one is scored too) with the key held back
+    const { course, test, s, student, questions } = await seedGradedTest({
+      scores: [100, 100, 100],
+      showCorrectAnswerAfterSubmit: false,
+    });
+    await s.gradeService.gradeQuestion({
+      testId: test.id,
+      questionId: questions[3].id,
+      studentId: student.id,
+      score: 100,
+      feedback: "ok",
+      gradedBy: "admin",
+    });
+
+    await renderTestPage(course.id, test.id);
+
+    expect(screen.queryByText(HELD_LINE)).toBeNull();
   });
 });

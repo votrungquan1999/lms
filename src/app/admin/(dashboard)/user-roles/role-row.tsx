@@ -18,12 +18,14 @@ export function RoleRow({
   role,
   hasStudentProfile,
   isSelf,
+  schoolNames,
   children,
 }: {
   userId: string;
   role: Role;
   hasStudentProfile: boolean;
   isSelf: boolean;
+  schoolNames: string[];
   children: React.ReactNode;
 }) {
   const isAdmin = role === Role.Admin;
@@ -51,7 +53,9 @@ export function RoleRow({
         {children}
         <div className="flex shrink-0 items-center gap-3">
           <Badge variant={isAdmin ? "default" : "secondary"}>
-            {isAdmin ? "Admin" : "Student"}
+            {isAdmin
+              ? ["Admin", schoolNames.join(", ")].filter(Boolean).join(" · ")
+              : "Student"}
           </Badge>
           {/* Fixed width: the button's own label never shifts the badge. */}
           {showStudentSentence ? (

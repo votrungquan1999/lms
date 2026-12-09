@@ -287,7 +287,9 @@ test.describe("Grading on a tablet", () => {
         );
         const bar = page.getByTestId("grading-top-bar");
         const panel = page.getByTestId("grade-card");
-        const save = panel.getByRole("button", { name: /^Save & next/ });
+        const save = panel.getByRole("button", {
+          name: /^Save & (next|finish)/,
+        });
         await hydrated(save);
         await expectNoPageOverflow(page);
 
@@ -390,10 +392,12 @@ test.describe("Grading on a tablet", () => {
 
       await page.goto(route.path(ids));
       const panel = page.getByTestId("grade-card");
-      await hydrated(panel.getByRole("button", { name: /^Save & next/ }));
+      await hydrated(
+        panel.getByRole("button", { name: /^Save & (next|finish)/ }),
+      );
       await expect(panel.getByLabel("Feedback:", { exact: true })).toBeHidden();
       await expect(
-        panel.getByText("Answer changed after your grade"),
+        panel.getByText(/Answer changed after your grade/),
       ).toBeVisible();
       await expectNoPageOverflow(page);
     });
@@ -412,7 +416,7 @@ test.describe("Grading on a tablet", () => {
       );
       await hydrated(
         page.getByTestId("grade-card").getByRole("button", {
-          name: /^Save & next/,
+          name: /^Save & (next|finish)/,
         }),
       );
       await expectNoPageOverflow(page);

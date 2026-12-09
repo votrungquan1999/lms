@@ -62,6 +62,24 @@ describe("Feature: the no-school page tells a school-less admin what happened", 
     ).toBeInTheDocument();
   });
 
+  it("tells them to reload once they are added, not to sign in again", async () => {
+    signInAs(
+      new AdminSession({
+        userId: "admin-1",
+        email: "admin@example.com",
+        school: null,
+      }),
+    );
+
+    render(await NoSchoolPage());
+
+    expect(
+      screen.getByText(
+        "Ask the platform owner to add you as an admin of a school. Once you're added, reload this page.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("links the platform owner to the schools console", async () => {
     ownerEmails.add("owner@example.com");
     signInAs(

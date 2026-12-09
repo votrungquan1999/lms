@@ -173,7 +173,9 @@ test.describe("Answer Reveal — plain mode", () => {
     await gradeForm.getByLabel("Score (0–100):").fill("85");
     // "Correct Solution" is deliberately left blank — plain mode must fall
     // back to the question's own authored Model Answer.
-    await gradeForm.getByRole("button", { name: /^Save & next/ }).click();
+    await gradeForm
+      .getByRole("button", { name: /^Save & (next|finish)/ })
+      .click();
     await expect(
       page.getByRole("link", { name: /^Q\d+ graded$/ }).first(),
     ).toBeVisible({ timeout: 10000 });
@@ -370,7 +372,9 @@ test.describe("Answer Reveal — diff mode", () => {
       .getByPlaceholder("Enter the correct solution")
       .fill(GRADED_SOLUTION);
     await gradeForm.getByLabel("Feedback:", { exact: true }).fill(FEEDBACK);
-    await gradeForm.getByRole("button", { name: /^Save & next/ }).click();
+    await gradeForm
+      .getByRole("button", { name: /^Save & (next|finish)/ })
+      .click();
     await expect(
       page.getByRole("link", { name: /^Q\d+ graded$/ }).first(),
     ).toBeVisible({ timeout: 10000 });

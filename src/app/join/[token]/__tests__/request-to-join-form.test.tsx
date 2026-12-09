@@ -19,7 +19,7 @@ describe("Feature: a sent join request confirms and offers Go to my courses", ()
     vi.mocked(requestToJoinAction).mockResolvedValue({
       success: true,
       message:
-        'Your request to join "Python Basics A1" is now waiting for your teacher to approve.',
+        "Your request to join Python Basics A1 is now waiting for your teacher to approve.",
     });
 
     render(
