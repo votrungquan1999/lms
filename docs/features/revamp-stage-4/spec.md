@@ -26,13 +26,13 @@ Living spec for stage 4 of the LMS revamp. It describes the code on branch `feat
 - Rows are sorted by name in the Vietnamese alphabet, ignoring case, then by id, so the order never changes between loads. Đ sorts as its own letter after D (Đức comes after Dung), and Ă and Â come after A, Ê after E, Ô and Ơ after O, Ư after U. Search matching is separate and unchanged.
 - A school with no students at all shows "No students yet" with "Create your first student account to get started." and an Add student button, in place of the list.
 - The course counts for the students on screen come from one bulk read of enrollments, limited to this school's courses. It replaces one set of lookups per student.
-- "All students (n)" and "Ways to add students" are plain title text, not heading tags, so "Students" stays the page's only heading.
+- "All students (n)" is plain title text, not a heading tag, so "Students" stays the page's only heading.
 - The shared `Initials` circle draws the first character of the first and last word of the name, uppercase, whatever the character is. One word gives one character, and a blank name gives an empty circle.
 
-### 2. "Ways to add students" card
+### 2. Adding students from the header buttons
 
-- The page always shows a card "Ways to add students" that describes the three ways: Add student, Add existing student and Import from file. It shows at every school size, empty or large.
-- The three labels in the card are plain text, not buttons, so the real buttons stay the only ones with those names.
+- The page shows no card describing the ways to add students; the three header buttons are the only place they appear.
+- The page has no footnote under the list about how names are chosen or how students sign in.
 
 ### 3. Search
 
@@ -40,7 +40,7 @@ Living spec for stage 4 of the LMS revamp. It describes the code on branch `feat
 - The query is matched as one whole phrase against the name and against "@" plus the username, ignoring accents and case. Only spaces around the query are trimmed; no "@" is removed: "an" finds both names and usernames, "@an" narrows to usernames.
 - The box shows at every school size.
 - While a search is active, "All students (n)" and the pager's "of N" count the matching students across all pages. The subtitle keeps the school total.
-- The box carries the hint "Search by name or @username" and a note "A to Z by name" sits under it.
+- The box carries the hint "Search by name or @username"; no note sits under it.
 - A search with no match shows "No students match".
 - A new search always starts on page 1.
 - Adding a student from a dialog leaves the search in the address.
@@ -57,12 +57,14 @@ Living spec for stage 4 of the LMS revamp. It describes the code on branch `feat
 ### 5. Add-student buttons
 
 - The three ways read "+ Add student" (a plus icon and the words), "Add existing student" and "Import from file".
-- The dialogs behind them work exactly as before: their titles, fields, refusal messages and import steps are unchanged. Only the board-drawn trigger labels changed.
+- The dialogs behind them keep their fields, refusal messages and import steps. The import dialog is titled "Import students from file"; its intro line "Upload a CSV or Excel file to create many students at once." is hidden once the import has finished.
+- The import result lists each created student by name with "@username" under it, and says "Added to <course titles>." when courses were picked and at least one student was created.
+- Each dialog answers a lost login with the signed-out message (see the visual-QA spec's "Forms Keep What Was Typed") and keeps what was typed.
 
 ### 6. Join requests: rows
 
 - `/admin/join-requests` lists requests as rows in one card: initials, the student's name and "@username wants to join <course>". The course name links to that course's Students tab (`/admin/courses/<courseId>/students`).
-- The subtitle reads "Requests to join a course. Approve enrolls the student right away." Status chips and 10 rows per page work as before; the order, the paging and the sidebar badge rule are unchanged.
+- The page has no subtitle under "Join Requests". Status chips and 10 rows per page work as before; the order, the paging and the sidebar badge rule are unchanged.
 - Only a waiting request offers Approve and Reject. Approved and Rejected rows show no action and no extra text.
 - An empty Waiting tab reads "All caught up."; an empty Approved or Rejected tab reads "No requests match."
 
@@ -70,26 +72,31 @@ Living spec for stage 4 of the LMS revamp. It describes the code on branch `feat
 
 - Each button is named after the student: "Approve <name> (@username)" and "Reject <name> (@username)". The name stays the same while the request is being sent; the visible text changes to "Approving..." and "Rejecting..." and the button is disabled.
 - The course's own Students tab uses the same buttons and the same names.
-- Approving enrolls the student and drops the sidebar count, as before. Pressing Approve again on a request that is already approved stays a quiet retry; there is no "already handled" message.
+- Approving enrolls the student and drops the sidebar count, as before. The page then shows "<name> is in the course now.", on both Join requests and the course's Students tab, and the line stays after the row has left the list.
+- Pressing Approve again on a request that is already approved stays a quiet retry; there is no "already handled" message.
+- A lost login shows the signed-out message under the buttons, with a "Sign in" link that opens `/admin/login` in a new tab.
+- The course Students tab's request rows read "Asked <time ago>".
 
 ### 8. User roles: account rows
 
-- `/admin/user-roles` (owner only) lists accounts by email as rows in one card titled "Accounts (n)": initials, name, email and an Admin or Student badge. "n" counts the rows on screen.
+- `/admin/user-roles` (owner only) lists accounts by email as rows in one card titled "Accounts (n)": initials, name, email and an Admin or Student badge. An admin's badge also names the schools they run, sorted by name: "Admin · Acme, Zeta". "n" counts the rows on screen.
+- The page has no subtitle under "User Roles". The schools for every row come from one membership read, not one lookup per row.
 - Past 100 accounts the page lists the first 100 and says "Showing first 100 of N accounts." under the title.
 - A non-owner still gets the forbidden page.
 - A refused Make admin or Revoke admin shows its message in that row (role "alert").
+- An Admin row's button reads "Revoke admin (all schools)" and asks first: "Revoke admin for <email>?" with "They lose admin access to all their schools: <schools>." ("They lose admin access to all their schools." when they have none), Cancel and a red "Revoke admin". Only the confirm sends the revoke.
 
 ### 9. Student accounts cannot be made admin
 
 - A row that is not Admin and has a student profile shows "Student account · can't be an admin" in place of a Make admin button.
 - A Google account with no student profile keeps Make admin.
-- An Admin row always offers Revoke admin, even if it also has a student profile, so a legacy admin can still be corrected.
+- An Admin row always offers "Revoke admin (all schools)", even if it also has a student profile, so a legacy admin can still be corrected.
 - The page learns which rows are students from one bulk read of the school directory by account id, not one lookup per row. A student is found by having a student profile, not by the look of the email, because students who joined with Google have real emails.
 - The server refusal "a student account cannot be an admin" is unchanged; the page now just avoids offering the click.
 
 ### 10. The owner's own row is locked
 
-- The signed-in owner's own row shows a "You" chip and a disabled Revoke admin button.
+- The signed-in owner's own row shows a "You" chip and a disabled "Revoke admin (all schools)" button.
 - Under the row, a full-width line says "You cannot remove your own administrator access." The button points to that line as its description. The line lines up with the name.
 - The page compares the session's account id and the row's id in lowercase, as the server does.
 - The server still refuses a self-revoke.
@@ -97,25 +104,29 @@ Living spec for stage 4 of the LMS revamp. It describes the code on branch `feat
 
 ### 11. Schools page: left column and empty right panel
 
-- `/admin/schools` (owner only) shows two columns. On the left, a "Create school" card (name and slug) and an "All schools (n)" list sorted A to Z, each item showing the school's name and slug. On the right, the heading "Schools" with "Every school on the platform." and the line "Pick a school to see its admins".
+- `/admin/schools` (owner only) shows the heading "Schools" above two columns, with no subtitle. On the left, a "Create school" card (name and slug) and an "All schools (n)" list sorted A to Z, each item showing the school's name and slug. On the right, the line "Pick a school to see its admins".
 - Schools are sorted by name with English collation (case ignored), then by the school's own id, so the order is stable.
 - An empty list reads "All schools (0)" with "No schools yet.".
-- Creating a school from either address refreshes both pages, so the new school shows in the left list without a reload.
+- Creating a school opens that school's page (`/admin/schools/<schoolId>`), and the new school shows in the left list. A refused create keeps the typed name and slug.
 - Each list item keeps its `school-row-<id>` test id.
 
 ### 12. A school's page
 
-- `/admin/schools/<schoolId>` keeps the same left column with that school highlighted (`aria-current="page"`). The right side shows the school's name and slug, then the Add admin form, then "Admins (n)" with initials, name, email and Remove for each admin.
+- `/admin/schools/<schoolId>` keeps the left list with that school highlighted (`aria-current="page"`), without the Create school card. The right side shows the school's name and slug, then the Add admin form, then "Admins (n)" with initials, name, email and "Remove from this school" for each admin.
+- The Add admin picker opens on "Pick an account" with nothing chosen, and never offers an account that has a student profile.
+- "Remove from this school" asks first: "Remove <email> from <school>?" with "They lose access to <school> only.", Cancel and a red "Remove". Only the confirm sends the removal.
 - An empty roster reads "Admins (0)" with "No admins yet." under it, with the Add admin form above.
 - When every one of the first 100 accounts is already a member, the picker shows "No accounts left to add." and a disabled Add admin button. The sentence stays as it is even though the picker only offers the first 100 accounts; "Showing first 100 of N accounts." under the school name explains the cap.
-- The owner's own row on a school's Admins list has no "You" chip and keeps Remove enabled; removing one's own membership only loses that school's pages and can be added back from the same page.
+- The owner's own row on a school's Admins list has no "You" chip and keeps "Remove from this school" enabled; removing one's own membership only loses that school's pages and can be added back from the same page.
 - Both addresses keep working, so old links still open.
 
 ### 13. Teacher login page
 
-- The signed-out `/admin/login` uses the sign-in look: a header "LMS Admin" over "STEM Venture", the title "Admin login", the line "Sign in with your Google account to manage students and courses." and a full-width "Sign in with Google" button with the Google logo. The Google sign-in call and the signed-in redirects are unchanged.
-- A signed-in account that has no record in this school sees "Account not set up" with "This account isn't set up for this school yet." and a "Sign out" button.
-- The student login page is unchanged. The shared sign-in shell takes an optional kicker line, and the logout button takes an optional label; its default stays "Sign Out" on every other page.
+- The signed-out `/admin/login` uses the sign-in look: a header "STEM Venture" that links home, the title "Teacher sign in", the line "Sign in with your Google account to manage students and courses.", a full-width "Sign in with Google" button with the Google logo, and the footer "Student? Student sign in" (a link to `/student/login`). The tab title is "Teacher sign in — STEM Venture".
+- The Google button always shows Google's account chooser. A cancelled or failed Google sign-in returns to `/admin/login?error=google`, which shows "Google sign-in didn't finish. Please try again." above the button; a sign-in that cannot start shows "Google sign-in didn't start. Try again."
+- A signed-in admin is sent to the waiting link (`?next=`, a page under `/admin/`) or `/admin/grading`; a signed-in student to `/student/dashboard`.
+- A signed-in account that has no record in this school sees "Account not set up" with "<signed-in email> isn't set up for this school yet." and a "Sign out and use another account" button that returns to `/admin/login`.
+- The logout button takes an optional label and landing page; its defaults stay "Sign Out" and `/`.
 
 ### 14. Results PDF: plain status words
 
@@ -143,9 +154,9 @@ Living spec for stage 4 of the LMS revamp. It describes the code on branch `feat
 
 ### 17. Pool question cards, key strip, Add question form
 
-- Each pool question card shows a teacher strip headed "Answer key · only teachers see this". Above the strip, a choice question's options carry a "Correct" mark on each right answer; the strip adds a "Correct:" line with the right options' text (a choice question with no option marked shows no "Correct:" line). Multiple choice adds "Grading: All or nothing" or "Partial credit". Written questions show "Model answer:". Explanation shows as "Explanation: …". A blank model answer or explanation reads "None yet". Written questions add "How students see their answer: …", with "Use the test's setting" for the inherit choice (the label is local to the pool page; the shared "Use test setting" is unchanged).
+- Each pool question card shows a teacher strip with no visible heading (its accessible name is "Only you see this"). Above the strip, a choice question's options carry a "Correct" mark on each right answer; the strip adds a "Correct:" line with the right options' text (a choice question with no option marked shows no "Correct:" line). Multiple choice adds "Grading: All or nothing" or "Partial credit". Written questions show "Model answer:". Explanation shows as "Explanation: …". A blank model answer or explanation reads "None yet". Written questions add "How students see their answer: …", with the shared "Use test setting" for the inherit choice.
 - Edit and Delete stay in each card's header.
-- The "Add question" card at the end says "It becomes Question N in <pool>", where N is the highest live question number plus 1 (1 for an empty pool). Its title field is labelled "Question title". The question types keep their sidebar buttons.
+- The "Add question" card at the end has no line saying where the question lands and no description under the type. Its title field is labelled "Question title", and the written-answer field is labelled "Model answer". The question types keep their sidebar buttons.
 - The pool header has "+ Add question" (a plus icon named "Add question") that jumps to that form.
 - The form keeps its pinned-strip offset, so the title is not hidden under the strip.
 
@@ -166,11 +177,11 @@ Living spec for stage 4 of the LMS revamp. It describes the code on branch `feat
 
 Path short forms: `D/` = `src/app/admin/(dashboard)/`.
 
-- Students: `D/students/page.tsx`, `students-table.ui.tsx`, `students-add-ways.ui.tsx`, `students-search.ui.tsx`, `students-pager.ui.tsx`, `href.ts` (address builder that leaves out defaults), the two add dialogs `create-student-dialog.tsx` and `bulk-import-dialog.tsx`.
+- Students: `D/students/page.tsx`, `students-table.ui.tsx`, `students-search.ui.tsx`, `students-pager.ui.tsx`, `href.ts` (address builder that leaves out defaults), the two add dialogs `create-student-dialog.tsx` and `bulk-import-dialog.tsx`.
 - Shared: `src/components/initials.tsx`.
-- Join requests: `D/join-requests/page.tsx`, `join-request-row.tsx`, `approve-reject-buttons.tsx`, `D/courses/[courseId]/(tabs)/join-requests-card.tsx`, `src/lib/course-join-request-service.ts`.
+- Join requests: `D/join-requests/page.tsx`, `join-request-row.tsx`, `approve-reject-buttons.tsx`, `approved-notice.state.tsx`, `D/courses/[courseId]/(tabs)/join-requests-card.tsx`, `src/lib/course-join-request-service.ts`.
 - User roles: `D/user-roles/page.tsx`, `role-row.tsx`, `user-roles-page.type.ts`, `src/lib/school-directory.ts`.
-- Schools: `D/schools/page.tsx`, `schools-columns.ui.tsx`, `create-school-form.tsx`, `actions.ts`, `D/schools/[schoolId]/page.tsx`, `add-school-admin-form.tsx`, `src/lib/school-service.ts`.
+- Schools: `D/schools/page.tsx`, `schools-columns.ui.tsx`, `create-school-form.tsx`, `actions.ts`, `D/schools/[schoolId]/page.tsx`, `add-school-admin-form.tsx`, `school-admin-row.tsx`, `src/lib/school-service.ts` (`listSchoolsForUsers` for the User roles badge).
 - Teacher login: `src/app/admin/login/page.tsx`, `google-sign-in-button.tsx`, `src/components/sign-in-card.tsx`, `src/app/logout-button.tsx`.
 - PDF: `src/lib/results-report-pdf.tsx`.
 - Question bank: `D/pools/page.tsx`, `pools-table.ui.tsx`, `create-pool-form.tsx`, `D/pools/[poolId]/page.tsx`, `pool-teacher-strip.ui.tsx`, `add-pool-question-form.tsx`, `src/lib/question-readiness.ts`, `src/lib/pool-question-service.ts`, `src/lib/question-pool-service.ts`.
@@ -219,4 +230,4 @@ On base `265cd4f8`, in build order:
 - **The tour state lists name some removed states.** The pools list was rewritten; other lists may still carry older names. Not stage 4 behavior.
 - **The Students footnote about "Your name" / "Set by you" is left out.** It would describe a nickname field that does not exist yet.
 - **User roles shows no "Signed in with Google" note.** The owner chose a row with email and badge only.
-- **Question numbers on the pool page follow the stored number.** After a delete the card, strip box and the add form's "It becomes Question N" all show the gap, the same as the test page.
+- **Question numbers on the pool page follow the stored number.** After a delete the card and strip box show the gap, the same as the test page.

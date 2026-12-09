@@ -1,5 +1,4 @@
 import { buildTestSubmissionsHref } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/href";
-import { courseTestHref } from "src/app/admin/(dashboard)/grading/href";
 import { GradingMode } from "src/lib/grading-mode";
 import { readGradingScreen } from "src/lib/grading-screen-read";
 import {
@@ -201,6 +200,15 @@ export async function GradingPageShell({
   const savedAgo =
     shownGrade &&
     relativeTimeAgo(shownGrade.updatedAt ?? shownGrade.gradedAt, new Date());
+  // The back link returns to the page the screen was opened from.
+  const backLink =
+    routeKind === GradingRouteKind.Hub
+      ? { href: "/admin/grading", label: "To grade" }
+      : {
+          href: buildTestSubmissionsHref(courseId, test.id),
+          label: test.title,
+        };
+
   const finish =
     selection.done &&
     !test.isPractice &&
@@ -217,18 +225,14 @@ export async function GradingPageShell({
               schoolId={schoolId}
               routeKind={routeKind}
               testTitle={test.title}
-              backHref={courseTestHref(courseId, test.id)}
+              backHref={backLink.href}
+              backLabel={backLink.label}
               students={releaseStudents}
               testId={test.id}
               courseId={courseId}
               offerCorrectAnswers={offerCorrectAnswers}
               counts={releaseCounts}
               choiceQuestionCount={choiceQuestionCount}
-              savedLine={
-                shownGrade
-                  ? `${shownStudent.name}'s Q${focusedQuestion.order} saved ${savedAgo}`
-                  : ""
-              }
             />
           ),
         }
@@ -351,15 +355,6 @@ export async function GradingPageShell({
           studentId: currentStudent?.id,
           needsOnly: selection.needsOnly,
         });
-
-  // The back link returns to the page the screen was opened from.
-  const backLink =
-    routeKind === GradingRouteKind.Hub
-      ? { href: "/admin/grading", label: "To grade" }
-      : {
-          href: buildTestSubmissionsHref(courseId, test.id),
-          label: test.title,
-        };
 
   return (
     <StillWritingProvider>

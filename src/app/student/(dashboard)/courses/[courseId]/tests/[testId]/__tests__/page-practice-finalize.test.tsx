@@ -242,15 +242,15 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
 
     // Then it reads as a submitted practice test that is not graded
     expect(
-      screen.getByRole("heading", { name: "Your practice test is submitted" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("heading", {
+        name: "Your practice test is submitted",
+      }),
+    ).toBeNull();
     expect(
-      screen.getByText(
-        "Submitted today · 1 of 1 answered. Practice tests are not graded.",
-      ),
+      screen.getByText("Submitted today · 1 of 1 answered."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Go to My courses" })).toBeNull();
-    expect(screen.getByText("Submitted · practice")).toBeInTheDocument();
+    expect(screen.getByText("Practice")).toBeInTheDocument();
     // And never says it waits for grades, promises a teacher's grade or a place in Recent results
     expect(screen.queryByText(/waiting for grades/i)).toBeNull();
     expect(screen.queryByText(/your teacher is grading it/i)).toBeNull();

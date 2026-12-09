@@ -20,13 +20,17 @@ The LMS used to serve one implicit school: any admin saw and changed every cours
 **The owner makes an existing signed-up account an admin of a school and can remove them again; revoking someone's admin role takes them out of every school** (D21, D29, D37).
 
 - The owner picks from the account list the role page already shows; there are no email invites (D29). The picker keeps its 100-account cap and shows "Showing first 100 of N accounts." (D65).
+- The picker opens on "Pick an account" with nothing chosen and never offers an account with a student profile.
+- Creating a school opens its page, ready for adding admins.
 - A school's admin roster is built from its memberships, not the capped picker, so an admin beyond the first 100 accounts still shows and can still be removed (D89).
 - Adding writes the admin role first, then the membership (D60). An interrupted add leaves an admin with no school, never a membership without the role.
 - A school that doesn't exist is refused with "School not found" before anything is written. A repeat add says "This account is already an admin of this school."; a deleted account says "That account no longer exists."
 - No account is both a student and an admin: adding a school admin or granting the admin role to an account with a student profile is refused, and nothing is written, so the student profile stays untouched (MS-D10, MS-D27).
 - An account that is already both (from before this rule) is resolved by revoking its admin role, which restores the student profile; adding such a student to a school is refused with copy that says so, whether the account holds the admin role or any school membership, even one for a deleted school (MS-D23, MS-D28).
 - Removing a membership leaves the admin role in place. Removing someone who isn't a member writes nothing and says "This account is not an admin of this school."
+- "Remove from this school" asks first: "Remove <email> from <school>?" with "They lose access to <school> only."; only the confirm's "Remove" sends it.
 - Revoking the admin role on the user-roles page deletes every membership the account holds (D37). A later grant restores no school; the owner re-adds each one.
+- The user-roles badge names the schools an admin runs ("Admin · Acme, Zeta"). "Revoke admin (all schools)" asks first: "Revoke admin for <email>?" with "They lose admin access to all their schools: <schools>."; only the confirm's "Revoke admin" sends it.
 - Granting the admin role on the user-roles page gives no school. The account signs in to the no-school page until the owner adds it to a school (D21).
 - `user.role = "admin"` stays the staff-account switch; school access comes only from memberships (D21).
 - Every add, remove and role change stamps `schoolAccessManagedAt` on the user. The backfill never grants anything to an account carrying it (D38).
@@ -44,8 +48,8 @@ The LMS used to serve one implicit school: any admin saw and changed every cours
 - Memberships are read once per server render — the session lookup, layout, page and breadcrumb slots share that read — and fresh on the next request, so a removed membership takes effect on the very next request (D130).
 - The active school is named in three places: a badge with a school icon in the top bar before the breadcrumb (admin and student shells; absent when the session has no school), a line under the signed-in user's name in the sidebar footer, and the sidebar header (D13). The badge and footer are display only and read the session's school, never the URL.
 - The sidebar header shows the active school's name (D13). With two or more schools it becomes a switcher listing the others; two schools with the same name look identical there (D63).
-- Switching re-checks membership on the server, sets the cookie, and redirects to the dashboard, because the open page's ids belong to the old school. A switch to a school the admin doesn't belong to throws to the error page.
-- A student in several schools gets the same switcher in the student sidebar (MS-D18). Its switch action re-checks the target against the student's own schools, sets the same cookie and redirects to the student dashboard.
+- Switching re-checks membership on the server, sets the cookie, and redirects to To grade (`/admin/grading`), because the open page's ids belong to the old school. A switch to a school the admin doesn't belong to throws to the error page. A switch after the login ended goes to `/admin/login`.
+- A student in several schools gets the same switcher in the student sidebar (MS-D18). Its switch action re-checks the target against the student's own schools, sets the same cookie and redirects to the student dashboard; after the login ended it goes to `/student/login`.
 - Every school page and breadcrumb slot resolves its own school through `requireSchoolAdmin()`; the dashboard layout only requires a signed-in staff account (D24). School actions use `requireAdminSession`, which fails closed without a school (D22, D47).
 
 **Where it lives:** `src/lib/auth-service.ts` (`resolveActiveSchool`, `classify`, `requireAdminSession`); `src/lib/active-school-cookie.ts`; `SchoolService.listSchoolsForRequest`; `src/app/admin/(dashboard)/switch-school-actions.ts`, `admin-sidebar.tsx`, `layout.tsx`; `src/components/school-switcher.tsx`, `src/components/school-badge.tsx`; `src/app/student/(dashboard)/switch-school-actions.ts`, `student-sidebar.tsx`, `layout.tsx`; `PageGuard.requireSchoolAdmin`.
@@ -54,7 +58,9 @@ The LMS used to serve one implicit school: any admin saw and changed every cours
 
 **A staff account with no school membership sees "You aren't part of any school yet" and reaches no school's data** (D21).
 
-- Every school page redirects such an account to `/admin/no-school`, which itself only requires a staff sign-in (it would otherwise redirect to itself).
+- Every school page redirects such an account to `/admin/no-school`, which itself only requires a staff sign-in (it would otherwise redirect to itself). An account that now belongs to a school is sent from that page into the app at `/admin/grading`, so "reload this page" works once the owner has added them.
+- The page says "Ask the platform owner to add you as an admin of a school. Once you're added, reload this page."
+- The sidebar shows no school links (To grade, Courses, Question bank, Students, Join requests) while there is no active school, since each would lead back to this page. The owner still sees the Owner links (User roles, Schools).
 - The platform owner also sees a "Go to the schools console" link there (D114). On a fresh install the owner has no school yet, so this is their way forward; they are not auto-redirected.
 - School actions refuse such an account with "Unauthorized: not part of any school yet".
 
@@ -130,8 +136,8 @@ The LMS used to serve one implicit school: any admin saw and changed every cours
 - A student can only start, answer and submit a test of a course they are enrolled in, inside their school. Pairing their course with another course's or school's test, or with a question from another test, is refused; the test page answers not found.
 - **Invite links:** the link's course decides the school. Username/password sign-up and Google sign-up both create the student in that school. An invite to a course with no school is an invalid invite (D50).
 - A signed-in student opening another school's invite sees the request form, and the request is filed in the invite course's school queue for that school's admin to approve (MS-D14).
-- **Google sign-up:** one student profile per sign-in account, enforced by a unique index (D40). A second tab or reload finishing the same invite gets the same "waiting for approval" outcome (D72).
-- If the Google account already has a profile in another school, the invite page files a pending request in the invite's school and says "waiting for approval"; no second profile is created and the student is never told the link is for another school (MS-D17).
+- **Google sign-up:** one student profile per sign-in account, enforced by a unique index (D40). A second tab or reload finishing the same invite gets the same "waiting for your teacher to approve" outcome (D72).
+- If the Google account already has a profile in another school, the invite page files a pending request in the invite's school and says it is "waiting for your teacher to approve"; no second profile is created and the student is never told the link is for another school (MS-D17).
 - **Add existing student:** a school admin adds a student who already has an account, in any school or none, by username (trimmed, any capitalisation). The student is added at once, with no consent step and no undo, and the success message names them by name and username. An unknown or empty username, a student already in the school, and a form opened under a different school are refused and change nothing. A student with no school can be added (MS-D26, MS-D39). An account that holds the admin role or any school membership is refused and told to revoke its admin role first (MS-D10, MS-D27, MS-D28).
 - **Usernames are unique across every school**, enforced by a unique index; lookups are case-sensitive exact matches and login is unchanged (D7).
 - **Bulk import compares usernames lowercased**, in the preview and again on confirm, against every school's students and within the file, so "Alice" and "alice" are the same name and case variants in one file are both flagged as duplicates. A name that already exists shows as "Already exists" with a hint to use "Add existing student"; Create Student's taken-username error carries the same hint (MS-D11, MS-D19, MS-D41). The accepted cost: "taken" reveals that the name exists in another school.
@@ -146,7 +152,7 @@ The LMS used to serve one implicit school: any admin saw and changed every cours
 
 - A course or pool whose `schoolId` is missing or `null`, and a student whose `schoolIds` is missing or empty (MS-D6), never shows in any school's lists or by-id lookups; children under it stay hidden with it.
 - A service or getter built without a school throws before any query. The Mongo driver would turn `undefined` into `null`, which matches exactly these unassigned records.
-- A student with no school gets no session and lands on "Account Not Set Up". Google sign-up never creates a second profile for them (D40, D100).
+- A student with no school gets no session and lands on "Account not set up". Google sign-up never creates a second profile for them (D40, D100).
 - An invite link to a course with no school doesn't work (D50).
 - If the new build boots before the backfill, every admin sees the no-school page and all data stays hidden — the intended fail-closed outcome (but see "duplicates block the boot" below).
 

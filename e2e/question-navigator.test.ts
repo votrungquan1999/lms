@@ -321,7 +321,9 @@ test.describe("Question navigator", () => {
     await hydrated(submit);
     await submit.click();
     const check = page.getByRole("alertdialog");
-    await expect(check).toContainText("You answered 1 of 3 questions.");
+    await expect(check).toContainText(
+      "You can't change your answers after you submit.",
+    );
 
     // A box closes the check and lands the question below the bar, focused.
     await check
@@ -665,7 +667,9 @@ test.describe("Question navigator", () => {
       .toEqual([0, 700]);
 
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(check).toContainText("You answered 1 of 3 questions.");
+    await expect(check).toContainText(
+      "You can't change your answers after you submit.",
+    );
     await expect(check.getByRole("button", { name: "Cancel" })).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Your test is submitted" }),

@@ -219,13 +219,6 @@ test.describe("Submissions tab", () => {
     await expect(nora.getByText("Not started", { exact: true })).toBeVisible();
     await expect(nora.getByRole("link")).toHaveCount(0);
 
-    // And the footnote explains the columns
-    await expect(
-      page.getByText(
-        "Single and multiple choice are graded on submit. Total shows once every written and photo answer has a grade. Students see = what the student can open right now.",
-      ),
-    ).toBeVisible();
-
     // When the teacher opens a row's Grade button and presses the back link
     await wanda.getByRole("link", { name: "Grade" }).click();
     await expect(page).toHaveURL(new RegExp(`/tests/${testId}/grading`));
@@ -449,7 +442,7 @@ test.describe("Submissions tab", () => {
       page.getByRole("heading", { name: "Students (11)" }),
     ).toBeVisible();
     await expect(page.getByText("Waiting · 1")).toBeVisible();
-    await expect(page.getByText("oldest submission first")).toBeVisible();
+    await expect(page.getByText("oldest submission first")).toHaveCount(0);
     await expect(page.getByText("Not started · 10")).toBeVisible();
     await expect(page.getByText(/^Graded · /)).toHaveCount(0);
     await page.close();

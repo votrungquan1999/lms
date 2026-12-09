@@ -15,14 +15,17 @@ Living spec for stage 0 of the LMS revamp. It describes the code on branch `feat
 
 ### 1. Student sign-in card
 
-- Page `/student/login` shows one card: title "Student sign in", subtitle "Sign in to see your courses and tests.", username and password fields, button "Sign in".
-- Under the form: an "or" divider, the "Continue with Google" button, and the help line "Joined with Google? Use Continue with Google."
-- Wrong credentials show "Invalid username or password" in an alert above the button. Typed values stay.
-- Blank fields: "Enter your username and password" when both are empty, otherwise "Enter your username" or "Enter your password" under the field. Whitespace-only counts as empty.
+- Page `/student/login` shows one card: title "Student sign in", subtitle "Sign in to see your courses and tests." ("Sign in to open this link." when a link is waiting, see below), username and password fields, button "Sign in". The header's "STEM Venture" logo links home.
+- Under the form: an "or" divider, the "Continue with Google" button, and the help lines "Joined with Google? Use Continue with Google.", "No account yet? Open your teacher's invite link." and "Teacher? Teacher sign in" (a link to `/admin/login`).
+- Every form message shows in one alert below the button, so a message never moves the button. Typed values stay.
+- Wrong credentials show "Invalid username or password". Too many tries show "Too many tries. Wait 10 seconds and try again.". A dropped connection shows "Can't connect right now. Check your internet and try again." and the button returns from "Signing in…".
+- A username containing "@" is refused before sign-in with "Students sign in with a username, not an email. Teachers use Teacher sign in." ("Teacher sign in" links to `/admin/login`).
+- Blank fields get the app's own message, not the browser's: "Enter your username and password" when both are empty, otherwise "Enter your username" or "Enter your password"; the empty field is marked red. Whitespace-only counts as empty.
 - Google returns with an error: the card shows "Google sign-in didn't finish. Please try again." Any error value shows it; no error code is shown (D11).
 - That Google message clears as soon as the student submits the username/password form, so two errors never show at once (D23).
-- If the Google address cannot be started, the button shows "Failed to start sign-in. Please try again." (D11 covers the returned-error case only.)
-- A visitor who is already signed in is redirected first: admin to `/admin/dashboard`, student to `/student/dashboard`. The card is never shown to them.
+- If the Google address cannot be started, the button shows "Google sign-in didn't start. Try again." (D11 covers the returned-error case only.)
+- A visitor who is already signed in is redirected first: admin to `/admin/grading`, student to the waiting link or `/student/dashboard`. The card is never shown to them.
+- A signed-out visitor sent here from a student page carries it as `?next=` (only a page under `/student/`, never the sign-in page itself). Password and Google sign-in both open that page afterwards; a teacher who signs in here still goes to `/admin/grading`.
 
 ### 2. Google joiner signs in and lands on home
 
@@ -31,14 +34,14 @@ Living spec for stage 0 of the LMS revamp. It describes the code on branch `feat
 
 ### 3. Google account with no student profile
 
-- A Google (or any) account with no student profile, or whose school is gone, sees the card "Account not set up" (real heading) with "This account isn't set up for this school yet." and a "Sign out" button.
-- Sign out returns to `/`. Signing in again shows the student card, not "Account not set up".
+- A Google (or any) account with no student profile, or whose school is gone, sees the card "Account not set up" (real heading) with "<signed-in email> isn't set up for this school yet." ("This account isn't set up for this school yet." for a username account) and a "Sign out and use another account" button.
+- That button returns to `/student/login`. Signing in again shows the student card, not "Account not set up".
 - Retrying Google goes through the account picker (see 1).
-- The teacher login page keeps its own "Account Not Set Up" card (D4).
+- The teacher login page shows the same "Account not set up" card, with its button returning to `/admin/login`.
 
 ### 4. Teacher uses "Continue with Google" on the student page
 
-- Lands on `/admin/dashboard`.
+- Lands on `/admin/grading`.
 - The teacher login page's Google button is unchanged: teachers only (D4).
 
 ### 5. Join link shows the shared card in every state
@@ -48,17 +51,21 @@ Signed-out visitor (`/join/<token>`):
 - Card eyebrow "You're invited to join", course title, "Create an account to ask to join."
 - Sign-up fields: "Full name", username with hint, password with "At least 8 characters.", note "You sign in with this, not an email.", button "Create account".
 - "Continue with Google" with the account picker forced (D12, D18). The callback keeps the `?google=1` marker.
-- "Already have an account?" with a "Sign in" link to `/student/login`.
-- Header "Sign in" link, shown only in this signed-out state (D9). Not on invalid, signed-in-student, or Google-outcome states.
+- A cancelled or failed Google join comes back with `?error=google` and shows "Google sign-in didn't finish. Use Continue with Google below to try again." above the form.
+- "Already have an account? Sign in, then open this link again." with "Sign in" linking to `/student/login`.
+- Header "Sign in" link, shown only in this signed-out state (D9). Not on invalid, signed-in, or Google-outcome states.
+- After "Create account" succeeds, the whole card becomes "You're signed up" with "Your request to join <course> is waiting for your teacher to approve." and a "Sign in" button to `/student/login`; the form, Google button and footer are gone.
 
 Other states:
 
 - Google, no username yet: "Choose a username to finish joining with Google", button "Finish joining".
-- Signed-in student: avatar initials, "Signed in as <name> · @username", heading "Join <course>?", button "Request to join" (pending "Requesting…").
-- Request sent: heading "Request sent", text "Your request to join "<course>" is now waiting for your teacher to approve.", link "Go to my courses" (`/student/dashboard`) (D15).
+- Signed-in student: header links "My courses" and "Sign out" (Sign out returns to the same join link), avatar initials, "Signed in as <name> · @username", heading "Join <course>?", button "Request to join" (pending "Requesting…").
+- Signed-in student already in the course: "You're already in <course>." with "Go to my courses", no request form. One with a waiting request: "Your request to join <course> is waiting for your teacher to approve." with "Go to my courses".
+- Request sent: heading "Request sent", text "Your request to join <course> is now waiting for your teacher to approve.", link "Go to my courses" (`/student/dashboard`) (D15).
 - A refused request keeps the form and shows the alert; it never shows "Request sent".
+- Signed-in teacher, including one who used "Continue with Google" on the link: "You're signed in as a teacher (<email>). Join links are for students." with "Go to grading" (`/admin/grading`) and "Sign out" (returns to the same join link). No sign-up form and no student is created.
 - Invalid or dead invite: "Invitation no longer valid", links "Student sign in" and "Home". Same screen for all three reasons.
-- Still on older wording (no design frame, kept on purpose): email sign-up success, Google "Provisioned" success, and "already waiting" text all say "waiting for admin approval".
+- Google "Provisioned" success: "Signed in with Google. Your request to join <course> is now waiting for your teacher to approve." with a "Go to your dashboard" link. A repeat request says "Your request to join <course> is already waiting for your teacher to approve."
 
 ### 6. Redo on a handed-in timed test gives a fresh start
 
@@ -165,7 +172,6 @@ One commit per behavior (strategy per-behavior, no co-author trailers):
 - Visual entry tour: 13 of 14 pass. The `/redirect` step expects a 500, but the route now redirects (200). Pre-existing, not from this branch; fix separately.
 - Redo race, two open redo rows from a double press at the same moment as expiry: two callers can each claim one, and a claim winner that crashes mid-hand-in leaves the redo resolved without a new hand-in. The teacher can request again (D26b note).
 - Browser redo submit still runs delete-then-submit; a server hand-in landing between those steps makes the browser's submit fail with "already submitted" while the state is correct (D30).
-- Wording is mixed: request-sent says "your teacher", while older join messages say "admin approval".
 - Pre-existing, left for stage 2 (D28): a teacher's grade on a multiple-choice question for a still-writing student is overwritten by the auto-grade when the student hands in.
 - `src/lib/test-submission-service.ts` keeps an old comment citing decision numbers (D2/D9). It predates this stage; reword it to a plain reason.
 - Pre-existing, outside stage 0: a Google user who quits at "choose a username" and later opens the join link without `?google=1` sees the sign-up form whose header "Sign in" leads to "Account not set up". Candidate for stage 5.

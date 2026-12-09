@@ -66,6 +66,14 @@ function renderDialog(
 describe("Feature: the release dialog opens pre-set", () => {
   afterEach(() => vi.clearAllMocks());
 
+  it("hints that the whole test includes students graded later", () => {
+    renderDialog();
+
+    expect(
+      screen.getByText("Includes students graded later"),
+    ).toBeInTheDocument();
+  });
+
   it("opens in chosen mode with the given students ticked", () => {
     // Given the dialog is told to start with Alice chosen
     renderDialog({

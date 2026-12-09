@@ -59,6 +59,19 @@ describe("Feature: course Students tab join requests card", () => {
     }
   });
 
+  it("says how long ago each request was made", () => {
+    // Given: a request made a day before the card renders
+    const now = new Date("2026-01-02T00:00:00Z");
+
+    // When: the card renders
+    render(
+      <JoinRequestsCard requests={[request("r-1", "Sam", "sam1")]} now={now} />,
+    );
+
+    // Then: the row meta reads "Asked" plus the relative time
+    expect(screen.getByText("Asked 1 day ago")).toBeInTheDocument();
+  });
+
   it("keeps saying who is in the course after their row is gone", async () => {
     // Given two waiting requests and a successful approval
     vi.mocked(approveJoinRequestAction).mockResolvedValue({

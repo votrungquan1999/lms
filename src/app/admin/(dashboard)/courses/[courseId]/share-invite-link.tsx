@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -93,7 +94,7 @@ export function ShareInviteLink({
                   size="sm"
                   disabled={regenPending}
                 >
-                  {regenPending ? "Regenerating…" : "Regenerate link"}
+                  {regenPending ? "Making a new link…" : "Make a new link"}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
@@ -108,7 +109,7 @@ export function ShareInviteLink({
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction asChild>
-                      <Button type="submit">Make new link</Button>
+                      <Button type="submit">Make a new link</Button>
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </form>
@@ -146,20 +147,36 @@ export function ShareInviteLink({
             </AlertDialog>
           </div>
           <p className="text-[13px] text-muted-foreground">
-            Anyone with this link can ask to join; you approve each request
-            above. Regenerating makes the old link stop working. Turning it off
-            keeps everyone already in the course.
+            Anyone with this link can ask to join.
           </p>
-          {regenState && !regenState.success && (
-            <p role="alert" className="text-xs text-destructive">
-              {regenState.message}
-            </p>
-          )}
-          {disableState && !disableState.success && (
-            <p role="alert" className="text-xs text-destructive">
-              {disableState.message}
-            </p>
-          )}
+          {regenState &&
+            !regenState.success &&
+            (regenState.signedOut ? (
+              <SignedOutMessage
+                inline
+                className="text-xs"
+                message={regenState.message}
+                signInHref="/admin/login"
+              />
+            ) : (
+              <p role="alert" className="text-xs text-destructive">
+                {regenState.message}
+              </p>
+            ))}
+          {disableState &&
+            !disableState.success &&
+            (disableState.signedOut ? (
+              <SignedOutMessage
+                inline
+                className="text-xs"
+                message={disableState.message}
+                signInHref="/admin/login"
+              />
+            ) : (
+              <p role="alert" className="text-xs text-destructive">
+                {disableState.message}
+              </p>
+            ))}
         </div>
       ) : (
         <form action={getAction}>
@@ -175,11 +192,20 @@ export function ShareInviteLink({
         </form>
       )}
 
-      {getState && !getState.success && (
-        <p role="alert" className="text-xs text-destructive">
-          {getState.message}
-        </p>
-      )}
+      {getState &&
+        !getState.success &&
+        (getState.signedOut ? (
+          <SignedOutMessage
+            inline
+            className="text-xs"
+            message={getState.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <p role="alert" className="text-xs text-destructive">
+            {getState.message}
+          </p>
+        ))}
     </section>
   );
 }

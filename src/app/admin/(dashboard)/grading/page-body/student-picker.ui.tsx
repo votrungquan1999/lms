@@ -128,16 +128,6 @@ export function StudentPickerUi({
                 <DropdownMenuLabel>
                   {GROUP_TITLES[group]} · {members.length}
                 </DropdownMenuLabel>
-                {group === StudentPickerGroup.NeedsGrading && (
-                  <p className="px-2 pb-1 text-xs text-muted-foreground">
-                    oldest submission first
-                  </p>
-                )}
-                {group === StudentPickerGroup.StillWriting && !isPractice && (
-                  <p className="px-2 pb-1 text-xs text-muted-foreground">
-                    asks first
-                  </p>
-                )}
                 {members.map((row) => (
                   <PickerItem
                     key={row.id}
@@ -170,14 +160,7 @@ export function StudentPickerUi({
 
 /** The picker's "Next waiting student" entry text. */
 function NextWaitingLabel() {
-  return (
-    <span className="flex w-full min-w-0 items-baseline justify-between gap-2">
-      <span className="truncate">Next waiting student</span>
-      <span className="shrink-0 text-xs text-muted-foreground">
-        skips graded
-      </span>
-    </span>
-  );
+  return <span className="truncate">Next waiting student</span>;
 }
 
 /** One student's entry in the picker: a link to her, or a request to confirm first when she is still writing. */

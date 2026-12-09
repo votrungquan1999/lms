@@ -23,9 +23,8 @@ const RESULT_WORDS: Record<QuestionResultKind, string> = {
 const BLANK_BOX_CLASS = "border-dashed bg-background text-muted-foreground";
 
 /**
- * The test score as the number and "/ 100" in two pieces. Testing-library's
- * getByText("80 / 100") then finds only a card badge; Playwright's getByText
- * still matches this paragraph, so e2e lookups target the badge element.
+ * The test score as the number and "/ 100" in two pieces, so e2e lookups can
+ * target the number element rather than the whole paragraph.
  * @param score - The test score, a whole number.
  */
 export function ResultScore({ score }: { score: number }) {
@@ -185,8 +184,8 @@ export interface WaitingQuestion {
 }
 
 /**
- * One line saying what a waiting box's look means; each entry is listed only
- * when a box looks that way.
+ * One line saying what a waiting box's look means. Boxes that all look the
+ * same need no key, so "Not graded yet" is listed only beside "Left blank".
  * @param showNotGradedYet - Whether an answered question is waiting.
  * @param showLeftBlank - Whether a box was left blank.
  */
@@ -197,9 +196,11 @@ export function WaitingLegend({
   showNotGradedYet: boolean;
   showLeftBlank: boolean;
 }) {
+  const listNotGradedYet = showNotGradedYet && showLeftBlank;
+  if (!showLeftBlank) return null;
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      {showNotGradedYet && (
+      {listNotGradedYet && (
         <LegendItem swatch={RESULT_BOX_CLASS["not-graded-yet"]}>
           Not graded yet
         </LegendItem>

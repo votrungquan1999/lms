@@ -17,16 +17,11 @@ export function SubmittedNotice({
   const when = relativeDay(submittedAt, new Date());
   return (
     <div className="space-y-3 rounded-md border border-info/30 bg-info/10 p-4">
-      <h2 className="text-xl font-semibold">
-        {isPractice
-          ? "Your practice test is submitted"
-          : "Your test is submitted"}
-      </h2>
+      {!isPractice && (
+        <h2 className="text-xl font-semibold">Your test is submitted</h2>
+      )}
       <p className="text-sm">
-        Submitted {when} · {answeredCount} of {questionCount} answered.{" "}
-        {isPractice
-          ? "Practice tests are not graded."
-          : "Your teacher is grading it."}
+        Submitted {when} · {answeredCount} of {questionCount} answered.
       </p>
       {!isPractice && (
         <p className="text-sm text-muted-foreground">

@@ -432,8 +432,8 @@ describe("Feature: Student test page — 3-tier grade visibility gate", () => {
     });
     render(ui);
 
-    const scoreCard = screen.getByRole("region", { name: "Your score" });
-    expect(within(scoreCard).getByText("80")).toBeInTheDocument();
+    const bar = screen.getByRole("navigation", { name: "Question navigator" });
+    expect(within(bar).getByText("80")).toBeInTheDocument();
     expect(screen.getByText(/80\s*\/\s*100/)).toBeInTheDocument();
   });
 
@@ -456,8 +456,8 @@ describe("Feature: Student test page — 3-tier grade visibility gate", () => {
     });
     render(ui);
 
-    const scoreCard = screen.getByRole("region", { name: "Your score" });
-    expect(within(scoreCard).getByText("80")).toBeInTheDocument();
+    const bar = screen.getByRole("navigation", { name: "Question navigator" });
+    expect(within(bar).getByText("80")).toBeInTheDocument();
     expect(screen.getByText(/80\s*\/\s*100/)).toBeInTheDocument();
   });
 });
@@ -528,7 +528,7 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
       name: "Your teacher asked you to redo this test",
     });
     expect(notice).toHaveTextContent(
-      `Requested on ${formatVietnamDayMonth(new Date())}. Your answers from last time are kept. To change one, press Edit answer, then Submit answer. When you are done, press Submit test again. Your teacher grades the new answers.`,
+      `Requested on ${formatVietnamDayMonth(new Date())}. Change any answer, then hand the test in again.`,
     );
     expect(screen.getByText("Redo requested")).toBeInTheDocument();
 
@@ -563,9 +563,7 @@ describe("Feature: Student test page — redo cycle preserves submittability aft
       screen.getByRole("heading", { name: "Your test is submitted" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Submitted today · 1 of 1 answered. Your teacher is grading it.",
-      ),
+      screen.getByText("Submitted today · 1 of 1 answered."),
     ).toBeInTheDocument();
     expect(
       screen.getByText(

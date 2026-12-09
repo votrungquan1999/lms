@@ -408,8 +408,6 @@ export default async function StudentTestDetailPage({
                   requestedAt={activeRedoRequest.requestedAt}
                   handedIn={isSubmitted}
                   onStartPage
-                  answeredCount={answerMap.size}
-                  questionCount={questions.length}
                 />
               )
             }
@@ -449,8 +447,6 @@ export default async function StudentTestDetailPage({
                 requestedAt={activeRedoRequest.requestedAt}
                 handedIn={isSubmitted}
                 onStartPage={false}
-                answeredCount={answerMap.size}
-                questionCount={questions.length}
               />
             )}
           </PageHeader>
@@ -501,7 +497,6 @@ export default async function StudentTestDetailPage({
 
           {gradedResult && (
             <ScoreCard
-              score={gradedResult.score}
               summary={summarizeResults(gradedResult.entries)}
               feedback={overallFeedback}
               correctAnswersHeld={!correctAnswersVisible}

@@ -135,8 +135,11 @@ describe("Feature: Student sees grades and average for a submitted test with one
     // score card is rendered — proving the page reached the
     // Graded branch end-to-end through the corrected services.
     expect(screen.getByText(/80\s*\/\s*100/)).toBeInTheDocument();
-    const scoreCard = screen.getByRole("region", { name: "Your score" });
-    expect(within(scoreCard).getByText("40")).toBeInTheDocument();
+    const bar = screen.getByRole("navigation", { name: "Question navigator" });
+    expect(within(bar).getByText("40")).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Your score" }),
+    ).toBeInTheDocument();
 
     // And: the submitted notice must NOT appear. This is the inverse of
     // the page-ai-suggestions-isolation test — if grading regressed, the
@@ -272,14 +275,10 @@ describe("Feature: Student sees grades and average for a submitted test with one
     render(ui);
 
     // Then: the all-blank submission auto-reaches Graded (D5), so the
-    // score (0) renders — and the submitted notice must not also
+    // score card renders — and the submitted notice must not also
     // appear, since the two claims contradict each other.
     const scoreCard = screen.getByRole("region", { name: "Your score" });
-    expect(within(scoreCard).getByText("0")).toBeInTheDocument();
-    // And: every count reads 0 except wrong, and the blank questions count in their type's total
-    expect(within(scoreCard).getByText("0 full marks")).toBeInTheDocument();
-    expect(within(scoreCard).getByText("0 partly right")).toBeInTheDocument();
-    expect(within(scoreCard).getByText("2 wrong")).toBeInTheDocument();
+    // And: the blank questions count in their type's total
     expect(
       within(scoreCard).getByText("Written: 0 of 2 full marks"),
     ).toBeInTheDocument();

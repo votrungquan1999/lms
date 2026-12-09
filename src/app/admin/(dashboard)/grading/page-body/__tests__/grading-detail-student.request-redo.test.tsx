@@ -164,5 +164,8 @@ describe("Feature: requesting a redo from More", () => {
       name: "Ask Ben to redo Fractions Test?",
     });
     expect(dialog).toHaveTextContent("Ben @stu");
+    expect(dialog).toHaveTextContent(
+      "They can change their answers and hand the test in again. Your grades stay until you grade again.",
+    );
   });
 });

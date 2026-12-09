@@ -4,7 +4,7 @@ import type {
 } from "src/lib/grading-count-service";
 import type { Test } from "src/lib/test-service";
 import { describe, expect, it } from "vitest";
-import { buildTestRows } from "../(tabs)/test-rows";
+import { buildTestRows, PillTone } from "../(tabs)/test-rows";
 
 const NOW = new Date("2026-03-10T12:00:00Z");
 
@@ -93,5 +93,18 @@ describe("Feature: the Needs your action line on the Tests tab", () => {
     );
 
     expect(row.actionLine).toBe("Oldest: Olive, earlier");
+  });
+});
+
+describe("Feature: the Grading cell on the Tests tab", () => {
+  it("shows a dash when nothing is submitted", () => {
+    const [row] = buildTestRows(
+      [test],
+      countsFor({ submitted: 0, waiting: 0, fullyGraded: 0 }),
+      NOW,
+    );
+
+    expect(row.grading.text).toBe("—");
+    expect(row.grading.tone).toBe(PillTone.Plain);
   });
 });

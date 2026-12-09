@@ -2,6 +2,7 @@
 
 import { type ReactNode, useActionState, useEffect, useRef } from "react";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -144,12 +145,16 @@ export function SubmitCheck({
               </>
             ) : (
               <>
-                You answered{" "}
-                <strong className="font-semibold text-foreground">
-                  {answered.size} of {questions.length}
-                </strong>{" "}
-                {questions.length === 1 ? "question" : "questions"}. You can't
-                change your answers after you submit.
+                {unanswered.length === 0 && (
+                  <>
+                    You answered{" "}
+                    <strong className="font-semibold text-foreground">
+                      {answered.size} of {questions.length}
+                    </strong>{" "}
+                    {questions.length === 1 ? "question" : "questions"}.{" "}
+                  </>
+                )}
+                You can't change your answers after you submit.
               </>
             )}
           </AlertDialogDescription>
@@ -164,11 +169,6 @@ export function SubmitCheck({
 
         {unanswered.length > 0 && (
           <CheckSection title={`Not answered · ${unanswered.length}`}>
-            {!isPractice && !isPhone && (
-              <p className="text-xs text-muted-foreground">
-                An empty answer counts as 0.
-              </p>
-            )}
             <NavigatorBoxes>{unanswered.map(box)}</NavigatorBoxes>
           </CheckSection>
         )}
@@ -198,10 +198,11 @@ export function SubmitCheck({
             You won't be able to edit your answers after submission.
           </p>
         ) : (
-          <p className="text-xs text-muted-foreground">
-            Click a number to go back to that question.
-            {deadlineMs !== null && <TimeLeft deadlineMs={deadlineMs} />}
-          </p>
+          deadlineMs !== null && (
+            <p className="text-xs text-muted-foreground">
+              <TimeLeft deadlineMs={deadlineMs} />
+            </p>
+          )
         )}
 
         <SubmitCheckHandIn
@@ -247,11 +248,19 @@ function SubmitCheckHandIn({
 
   return (
     <>
-      {state && !state.success && (
-        <p role="alert" className="text-sm text-destructive">
-          {state.message}
-        </p>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            message={state.message}
+            signInHref="/student/login"
+          />
+        ) : (
+          <p role="alert" className="text-sm text-destructive">
+            {state.message}
+          </p>
+        ))}
 
       {isPhone ? (
         <div className="grid gap-2">

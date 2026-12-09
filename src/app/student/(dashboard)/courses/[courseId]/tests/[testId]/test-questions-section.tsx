@@ -122,7 +122,6 @@ export function TestQuestionsSection({
                   question,
                   selectedIds: studentAnswer.selectedIds,
                   attempt: attemptCountMap.get(question.id) ?? 0,
-                  canRetry: canAnswer,
                 })
               : null;
 

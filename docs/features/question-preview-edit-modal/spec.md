@@ -8,12 +8,12 @@ A teacher sees every saved question the way a student sees it, with a teacher-on
 
 **Behavior 1: Test page preview.** Each test question is drawn with the shared student question card plus a teacher strip.
 - **Card.** Heading "Question N: title", the full content (no 200-character cut), the type label and the question's pictures, from `StudentQuestionCard`. Edit, Delete and badges sit in the card's optional header slot, which the student page leaves empty.
-- **Teacher strip.** Multiple-choice options with their correct marks and the grading rule, a free-text model answer and reveal setting, the explanation, the answered-student count, and the mutually exclusive "Needs an answer key" and "Needs answer options" badges.
+- **Teacher strip.** "Answer key: …" with the correct options and the grading rule on choice questions, "Model answer: …" and the reveal setting on free-text questions, the explanation, and the count of students who answered and handed in. A question missing its key shows one red badge with a link that opens its Edit modal: "No model answer" / "Add model answer", "Needs answer options" / "Add answer options" or "No answer key" / "Add answer key".
 - **Order.** Questions are sorted by `order` then `id`, so equal orders never swap.
 
 **Behavior 2: Test page Edit modal.** Edit opens a wide scrolling dialog ("Edit question") around the edit form; the form is no longer always open.
 - **Shell.** One shared modal shell (`src/components/question-edit-modal.state.tsx`) serves the test page, the Question Bank and import review; each screen keeps its own form.
-- **Save.** A successful save closes the modal and the preview shows the change after the page refreshes. A refused save keeps the modal open with its message.
+- **Save.** A successful save closes the modal and the preview shows the change after the page refreshes. A refused save keeps the modal open with its message. When the login has ended (on the save or on a picture upload), the modal keeps the typing and shows "You were signed out. Sign in again to save the question." (or "… to upload the picture.") with a Sign in link that opens `/admin/login` in a new tab.
 - **Answered students.** The "students already answered" confirmation opens on top of the modal; Cancel keeps the modal and its typing, Save anyway saves.
 
 **Behavior 3: Picture-answer questions.** Every question type, including picture-answer, offers Edit for title, content and type.

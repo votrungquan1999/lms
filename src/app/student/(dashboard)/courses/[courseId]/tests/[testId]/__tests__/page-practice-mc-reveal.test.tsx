@@ -160,9 +160,6 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
       name: "Answer for question 1",
     });
     expect(within(region).getByText("Not quite")).toBeInTheDocument();
-    expect(
-      within(region).getByText("Press Edit answer to try again."),
-    ).toBeInTheDocument();
     const wrong = within(region).getByTestId(`mc-option-${wrongOption1.id}`);
     expect(wrong).toHaveAttribute("data-state", "selected-wrong");
     expect(wrong).toHaveTextContent("Your answer");
@@ -174,7 +171,7 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
     ).toBeInTheDocument();
   });
 
-  it("leaves out the 'Press Edit answer' hint under a wrong pick once the practice test is handed in, where the card has no Edit answer button", async () => {
+  it("shows the verdict under a wrong pick once the practice test is handed in, with no Edit answer button", async () => {
     // Given a practice test handed in with a wrong pick on question 1
     const { services, course, test, question1, wrongOption1, student } =
       await seedPracticeMcScenario();
@@ -195,16 +192,13 @@ describe("Feature: Student test page — practice-mode reveal (MC, per-question)
       }),
     );
 
-    // Then the verdict still shows, with no Edit answer button and no hint pointing at one
+    // Then the verdict still shows, with no Edit answer button
     const region = screen.getByRole("region", {
       name: "Answer for question 1",
     });
     expect(within(region).getByText("Not quite")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /edit answer/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Press Edit answer to try again."),
     ).not.toBeInTheDocument();
   });
 

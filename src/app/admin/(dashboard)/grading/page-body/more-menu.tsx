@@ -15,6 +15,7 @@ import {
 import { RegenerateWithAiDialog } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/regenerate-with-ai-dialog";
 import { ReleaseMode } from "src/app/admin/(dashboard)/grading/page-body/grading-page-body.type";
 import { RequestRedoDialog } from "src/app/admin/(dashboard)/grading/page-body/request-redo-dialog";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import {
   DropdownMenu,
@@ -60,7 +61,10 @@ export function MoreMenu({
   const [redoOpen, setRedoOpen] = useState(false);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
   const [releasedNow, setReleasedNow] = useState(false);
-  const [releaseError, setReleaseError] = useState<string | null>(null);
+  const [releaseError, setReleaseError] = useState<{
+    message: string;
+    signedOut: boolean;
+  } | null>(null);
   const [releasing, startRelease] = useTransition();
   const alreadyGradedId = useId();
   const [state, formAction, autoGradePending] = useActionState<
@@ -86,7 +90,11 @@ export function MoreMenu({
     startRelease(async () => {
       const result = await releaseTestAction(null, form);
       if (result.success) setReleasedNow(true);
-      else setReleaseError(result.message);
+      else
+        setReleaseError({
+          message: result.message,
+          signedOut: result.signedOut === true,
+        });
     });
   }
 
@@ -153,12 +161,7 @@ export function MoreMenu({
                     disabled={releasing}
                     onSelect={releaseGrade}
                   >
-                    <span className="flex flex-col">
-                      Release to {releaseTo.studentName}
-                      <span className="text-xs text-muted-foreground">
-                        Only {releaseTo.studentName} sees this grade now
-                      </span>
-                    </span>
+                    Release to {releaseTo.studentName}
                   </DropdownMenuItem>
                 ))}
               {requestRedo && (
@@ -190,17 +193,34 @@ export function MoreMenu({
           onOpenChange={setRedoOpen}
         />
       )}
-      {releaseError && (
-        <p className="text-xs text-destructive">{releaseError}</p>
-      )}
-      {state?.message && (
-        <p
-          className={`text-xs ${
-            state.success ? "text-green-600" : "text-destructive"
-          }`}
-        >
-          {state.message}
-        </p>
+      {releaseError &&
+        (releaseError.signedOut ? (
+          <SignedOutMessage
+            inline
+            className="text-xs"
+            message={releaseError.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <p className="text-xs text-destructive">{releaseError.message}</p>
+        ))}
+      {state?.signedOut ? (
+        <SignedOutMessage
+          inline
+          className="text-xs"
+          message={state.message}
+          signInHref="/admin/login"
+        />
+      ) : (
+        state?.message && (
+          <p
+            className={`text-xs ${
+              state.success ? "text-green-600" : "text-destructive"
+            }`}
+          >
+            {state.message}
+          </p>
+        )
       )}
     </div>
   );

@@ -24,9 +24,11 @@ Living spec for the bar pinned to the top of the student test page (`src/app/stu
 ### 2. Jumping to a question
 - Each box is a plain link to its question card (`#question-N`, from `question-anchor.ts`).
 - Cards keep a scroll margin (`scroll-mt-40`) so the jumped-to title sits below the pinned bar. A bar taller than that (many rows of boxes) can still cover the title.
+- Opening a test that already has a saved answer jumps once to the first question without one and focuses its card. A first visit, or a test with every question answered, opens at the top; later saves never move the page.
 
 ### 3. Timer in the bar
 - On a started timed test, "Time remaining: mm:ss" (h:mm:ss from an hour) sits in the bar's top row. It is the same countdown as before, with the same one-shot auto-submit at the deadline. It no longer has its own box.
+- When that auto-submit finds the login ended, a box pinned to the bottom of the screen says "You were signed out. Sign in again to submit the test." with a "Sign in" link that opens in a new tab.
 
 ### 4. Phones
 - Below the `md` breakpoint the boxes start folded behind a "Questions" button (`aria-expanded` tells whether they are shown). The count and timer stay in the bar.

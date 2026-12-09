@@ -132,7 +132,7 @@ describe("Feature: the left pane shows one question", () => {
     expect(pane.queryByText("alpha answer")).not.toBeInTheDocument();
   });
 
-  it("counts the answer's lines and folds the model answer of a written question, saying whether students can see it", async () => {
+  it("labels a written answer 'Student answer' and folds the model answer under 'Model answer'", async () => {
     const services = getTestServices();
     const course = await services.courseService.createCourse({
       title: "Algebra",
@@ -144,12 +144,6 @@ describe("Feature: the left pane shows one question", () => {
       description: "",
       createdBy: "admin",
       showCorrectAnswerAfterSubmit: false,
-    });
-    const shown = await services.testService.createTest(course.id, {
-      title: "Shown",
-      description: "",
-      createdBy: "admin",
-      showCorrectAnswerAfterSubmit: true,
     });
     const student = await services.studentService.createStudentDocument({
       authUserId: "auth-bo",
@@ -180,37 +174,20 @@ describe("Feature: the left pane shows one question", () => {
       await services.testSubmissionService.submitTest(testId, student.id);
     };
     await seed(withheld.id, "Use the quadratic formula");
-    await seed(shown.id, "Use the quadratic formula");
-    const open = async (testId: string) => {
-      const ui = await GradingVariantPage({
-        params: Promise.resolve({ testId }),
-        searchParams: Promise.resolve({ studentId: student.id }),
-      });
-      return render(ui);
-    };
+    // When: the written question is opened
+    const ui = await GradingVariantPage({
+      params: Promise.resolve({ testId: withheld.id }),
+      searchParams: Promise.resolve({ studentId: student.id }),
+    });
+    render(ui);
 
-    // When: the test whose correct answers are still hidden is opened
-    const first = await open(withheld.id);
-
-    // Then: the answer reads "3 lines" and the folded model answer says students do not see it yet
-    expect(screen.getByTestId("answer-line-count")).toHaveTextContent(
-      "3 lines",
-    );
+    // Then: the answer is labelled "Student answer" with no line count, and the fold reads "Model answer"
+    expect(screen.getByText("Student answer")).toBeInTheDocument();
+    expect(screen.queryByTestId("answer-line-count")).not.toBeInTheDocument();
     const fold = screen.getByTestId("model-answer");
     expect(fold).toHaveTextContent("Use the quadratic formula");
-    expect(fold).toHaveTextContent(
-      "Model answer · students see it once correct answers are shown",
-    );
+    expect(within(fold).getByText("Model answer")).toBeInTheDocument();
     expect(fold).not.toHaveAttribute("open");
-    first.unmount();
-
-    // When: correct answers are shown on submit
-    await open(shown.id);
-
-    // Then: the fold says students can see it
-    expect(screen.getByTestId("model-answer")).toHaveTextContent(
-      "Model answer · students can see it",
-    );
   });
 
   it("shows a choice answer read-only with the picked option marked wrong and the saved score, and no grade form", async () => {

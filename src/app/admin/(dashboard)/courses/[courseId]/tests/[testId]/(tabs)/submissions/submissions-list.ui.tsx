@@ -213,11 +213,6 @@ export function SubmissionsList({
           </p>
         )}
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">
-        Single and multiple choice are graded on submit. Total shows once every
-        written and photo answer has a grade. Students see = what the student
-        can open right now.
-      </p>
     </section>
   );
 }

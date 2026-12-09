@@ -296,10 +296,9 @@ describe("Feature: Student test page — practice-mode reveal (free_text)", () =
     ).toBeNull();
   });
 
-  const PRACTICE_NOTICE =
-    "Practice test: no grades. When you submit an answer, the right answer and its explanation show under it. Press Edit answer to change it and try again.";
+  const PRACTICE_NOTICE = "This practice test isn't graded.";
 
-  it("explains the practice rules above the questions of an answerable practice test", async () => {
+  it("says an answerable practice test isn't graded, above its questions", async () => {
     const { course, test, student } = await seedPracticeFreeTextScenario({
       isPractice: true,
     });
@@ -328,7 +327,7 @@ describe("Feature: Student test page — practice-mode reveal (free_text)", () =
       }),
     );
 
-    expect(screen.queryByText(/Practice test: no grades/)).toBeNull();
+    expect(screen.queryByText(/practice test isn't graded/)).toBeNull();
   });
 
   it("shows the practice model answer in the code style", async () => {

@@ -87,6 +87,9 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
     expect(
       screen.getByRole("heading", { name: "Import students from file" }),
     ).toBeInTheDocument();
+    const description =
+      "Upload a CSV or Excel file to create many students at once.";
+    expect(screen.getByText(description)).toBeInTheDocument();
 
     // Upload a file → parse + preview run
     await user.upload(screen.getByLabelText(/roster file/i), makeFile());
@@ -115,6 +118,7 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
 
     // The per-student report is shown
     expect(await screen.findByText(/imported 1 student/i)).toBeInTheDocument();
+    expect(screen.queryByText(description)).not.toBeInTheDocument();
     expect(
       screen.getByText(`skipped: ${ALREADY_EXISTS_LABEL}`),
     ).toBeInTheDocument();

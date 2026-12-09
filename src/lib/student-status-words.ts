@@ -4,6 +4,9 @@ import type {
 } from "src/lib/grading-count-service";
 import { TestStatus } from "src/lib/test-status-service";
 
+/** The status word of a handed-in practice test. */
+export const PRACTICE_WORD = "Practice";
+
 export enum StudentWordTone {
   Grey = "grey",
   Blue = "blue",
@@ -169,7 +172,7 @@ export function courseRowWord(
   }
   if (test.isPractice) {
     return {
-      label: "Submitted · practice",
+      label: PRACTICE_WORD,
       tone: StudentWordTone.Grey,
       action: StudentAction.Open,
       score: "No grade",
@@ -223,7 +226,7 @@ export function headerWord(
       return { label: "In progress", tone: StudentWordTone.Blue };
     case TestStatus.Submitted:
       return isPractice
-        ? { label: "Submitted · practice", tone: StudentWordTone.Grey }
+        ? { label: PRACTICE_WORD, tone: StudentWordTone.Grey }
         : {
             label: "Submitted — waiting for grades",
             tone: StudentWordTone.Amber,

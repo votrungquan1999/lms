@@ -16,8 +16,6 @@ interface ChoiceRevealInput {
   question: SingleSelectQuestion | MultiSelectQuestion;
   selectedIds: string[];
   attempt: number;
-  /** Whether the card has an Edit answer button to try again with. */
-  canRetry: boolean;
 }
 
 type OptionState =
@@ -50,15 +48,13 @@ function optionState(option: McOption, picked: boolean): OptionState {
 /**
  * Marked view of a submitted choice answer for a practice question. Returns
  * finished host elements so no option's correctness reaches a client prop.
- * @param input - The question, the saved picks, the attempt number and whether
- * the student can still edit the answer.
+ * @param input - The question, the saved picks and the attempt number.
  * @returns The answer region: verdict, marked options and the explanation.
  */
 export function choiceReveal({
   question,
   selectedIds,
   attempt,
-  canRetry,
 }: ChoiceRevealInput): ReactNode {
   const picked = new Set(selectedIds);
   // Correct only when the picks equal the key; a pick of a deleted option never matches.
@@ -79,11 +75,6 @@ export function choiceReveal({
         </p>
         <p className="text-xs text-muted-foreground">Attempt {attempt}</p>
       </div>
-      {!isCorrect && canRetry && (
-        <p className="text-sm text-muted-foreground">
-          Press Edit answer to try again.
-        </p>
-      )}
       <ul className="grid gap-2 md:grid-cols-2">
         {question.options.map((option) => {
           const state = optionState(option, picked.has(option.id));

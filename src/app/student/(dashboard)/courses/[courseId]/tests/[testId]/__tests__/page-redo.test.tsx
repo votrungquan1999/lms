@@ -135,9 +135,9 @@ describe("Feature: Student test page under an open redo", () => {
     mockStudentSession(student.id);
     const before = await renderTestPage(course.id, test.id);
     expect(
-      within(screen.getByRole("region", { name: "Your score" })).getByText(
-        "80",
-      ),
+      within(
+        screen.getByRole("navigation", { name: "Question navigator" }),
+      ).getByText("80"),
     ).toBeInTheDocument();
     expect(screen.getByText("Well done overall")).toBeInTheDocument();
     before.unmount();
@@ -210,7 +210,7 @@ describe("Feature: Student test page under an open redo", () => {
     expect(screen.getAllByText("Redo requested")).toHaveLength(1);
   });
 
-  it("words the notice for a student who never handed the test in, without 'last time' or 'again'", async () => {
+  it("words the notice for a student who never handed the test in as finishing the answers", async () => {
     // Given a student who answered nothing, and a teacher who asked for a redo anyway
     const { s, course, test, student } = await seedReleasedTest();
     await s.redoRequestService.requestRedo(test.id, student.id, "admin");
@@ -224,9 +224,9 @@ describe("Feature: Student test page under an open redo", () => {
       name: "Your teacher asked you to redo this test",
     });
     expect(notice).toHaveTextContent(
-      "To answer a question, press Submit answer. When you are done, press Submit test. Your teacher grades your answers.",
+      "Finish your answers, then hand the test in.",
     );
-    expect(notice).not.toHaveTextContent(/last time|again|Edit answer/);
+    expect(notice).not.toHaveTextContent(/last time|Edit answer|Submit/);
     expect(screen.getByText("Redo requested")).toBeInTheDocument();
     // And the page has the button the notice names, and no Edit answer
     expect(
@@ -235,7 +235,7 @@ describe("Feature: Student test page under an open redo", () => {
     expect(screen.queryByRole("button", { name: "Edit answer" })).toBeNull();
   });
 
-  it("names Edit answer for a saved answer and Submit answer for a blank one when the student never handed in", async () => {
+  it("gives the same goal sentence when some answers are saved and some are blank", async () => {
     // Given two questions, one answered and saved, no hand-in, and a redo request
     const { s, course, test, question, student } = await seedReleasedTest();
     await s.questionService.addQuestion(test.id, {
@@ -256,14 +256,12 @@ describe("Feature: Student test page under an open redo", () => {
     // When the student opens the test
     await renderTestPage(course.id, test.id);
 
-    // Then the notice names both buttons, and the page shows both
+    // Then the notice gives the goal, and the page shows both buttons
     expect(
       screen.getByRole("status", {
         name: "Your teacher asked you to redo this test",
       }),
-    ).toHaveTextContent(
-      "To answer a question, press Submit answer. To change an answer you saved, press Edit answer, then Submit answer. When you are done, press Submit test. Your teacher grades your answers.",
-    );
+    ).toHaveTextContent("Finish your answers, then hand the test in.");
     expect(
       screen.getByRole("button", { name: "Edit answer" }),
     ).toBeInTheDocument();
@@ -272,7 +270,7 @@ describe("Feature: Student test page under an open redo", () => {
     ).toBeInTheDocument();
   });
 
-  it("words the timed start page for a student who never handed in without 'again'", async () => {
+  it("leaves the full-time sentence off the timed start page for a student who never started", async () => {
     // Given a timed test never started or handed in, with a redo request
     const { s, course, test, student } = await seedReleasedTest(30);
     await s.redoRequestService.requestRedo(test.id, student.id, "admin");
@@ -281,14 +279,12 @@ describe("Feature: Student test page under an open redo", () => {
     // When the student opens the test
     await renderTestPage(course.id, test.id);
 
-    // Then the start page says to begin with the full time limit
+    // Then the notice only gives the request date
     const notice = screen.getByRole("status", {
       name: "Your teacher asked you to redo this test",
     });
-    expect(notice).toHaveTextContent(
-      /Press Start test to begin with the full time limit\./,
-    );
-    expect(notice).not.toHaveTextContent(/again/);
+    expect(notice).toHaveTextContent(/Requested on \d{1,2} \w{3}\./);
+    expect(notice).not.toHaveTextContent(/full time limit/);
   });
 
   it("dates the notice by the newest of several open requests", async () => {
@@ -343,9 +339,9 @@ describe("Feature: Student test page under an open redo", () => {
     mockStudentSession(student.id);
     const before = await renderTestPage(course.id, test.id);
     expect(
-      within(screen.getByRole("region", { name: "Your score" })).getByText(
-        "80",
-      ),
+      within(
+        screen.getByRole("navigation", { name: "Question navigator" }),
+      ).getByText("80"),
     ).toBeInTheDocument();
     expect(screen.getByText("Well done overall")).toBeInTheDocument();
     expect(screen.getByText("Good")).toBeInTheDocument();
@@ -361,7 +357,7 @@ describe("Feature: Student test page under an open redo", () => {
       name: "Your teacher asked you to redo this test",
     });
     expect(notice).toHaveTextContent(
-      /Requested on \d{1,2} \w{3}\. Press Start test to begin again with the full time limit\./,
+      /Requested on \d{1,2} \w{3}\. You get the full time limit again\./,
     );
     expect(
       screen.getByRole("button", { name: "Start test" }),

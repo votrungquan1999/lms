@@ -26,6 +26,7 @@ import { submitWithoutReset } from "src/lib/submit-without-reset";
 import type { SubmittedMedia } from "../../courses/[courseId]/tests/[testId]/question-media.schema";
 import {
   QuestionMediaPickerProvider,
+  QuestionPictureUploadError,
   useQuestionMediaPickerActions,
 } from "../../courses/[courseId]/tests/[testId]/question-media-picker.state";
 import {
@@ -52,12 +53,6 @@ const TYPE_LABELS: Record<QuestionType, string> = {
   multi_select: QUESTION_TYPE_LABELS.multi_select,
 };
 
-const TYPE_DESCRIPTIONS: Record<QuestionType, string> = {
-  free_text: "Open-ended answer — graded manually by the teacher.",
-  single_select: "One correct option — auto-graded on submission.",
-  multi_select: "Multiple correct options — auto-graded on submission.",
-};
-
 /** The two blank options a fresh MC question starts with. */
 const INITIAL_OPTIONS: OptionDraft[] = [
   { text: "", isCorrect: false },
@@ -68,25 +63,11 @@ const INITIAL_OPTIONS: OptionDraft[] = [
  * Admin form for authoring a question directly inside a pool. Wraps the body in
  * the shared media picker provider so the submit handler can upload media.
  * @param poolId - The pool the question is added to.
- * @param poolName - The pool's name, shown in the line that says where the question lands.
- * @param nextNumber - The number the new question gets, one past the pool's highest.
  */
-export function AddPoolQuestionForm({
-  poolId,
-  poolName,
-  nextNumber,
-}: {
-  poolId: string;
-  poolName: string;
-  nextNumber: number;
-}) {
+export function AddPoolQuestionForm({ poolId }: { poolId: string }) {
   return (
     <QuestionMediaPickerProvider>
-      <AddPoolQuestionFormInner
-        poolId={poolId}
-        poolName={poolName}
-        nextNumber={nextNumber}
-      />
+      <AddPoolQuestionFormInner poolId={poolId} />
     </QuestionMediaPickerProvider>
   );
 }
@@ -95,15 +76,7 @@ export function AddPoolQuestionForm({
  * Form body for authoring a pool question. It posts to
  * `addPoolQuestionAction` with a single `poolId` scope.
  */
-function AddPoolQuestionFormInner({
-  poolId,
-  poolName,
-  nextNumber,
-}: {
-  poolId: string;
-  poolName: string;
-  nextNumber: number;
-}) {
+function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
   const { uploadSelectedFiles, reset: resetMedia } =
     useQuestionMediaPickerActions();
   const [questionType, setQuestionType] = useState<QuestionType>("free_text");
@@ -136,7 +109,11 @@ function AddPoolQuestionFormInner({
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Media upload failed";
-      return { success: false, message };
+      return {
+        success: false,
+        message,
+        signedOut: err instanceof QuestionPictureUploadError && err.signedOut,
+      };
     }
     rawFormData.set("media", JSON.stringify(submittedMedia));
     const result = await addPoolQuestionAction(_prevState, rawFormData);
@@ -175,9 +152,6 @@ function AddPoolQuestionFormInner({
     <Card id="add-q" className="w-full scroll-mt-40">
       <CardHeader>
         <CardTitle>Add question</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          It becomes Question {nextNumber} in {poolName}.
-        </p>
       </CardHeader>
       <CardContent>
         <div className="flex gap-0 rounded-lg border overflow-hidden">
@@ -188,10 +162,6 @@ function AddPoolQuestionFormInner({
           />
 
           <div className="flex-1 p-5">
-            <p className="mb-4 text-sm text-muted-foreground">
-              {TYPE_DESCRIPTIONS[questionType]}
-            </p>
-
             <form
               key={successCount}
               action={formAction}

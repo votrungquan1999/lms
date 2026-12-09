@@ -81,9 +81,7 @@ test.describe("A practice test's grading screen shows answers only", () => {
 
       await expect(page.getByText("Ann Handed's answer")).toBeVisible();
       const bar = page.getByTestId("grading-top-bar");
-      await expect(
-        bar.getByText("Practice · no grades released"),
-      ).toBeVisible();
+      await expect(bar.getByText("Practice", { exact: true })).toBeVisible();
       await expect(bar.getByText(/submitted/)).toHaveCount(0);
       await expect(bar.getByText(/waiting/)).toHaveCount(0);
       await expect(bar.getByText(/^Release/)).toHaveCount(0);
@@ -127,7 +125,7 @@ test.describe("A practice test's grading screen shows answers only", () => {
       await expect(
         page
           .getByTestId("grading-top-bar")
-          .getByText("Practice · no grades released"),
+          .getByText("Practice", { exact: true }),
       ).toBeVisible();
       await expect(page.getByTestId("grade-card")).toHaveCount(0);
       await expect(page.getByRole("button", { name: /^More/ })).toHaveCount(0);

@@ -144,6 +144,27 @@ describe("Feature: the submit check", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 
+  it("offers a Sign in link in a new tab inside the check when the login ended", async () => {
+    vi.mocked(submitTestAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to hand in your test.",
+    });
+    renderCheck();
+    const check = await openCheck();
+
+    await userEvent.click(
+      within(check).getByRole("button", { name: "Submit test" }),
+    );
+
+    const link = await within(check).findByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/student/login");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(within(check).getByRole("alert")).toHaveTextContent(
+      "You were signed out. Sign in again to hand in your test.",
+    );
+  });
+
   it("does not show an earlier refusal when the check is reopened", async () => {
     // Given a hand-in the server refused, and the student closed the check with Keep working
     vi.mocked(submitTestAction).mockResolvedValue({
@@ -182,12 +203,14 @@ describe("Feature: the submit check", () => {
     // When the student opens the check
     const check = await openCheck();
 
-    // Then the heading and the count line fit a practice test
+    // Then the heading fits a practice test and the unanswered count is not repeated
     expect(
       within(check).getByRole("heading", { name: "Submit test?" }),
     ).toBeInTheDocument();
-    expect(check).toHaveTextContent("You answered 0 of 1 question.");
-    expect(check).not.toHaveTextContent("counts as 0");
+    expect(check).toHaveTextContent(
+      "You can't change your answers after you submit.",
+    );
+    expect(check).not.toHaveTextContent("You answered");
 
     // And the unanswered question is still listed
     expect(
@@ -229,7 +252,6 @@ describe("Feature: the submit check", () => {
     expect(check).toHaveTextContent(
       "You won't be able to edit your answers after submission.",
     );
-    expect(check).not.toHaveTextContent("counts as 0");
     expect(check).not.toHaveTextContent("on the timer");
 
     // And the flagged group says flags don't block the hand-in

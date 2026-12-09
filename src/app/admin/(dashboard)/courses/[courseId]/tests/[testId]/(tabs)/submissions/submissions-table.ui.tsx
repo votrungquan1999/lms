@@ -38,11 +38,6 @@ const BADGE: Record<
   submitted: { label: "Submitted", variant: "success" },
 };
 
-const GROUP_BAR_HINT: Partial<Record<SubmissionRow["status"], string>> = {
-  waiting: "oldest submission first",
-  graded: "oldest submission first",
-};
-
 /** A phone-only label above a cell, since the column titles are hidden there. */
 function Cell({
   label,
@@ -214,11 +209,6 @@ export function SubmissionsRows({
           <span>
             {BADGE[group.status].label} · {group.rows.length}
           </span>
-          {GROUP_BAR_HINT[group.status] && (
-            <span className="text-xs font-normal text-muted-foreground">
-              {GROUP_BAR_HINT[group.status]}
-            </span>
-          )}
         </div>
       )}
       {group.rows.map((row) => (

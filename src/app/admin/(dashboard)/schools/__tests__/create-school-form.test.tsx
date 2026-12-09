@@ -78,4 +78,23 @@ describe("Feature: creating a school opens it", () => {
     expect(screen.getByLabelText("Name")).toHaveValue("Acme");
     expect(screen.getByLabelText("Slug")).toHaveValue("acme");
   });
+
+  it("offers a Sign in link in a new tab when the login ended", async () => {
+    vi.mocked(createSchoolAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to create the school.",
+    });
+    render(<CreateSchoolForm />);
+    await userEvent.type(screen.getByLabelText("Name"), "Acme");
+    await userEvent.type(screen.getByLabelText("Slug"), "acme");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create school" }),
+    );
+
+    const link = await screen.findByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/admin/login");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
 });

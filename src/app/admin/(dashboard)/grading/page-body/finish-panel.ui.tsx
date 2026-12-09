@@ -14,15 +14,17 @@ export interface FinishView {
 
 interface FinishPanelViewProps {
   testTitle: string;
-  savedLine: string;
-  gradedCount: number;
   /** The graded students named on the panel; the rest read "and n more". */
   gradedStudents: { name: string; username: string; released: boolean }[];
   moreGraded: number;
-  releaseLine: string;
+  /** Said once every graded student can see their grade; absent while some cannot. */
+  releasedLine: string | null;
   /** Who is still writing or has not started; empty when everyone has handed in. */
   notInLine: string;
+  /** Where the top bar's back link goes. */
   backHref: string;
+  /** What the top bar's back link reads. */
+  backLabel: string;
   /** Where "Next in To grade" goes. */
   nextHref: string;
   /** Said under it when no other test has work waiting; absent when one does. */
@@ -34,13 +36,12 @@ interface FinishPanelViewProps {
 /** The finish panel's content. The heading takes focus so a keyboard user lands on the news. */
 export function FinishPanelView({
   testTitle,
-  savedLine,
-  gradedCount,
   gradedStudents,
   moreGraded,
-  releaseLine,
+  releasedLine,
   notInLine,
   backHref,
+  backLabel,
   nextHref,
   nextNote,
   release,
@@ -61,15 +62,8 @@ export function FinishPanelView({
         >
           Grading done · {testTitle}
         </h3>
-        <p className="text-xs text-muted-foreground wrap-anywhere">
-          {savedLine}
-        </p>
       </header>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
-        <p className="text-sm font-medium">
-          All {gradedCount} submitted{" "}
-          {gradedCount === 1 ? "student" : "students"} graded
-        </p>
+      <div className="min-h-0 space-y-3 overflow-y-auto">
         <ul className="space-y-1 text-sm">
           {gradedStudents.map((s) => (
             <li key={s.username} className="flex items-center gap-2">
@@ -90,11 +84,9 @@ export function FinishPanelView({
             </li>
           )}
         </ul>
-        <p className="text-sm">{releaseLine}</p>
+        {releasedLine && <p className="text-sm">{releasedLine}</p>}
         {notInLine && (
-          <p className="text-sm text-muted-foreground">
-            {notInLine} New submissions show up in To grade.
-          </p>
+          <p className="text-sm text-muted-foreground">{notInLine}</p>
         )}
       </div>
       <div className="space-y-2">
@@ -113,7 +105,7 @@ export function FinishPanelView({
           href={backHref}
           className="inline-block text-sm underline underline-offset-2"
         >
-          Back to test
+          {backLabel}
         </GuardedLink>
       </div>
       {release}

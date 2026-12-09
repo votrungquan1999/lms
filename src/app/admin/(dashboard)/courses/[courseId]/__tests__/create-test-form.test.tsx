@@ -15,13 +15,26 @@ vi.mock("next/navigation", () => ({
 }));
 
 function renderDialog() {
-  render(<CreateTestDialog courseId="course-1" courseTitle="Algorithms" />);
+  render(<CreateTestDialog courseId="course-1" />);
 }
 
 /**
  * Feature: Create Test dialog keeps what the teacher entered
  */
 describe("Feature: Create Test dialog", () => {
+  describe("Scenario: The dialog points to the Settings tab", () => {
+    it("shows the Settings tab line in the grey box", async () => {
+      const user = userEvent.setup();
+      renderDialog();
+
+      await user.click(screen.getByRole("button", { name: "New test" }));
+
+      expect(
+        screen.getByText("More settings are in the test's Settings tab."),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe("Scenario: Admin's refused submit keeps what they typed", () => {
     it("keeps the typed title and the show-grades checkbox after a refused submit", async () => {
       // Setup — mock the server action to return a refusal.

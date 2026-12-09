@@ -5,20 +5,15 @@ interface RedoNoticeProps {
   requestedAt: Date;
   /** Whether the student handed the test in before the redo was requested. */
   handedIn: boolean;
-  /** The timed start page says how to begin; the test page says how to answer. */
+  /** The timed start page says the time limit applies (only to a student who handed in before); the test page says what to do with the answers. */
   onStartPage: boolean;
-  /** How many live questions have a saved answer; their cards show Edit answer, blank ones show Submit answer. */
-  answeredCount: number;
-  questionCount: number;
 }
 
-/** Tells a student their teacher asked for a redo, and what to press. */
+/** Tells a student their teacher asked for a redo, and what to do next. */
 export function RedoNotice({
   requestedAt,
   handedIn,
   onStartPage,
-  answeredCount,
-  questionCount,
 }: RedoNoticeProps) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: <output> holds phrasing content only; the notice has a heading and paragraph
@@ -32,36 +27,11 @@ export function RedoNotice({
       </h2>
       <p>
         Requested on {formatVietnamDayMonth(requestedAt)}.{" "}
-        {onStartPage ? (
-          <>
-            Press <strong>Start test</strong> to begin
-            {handedIn ? " again" : ""} with the full time limit.
-          </>
-        ) : handedIn ? (
-          <>
-            Your answers from last time are kept. To change one, press{" "}
-            <strong>Edit answer</strong>, then <strong>Submit answer</strong>.
-            When you are done, press <strong>Submit test</strong> again. Your
-            teacher grades the new answers.
-          </>
-        ) : (
-          <>
-            {answeredCount < questionCount && (
-              <>
-                To answer a question, press <strong>Submit answer</strong>.{" "}
-              </>
-            )}
-            {answeredCount > 0 && (
-              <>
-                To change an answer you saved, press{" "}
-                <strong>Edit answer</strong>, then{" "}
-                <strong>Submit answer</strong>.{" "}
-              </>
-            )}
-            When you are done, press <strong>Submit test</strong>. Your teacher
-            grades your answers.
-          </>
-        )}
+        {onStartPage
+          ? handedIn && "You get the full time limit again."
+          : handedIn
+            ? "Change any answer, then hand the test in again."
+            : "Finish your answers, then hand the test in."}
       </p>
     </div>
   );

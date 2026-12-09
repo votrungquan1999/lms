@@ -14,8 +14,8 @@ export interface WaitingRowData {
 
 /**
  * A quiet, compact row for a test waiting for grades: it never shows a score
- * or says the test was graded, because the grade is not visible yet. A phone
- * drops the status words, as the row's place under the heading already says it.
+ * or says the test was graded, because the grade is not visible yet. The
+ * heading above the rows already says they wait.
  * @param row - The row's data.
  */
 export function WaitingRow({ row }: { row: WaitingRowData }) {
@@ -33,9 +33,6 @@ export function WaitingRow({ row }: { row: WaitingRowData }) {
           <span className="block truncate text-sm">
             {row.courseTitle} · submitted {row.submittedWhen}
           </span>
-        </span>
-        <span className="hidden shrink-0 text-sm md:inline">
-          Submitted — waiting for grades
         </span>
       </Link>
     </li>

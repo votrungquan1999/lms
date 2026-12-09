@@ -52,10 +52,16 @@ test.describe("Settings tab", () => {
     });
     const url = `/admin/courses/${seeded.courseId}/tests/${seeded.testId}/settings`;
     const page = await own.context.newPage();
+    await page.setViewportSize({ width: 1280, height: 720 });
 
     // When the teacher opens the Settings tab
     await page.goto(url);
     const form = page.getByRole("form", { name: "Test settings" });
+
+    // Then Save settings is on screen without scrolling
+    await expect(
+      form.getByRole("button", { name: "Save settings" }),
+    ).toBeInViewport();
 
     // Then the settings sit in four sections of one form
     for (const heading of [
@@ -192,7 +198,10 @@ test.describe("Settings tab", () => {
 
     // When they delete and confirm
     await trigger.click();
-    await page.getByRole("button", { name: "Continue" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete test", exact: true })
+      .click();
 
     // Then they land on the course page, which no longer lists the test
     await expect(page).toHaveURL(
@@ -217,7 +226,7 @@ test.describe("Settings tab", () => {
     await page.close();
   });
 
-  test("the header and the card each open the same release dialog while grades can be released, Cancel writes nothing, a stale release keeps its date, and Release correct answers… asks first once only they are left", async () => {
+  test("the header alone opens the release dialog while grades can be released, Cancel writes nothing, a stale release keeps its date, and Release correct answers… asks first once only they are left", async () => {
     test.setTimeout(180_000);
 
     // Given a test that shows nothing on submit and has no hand-ins at all
@@ -259,10 +268,10 @@ test.describe("Settings tab", () => {
       scope.getByRole("button", { name, exact: true });
     const dialog = page.getByRole("dialog", { name: /Release grades · Quiz/ });
 
-    // Then the header and the card each have one Release… and the rows have none
+    // Then only the header has a Release… and the card and its rows have none
     await expect(badge).toHaveText("Not released");
     await expect(button(header, "Release…")).toHaveCount(1);
-    await expect(button(card, "Release…")).toHaveCount(1);
+    await expect(button(card, "Release…")).toHaveCount(0);
     await expect(grades.getByRole("button")).toHaveCount(0);
     await expect(answers.getByRole("button")).toHaveCount(0);
     await expect(grades).toContainText("Not released");
@@ -283,12 +292,6 @@ test.describe("Settings tab", () => {
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
 
-    // And from the card and cancel
-    await button(card, "Release…").click();
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(dialog).toBeHidden();
-
     // Then nothing is released
     expect(await readDates()).toEqual({
       gradesReleasedAt: null,
@@ -296,9 +299,9 @@ test.describe("Settings tab", () => {
     });
     await expect(grades).toContainText("Not released");
 
-    // When they open the card's dialog and another tab releases the grades meanwhile
+    // When they open the header's dialog and another tab releases the grades meanwhile
     const earlier = new Date("2026-03-04T10:00:00Z");
-    await button(card, "Release…").click();
+    await button(header, "Release…").click();
     await expect(dialog).toBeVisible();
     await withDb((db) =>
       db
@@ -530,7 +533,7 @@ test.describe("Settings tab", () => {
     await page.close();
   });
 
-  test("a grade shown on submit reads Grades shown on submit with one Release correct answers… in the header and the card, which asks first and releases only the answers", async () => {
+  test("a grade shown on submit reads Grades shown on submit with one Release correct answers… in the header only, which asks first and releases only the answers", async () => {
     test.setTimeout(120_000);
 
     // Given two tests that show grades on submit but not the correct answers: one never released, one with grades released earlier
@@ -640,14 +643,14 @@ test.describe("Settings tab", () => {
     );
     const form = page.getByRole("form", { name: "Test settings" });
     const card = page.getByRole("region", { name: "What students can see" });
-    // The header and the card each offer one Release… under the grades sentence
+    // The header offers one Release… and the card has none
     const header = page.locator("header#top");
     await expect(
       header.getByRole("button", { name: "Release…", exact: true }),
     ).toHaveCount(1);
     await expect(
       card.getByRole("button", { name: "Release…", exact: true }),
-    ).toHaveCount(1);
+    ).toHaveCount(0);
     await expect(
       card.getByText(
         "Release the whole test or chosen students when grading is done.",

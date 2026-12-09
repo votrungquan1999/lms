@@ -77,12 +77,10 @@ export function TeacherStrip({
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            Only you see this
-          </span>
           {keyText !== null && (
             <span className="min-w-0 font-mono text-success wrap-anywhere">
-              Answer key: {keyText}
+              {question.type === "free_text" ? "Model answer" : "Answer key"}:{" "}
+              {keyText}
               {question.type === "multi_select" && (
                 <> · {MC_GRADING_STRATEGY_LABELS[question.mcGradingStrategy]}</>
               )}
@@ -141,9 +139,6 @@ export function TeacherStrip({
         ) : (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Badge variant="warning">No explanation</Badge>
-            <span className="text-muted-foreground">
-              Students see why an answer is right only when there is one.
-            </span>
             <AddMissingPartButton
               question={storedQuestion}
               courseId={courseId}

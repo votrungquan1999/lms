@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { requestRedoAction } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/actions";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import {
   Dialog,
@@ -33,7 +34,10 @@ export function RequestRedoDialog({
   open,
   onOpenChange,
 }: RequestRedoDialogProps) {
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{
+    message: string;
+    signedOut: boolean;
+  } | null>(null);
   const [pending, startTransition] = useTransition();
 
   function changeOpen(next: boolean) {
@@ -50,7 +54,11 @@ export function RequestRedoDialog({
     startTransition(async () => {
       const result = await requestRedoAction(null, form);
       if (result.success) changeOpen(false);
-      else setError(result.message);
+      else
+        setError({
+          message: result.message,
+          signedOut: result.signedOut === true,
+        });
     });
   }
 
@@ -72,19 +80,20 @@ export function RequestRedoDialog({
         </DialogHeader>
         <div className="space-y-3 text-sm">
           <p>
-            <span className="font-medium">{student.name} sees:</span> Your
-            teacher asked you to redo this test, with the date you asked and
-            which buttons to press.
+            They can change their answers and hand the test in again. Your
+            grades stay until you grade again.
           </p>
-          <p>
-            <span className="font-medium">What happens:</span> {student.name}{" "}
-            answers the test again and submits. Grades stay. Answers changed
-            come back to To grade.
-          </p>
-          <p className="text-muted-foreground">
-            Until then {student.name} shows Redo requested here.
-          </p>
-          {error && <p className="text-destructive">{error}</p>}
+          {error &&
+            (error.signedOut ? (
+              <SignedOutMessage
+                inline
+                className=""
+                message={error.message}
+                signInHref="/admin/login"
+              />
+            ) : (
+              <p className="text-destructive">{error.message}</p>
+            ))}
         </div>
         <DialogFooter>
           <Button

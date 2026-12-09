@@ -159,7 +159,7 @@ export function QuestionPosition({
 export function PracticeChip() {
   return (
     <Badge variant="secondary" data-testid="practice-chip">
-      Practice · no grades released
+      Practice
     </Badge>
   );
 }

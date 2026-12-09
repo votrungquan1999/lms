@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "src/components/ui/card";
@@ -39,7 +39,6 @@ export function CreateSchoolForm() {
         <CardTitle>
           <h2 className="text-lg font-semibold">Create school</h2>
         </CardTitle>
-        <CardDescription>A new school starts with no admins.</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -55,11 +54,19 @@ export function CreateSchoolForm() {
             <Label htmlFor="slug">Slug</Label>
             <Input id="slug" name="slug" required placeholder="acme-school" />
           </div>
-          {state && !state.success && (
-            <p role="alert" className="text-sm text-destructive">
-              {state.message}
-            </p>
-          )}
+          {state &&
+            !state.success &&
+            (state.signedOut ? (
+              <SignedOutMessage
+                inline
+                message={state.message}
+                signInHref="/admin/login"
+              />
+            ) : (
+              <p role="alert" className="text-sm text-destructive">
+                {state.message}
+              </p>
+            ))}
           <Button type="submit" disabled={isPending} className="self-start">
             {isPending ? "Creating..." : "Create school"}
           </Button>

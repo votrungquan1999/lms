@@ -46,6 +46,7 @@ Living spec for the review screen of "Import Questions with AI" in the LMS admin
 - When the SDK gave up after retries, the last attempt's error decides the cause.
 - In the browser, a thrown read or retry call shows the Busy text. A retry that was thrown clears the "Retrying…" state, so Import unlocks.
 - Non-AI rejections keep their own wording: unauthorised, no text, too long (over 200,000 characters), pictures unreadable.
+- A lost login gets the one signed-out reply with a Sign in link that opens `/admin/login` in a new tab, so the list survives: "You were signed out. Sign in again to read the file." for a read (after the file name), "… to try that question again." on the card for a retry, and "… to add the questions." (or "… to upload the picture." when a picture upload hit it) under the Import button for an import.
 - A failed retry closes the dialog and shows the message on that question's card. The draft is unchanged.
 
 ## Undo and Redo
@@ -110,8 +111,8 @@ Living spec for the review screen of "Import Questions with AI" in the LMS admin
 ## Leaving the page
 
 - Refreshing or closing the tab with work on screen shows the browser's own warning. Browser Back is not guarded.
-- Sidebar links (including the platform owner's Schools link), the logo link, the breadcrumb links on this page (`@breadcrumb/.../import-ai/page.tsx`) and Sign Out go through a "Leave this page?" dialog with Stay and Leave when work is on screen. Without work they act at once.
-- The sidebar's school switcher is not guarded: switching school with work on screen discards it without asking.
+- Sidebar links (including the platform owner's Schools link), the logo link, the breadcrumb links on this page (`@breadcrumb/.../import-ai/page.tsx`) and Sign out go through a "Leave this page?" dialog with Stay and Leave when work is on screen. Without work they act at once.
+- Switching school in the sidebar's school switcher goes through the same dialog.
 - The admin layout's guard is shared by every admin page: a page registers its work with `setHasWork(hasWork, message?)`, and without a message the dialog reads "You have unsaved changes on this page. Leaving now discards them."
 - The import page passes its own text per phase. Idle: questions have not been imported and leaving discards them. Reading: adds that a document still being read is not stopped and its result is thrown away. Importing: says the import keeps running and finishes in the background.
 - The guard resets when the page unmounts, so admin links stop asking after Leave.

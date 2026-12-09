@@ -10,20 +10,17 @@ import {
 } from "src/components/ui/breadcrumb";
 import { Button } from "src/components/ui/button";
 import { attachCourseMaterialUrls } from "src/lib/course-material-urls";
-import type { PairGradingResult } from "src/lib/grading-count-service";
 import { pluralize } from "src/lib/pluralize";
 import { getCourseService, getPageGuard } from "src/lib/services-singleton";
-import { CourseRowGroup, courseRowWord } from "src/lib/student-status-words";
+import { courseRowWord } from "src/lib/student-status-words";
 import {
   getStudentCourseOverview,
   resultsList,
 } from "src/lib/student-test-overview";
-import { TestStatus } from "src/lib/test-status-service";
 import { PageHeader } from "../../_ui/page-header.ui";
 import { touchTarget } from "../../_ui/touch-target";
 import { studentDashboardHref } from "../../href";
 import { CourseTestsTable } from "./course-tests-table";
-import { CourseToDo } from "./course-to-do.ui";
 import { MaterialsList } from "./materials-list";
 import type { CourseRowData } from "./test-row.ui";
 
@@ -35,16 +32,9 @@ export const metadata = {
 // Materials render short-lived presigned download URLs minted per request.
 export const dynamic = "force-dynamic";
 
-/** An open redo first, then in progress, then not started. */
-function toDoRank(pair: PairGradingResult): number {
-  if (pair.redoRequested) return 0;
-  return pair.status === TestStatus.InProgress ? 1 : 2;
-}
-
 /**
- * Course detail page: a header with course info and a count summary, the tests
- * still to do, the materials, and every test with its status word, score and
- * one action.
+ * Course detail page: a header with course info, the materials, and every
+ * test with its status word, score and one action.
  */
 export default async function StudentCourseDetailPage({
   params,
@@ -90,26 +80,8 @@ export default async function StudentCourseDetailPage({
       hasNoQuestions: test.questionCount === 0,
       ...word,
     };
-    return { row, rank: toDoRank(pair) };
+    return { row };
   });
-
-  const toDoRows = rows
-    .filter(({ row }) => row.group === CourseRowGroup.ToDo)
-    .map((r, index) => ({ ...r, index }))
-    .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .map(({ row }) => row);
-  const countOf = (group: CourseRowGroup) =>
-    rows.filter(({ row }) => row.group === group).length;
-  const summary = [
-    `${rows.length} ${pluralize(rows.length, "test")}`,
-    ...(toDoRows.length > 0 ? [`${toDoRows.length} to do`] : []),
-    ...(countOf(CourseRowGroup.Waiting) > 0
-      ? [`${countOf(CourseRowGroup.Waiting)} waiting for grades`]
-      : []),
-    ...(countOf(CourseRowGroup.Graded) > 0
-      ? [`${countOf(CourseRowGroup.Graded)} graded`]
-      : []),
-  ].join(" · ");
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 md:p-6">
@@ -141,11 +113,7 @@ export default async function StudentCourseDetailPage({
         }
         title={course.title}
         description={course.description}
-      >
-        <p className="text-sm text-muted-foreground">{summary}</p>
-      </PageHeader>
-
-      {toDoRows.length > 0 && <CourseToDo rows={toDoRows} />}
+      />
 
       {materials.length > 0 && (
         <section className="space-y-4">

@@ -9,7 +9,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -26,13 +25,7 @@ import { buildTestQuestionsHref } from "./tests/[testId]/href";
  * Client component: dialog for admins to create a test within a course, then
  * open the new test's Questions tab.
  */
-export function CreateTestDialog({
-  courseId,
-  courseTitle,
-}: {
-  courseId: string;
-  courseTitle: string;
-}) {
+export function CreateTestDialog({ courseId }: { courseId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   // A closed-and-reopened dialog abandons the last attempt — its error
@@ -67,12 +60,10 @@ export function CreateTestDialog({
       <DialogTrigger asChild>
         <Button variant="outline">New test</Button>
       </DialogTrigger>
-      <DialogContent>
+      {/* The dialog has no description line, so there is nothing to point aria-describedby at. */}
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>New test</DialogTitle>
-          <DialogDescription>
-            Add a new test to {courseTitle}.
-          </DialogDescription>
         </DialogHeader>
 
         <form
@@ -119,32 +110,19 @@ export function CreateTestDialog({
             />
           </div>
 
-          <div className="flex items-start gap-2">
+          <div className="flex items-center gap-2">
             <Checkbox
               id="show-grades-on-submit"
               name="showGradeAfterSubmit"
               value="true"
               defaultChecked
               disabled={locked}
-              aria-describedby="show-grades-on-submit-help"
-              className="mt-0.5"
             />
-            <div className="space-y-0.5">
-              <Label htmlFor="show-grades-on-submit">
-                Show grades on submit
-              </Label>
-              <p
-                id="show-grades-on-submit-help"
-                className="text-sm text-muted-foreground"
-              >
-                Students see their grade right after they submit.
-              </p>
-            </div>
+            <Label htmlFor="show-grades-on-submit">Show grades on submit</Label>
           </div>
 
           <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
-            Time limit, practice test and answer settings are in the test&apos;s
-            Settings tab once it is created.
+            More settings are in the test&apos;s Settings tab.
           </p>
 
           {!dismissed && state?.signedOut && (

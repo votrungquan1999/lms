@@ -259,15 +259,15 @@ test.describe("To grade: tests with work waiting", () => {
     const page = await own.context.newPage();
     await page.goto("/admin/grading");
 
-    // Then the group starts open and counts the two tests ready to release
+    // Then the group starts open and counts the six graded students not released
     const toggle = page.getByRole("button", { name: /Graded, not released/ });
-    await expect(toggle).toContainText("(2)");
+    await expect(toggle).toContainText("(6 students)");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId(`hub-test-card-${ids.r}`)).toHaveCount(1);
 
     // And the summary names the waiting submission and the two tests
     await expect(
-      page.getByText("1 submission waiting · 2 tests graded but not released"),
+      page.getByText("1 submission waiting", { exact: true }),
     ).toBeVisible();
 
     // When the teacher closes it, the rows hide, and opening it again shows them
@@ -283,7 +283,7 @@ test.describe("To grade: tests with work waiting", () => {
     const rowQ = page.getByTestId(`hub-test-card-${ids.q}`);
     await expect(rowR).toContainText("3 graded");
     await expect(rowR).not.toContainText("Released to");
-    await expect(rowR).toContainText("all 3 submissions graded");
+    await expect(rowR).not.toContainText("submissions graded");
     await expect(rowQ).toContainText("Released to 1 of 3 graded students");
     await expect(rowR.getByRole("button", { name: "Release…" })).toBeVisible();
     for (const hidden of [ids.s, ids.p]) {
@@ -317,9 +317,9 @@ test.describe("To grade: tests with work waiting", () => {
       "href",
       `/admin/courses/${ids.course}/tests/${ids.r}/submissions`,
     );
-    await expect(toggle).toContainText("(1)");
+    await expect(toggle).toContainText("(3 students)");
     await expect(
-      page.getByText("1 submission waiting · 1 test graded but not released"),
+      page.getByText("1 submission waiting", { exact: true }),
     ).toBeVisible();
     await page.close();
   });
@@ -355,7 +355,7 @@ test.describe("To grade: tests with work waiting", () => {
       ),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Graded, not released (0)" }),
+      page.getByRole("heading", { name: "Graded, not released", exact: true }),
     ).toBeVisible();
     await expect(page.getByText("Nothing to release.")).toBeVisible();
 
@@ -425,12 +425,10 @@ test.describe("To grade: tests with work waiting", () => {
     // Then both the empty card and the group to release show
     await expect(page.getByText("All caught up")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /Graded, not released \(1\)/ }),
+      page.getByRole("button", { name: /Graded, not released \(1 student\)/ }),
     ).toBeVisible();
     await expect(
-      page.getByText("Nothing waiting · 1 test graded but not released", {
-        exact: true,
-      }),
+      page.getByText("Nothing waiting", { exact: true }),
     ).toBeVisible();
     await page.close();
   });

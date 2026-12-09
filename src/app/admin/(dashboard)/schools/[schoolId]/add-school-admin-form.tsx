@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Label } from "src/components/ui/label";
 import { addSchoolAdminAction } from "../actions";
@@ -49,17 +50,25 @@ export function AddSchoolAdminForm({
             </option>
           ))}
         </select>
-        <p className="text-sm text-muted-foreground">
-          {candidates.length === 0
-            ? "No accounts left to add."
-            : "Lists accounts by email that are not admins of this school yet."}
-        </p>
+        {candidates.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            No accounts left to add.
+          </p>
+        )}
       </div>
-      {state && !state.success && (
-        <p role="alert" className="text-sm text-destructive">
-          {state.message}
-        </p>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            message={state.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <p role="alert" className="text-sm text-destructive">
+            {state.message}
+          </p>
+        ))}
       <Button
         type="submit"
         disabled={isPending || candidates.length === 0}

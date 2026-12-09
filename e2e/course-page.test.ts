@@ -204,22 +204,14 @@ test.describe("Course page", () => {
     // When the teacher opens New test
     await main.getByRole("button", { name: "New test" }).click();
 
-    // Then the dialog names the course and explains its fields
+    // Then the dialog shows its fields and points to the Settings tab
     const dialog = page.getByRole("dialog");
     await expect(
       dialog.getByRole("heading", { name: "New test" }),
     ).toBeVisible();
-    await expect(
-      dialog.getByText("Add a new test to Fresh Course."),
-    ).toBeVisible();
     await expect(dialog.getByLabel("Show grades on submit")).toBeChecked();
     await expect(
-      dialog.getByText("Students see their grade right after they submit."),
-    ).toBeVisible();
-    await expect(
-      dialog.getByText(
-        "Time limit, practice test and answer settings are in the test's Settings tab once it is created.",
-      ),
+      dialog.getByText("More settings are in the test's Settings tab."),
     ).toBeVisible();
 
     // When they submit a blank title
@@ -568,7 +560,7 @@ test.describe("Course page", () => {
     await expect(row(ids.timed)).toContainText(
       "2 questions · 1 single choice · 1 written",
     );
-    await expect(row(ids.timed)).toContainText("Nothing submitted");
+    await expect(row(ids.timed)).toContainText("—");
     await expect(row(ids.timed)).toContainText("Grades shown on submit");
     await expect(row(ids.zero)).toContainText("No questions yet");
     await expect(row(ids.zero)).toContainText("0 questions");
@@ -886,9 +878,7 @@ test.describe("Course page", () => {
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText("Older Asker");
     await expect(rows.nth(0)).toContainText("@older.asker");
-    await expect(rows.nth(0)).toContainText(
-      "Asked to join through the join link · 5 hours ago",
-    );
+    await expect(rows.nth(0)).toContainText("Asked 5 hours ago");
     await expect(rows.nth(1)).toContainText("Newer Asker");
     await expect(rows.nth(1)).toContainText("2 hours ago");
     await expect(page.getByText("Other Course Asker")).toHaveCount(0);

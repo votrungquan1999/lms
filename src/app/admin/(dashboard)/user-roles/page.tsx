@@ -52,9 +52,6 @@ export default async function UserRolesPage() {
     <div className="flex flex-1 flex-col gap-6 p-6">
       <header>
         <h1 className="text-3xl font-bold tracking-tight">User Roles</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Everyone who can sign in, and their current access. Sorted by email.
-        </p>
         {totalCount > limit && (
           <p className="mt-1 text-sm text-muted-foreground">
             Showing first {limit} of {totalCount} accounts.

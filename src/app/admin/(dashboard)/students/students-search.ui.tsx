@@ -7,7 +7,7 @@ import { Input } from "src/components/ui/input";
  */
 export function StudentsSearch({ q }: { q: string }) {
   return (
-    <form method="get" className="grid gap-1">
+    <form method="get">
       <div className="relative block w-full md:w-80">
         <Search
           aria-hidden="true"
@@ -24,7 +24,6 @@ export function StudentsSearch({ q }: { q: string }) {
           className="h-8 pl-8"
         />
       </div>
-      <p className="text-xs text-muted-foreground">A to Z by name</p>
     </form>
   );
 }

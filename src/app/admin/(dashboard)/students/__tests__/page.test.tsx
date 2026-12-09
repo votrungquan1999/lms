@@ -138,7 +138,7 @@ describe("Feature: Admin Students page", () => {
     ).toEqual(["Zed"]);
   });
 
-  it("shows 'Set by you' only beside a nickname that differs from the name this school's teacher typed, and explains it in a footnote", async () => {
+  it("shows 'Set by you' only beside a nickname that differs from the name this school's teacher typed", async () => {
     const services = getTestServices();
     const olive = await createStudent("olive", "Nguyen Thi Olive");
     await services.studentService.setDisplayName(olive.id, "Olive", olive.id);
@@ -167,11 +167,6 @@ describe("Feature: Admin Students page", () => {
     expect(setByYou(sameName.id)).toBeNull();
     expect(setByYou(joiner.id)).toBeNull();
     expect(screen.getAllByTestId("student-set-by")).toHaveLength(1);
-    expect(
-      screen.getByText(
-        "Each student's name is the one they set under 'Your name', or the one you typed if they haven't set one. Where they differ, the name you typed shows as 'Set by you'. Students sign in with their @username or Google.",
-      ),
-    ).toBeInTheDocument();
   });
 
   it("says '1 student' for one student and '0 students' for none in the subtitle", async () => {
@@ -218,31 +213,6 @@ describe("Feature: Admin Students page", () => {
     expect(shownIds).toEqual(students.map((student) => student.id).sort());
   });
 
-  it("always shows the Ways to add students card, in an empty school and in one with students", async () => {
-    const waysText = [
-      "New account: full name, username and a password (8+ characters).",
-      "Someone who already has an account, here or at another school, by username.",
-      "A .csv or .xlsx roster: check the preview, optionally enroll into courses.",
-    ];
-
-    const emptyUi = await StudentsPage({ searchParams: Promise.resolve({}) });
-    const empty = render(emptyUi);
-    expect(screen.getByText("Ways to add students")).toBeInTheDocument();
-    for (const text of waysText) {
-      expect(screen.getByText(text)).toBeInTheDocument();
-    }
-    expect(screen.getByText("No students yet")).toBeInTheDocument();
-    empty.unmount();
-
-    await createStudent("amy", "Amy Lee");
-    const filledUi = await StudentsPage({ searchParams: Promise.resolve({}) });
-    render(filledUi);
-    expect(screen.getByText("Ways to add students")).toBeInTheDocument();
-    for (const text of waysText) {
-      expect(screen.getByText(text)).toBeInTheDocument();
-    }
-  });
-
   describe("search", () => {
     async function seedSearchable() {
       await createStudent("vana", "Nguyễn Văn An");
@@ -287,13 +257,11 @@ describe("Feature: Admin Students page", () => {
       const box = screen.getByRole("searchbox", { name: "Search students" });
       expect(box).toHaveValue("an");
       expect(box).toHaveAttribute("placeholder", "Search by name or @username");
-      expect(screen.getByText("A to Z by name")).toBeInTheDocument();
       cleanup();
 
       expect(await renderSearch("zzz")).toEqual([]);
       expect(screen.getByText("No students match")).toBeInTheDocument();
       expect(screen.queryByText("No students yet")).not.toBeInTheDocument();
-      expect(screen.getByText("Ways to add students")).toBeInTheDocument();
     });
 
     it("shows the search box in an empty school too, above the No students yet state", async () => {

@@ -2,6 +2,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { requestUploadSlotsAction } from "../../../courses/[courseId]/tests/[testId]/question-media-actions";
 import { addPoolQuestionAction } from "../../pool-question-actions";
 import { AddPoolQuestionForm } from "../add-pool-question-form";
 
@@ -23,15 +24,9 @@ vi.mock(
  * So that I can build a reusable question bank.
  */
 
-/** Renders the form for pool "pool-1", named Python loops, whose next question is number 4. */
+/** Renders the form for pool "pool-1". */
 function renderForm() {
-  return render(
-    <AddPoolQuestionForm
-      poolId="pool-1"
-      poolName="Python loops"
-      nextNumber={4}
-    />,
-  );
+  return render(<AddPoolQuestionForm poolId="pool-1" />);
 }
 
 describe("Feature: Add Pool Question Form", () => {
@@ -44,14 +39,6 @@ describe("Feature: Add Pool Question Form", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Add question" }),
-    ).toBeInTheDocument();
-  });
-
-  it("says which question number the new question becomes and in which pool", () => {
-    renderForm();
-
-    expect(
-      screen.getByText("It becomes Question 4 in Python loops."),
     ).toBeInTheDocument();
   });
 
@@ -238,5 +225,32 @@ describe("Feature: Add Pool Question Form", () => {
       screen.getByRole("button", { name: /multiple choice/i }),
     ).toHaveClass("bg-background");
     expect(screen.getByRole("radio", { name: "Partial credit" })).toBeChecked();
+  });
+
+  it("shows the Sign in link when the login ended while the picture was uploading, and adds nothing", async () => {
+    const user = userEvent.setup();
+    vi.mocked(addPoolQuestionAction).mockClear();
+    vi.mocked(requestUploadSlotsAction).mockResolvedValue({
+      success: false,
+      signedOut: true,
+      message: "You were signed out. Sign in again to upload the picture.",
+    });
+    renderForm();
+
+    await user.type(screen.getByLabelText("Question title"), "Closures");
+    await user.upload(
+      screen.getByLabelText("Pictures or video (optional)"),
+      new File(["png"], "a.png", { type: "image/png" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Add question" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You were signed out. Sign in again to upload the picture.",
+    );
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/admin/login",
+    );
+    expect(addPoolQuestionAction).not.toHaveBeenCalled();
   });
 });

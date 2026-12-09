@@ -4,7 +4,7 @@ Living spec for stage 6 of the LMS revamp. It describes the code on main (one co
 
 - The behaviors below restate what the code does, so this file stands alone. The stage's decision log lives in the workspace `tmp/revamp-stage-6/DECISIONS.md` (not committed).
 - Stage 6 restyles the student's test page while taking a test, after submitting a test (the "waiting for grades" page) and on a graded result, on a phone and on a computer.
-- Stage 5 (student shell, test page header, "Your test is submitted" notice, redo notice) is the base. Stage 6 reverses one rule of stage 5's spec, section 14 "After handing in": a handed-in test now shows a pinned bar and a "Back to course" button, and no longer hides the bar. Stage 5's other words and layout stay.
+- Stage 5 (student shell, test page header, "Your test is submitted" notice, redo notice) is the base. Stage 6 reverses one rule of stage 5's spec, section 14 "After handing in": a handed-in test now shows a pinned bar and a back button (see behavior 18), and no longer hides the bar. Stage 5's other words and layout stay.
 - "Teacher" in the UI is the school-admin role in code. "Practice" is a test the teacher set to show the right answer after each submitted answer.
 - No stored data changes: no new collections, fields or indexes. Flags live only in the student's browser.
 
@@ -23,6 +23,9 @@ Living spec for stage 6 of the LMS revamp. It describes the code on main (one co
 - The boxes wrap onto more rows on a long test and on a narrow phone; the bar never scrolls sideways.
 - A box is filled when its question has a saved answer. A box jumps to its question card, and the jump leaves the card clear of the pinned bar.
 - A test with no questions draws no boxes. A timed test that has started still draws the bar with the countdown, and no Submit test.
+- The bar has rounded corners and a border, like the cards below it.
+- Opening a test that already has a saved answer scrolls once to the first question without one and focuses its card. A first visit, or a test with every question answered, opens at the top; later saves never move the page.
+- When the timer hands the test in after the login ended, a box pinned to the bottom of the screen says "You were signed out. Sign in again to submit the test." with a "Sign in" link that opens in a new tab.
 
 ### 2. The box on screen has a ring
 
@@ -31,9 +34,10 @@ Living spec for stage 6 of the LMS revamp. It describes the code on main (one co
 
 ### 3. Answer cards: Save answer, Edit answer, Cancel
 
-- Each answer card has Save answer, then Edit answer and Cancel after a save. A submitted choice pick shows in a read-only list of two columns in JetBrains Mono (see behavior 12); the picked option uses the app's teal through theme tokens.
+- Each answer card has Save answer ("Saving…" while it saves), then Edit answer and Cancel after a save. A submitted choice pick shows in a read-only list of two columns in JetBrains Mono (see behavior 12); the picked option uses the app's teal through theme tokens.
 - A written answer is trimmed when saved: the first-line indent and trailing blank lines are dropped.
 - Editing a photo answer replaces all submitted photos and says so ("These photos replace the 2 you submitted"). Cancel keeps the old photos, and picks made before Cancel or a save are cleared.
+- A save after the login ended keeps the typed answer, picks or chosen photos and shows "You were signed out. Sign in again to save your answer." with a "Sign in" link that opens `/student/login` in a new tab.
 
 ### 4. Flag a question for review
 
@@ -45,21 +49,22 @@ Living spec for stage 6 of the LMS revamp. It describes the code on main (one co
 - Flags are saved in the browser under the student id and the test id, so a reload keeps them and another student on a shared school computer does not see them.
 - Flags are cleared once the test is handed in, by any path: the student's Submit test, the timer, or the page opening on a handed-in test with no redo under way, which covers a server hand-in on expiry. During an open redo they are never cleared, and reloads keep them.
 - Flags of a deleted question are ignored. A sign-out leaves them on the device.
+- One sentence tells the student this, in the same words beside a flagged card's flag button (from 768px up), in the phone Questions sheet and in the submit check's flagged group: "Flags stay on this device and clear when you submit the test."
 - The flag store is created per page, inside the test-taking provider, and read with `useSyncExternalStore`; hooks used outside the provider return no flags. The provider gets a handed-in flag from the page and, in one effect, either drops the saved flags (handed in, no redo) or reads them back, so the two never race.
 
 ### 6. Submit check
 
 - Submit test lives in the desktop bar and in the phone Questions sheet; the old button at the page bottom is gone.
-- Pressing it opens a check: "Submit test for grading?" with "You answered N of M questions." and groups for Not answered, Not saved and Flagged, each as boxes that jump back to the question (label such as "Go to question 3, not answered, flagged"). A jump closes the check, scrolls to the card and focuses it.
-- "Not saved" lists questions with a typed, picked or photographed answer that was never saved, and questions whose saved answer was edited afterwards and not saved again. A written answer counts as changed only after the save's trim. Unsaved text is still lost when the timer runs out or the student leaves.
-- The check never blocks: the test hands in with gaps and with flags. The flagged group says "Flags don't stop you submitting." and, when every flagged question is answered, how many are flagged.
-- A refusal message from the server is cleared when the check reopens.
+- Pressing it opens a check titled "Submit test for grading?" ("Submit test?" on a practice test). On a computer it says "You can't change your answers after you submit.", led by "You answered N of M questions." only when every question is answered. On a phone it always says "You've answered N out of M questions.", adds "N questions unanswered." when some are, and ends with "You won't be able to edit your answers after submission." Below come groups for Not answered, Not saved and Flagged, each as boxes that jump back to the question (label such as "Go to question 3, not answered, flagged"). A jump closes the check, scrolls to the card and focuses it.
+- "Not saved" lists questions with a typed, picked or photographed answer that was never saved, and questions whose saved answer was edited afterwards and not saved again, under "Save these first, or your changes won't be handed in." A written answer counts as changed only after the save's trim. Unsaved text is still lost when the timer runs out or the student leaves.
+- The check never blocks: the test hands in with gaps and with flags. The flagged group reads, in order: "It is answered.", "Both are answered." or "All are answered." when every flagged question is answered; "Flags don't stop you submitting." on a phone; then the shared flag sentence (behavior 5).
+- A refusal message from the server is cleared when the check reopens. A hand-in after the login ended shows "You were signed out. Sign in again to submit the test." with a "Sign in" link that opens in a new tab.
 
 ### 7. Graded result card
 
 - A graded card shows a badge "N / 100" (hidden on a practice test, see [Page states](#page-states)), the student's answer, the teacher's feedback under it and the explanation. The colour follows the score: 100 green, 1-99 amber, 0 red.
 - A full-marks card folds only the question behind "Show question" in the card head; answer, feedback and explanation stay open.
-- A skipped choice question shows "No answer — 0" and its explanation, with no option marked correct.
+- A skipped choice question shows "No answer — 0" and its explanation, with no option marked correct. A practice test shows no "No answer — 0" (see behavior 10).
 - Long unbroken feedback or explanation text wraps inside the card on a phone.
 
 ### 8. Written answer next to the correct answer
@@ -77,11 +82,11 @@ Living spec for stage 6 of the LMS revamp. It describes the code on main (one co
 
 - A practice test shows, after each submitted answer, "Correct" or "Not quite", the right answer and the explanation, for single choice, multiple choice and written questions.
 - A single choice is judged by its pick. A multiple choice says "Correct" only when the picks equal the key, otherwise "Not quite"; the options are marked like the single-choice board. The practice reveal is built in the server component and passed to the card as a ready view, so no option correctness reaches a client prop.
-- Under a wrong choice pick the reveal says "Press Edit answer to try again." only where the card has an Edit answer button, so not on a handed-in practice test.
 - A wrong picked option in the practice reveal has its border in the destructive colour token.
 - A written practice reveal sits under the saved answer: "Compare with the model answer" as a green model-answer box, or a diff in diff style. When the answer equals the model answer in diff style, the green box shows. A reveal with only an explanation shows just the explanation and "Attempt N".
 - While the student edits an answer the reveal hides; it returns after the new save and Cancel restores it.
-- No practice photo reveal. A practice rule notice sits between the bar and the questions.
+- No practice photo reveal. While the student can answer, a notice "This practice test isn't graded." sits between the bar and the questions.
+- On a handed-in practice test a skipped question shows "Not answered", its options unmarked in the same two-column layout as answered ones (for a choice question), and its explanation once correct answers are visible. The model answer stays hidden.
 
 ### 11. Phone: Questions sheet
 
@@ -119,34 +124,35 @@ Living spec for stage 6 of the LMS revamp. It describes the code on main (one co
 
 ### 18. Graded result bar
 
-- A graded test shows a pinned result bar with the test name, a "Graded" badge, the score ("80 / 100", whole numbers), a legend, "Back to course" and one box per question.
+- A graded test shows a pinned result bar with the test name, a "Graded" badge, the score ("80 / 100", whole numbers), a legend, a back button and one box per question.
+- The back button returns to the page the test was opened from: "Back to My courses" (`?from=home`), "Back to All results" (`?from=results`), else "Back to course".
 - A box is coloured by its result: full marks, partly right or wrong (a blank question counts as 0, wrong). Its name reads "Question N: S / 100, full marks|partly right|wrong", plus ", current" on the ringed box. A box jumps to its graded question.
 - An answered question with no grade is a grey "not graded yet" box, listed in the legend only when one exists. The legend otherwise names the three results.
 - The nav keeps the name "Question navigator". The bar draws only on a handed-in test with released grades, no open redo and not a practice test.
 
 ### 19. Score card
 
-- A graded result opens with a score card under the bar and above the questions: the score, one line per question type, the result row and the teacher's comment.
+- A graded result opens with a score card under the bar and above the questions: one line per question type, a note when the teacher is holding the correct answers back, and the teacher's comment. The score is on the bar, not the card.
 - The type line reads "N of M correct" for single choice and "N of M full marks, K partly right" for multiple choice, written and photo; the partly-right clause appears only when K is above 0.
-- The result row always shows the three counts (full marks, partly right, wrong), each with its colour swatch.
-- The total score is a whole number on the card and the bar (66.7 shows as 67): the shared average is already rounded and the page rounds it again, which changes nothing. A box shows its question's grade as stored.
+- When the correct answers are held back and at least one question was not full marks, the card says "Your teacher hasn't shared the correct answers yet."
+- The total score is a whole number on the bar (66.7 shows as 67): the shared average is already rounded and the page rounds it again, which changes nothing. A box shows its question's grade as stored.
 
 ### 20. Phone graded card
 
-- On a phone a graded result shows the score card first, then a strip with the score and the result boxes that pins under the top bar while the student scrolls, then the questions. The result row stays in the card.
-- The strip's box area is capped at 92px (3 rows of boxes) and scrolls inside itself, following the ringed box without moving the page.
+- On a phone a graded result shows the score card first, then a strip with the score and the result boxes that pins under the top bar while the student scrolls, then the questions. The legend is hidden on a phone.
+- The strip's box area is capped at 98px (3 rows of boxes and the ring's room) and scrolls inside itself, following the ringed box without moving the page.
 
 ### 21. Waiting bar
 
-- After hand-in, while grades are not out, the pinned bar shows every question as a grey "Question N, answered, not graded yet" box and "Back to course", above stage 5's "Your test is submitted" message.
-- A blank question is a dashed box "Question N, left blank". The legend lists "Not graded yet" only while an answered question waits and "Left blank" only while a blank box exists.
+- After hand-in, while grades are not out, the pinned bar shows every question as a grey "Question N, answered, not graded yet" box and the same back button as the result bar, above stage 5's "Your test is submitted" message.
+- A blank question is a dashed box "Question N, left blank". The legend shows only while a blank box exists: it lists "Left blank", and "Not graded yet" beside it while an answered question waits.
 - The bar carries no score. On a phone the same strip pins under the top bar with the same 3-row cap and the message keeps its place after it. A handed-in practice test shows no bar.
 - The waiting and result bars share one frame and one title row, and live in their own files beside the taking bar.
 
 ### 22. "Redo requested" badge
 
 - During an open redo the bar's title row shows an amber "Redo requested" badge next to the test name.
-- Stage 5's redo notice uses the new button names (Edit answer, Submit answer, Submit test) at every width.
+- Stage 5's redo notice says the goal in plain words at every width: "Change any answer, then hand the test in again." after a hand-in, "Finish your answers, then hand the test in." before one, and "You get the full time limit again." on the timed start page after an earlier hand-in (with none, only the heading and date).
 
 ### 23. One title on screen
 
@@ -170,7 +176,7 @@ Living spec for stage 6 of the LMS revamp. It describes the code on main (one co
 ## Answer-key gates
 
 - The server page removes the model answer and the explanation from the questions it hands to the page unless an open case applies: a practice test after an answer, or a graded test with grades and correct answers visible. Written and choice explanations use the same filter.
-- A blank question on a graded result opens only its explanation, never the model answer.
+- A blank question on a graded result, or on a handed-in practice test with correct answers visible, opens only its explanation, never the model answer.
 - The practice view is computed on the server; option correctness stays out of client props.
 - The result bar and the score card (score, result colours, teacher's comment) draw only when grades are released, no redo is open and the test is not practice, including a test switched to practice after it was graded; the graded cards' "N / 100" badges hide there too, while a card's border tint, "Auto-graded" label and a blank card's "No answer — 0" stay. Result data is computed only under that gate, so an open redo's page data holds no old score.
 - Outside practice an option's correctness shows only once grades are released and correct answers are visible; in practice it shows per question after that question's answer.
@@ -197,7 +203,7 @@ Living spec for stage 6 of the LMS revamp. It describes the code on main (one co
 
 Path short forms: `T/` = `src/app/student/(dashboard)/courses/[courseId]/tests/[testId]/`.
 
-- Bar and boxes: `T/question-navigator.tsx`, `question-navigator.state.tsx`, `question-navigator.ui.tsx`, `question-jump-offset.state.tsx`.
+- Bar and boxes: `T/question-navigator.tsx`, `question-navigator.state.tsx`, `question-navigator.ui.tsx`, `question-jump-offset.state.tsx`, `first-unanswered.ts` (where a returning student lands).
 - Taking a test: `T/test-taking.state.tsx` (flag store and provider), `flag-button.tsx`, `answer-form.tsx`, `answer-card-footer.tsx`, `answer-image-picker.state.tsx`, `countdown.state.tsx`, `submit-test-button.tsx` (check and phone sheet), `test-questions-section.tsx`.
 - Practice: `T/practice-reveal.tsx`, `practice-notice.tsx`.
 - Graded result: `T/graded-question.tsx`, `graded-question.ui.tsx`, `graded-diff.tsx`, `explanation-box.tsx`, `blank-question-note.tsx`, `score-tone.ts`, `score-card.tsx`, `question-results.ts`, `result-box-class.ts`.
@@ -231,7 +237,7 @@ Path short forms: `T/` = `src/app/student/(dashboard)/courses/[courseId]/tests/[
 - **Phone diff title.** The phone diff draws only "Your answer"; the owner confirmed keeping it as built.
 - **Tour clock.** The owner asked for the visual tour's frozen clock to be fixed in this branch as one extra commit, so the countdown and saved-answer screens are captured.
 - **One commit per behavior.** Later fixes fold into the owning commit.
-- **Redo notice words.** Stage 5's redo notice names the new buttons (Edit answer, Submit answer, Submit test) instead of today's, which no longer exist.
+- **Redo notice words.** Stage 5's redo notice names no buttons; it says the goal ("Change any answer, then hand the test in again.", "Finish your answers, then hand the test in.", "You get the full time limit again.").
 - **Mutation passes on.** The first pass aimed at the answer-key gates, then the check lists and flag clearing; the second at the score gates. The owner asked for tests for each gap and accepted the equivalent mutants.
 
 ## Accepted limits

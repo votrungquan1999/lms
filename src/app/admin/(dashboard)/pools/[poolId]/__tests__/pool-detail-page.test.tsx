@@ -131,7 +131,7 @@ describe("Feature: Pool detail page — question preview formatting", () => {
     expect(within(optionRow("7")).getByText("Correct")).toBeInTheDocument();
     // The teacher strip says who sees it and lists the key and settings
     const strip = within(card).getByRole("complementary", {
-      name: "Answer key · only teachers see this",
+      name: "Only you see this",
     });
     expect(within(strip).getByText("Correct: 2, 7")).toBeInTheDocument();
     expect(
@@ -266,9 +266,11 @@ describe("Feature: Pool detail page — question preview formatting", () => {
     expect(boxes[2]).toHaveClass("text-muted-foreground");
     expect(boxes[3]).toHaveClass("text-destructive");
     expect(boxes[4]).toHaveClass("text-destructive");
-    // And: the legend counts add up to the five questions, in the test page's words
-    expect(within(strip).getByText("No answer key 3")).toBeInTheDocument();
-    expect(within(strip).getByText("No explanation 1")).toBeInTheDocument();
+    // And: the legend counts every card badge, so the no-key written question with no explanation counts under both
+    expect(
+      within(strip).getByText("No answer key or model answer 3"),
+    ).toBeInTheDocument();
+    expect(within(strip).getByText("No explanation 2")).toBeInTheDocument();
     expect(within(strip).getByText("Ready 1")).toBeInTheDocument();
     // And: each box's target exists, and the page has a top to go back to
     for (const order of [1, 2, 3, 4, 5]) {
@@ -290,6 +292,40 @@ describe("Feature: Pool detail page — question preview formatting", () => {
       ).toBeInTheDocument();
     }
     expect(document.getElementById("top")).not.toBeNull();
+  });
+
+  it("names the red legend entry after what the cards say when every counted question is a choice question or every one is written", async () => {
+    // Given: a pool whose only flagged question is a choice question with too few options
+    const services = getTestServices();
+    const pool = await services.questionPoolService.createPool({
+      name: "Choice pool",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const single = await services.poolQuestionService.addPoolQuestion(pool.id, {
+      title: "One option",
+      content: "Body",
+      createdBy: "admin-1",
+      type: "single_select",
+      options: [
+        { text: "Yes", isCorrect: true },
+        { text: "No", isCorrect: false },
+      ],
+      explanation: "Because.",
+    });
+    // The service refuses a one-option choice question, so cut an option by hand
+    await db
+      .collection("pool_question")
+      .updateOne({ id: single.id }, { $pop: { options: 1 } });
+
+    // When: the teacher opens the pool page
+    render(
+      await PoolDetailPage({ params: Promise.resolve({ poolId: pool.id }) }),
+    );
+
+    // Then: the legend uses the choice cards' word
+    const strip = screen.getByRole("region", { name: "Question outline" });
+    expect(within(strip).getByText("No answer key 1")).toBeInTheDocument();
   });
 
   it("shows no strip for a pool with no questions", async () => {
@@ -370,7 +406,7 @@ describe("Feature: Pool detail page — question preview formatting", () => {
 
     // Then: each blank line says so in the strip's words
     const strip = screen.getByRole("complementary", {
-      name: "Answer key · only teachers see this",
+      name: "Only you see this",
     });
     const line = (label: RegExp) => {
       const paragraph = within(strip).getByText(label).closest("p");
@@ -427,14 +463,14 @@ describe("Feature: Pool detail page — question preview formatting", () => {
 
     // Then: only the keyed question has a Correct line, and neither has a grading line
     const strips = screen.getAllByRole("complementary", {
-      name: "Answer key · only teachers see this",
+      name: "Only you see this",
     });
     expect(within(strips[0]).getByText("Correct: Paris")).toBeInTheDocument();
     expect(within(strips[1]).queryByText(/^Correct:/)).toBeNull();
     expect(screen.queryByText(/^Grading:$/)).toBeNull();
   });
 
-  it("offers a header link to the add form, which says the next question number after the highest live one", async () => {
+  it("offers a header link to the add form", async () => {
     // Given: a pool whose questions 1 to 3 were written, then question 3 and 1 deleted
     const services = getTestServices();
     const pool = await services.questionPoolService.createPool({
@@ -466,17 +502,14 @@ describe("Feature: Pool detail page — question preview formatting", () => {
       await PoolDetailPage({ params: Promise.resolve({ poolId: pool.id }) }),
     );
 
-    // Then: the header link points at the form, and the form promises Question 3
+    // Then: the header link points at the form
     expect(screen.getByRole("link", { name: "Add question" })).toHaveAttribute(
       "href",
       "#add-q",
     );
-    expect(document.getElementById("add-q")).toHaveTextContent(
-      "It becomes Question 3 in Python loops.",
-    );
   });
 
-  it("tells a teacher an empty pool has no questions yet, above a form that starts at Question 1", async () => {
+  it("tells a teacher an empty pool has no questions yet, above the add form", async () => {
     // Given: an empty pool
     const services = getTestServices();
     const pool = await services.questionPoolService.createPool({
@@ -490,10 +523,8 @@ describe("Feature: Pool detail page — question preview formatting", () => {
       await PoolDetailPage({ params: Promise.resolve({ poolId: pool.id }) }),
     );
 
-    // Then: the empty line shows and the form starts the numbering
+    // Then: the empty line shows above the add form
     expect(screen.getByText("No questions yet")).toBeInTheDocument();
-    expect(document.getElementById("add-q")).toHaveTextContent(
-      "It becomes Question 1 in Fresh pool.",
-    );
+    expect(document.getElementById("add-q")).toBeInTheDocument();
   });
 });

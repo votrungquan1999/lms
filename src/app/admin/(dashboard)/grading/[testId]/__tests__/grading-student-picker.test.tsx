@@ -567,28 +567,4 @@ describe("Feature: opening a still-writing student from the picker", () => {
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(pushMock).not.toHaveBeenCalled();
   });
-
-  it("tells the teacher under the Still writing heading that opening a student asks first", async () => {
-    // Given a still-writing student
-    const { test, addStudent } = await seedTest();
-    await addStudent("Zed", "waiting");
-    await addStudent("Ana Cal", "writing");
-
-    // When the teacher opens the picker
-    render(
-      await GradingVariantPage({
-        params: Promise.resolve({ testId: test.id }),
-      }),
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: /student picker/i }),
-    );
-    const menu = await screen.findByRole("menu");
-
-    // Then the group carries the note
-    const group = within(menu)
-      .getByText("Still writing · 1")
-      .closest("[role=group]");
-    expect(group).toHaveTextContent("asks first");
-  });
 });

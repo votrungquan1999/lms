@@ -104,6 +104,37 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
     );
   });
 
+  it("keeps only the practice line under the time limit and no rule-explaining helpers", async () => {
+    const services = getTestServices();
+    const course = await services.courseService.createCourse({
+      title: "Course",
+      description: "",
+      createdBy: "admin",
+    });
+    const test = await services.testService.createTest(course.id, {
+      title: "Test",
+      description: "",
+      createdBy: "admin",
+    });
+
+    render(
+      await TestDetailPage({
+        params: Promise.resolve({ courseId: course.id, testId: test.id }),
+      }),
+    );
+
+    expect(screen.getByText("Practice tests can't be timed.")).toBeVisible();
+    expect(
+      screen.queryByText(/students see the right answers straight after/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/turn on side-by-side comparison/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/leave blank for an untimed test/i),
+    ).not.toBeInTheDocument();
+  });
+
   it("Admin unticks a previously-on flag, submits, and it stays unticked with DB false", async () => {
     const user = userEvent.setup();
     const services = getTestServices();
@@ -353,7 +384,7 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
     ).toBeInTheDocument();
   });
 
-  it("shows Not released on both rows with one Release… under them and the grades sentence while nothing is released", async () => {
+  it("shows Not released on both rows with the grades sentence and no Release… button in the card while nothing is released", async () => {
     const services = getTestServices();
     const course = await services.courseService.createCourse({
       title: "Course",
@@ -381,8 +412,8 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
       expect(within(item).queryByRole("button")).not.toBeInTheDocument();
     }
     expect(
-      within(card).getByRole("button", { name: "Release…" }),
-    ).toBeInTheDocument();
+      within(card).queryByRole("button", { name: "Release…" }),
+    ).not.toBeInTheDocument();
     expect(
       within(card).getByText(
         "Release the whole test or chosen students when grading is done.",
@@ -455,14 +486,14 @@ describe("Feature: Test Settings Panel — admin edits visibility flags", () => 
       }),
     );
 
-    // Then the Grades row says so and the grades can still be released
+    // Then the Grades row says so and the card still has no Release… button
     const card = screen.getByRole("region", { name: "What students can see" });
     expect(
       within(card).getByRole("listitem", { name: "Grades" }),
     ).toHaveTextContent("Released to 1 of 2 graded students");
     expect(
-      within(card).getByRole("button", { name: "Release…" }),
-    ).toBeInTheDocument();
+      within(card).queryByRole("button", { name: "Release…" }),
+    ).not.toBeInTheDocument();
   });
 
   it("offers only Release correct answers… and its sentence once grades are shown on submit", async () => {

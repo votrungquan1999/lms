@@ -1,12 +1,8 @@
 import { questionTypeWord } from "src/lib/question-type-words";
 import { cn } from "src/lib/utils";
 import type { ResultSummary, TypeSummary } from "./question-results";
-import { RESULT_BOX_CLASS } from "./result-box-class";
-import { LegendItem } from "./result-navigator.ui";
 
 interface ScoreCardProps {
-  /** The test score, a whole number out of 100. */
-  score: number;
   summary: ResultSummary;
   /** The teacher's comment on the whole test, if they wrote one. */
   feedback: string | null;
@@ -16,16 +12,14 @@ interface ScoreCardProps {
 }
 
 /**
- * Score card under the result bar of a graded result: the score, how each
- * question type went, the result row and the teacher's comment.
- * @param score - The test score out of 100.
+ * Score card under the result bar of a graded result: how each question type
+ * went, a note on held-back correct answers and the teacher's comment.
  * @param summary - Result and per-type counts of the graded questions.
  * @param feedback - The teacher's comment on the whole test.
  * @param correctAnswersHeld - Whether the correct answers are held back.
  * @param className - Extra classes for the card's root.
  */
 export function ScoreCard({
-  score,
   summary,
   feedback,
   correctAnswersHeld,
@@ -36,23 +30,8 @@ export function ScoreCard({
       aria-label="Your score"
       className={cn("rounded-lg border bg-card p-4", className)}
     >
-      <p className="text-muted-foreground">
-        <span className="text-4xl font-bold text-primary">{score}</span>{" "}
-        <span>/ 100</span>
-      </p>
-      <p className="mt-2 text-sm wrap-anywhere text-muted-foreground">
+      <p className="text-sm wrap-anywhere text-muted-foreground">
         {summary.byType.map(typeLine).join(" · ")}
-      </p>
-      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <LegendItem swatch={RESULT_BOX_CLASS.full}>
-          {summary.full} full marks
-        </LegendItem>
-        <LegendItem swatch={RESULT_BOX_CLASS.partial}>
-          {summary.partial} partly right
-        </LegendItem>
-        <LegendItem swatch={RESULT_BOX_CLASS.wrong}>
-          {summary.wrong} wrong
-        </LegendItem>
       </p>
       {/* Only a result with a missed mark has a correct answer to wait for. */}
       {correctAnswersHeld && summary.partial + summary.wrong > 0 && (

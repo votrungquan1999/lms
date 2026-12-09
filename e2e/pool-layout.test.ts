@@ -44,10 +44,7 @@ test.describe("Pool layout", () => {
 
     const banner = page.getByRole("status");
     await expect(banner).toBeVisible();
-    // The saved question moves the add form's promised number, the count and the strip on by one
-    await expect(
-      page.getByText("It becomes Question 2 in [layout] Pool."),
-    ).toBeVisible();
+    // The saved question moves the count and the strip on by one
     await expect(page.getByText("1 question", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("region", { name: "Question outline" }),

@@ -370,7 +370,7 @@ describe("Feature: Student dashboard lists the tests still to do", () => {
       `/student/courses/${course.id}/tests/${started.test.id}?from=home`,
     );
     expect(within(rows[1]).getByText("Practice")).toBeInTheDocument();
-    expect(within(rows[1]).getByText("To do")).toBeInTheDocument();
+    expect(within(rows[1]).queryByText("To do")).toBeNull();
     expect(
       within(rows[1]).getByText("Algebra I · 2 questions"),
     ).toBeInTheDocument();
@@ -519,9 +519,11 @@ describe("Feature: Student dashboard lists the tests still to do", () => {
     // When the signed-in student's home renders
     render(await StudentDashboardPage());
 
-    // Then the test reads To do for them, not In progress
+    // Then the test is offered to start for them, not as in progress
     const row = screen.getByRole("listitem");
-    expect(within(row).getByText("To do")).toBeInTheDocument();
+    expect(
+      within(row).getByRole("link", { name: "Start" }),
+    ).toBeInTheDocument();
     expect(within(row).queryByText(/In progress/)).not.toBeInTheDocument();
   });
 
@@ -564,7 +566,7 @@ describe("Feature: Student dashboard lists the tests still to do", () => {
       .closest("section") as HTMLElement;
     expect(
       within(waiting).getByRole("link", { name: /Timed exam/ }),
-    ).toHaveTextContent("Submitted — waiting for grades");
+    ).toBeInTheDocument();
   });
 
   it("shows the first five rows and reveals the rest with Show all, then folds them back", async () => {

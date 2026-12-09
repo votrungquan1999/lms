@@ -19,11 +19,16 @@ const routes = [
     name: "the grading page",
     path: (ids: { courseId: string; testId: string }) =>
       `/admin/grading/${ids.testId}`,
+    back: () => ({ label: "To grade", href: "/admin/grading" }),
   },
   {
     name: "the course Tests tab grading",
     path: (ids: { courseId: string; testId: string }) =>
       `/admin/courses/${ids.courseId}/tests/${ids.testId}/grading`,
+    back: (ids: { courseId: string; testId: string }) => ({
+      label: "[finish] Oct test",
+      href: `/admin/courses/${ids.courseId}/tests/${ids.testId}/submissions`,
+    }),
   },
 ];
 
@@ -100,21 +105,15 @@ test.describe("Finish panel", () => {
       await expect(heading).toBeFocused();
       await expect(page.getByTestId("grade-card")).toHaveCount(0);
       const finish = page.getByTestId("finish-panel");
-      await expect(finish).toContainText("All 2 submitted students graded");
       await expect(finish).toContainText("Ann Finish");
       await expect(finish).toContainText("Bob Finish");
       await expect(finish).toContainText(
-        "Grades not released yet · Ann Finish and Bob Finish can't see their grades until you release them.",
-      );
-      await expect(finish).toContainText(
         "Cy Finish is still writing. Di Finish hasn't started.",
       );
+      const back = route.back(ids);
       await expect(
-        finish.getByRole("link", { name: "Back to test" }),
-      ).toHaveAttribute(
-        "href",
-        `/admin/courses/${ids.courseId}/tests/${ids.testId}`,
-      );
+        finish.getByRole("link", { name: back.label, exact: true }),
+      ).toHaveAttribute("href", back.href);
 
       // The left pane keeps the last answer with the grade just saved
       await expect(page.getByTestId("grading-answer-scroll")).toContainText(
@@ -323,7 +322,7 @@ test.describe("Finish panel", () => {
       );
     });
   }
-  test("keeps Next in To grade and Back to test in view at 1280x720 when the graded list is long", async ({
+  test("keeps Next in To grade and the back link in view at 1280x720 when the graded list is long", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -362,8 +361,8 @@ test.describe("Finish panel", () => {
     const finish = page.getByTestId("finish-panel");
     await expect(finish).toBeVisible();
     const viewport = page.viewportSize();
-    for (const name of ["Next in To grade", "Back to test"]) {
-      const link = finish.getByRole("link", { name });
+    for (const name of ["Next in To grade", "To grade"]) {
+      const link = finish.getByRole("link", { name, exact: true });
       await expect(link).toBeInViewport();
       const box = await link.boundingBox();
       const panelBox = await finish.boundingBox();
@@ -375,5 +374,35 @@ test.describe("Finish panel", () => {
         panelBox.y + panelBox.height,
       );
     }
+  });
+
+  test("leaves no tall empty gap between what it says and Next in To grade", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const ids = await seedFinishedTest();
+    await withDb(async (db) => {
+      for (const studentId of [ids.ann, ids.bob]) {
+        await insertGrade(db, {
+          testId: ids.testId,
+          questionId: ids.q1,
+          studentId,
+        });
+      }
+    });
+
+    await page.goto(
+      `/admin/grading/${ids.testId}?studentId=${ids.ann}&questionId=${ids.q1}&done=1`,
+    );
+    const finish = page.getByTestId("finish-panel");
+    await expect(finish).toBeVisible();
+    const lastLine = await finish
+      .locator(".overflow-y-auto > :last-child")
+      .boundingBox();
+    const next = await finish
+      .getByRole("link", { name: "Next in To grade" })
+      .boundingBox();
+    if (!lastLine || !next) throw new Error("finish panel content not found");
+    expect(next.y - (lastLine.y + lastLine.height)).toBeLessThanOrEqual(32);
   });
 });

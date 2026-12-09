@@ -503,11 +503,11 @@ test.describe("Student phone layouts", () => {
       .locator("section")
       .filter({ has: page.getByRole("heading", { name: /^To do/ }) });
 
-    // An amber redo word and a long unbroken title both leave the title whole
+    // An amber redo word and a long unbroken title both leave the title whole; a plain To do row has no status word
     for (const [title, action, status] of [
       ["[phone] Result 0", "Continue", "Redo requested"],
-      [LONG_TITLE, "Start", "To do"],
-    ]) {
+      [LONG_TITLE, "Start", null],
+    ] as const) {
       const row = toDo
         .getByRole("listitem")
         .filter({ hasText: title })
@@ -519,19 +519,24 @@ test.describe("Student phone layouts", () => {
         .getByRole("link", { name: action })
         .boundingBox();
       const meta = await row.getByText(/ · 1 question$/).boundingBox();
-      const word = await row.getByText(status, { exact: true }).boundingBox();
-      if (!titleBox || !button || !meta || !word)
+      if (!titleBox || !button || !meta)
         throw new Error("To do row not laid out");
       // The button sits on the title's line; the course line and status run under both
       expect(button.y).toBeLessThan(titleBox.y + titleBox.height);
       expect(meta.y).toBeGreaterThanOrEqual(button.y + button.height - 1);
-      expect(word.y).toBeGreaterThanOrEqual(meta.y + meta.height - 1);
+      if (status === null) {
+        await expect(row.getByText("To do", { exact: true })).toHaveCount(0);
+      } else {
+        const word = await row.getByText(status, { exact: true }).boundingBox();
+        if (!word) throw new Error("To do row status not laid out");
+        expect(word.y).toBeGreaterThanOrEqual(meta.y + meta.height - 1);
+      }
     }
 
     await context.close();
   });
 
-  test("on a phone a waiting row shows its whole title over the course, without the status words", async ({
+  test("on a phone a waiting row shows its whole title over the course", async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -543,7 +548,6 @@ test.describe("Student phone layouts", () => {
     const row = page.getByRole("link", { name: /\[phone\] Waiting 0/ });
 
     await expectNotClipped(row.getByText("[phone] Waiting 0", { exact: true }));
-    await expect(row.getByText("Submitted — waiting for grades")).toBeHidden();
 
     await context.close();
   });
@@ -578,17 +582,16 @@ test.describe("Student phone layouts", () => {
       expect(link.x + link.width).toBeLessThanOrEqual(card.x + card.width);
     }
 
-    // A To do row reads title, status, button left to right on one line
+    // A plain To do row reads title then button on one line, with no status word between them
     const row = page
       .getByRole("listitem")
       .filter({ hasText: "[phone] To do 0" })
       .filter({ has: page.getByRole("link", { name: "Start" }) });
     const title = await row.getByText("[phone] To do 0").boundingBox();
-    const status = await row.getByText("To do", { exact: true }).boundingBox();
     const button = await row.getByRole("link", { name: "Start" }).boundingBox();
-    if (!title || !status || !button) throw new Error("To do row not laid out");
-    expect(title.x + title.width).toBeLessThanOrEqual(status.x);
-    expect(status.x + status.width).toBeLessThanOrEqual(button.x);
+    if (!title || !button) throw new Error("To do row not laid out");
+    await expect(row.getByText("To do", { exact: true })).toHaveCount(0);
+    expect(title.x + title.width).toBeLessThanOrEqual(button.x);
     expect(button.y).toBeLessThan(title.y + title.height);
 
     await context.close();

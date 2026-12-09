@@ -6,7 +6,6 @@ import { Button } from "src/components/ui/button";
 
 interface GradePanelShellProps {
   questionOrder: number;
-  questionTitle: string;
   studentName: string;
   studentUsername: string;
   /** The student's test score out of 100; shown when every answer is graded. */
@@ -26,7 +25,6 @@ interface GradePanelShellProps {
  */
 export function GradePanelShell({
   questionOrder,
-  questionTitle,
   studentName,
   studentUsername,
   total,
@@ -48,7 +46,7 @@ export function GradePanelShell({
             Grade · Q{questionOrder} · {studentName}
           </h3>
           <p className="text-xs text-muted-foreground wrap-anywhere">
-            {questionTitle} · @{studentUsername}
+            @{studentUsername}
           </p>
           {total !== undefined && (
             <p className="text-xs font-medium">Total {total}/100</p>

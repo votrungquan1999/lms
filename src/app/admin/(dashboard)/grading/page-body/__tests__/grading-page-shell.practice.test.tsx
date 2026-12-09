@@ -121,9 +121,7 @@ describe("Feature: a practice test's grading screen shows answers only", () => {
     render(ui);
 
     const bar = screen.getByTestId("grading-top-bar");
-    expect(
-      within(bar).getByText("Practice · no grades released"),
-    ).toBeInTheDocument();
+    expect(within(bar).getByText("Practice")).toBeInTheDocument();
     expect(
       within(bar).queryByText(/release/i, { selector: "button" }),
     ).toBeNull();
@@ -140,7 +138,6 @@ describe("Feature: a practice test's grading screen shows answers only", () => {
     const menu = await screen.findByRole("menu");
     expect(within(menu).getByText("Submitted · 1")).toBeInTheDocument();
     expect(within(menu).getByText("Still writing · 1")).toBeInTheDocument();
-    expect(within(menu).queryByText("asks first")).toBeNull();
     expect(within(menu).getByText("Not started · 1")).toBeInTheDocument();
     expect(within(menu).queryByText("Graded · 1")).toBeNull();
     expect(within(menu).queryByText(/next waiting student/i)).toBeNull();

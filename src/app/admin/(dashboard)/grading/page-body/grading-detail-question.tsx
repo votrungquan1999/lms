@@ -185,10 +185,6 @@ export async function GradingDetailQuestion({
             answer={answer?.answer}
             photos={photos}
             annotations={annotations}
-            correctAnswersVisible={
-              test.showCorrectAnswerAfterSubmit ||
-              test.correctAnswersReleasedAt !== null
-            }
             aiFix={
               // A suggestion written for an earlier answer would compare against the wrong text.
               suggestions[0]?.gradedAgainstAnswerId === answer?.id

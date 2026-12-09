@@ -2,9 +2,6 @@ import type { StudentCardQuestion } from "src/components/student-question-card.u
 import { resolveQuestionLinks } from "src/lib/picture-links";
 import { attachQuestionMediaUrls } from "src/lib/question-media-urls";
 import {
-  needsAnswerKey,
-  needsAnswerOptions,
-  needsModelAnswer,
   questionReadiness,
   summarizeReadiness,
 } from "src/lib/question-readiness";
@@ -21,7 +18,6 @@ import { EmptyTest } from "./empty-test.ui";
 import { QuestionReadinessStrip } from "./question-readiness-strip.state";
 import { QuestionsPageProvider } from "./questions-page.state";
 import { QuestionsToolbar } from "./questions-toolbar";
-import { StatusLineLink } from "./status-line-link.state";
 
 export const metadata = {
   title: "Test Questions — STEM Venture",
@@ -63,34 +59,6 @@ export default async function TestDetailPage({
   const questions = await attachQuestionMediaUrls(
     await questionService.listQuestions(testId, { raw: true }),
   );
-  // The first offender of each kind, so a sentence can link straight to it.
-  const needsOptions = questions.filter(needsAnswerOptions);
-  const needsKey = questions.filter(needsAnswerKey);
-  const needsModel = questions.filter(needsModelAnswer);
-  const readinessSentences = [
-    {
-      questions: needsOptions,
-      text: (n: number) =>
-        n === 1
-          ? "1 question needs answer options"
-          : `${n} questions need answer options`,
-    },
-    {
-      questions: needsKey,
-      text: (n: number) =>
-        n === 1
-          ? "1 question needs an answer key"
-          : `${n} questions need an answer key`,
-    },
-    {
-      questions: needsModel,
-      text: (n: number) =>
-        n === 1
-          ? "1 written question has no answer key"
-          : `${n} written questions have no answer key`,
-    },
-  ].filter((sentence) => sentence.questions.length > 0);
-
   // Batch calls for the answered-student count of every question on the test: all students for the edit warnings, handed-in ones for the strip label.
   const answerService = await getAnswerService(session.school.id);
   const questionIds = questions.map((q) => q.id);
@@ -114,18 +82,6 @@ export default async function TestDetailPage({
   return (
     <QuestionsPageProvider>
       <section className="w-full max-w-5xl space-y-6">
-        {readinessSentences.length > 0 && (
-          <output className="block space-y-1">
-            {readinessSentences.map((sentence) => (
-              <p key={sentence.text(1)} className="text-sm font-semibold">
-                <StatusLineLink order={sentence.questions[0].order}>
-                  {sentence.text(sentence.questions.length)}
-                </StatusLineLink>
-              </p>
-            ))}
-          </output>
-        )}
-
         <QuestionsToolbar
           testId={testId}
           courseId={courseId}

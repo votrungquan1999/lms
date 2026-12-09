@@ -129,11 +129,7 @@ export default async function PoolDetailPage({
         <p className="text-center text-muted-foreground">No questions yet</p>
       )}
 
-      <AddPoolQuestionForm
-        poolId={poolId}
-        poolName={pool.name}
-        nextNumber={Math.max(0, ...questions.map((q) => q.order)) + 1}
-      />
+      <AddPoolQuestionForm poolId={poolId} />
     </div>
   );
 }

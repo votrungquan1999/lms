@@ -2,6 +2,7 @@
 
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { useActionState, useState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Checkbox } from "src/components/ui/checkbox";
 import { Input } from "src/components/ui/input";
@@ -102,58 +103,41 @@ export function TestSettingsPanel({
 
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">After a student submits</h3>
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="show-grade-after-submit"
-              name="showGradeAfterSubmit"
-              value="true"
-              defaultChecked={showGradeAfterSubmit}
-            />
-            <Label htmlFor="show-grade-after-submit">
-              Show grade after submit
-            </Label>
-          </div>
-          <p className="pl-6 text-xs text-muted-foreground">
-            The score appears as soon as the test is graded, without waiting for
-            you to release it.
-          </p>
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="show-grade-after-submit"
+            name="showGradeAfterSubmit"
+            value="true"
+            defaultChecked={showGradeAfterSubmit}
+          />
+          <Label htmlFor="show-grade-after-submit">
+            Show grade after submit
+          </Label>
         </div>
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="show-correct-answer-after-submit"
-              name="showCorrectAnswerAfterSubmit"
-              value="true"
-              defaultChecked={showCorrectAnswerAfterSubmit}
-            />
-            <Label htmlFor="show-correct-answer-after-submit">
-              Show correct answer after submit
-            </Label>
-          </div>
-          <p className="pl-6 text-xs text-muted-foreground">
-            Students see the right answers straight after submitting.
-          </p>
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="show-correct-answer-after-submit"
+            name="showCorrectAnswerAfterSubmit"
+            value="true"
+            defaultChecked={showCorrectAnswerAfterSubmit}
+          />
+          <Label htmlFor="show-correct-answer-after-submit">
+            Show correct answer after submit
+          </Label>
         </div>
       </section>
 
       <section className="space-y-3">
         <h3 className="text-sm font-semibold">Practice</h3>
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="is-practice"
-              name="isPractice"
-              value="true"
-              checked={practice}
-              onCheckedChange={(checked) => setPractice(checked === true)}
-            />
-            <Label htmlFor="is-practice">Practice test</Label>
-          </div>
-          <p className="pl-6 text-xs text-muted-foreground">
-            No grades. Each answer is checked as soon as the student answers,
-            with the explanation.
-          </p>
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="is-practice"
+            name="isPractice"
+            value="true"
+            checked={practice}
+            onCheckedChange={(checked) => setPractice(checked === true)}
+          />
+          <Label htmlFor="is-practice">Practice test</Label>
         </div>
       </section>
 
@@ -173,11 +157,6 @@ export function TestSettingsPanel({
             {ANSWER_REVEAL_MODE_LABELS.plain}
           </Segment>
         </RadioGroup>
-        <p className="text-xs text-muted-foreground">
-          Turn on side-by-side comparison when you want the student to see
-          exactly where their answer differs from yours — it appears when the
-          score is not 100%.
-        </p>
       </fieldset>
 
       <section className="space-y-2">
@@ -202,7 +181,7 @@ export function TestSettingsPanel({
           <span className="text-sm text-muted-foreground">minutes</span>
         </div>
         <p className="text-xs text-muted-foreground">
-          Leave blank for an untimed test. Practice tests can't be timed.
+          Practice tests can't be timed.
         </p>
       </section>
 
@@ -215,11 +194,19 @@ export function TestSettingsPanel({
           {state.message}
         </output>
       )}
-      {state && !state.success && (
-        <div className="text-sm text-destructive" role="alert">
-          {state.message}
-        </div>
-      )}
+      {state &&
+        !state.success &&
+        (state.signedOut ? (
+          <SignedOutMessage
+            inline
+            message={state.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <div className="text-sm text-destructive" role="alert">
+            {state.message}
+          </div>
+        ))}
     </form>
   );
 }

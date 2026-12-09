@@ -159,7 +159,7 @@ describe("Feature: a handed-in test shows a waiting bar while grades are not out
     await teardownTestDb();
   });
 
-  it("holds the names, the Not graded yet legend, Back to course and a grey box per question, above the submitted message", async () => {
+  it("holds the names, the legend, Back to course and a grey box per question, above the submitted message", async () => {
     // Given a handed-in test, never graded, with the last question left blank
     const { course, test } = await seedHandedInTest({ graded: false });
 
@@ -350,7 +350,7 @@ describe("Feature: a handed-in test shows a waiting bar while grades are not out
     expect(within(bar).queryByText("Not graded yet")).toBeNull();
   });
 
-  it("lists only Not graded yet in the legend, with no Left blank, when every question was answered and grades are not out", async () => {
+  it("draws no legend when every question was answered and grades are not out", async () => {
     // Given a hand-in with every question answered and the release closed
     const { course, test } = await seedHandedInTest({
       graded: false,
@@ -360,9 +360,9 @@ describe("Feature: a handed-in test shows a waiting bar while grades are not out
     // When the student opens the test
     await renderTestPage(course.id, test.id);
 
-    // Then the legend names only the grey box
+    // Then the legend is left out, since the boxes and the badge already say it
     const bar = screen.getByRole("navigation", { name: "Question navigator" });
-    expect(within(bar).getByText("Not graded yet")).toBeInTheDocument();
+    expect(within(bar).queryByText("Not graded yet")).toBeNull();
     expect(within(bar).queryByText("Left blank")).toBeNull();
   });
 

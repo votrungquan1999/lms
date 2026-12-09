@@ -87,13 +87,13 @@ describe("Feature: Student dashboard lists tests waiting for grades", () => {
       name: /Oct 18 Test/,
     });
     expect(row).toHaveTextContent("Algebra I · submitted 2 days ago");
-    expect(row).toHaveTextContent("Submitted — waiting for grades");
+    expect(row).not.toHaveTextContent("waiting for grades");
     expect(row).toHaveAttribute(
       "href",
       `/student/courses/${course.id}/tests/${added.test.id}?from=home`,
     );
   });
-  it("lists a fully graded test whose grades are not released, saying only that it waits", async () => {
+  it("lists a fully graded test whose grades are not released, with no score and no sign it was graded", async () => {
     // Given a test the teacher graded but did not release
     const { services, student, course } = await seedStudentInCourse();
     const added = await addTest(services, course.id, "Graded quietly", {
@@ -108,7 +108,7 @@ describe("Feature: Student dashboard lists tests waiting for grades", () => {
     const section = waitingSection() as HTMLElement;
     expect(section).not.toBeNull();
     const row = within(section).getByRole("link", { name: /Graded quietly/ });
-    expect(row).toHaveTextContent("Submitted — waiting for grades");
+    expect(row).not.toHaveTextContent("waiting for grades");
     expect(row.textContent).not.toMatch(/83/);
     expect(row.textContent).not.toMatch(/Graded\b(?! quietly)/);
     expect(screen.queryByText(/\/ 100/)).not.toBeInTheDocument();

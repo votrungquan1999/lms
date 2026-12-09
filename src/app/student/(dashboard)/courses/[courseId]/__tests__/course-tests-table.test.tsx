@@ -49,7 +49,7 @@ const FIXTURE: CourseRowData[] = [
     action: StudentAction.Continue,
   }),
   row("Drill", {
-    label: "Submitted · practice",
+    label: "Practice",
     isPractice: true,
     group: null,
     score: "No grade",
@@ -106,6 +106,23 @@ describe("Feature: the course page's chips filter tests by what the student sees
       within(chips).getByRole("button", { name: /^Practice/ }),
     );
     expect(titlesShown()).toEqual(["Drill"]);
+  });
+});
+
+describe("Feature: the course page's heading and chips", () => {
+  it("names the list without a count, because the chips carry the counts", () => {
+    // Given three tests
+    render(
+      <CourseTestsTable
+        rows={[row("One", {}), row("Two", {}), row("Three", {})]}
+      />,
+    );
+
+    // Then the heading is just the name and the All chip holds the count
+    expect(
+      screen.getByRole("heading", { name: "All tests" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All 3" })).toBeInTheDocument();
   });
 });
 

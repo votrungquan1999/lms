@@ -4,6 +4,7 @@ import { SignedOutMessage } from "src/components/signed-out-message";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import { Checkbox } from "src/components/ui/checkbox";
+import { DialogDescription } from "src/components/ui/dialog";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import {
@@ -211,6 +212,17 @@ export function BulkImportReport(): React.ReactNode {
         ))}
       </div>
     </div>
+  );
+}
+
+/** The dialog's intro line; hidden once the import has finished. */
+export function BulkImportDescription(): React.ReactNode {
+  const { stage } = useBulkImport();
+  if (stage === ImportStage.Done) return null;
+  return (
+    <DialogDescription>
+      Upload a CSV or Excel file to create many students at once.
+    </DialogDescription>
   );
 }
 

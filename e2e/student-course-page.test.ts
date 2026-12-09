@@ -81,7 +81,7 @@ test.describe("Student course page", () => {
     await page.goto(`/student/courses/${courseId}`);
     await expect(header).toBeVisible();
     await page.mouse.move(640, 300);
-    // Far enough to pass the 30-row To do card and reach the All tests header
+    // Far enough down the 30-row list to reach the All tests header
     await page.mouse.wheel(0, 6000);
     await expect
       .poll(() => page.evaluate(() => window.scrollY))

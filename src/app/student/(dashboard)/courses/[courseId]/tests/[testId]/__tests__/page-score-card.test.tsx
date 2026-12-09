@@ -142,7 +142,7 @@ describe("Feature: a graded result opens with a score card", () => {
     await teardownTestDb();
   });
 
-  it("shows the score, how each question type went, the result row and the teacher's comment", async () => {
+  it("shows how each question type went and the teacher's comment, with the score left to the bar", async () => {
     // Given a released result: 100, 80, 0 and a blank written question, with a comment
     const { course, test } = await seedGradedTest({
       comment: "Well done overall",
@@ -151,18 +151,17 @@ describe("Feature: a graded result opens with a score card", () => {
     // When the student opens the test
     await renderTestPage(course.id, test.id);
 
-    // Then the score card holds the score in two pieces
+    // Then the score card does not repeat the score the bar shows
     const card = screen.getByRole("region", { name: "Your score" });
-    expect(within(card).getByText("45")).toBeInTheDocument();
-    expect(within(card).getByText("/ 100")).toBeInTheDocument();
+    expect(within(card).queryByText("45")).toBeNull();
+    expect(within(card).queryByText("/ 100")).toBeNull();
     // And how the written questions went
     expect(
       within(card).getByText("Written: 1 of 4 full marks, 1 partly right"),
     ).toBeInTheDocument();
-    // And the result row
-    expect(within(card).getByText("1 full marks")).toBeInTheDocument();
-    expect(within(card).getByText("1 partly right")).toBeInTheDocument();
-    expect(within(card).getByText("2 wrong")).toBeInTheDocument();
+    // And no count legend
+    expect(within(card).queryByText("1 full marks")).toBeNull();
+    expect(within(card).queryByText("2 wrong")).toBeNull();
     // And the teacher's comment under its heading
     expect(
       within(card).getByText("Feedback from your teacher"),
@@ -170,7 +169,7 @@ describe("Feature: a graded result opens with a score card", () => {
     expect(within(card).getByText("Well done overall")).toBeInTheDocument();
   });
 
-  it("shows no feedback block when the teacher wrote no comment, and counts match the bar's boxes", async () => {
+  it("shows no feedback block when the teacher wrote no comment", async () => {
     // Given a released result with no comment on the whole test
     const { course, test } = await seedGradedTest({});
 
@@ -180,29 +179,16 @@ describe("Feature: a graded result opens with a score card", () => {
     // Then the card has no feedback block
     const card = screen.getByRole("region", { name: "Your score" });
     expect(within(card).queryByText("Feedback from your teacher")).toBeNull();
-    // And its counts equal the boxes of each result in the bar
-    const bar = screen.getByRole("navigation", { name: "Question navigator" });
-    const labels = within(bar)
-      .getAllByRole("link", { name: /^Question \d/ })
-      .map((box) => box.getAttribute("aria-label") ?? "");
-    expect(labels.filter((l) => l.includes("full marks"))).toHaveLength(1);
-    expect(labels.filter((l) => l.includes("partly right"))).toHaveLength(1);
-    expect(labels.filter((l) => l.includes("wrong"))).toHaveLength(2);
-    expect(within(card).getByText("2 wrong")).toBeInTheDocument();
   });
 
-  it("rounds an average with a fraction of .5 or more up to the next whole number in the score card and the bar", async () => {
+  it("rounds an average with a fraction of .5 or more up to the next whole number in the bar", async () => {
     // Given a released result whose average is 66.75: 100, 100, 67 and a blank question
     const { course, test } = await seedGradedTest({ scores: [100, 100, 67] });
 
     // When the student opens the test
     await renderTestPage(course.id, test.id);
 
-    // Then the score card shows 67, not 66
-    const card = screen.getByRole("region", { name: "Your score" });
-    expect(within(card).getByText("67")).toBeInTheDocument();
-    expect(within(card).queryByText("66")).toBeNull();
-    // And the result bar shows the same whole number
+    // Then the result bar shows 67, not 66
     const bar = screen.getByRole("navigation", { name: "Question navigator" });
     expect(within(bar).getByText("67")).toBeInTheDocument();
     expect(within(bar).queryByText("66")).toBeNull();

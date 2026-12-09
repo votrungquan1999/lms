@@ -61,6 +61,14 @@ function rowOf(title: string): HTMLElement {
   return row;
 }
 
+/** The text of one filter chip, such as "To do 1". */
+function chipCount(name: string): string | null {
+  const chips = screen.getByRole("group", { name: "Filter tests" });
+  return within(chips).getByRole("button", {
+    name: new RegExp(`^${name} \\d+$`),
+  }).textContent;
+}
+
 /**
  * Seeds a course + test + 1 free-text question, submitted and graded so the
  * test is internally Graded, for a student enrolled in it.
@@ -131,7 +139,7 @@ describe("Feature: Student course page — Graded-but-withheld tests stay hidden
     await teardownTestDb();
   });
 
-  it("hides the score, counts the test as waiting in the subtitle, and reads Submitted — waiting for grades in its row while grades are withheld", async () => {
+  it("hides the score, leaves the counts to the chips, and reads Submitted — waiting for grades in its row while grades are withheld", async () => {
     const { course, student } = await seedInternallyGradedScenario({
       showGradeAfterSubmit: false,
     });
@@ -147,10 +155,10 @@ describe("Feature: Student course page — Graded-but-withheld tests stay hidden
 
     // No leaked average score anywhere on the page.
     expect(screen.queryByText(/80\s*\/\s*100/)).toBeNull();
-    // The subtitle counts the test as waiting, not graded.
-    expect(
-      screen.getByText("1 test · 1 waiting for grades"),
-    ).toBeInTheDocument();
+    // The chips count the test as waiting, not graded; the header has no count line.
+    expect(screen.queryByText(/1 test · /)).toBeNull();
+    expect(chipCount("Waiting")).toBe("Waiting 1");
+    expect(chipCount("Graded")).toBe("Graded 0");
     // The row reads waiting with no score, and never Graded.
     const row = rowOf("Test");
     expect(
@@ -173,7 +181,7 @@ describe("Feature: Student course page — Graded-but-withheld tests stay hidden
     });
     render(ui);
 
-    expect(screen.getByText("1 test · 1 graded")).toBeInTheDocument();
+    expect(chipCount("Graded")).toBe("Graded 1");
     const row = rowOf("Test");
     expect(within(row).getByText("Graded")).toBeInTheDocument();
     expect(within(row).getByText("80 / 100")).toBeInTheDocument();
@@ -220,8 +228,10 @@ describe("Feature: Student course page rows under an open redo", () => {
       within(row).getByRole("link", { name: "Continue" }),
     ).toBeInTheDocument();
     expect(within(row).queryByText("Graded")).not.toBeInTheDocument();
-    // And the subtitle counts it as to do, never as graded
-    expect(screen.getByText("1 test · 1 to do")).toBeInTheDocument();
+    // And the chips count it as to do, never as graded
+    expect(screen.queryByText(/1 test · /)).toBeNull();
+    expect(chipCount("To do")).toBe("To do 1");
+    expect(chipCount("Graded")).toBe("Graded 0");
   });
 
   it("shows no score under an open redo when the held hand-in was graded but never released", async () => {
@@ -305,7 +315,7 @@ describe("Feature: Student course page rows for every kind of test", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("reads a handed-in practice test as Submitted · practice with No grade, and a test with no questions as Open with a dash", async () => {
+  it("reads a handed-in practice test as Practice with No grade, and a test with no questions as Open with a dash", async () => {
     // Given a handed-in practice test and a test with no questions
     const { services, student, course } = await seedStudentInCourse();
     const drill = await addTest(services, course.id, "Drill", {
@@ -324,11 +334,10 @@ describe("Feature: Student course page rows for every kind of test", () => {
     // When the course page renders
     await renderCourse(course.id);
 
-    // Then the practice row has its own words and the empty test is out of To do
+    // Then the practice row has its own words and the empty test says it has no questions
     const practiceRow = rowOf("Drill");
-    expect(
-      within(practiceRow).getByText("Submitted · practice"),
-    ).toBeInTheDocument();
+    // The status badge says Practice, so the row carries no second Practice tag
+    expect(within(practiceRow).getAllByText("Practice")).toHaveLength(1);
     expect(within(practiceRow).getByText("No grade")).toBeInTheDocument();
     const emptyRow = rowOf("Empty test");
     expect(within(emptyRow).getByText("No questions yet")).toBeInTheDocument();
@@ -336,12 +345,26 @@ describe("Feature: Student course page rows for every kind of test", () => {
     expect(
       within(emptyRow).getByRole("link", { name: "Open" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("region", { name: /^To do/ }),
-    ).not.toBeInTheDocument();
   });
 
-  it("lists a test to do in both To do and All tests, with its meta line and tags but not its description", async () => {
+  it("tags a practice test that is not handed in yet as Practice beside its To do status", async () => {
+    // Given a practice test the student has not handed in
+    const { services, course } = await seedStudentInCourse();
+    await addTest(services, course.id, "Drill", {
+      questions: 1,
+      isPractice: true,
+    });
+
+    // When the course page renders
+    await renderCourse(course.id);
+
+    // Then the row shows the Practice tag once, next to its status
+    const row = rowOf("Drill");
+    expect(within(row).getAllByText("Practice")).toHaveLength(1);
+    expect(within(row).getByText("To do")).toBeInTheDocument();
+  });
+
+  it("lists a test to do once, with its meta line, pill and tags but not its description", async () => {
     // Given a timed test with a description and mixed question types
     const { services, course } = await seedStudentInCourse();
     await addTest(services, course.id, "Timed exam", {
@@ -353,12 +376,14 @@ describe("Feature: Student course page rows for every kind of test", () => {
     // When the course page renders
     await renderCourse(course.id);
 
-    // Then both regions list it, once each, with the tag and meta, and no description
-    const toDo = screen.getByRole("region", { name: "To do (1)" });
-    expect(
-      within(toDo).getByRole("link", { name: "Start" }),
-    ).toBeInTheDocument();
+    // Then it appears in one row, with the To do pill, the tag and meta, and no description
+    expect(screen.getAllByText("Timed exam")).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: /^To do/ })).toBeNull();
     const row = rowOf("Timed exam");
+    expect(
+      within(row).getByRole("link", { name: "Start" }),
+    ).toBeInTheDocument();
+    expect(within(row).getByText("To do")).toBeInTheDocument();
     expect(within(row).getByText("Timed 45 min")).toBeInTheDocument();
     expect(within(row).getByText("2 questions")).toBeInTheDocument();
     expect(within(row).queryByText(/written/)).toBeNull();
@@ -373,7 +398,6 @@ describe("Feature: Student course page rows for every kind of test", () => {
     await renderCourse(course.id);
 
     // Then it says so
-    expect(screen.getByText("0 tests")).toBeInTheDocument();
     expect(screen.getByText("No tests yet")).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -388,46 +412,6 @@ describe("Feature: Student course page rows for every kind of test", () => {
       "href",
       "/student/dashboard",
     );
-  });
-
-  it("orders the To do card with an open redo first, then in progress, then not started, each newest first", async () => {
-    // Given an old test under a redo, then a test in progress, then two not started
-    const { services, student, course } = await seedStudentInCourse();
-    const redone = await addTest(services, course.id, "Redo quiz", {
-      questions: 1,
-    });
-    const started = await addTest(services, course.id, "Half done");
-    await addTest(services, course.id, "Older fresh");
-    await addTest(services, course.id, "Newer fresh");
-    await services.answerService.submitAnswer({
-      testId: redone.test.id,
-      questionId: redone.questions[0].id,
-      studentId: student.id,
-      answer: { type: "free_text", text: "first try" },
-    });
-    await services.testSubmissionService.submitTest(redone.test.id, student.id);
-    await services.redoRequestService.requestRedo(
-      redone.test.id,
-      student.id,
-      "admin-1",
-    );
-    await services.answerService.submitAnswer({
-      testId: started.test.id,
-      questionId: started.questions[0].id,
-      studentId: student.id,
-      answer: { type: "free_text", text: "partial" },
-    });
-
-    // When the course page renders
-    await renderCourse(course.id);
-
-    // Then the card lists them in that order
-    const toDo = screen.getByRole("region", { name: "To do (4)" });
-    expect(
-      within(toDo)
-        .getAllByRole("listitem")
-        .map((row) => within(row).getAllByRole("link")[0].textContent),
-    ).toEqual(["Redo quiz", "Half done", "Newer fresh", "Older fresh"]);
   });
 
   it("lists only this course's tests with the signed-in student's own status, never a classmate's released score", async () => {
@@ -463,7 +447,8 @@ describe("Feature: Student course page rows for every kind of test", () => {
     await renderCourse(course.id);
 
     // Then only that course's test shows, as still to do for her, and the classmate's score appears nowhere
-    expect(screen.getByText("1 test · 1 to do")).toBeInTheDocument();
+    expect(screen.queryByText(/1 test · /)).toBeNull();
+    expect(chipCount("To do")).toBe("To do 1");
     const row = rowOf("Quiz");
     expect(within(row).getByText("To do")).toBeInTheDocument();
     expect(

@@ -104,7 +104,7 @@ export function buildTestRows(
     const grading: TestRowPill = test.isPractice
       ? { text: "Practice, no grades", tone: PillTone.Plain }
       : submitted === 0
-        ? { text: "Nothing submitted", tone: PillTone.Grey }
+        ? { text: "—", tone: PillTone.Plain }
         : waiting > 0
           ? { text: `${waiting} waiting`, tone: PillTone.Amber }
           : { text: "All graded", tone: PillTone.Green };

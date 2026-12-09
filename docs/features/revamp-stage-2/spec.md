@@ -17,9 +17,10 @@ Living spec for stage 2 of the LMS revamp. It describes the code on branch `feat
 
 ### Top bar and empty states
 
-**1. Top bar.** The top bar holds a back link to the test page (titled with the test name), a By student | By question switch, the position control, the "x of N fully graded" bar and Release ▾.
-- By student: the position control is the student picker naming the student shown (name and @username) with ‹ k of N submitted ›.
-- "x of N fully graded" counts fully graded students over students who handed in, read from the school grading counts. Both views show the same numbers.
+**1. Top bar.** The top bar holds a back link to the page grading was opened from, a By student | By question switch, the position control, the "N answers waiting" count and Release ▾.
+- The back link on the hub route reads "To grade" and opens To grade, with the test name beside it; on the course route it reads the test name and opens the test's Submissions tab.
+- By student: the position control is the student picker naming the student shown (name and @username) with ‹ ›.
+- "N answers waiting" counts every answer still to grade on the test, read from the school grading counts, and is hidden at 0. Both views show the same number.
 - The switch keeps the student on screen and the question when changing view. In By question the student kept is the one on screen, not the one in the URL.
 - A visually hidden h1 "Grade: <test>" stays under the bar for screen readers.
 - Both grading routes open with the sidebar folded to the icon rail, and both highlight "To grade" in the sidebar.
@@ -29,20 +30,20 @@ Living spec for stage 2 of the LMS revamp. It describes the code on branch `feat
 ### Left pane
 
 **3. One question as the student saw it.** The left pane shows the question card (text and pictures) and the student's answer.
-- Written answer: monospace text under "Student Answer · n lines" (a trailing newline does not add a line).
+- Written answer: monospace text under "Student answer".
 - Choice answer: the options with the student's picks coloured right or wrong, without marking missed correct options.
-- Blank answer: nothing in the pane; the grade panel says so.
-- A written question with a non-empty model answer gets a folded "Model answer · students see it once correct answers are shown", or "Model answer · students can see it" once correct answers are released or shown on submit.
+- Blank answer: nothing in the pane; the grade panel says so. On a practice test, where there is no grade panel, a handed-in blank answer reads "Left blank".
+- A written question with a non-empty model answer gets a folded "Model answer".
 
 **4. Compare with AI fix.** Under a written answer whose latest AI suggestion has a fix, "Compare with AI fix" opens a side-by-side diff: "<name>'s answer" against "AI suggested fix · not shown to <name> until you use it", with "n lines differs" above it.
-- It stays available on a stale suggestion; the stale flag on the AI card is the warning.
+- It shows only when the latest suggestion was made against the answer on screen; a stale suggestion (made against an older answer) offers no compare.
 - Below 900 px the diff is one column, titled "− <name>'s answer · + AI suggested fix", and the privacy note moves next to the line count.
 - Hidden on practice tests.
 
 ### Grade panel
 
-**5. Grade panel and saving a score.** The panel header reads "Grade · Q<n> · <name>" with "<question title> · @<username>" under it, so a score cannot land on the wrong answer.
-- Written or photo answer with content: Score (0–100, whole numbers, required) with quick 0 / 50 / 100 buttons, Feedback, and "Correct Solution (optional)".
+**5. Grade panel and saving a score.** The panel header reads "Grade · Q<n> · <name>" with "@<username>" under it, so a score cannot land on the wrong answer. Once every answer of the student is graded, the header adds "Total <n>/100". The student-level buttons (Grade with AI, More ▾) sit on their own row under the title.
+- Written or photo answer with content: Score (0–100, whole numbers, required) with quick 0 / 50 / 100 buttons, then the AI suggestion card, Feedback, and "Model answer for this student (optional)" (placeholder "Leave blank to show the question's model answer"); the overall feedback row comes last (Behavior 6).
 - Choice answer: a read-only score line (the system marks choice answers), or the Mark button when its mark never ran (Behavior 51). Blank answer: a note, and any legacy score.
 - A written or photo answer counts as having content when its text is not only spaces, or it has at least one photo.
 - Saving an empty solution clears the saved one; a solution field that is not sent keeps it.
@@ -50,7 +51,7 @@ Living spec for stage 2 of the LMS revamp. It describes the code on branch `feat
 
 **6. Overall feedback.** Once the student has saved at least one answer, a folded "Overall feedback for <name>" row at the bottom of the panel writes, changes or clears the student's overall test feedback ("Save Feedback" / "Update Feedback"). Saving it empty deletes it and says "Feedback cleared"; otherwise it says "Feedback saved". The form is keyed by student, so a draft never saves onto another student.
 
-**7. Panes scroll on their own.** The answer pane and the grade panel each scroll; the Save & next button and its line sit outside the panel's scroll area, so they stay in view.
+**7. Panes scroll on their own.** The answer pane and the grade panel each scroll; the Save & next button and its line sit outside the panel's scroll area, so they stay in view. A fade at the bottom of the grade form shows while more of it sits below.
 
 **8. Unsaved grade warning.** Leaving an answer with a typed score, feedback, solution, overall feedback or unsaved photo marks that differ from what is saved asks "Discard your unsaved grade?" first. This covers question boxes, student boxes, the picker, ‹ ›, the view switch, the back link, finish-panel links and the sidebar.
 - Save & next with an unsaved overall-feedback draft asks the same question: Stay saves nothing; Leave saves the grade and moves on, dropping the overall draft.
@@ -60,7 +61,8 @@ Living spec for stage 2 of the LMS revamp. It describes the code on branch `feat
 
 **9. Question number row.** One box per question for the student shown, wrapping onto more lines on long tests. The current box has a ring; a click opens that question.
 - Box states: correct, partly right, wrong (choice answers, from the system's mark), graded (written or photo, with a check), needs grading (amber), blank, and plain (unanswered before hand-in, or a choice answer before hand-in; a written answer saved before hand-in reads needs grading). A handed-in choice answer with a selection and no grade reads needs grading (Behavior 51), except while the student has an open redo, when it reads plain until she hands in again. Each box's name says its state in words (a plain box shows only its number), so colour is not the only cue.
-- A legend counts every state over all questions: "Correct n · Wrong n · Partly right n · Graded by you n · Needs grade n · Blank n".
+- A graded written or photo box keeps its check and takes its score's colour, by the student result page's thresholds: 100 correct (green), 0 wrong (red), anything else partly right (light blue).
+- A legend counts the states over all questions, each with a swatch of its box colour, in the order Correct, Wrong, Partly right, Graded by you, Needs grade, Blank (e.g. "Correct 3 · Needs grade 2"). A graded written or photo box counts under its score colour, and a state with no boxes is left out.
 - While a redo is open the row follows the redo rule: changed answers do not read "needs grading" until the student hands in again.
 
 **10. Needs grading only.** The "Needs grading only" toggle keeps the boxes that need a grade plus the current box; the legend still counts all questions. With nothing left it says "Nothing needs grading". The filter lives in the URL, so it stays on across boxes, students, ‹ ›, the view switch and Save & next. Not shown on practice tests.
@@ -70,7 +72,7 @@ Living spec for stage 2 of the LMS revamp. It describes the code on branch `feat
 **11. AI suggestion card.** For a written answer with suggestions, the card shows the latest suggestion's score ("n / 100"), full feedback, model and time, with a "Stale" badge when it was made against an older answer.
 - The AI job notes (grading in progress, with auto-refresh, or failed) sit under the panel header.
 - "View history (n)" lists older suggestions newest first (creation time, then id). Each older row has its own Use, and "Show suggested fix" when it has a fix.
-- "Suggested fix: n lines changed · shown on the left" appears on the latest row only when the fix and the student's text both exist.
+- "Suggested fix: n lines changed · shown on the left" appears on the latest row only when the fix and the student's text both exist and the suggestion is not stale.
 
 **12. Use.** "Use · saves score, feedback & solution" writes the suggestion as the grade at once and the row reads "Used".
 - A suggestion with no fix clears the saved solution, so the grade equals the suggestion.
@@ -82,7 +84,7 @@ Living spec for stage 2 of the LMS revamp. It describes the code on branch `feat
 
 **14. Regenerate one answer.** "Regenerate this answer" opens a dialog that shows the current suggestion and asks for a reason (required, 3–500 characters, with a counter). The new suggestion arrives as a "New AI suggestion" preview with "Use this", "Reason: …" and "Previous suggestion: n — …"; the grade does not change until the teacher uses it. Older regenerated rows in history keep "Use" and "Regen reason". Locked while an AI job runs.
 
-**15. Auto-grade with AI.** More ▾ offers "Auto-grade with AI" for a handed-in student who is waiting and has no suggestions yet. Disabled while an AI job runs.
+**15. Grade with AI.** A "Grade with AI" button beside More ▾ starts the first AI round for a handed-in student who is waiting and has no suggestions yet. Disabled while an AI job runs or the click is still being sent. A graded student with no suggestions keeps the button, disabled, with "Already graded" beside it. More ▾ shows only when it has an entry (Regenerate all, Release to <name>, Request redo).
 
 **16. Regenerate all with AI.** More ▾ offers "Regenerate all with AI…" for a waiting student who already has suggestions. The dialog takes a reason (3–500 characters) and "Also regenerate questions I've already graded".
 - Off: "only answers still waiting for a grade get a new suggestion, including answers changed since your grade."
@@ -92,25 +94,25 @@ Living spec for stage 2 of the LMS revamp. It describes the code on branch `feat
 ### Save & next
 
 **17. Save & next.** The pinned button saves the grade (and the photo marks) and opens the next answer that needs a grade; the server finds it and builds the link (see [Save & next order](#save--next-order)). It stays on the route it was pressed on (hub or course) and keeps "Needs grading only". The button is locked while saving.
-- Labels in By student: "Save & next: Q<n> ›" with "k written answers left for <name>" ("k answers left for <name>" when an unmarked choice answer is among them); "Save & next student" with "<name>'s last answer to grade · m more students waiting"; else "Save & next" with "Nothing else in this test needs a grade".
+- Labels in By student: "Save & next: Q<n>" with "k written answers left for <name>" ("k answers left for <name>" when an unmarked choice answer is among them); "Save & next student" with "m more students waiting" (no line when m is 0); else "Save & finish" with "Nothing else in this test needs a grade".
 - The label uses the same search the action runs, so they cannot point at different answers.
 - The grade records when the answer on the teacher's screen was saved, so an answer the student changes after the screen loaded still needs a grade after the save.
-- A save that fails stays on the answer: the reason shows next to the button (for example "Unauthorized: admin access required" or "Student not found") and the typed score, feedback and solution stay in the form. Only a successful save moves on.
+- A save that fails stays on the answer: the reason shows next to the button (for example "Unauthorized: admin access required" or "Student not found") and the typed score, feedback and solution stay in the form. Only a successful save moves on. A save after the login ended reads "You were signed out. Sign in again to save the grade." with a "Sign in" link (see [Access](#access)).
 - When the AI had suggested a grade for the answer, the save records how far the teacher's grade is from it (telemetry).
 
 ### Student picker
 
 **18. Grouped picker.** The picker is a dropdown grouped Needs grading / Graded / Still writing / Redo requested / Not started, each with a count; a group with no matching student is not shown.
-- Needs grading lists the oldest hand-in first ("oldest submission first", each row "n left"); every other group sorts by name, then id.
-- Still writing rows read "k of m saved" or "nothing saved yet"; a student with nothing saved and Not started students are listed but not clickable. The Still writing header adds "asks first".
+- Needs grading lists the oldest hand-in first (each row "n left"); every other group sorts by name, then id.
+- Still writing rows read "k of m saved" or "nothing saved yet"; a student with nothing saved and Not started students are listed but not clickable.
 - Every row and the trigger show the @username, so two students with the same name can be told apart.
-- A bare open shows the oldest waiting student, else the first graded one, else "Nobody has submitted yet.". By student opens that student's first answer that needs a grade or, once she has handed in, her first unmarked choice answer (Behavior 51).
+- A bare open shows the oldest waiting student, else the first graded one, else "Nobody has submitted yet.". By student opens that student's first answer that needs a grade or, once she has handed in, her first unmarked choice answer (Behavior 51); with none (a fully graded student), her first written or photo question, else Q1.
 
 **19. Picker search.** "Search name or @username" matches name or username, ignoring case, accents and Vietnamese đ; a leading @ is ignored. No match shows "No student matches".
 
-**20. Next waiting student.** "Next waiting student" (hint "skips graded") opens the oldest waiting student other than the one shown; disabled when there is none, hidden while a search is typed.
+**20. Next waiting student.** "Next waiting student" opens the oldest waiting student other than the one shown; disabled when there is none, hidden while a search is typed.
 
-**21. ‹ › stepping.** ‹ › walk the Needs grading then Graded students in picker order. Still-writing, redo-locked and not-started students are skipped; while one of them is shown the counter reads "– of N submitted", › opens the first submitted student and ‹ the last.
+**21. ‹ › stepping.** ‹ › walk the students who handed in (Needs grading and Graded) in hand-in order (hand-in time, then id), so saving a grade never moves a student in the order. Still-writing, redo-locked and not-started students are skipped; while one of them is shown, › opens the first submitted student and ‹ the last.
 
 **22. Still writing, from the picker or a box.** Opening a still-writing student asks "<name> is still writing. Grade anyway?" ("<name> hasn't submitted <test>. You'll see the k of m answers saved so far."). After "Grade anyway" her saved answers can be graded. Both lines use her full name. Cancel stays on the answer shown before. The choice lasts for the page visit: after "Grade anyway", the picker and her By question box open her without asking again.
 
@@ -118,63 +120,64 @@ Living spec for stage 2 of the LMS revamp. It describes the code on branch `feat
 
 ### By question
 
-**24. By question top bar.** The position control is a question picker with ‹ › over the questions in order. "x of N fully graded" counts the whole test, as in By student. A bare By question open lands on the first question where a waiting student has an answer to grade or an unmarked choice answer, else the first written or photo question, else Q1 (practice: Q1).
+**24. By question top bar.** The position control is a question picker with ‹ › over the questions in order; both keep the student on screen. "N answers waiting" counts the whole test, as in By student. A bare By question open lands on the first question where a waiting student has an answer to grade or an unmarked choice answer, else the first written or photo question, else Q1 (practice: Q1).
 
-**25. Student row.** One box per student who has started, with initials (the first letters of the first and last word of the name), in picker order. Boxes use the same colours as the question row; still-writing students are blue (not clickable when nothing is saved, and asking first otherwise), redo-locked students are grey disabled buttons. Not-started students have no box and are counted as "n not started".
-- Legend on a written or photo question: "Graded by you n · Needs grade n · Still writing n · Redo requested n · Blank n".
-- Legend on a choice question: "Correct n · Partly right (light blue) n · Wrong n · Still writing (dark blue) n · Redo requested n · Blank n". An unmarked choice answer's box reads needs grading, which this legend does not count (see [Open items](#open-items)).
+**25. Student row.** One box per student who has started, with initials (the first letters of the first and last word of the name), in picker order. Boxes use the same colours as the question row, a graded written or photo box included; still-writing students are mid blue (not clickable when nothing is saved, and asking first otherwise), redo-locked students are grey disabled buttons. Hovering a box shows the student's full name. Not-started students have no box and are counted as "n not started".
+- Each legend entry has a swatch of its box colour, and a state with no boxes is left out; a graded written or photo box counts under its score colour.
+- Legend on a written or photo question: "Correct n · Partly right (light blue) n · Wrong n · Graded by you n · Needs grade n · Still writing (mid blue) n · Redo requested n · Blank n".
+- Legend on a choice question: "Correct n · Partly right (light blue) n · Wrong n · Still writing (mid blue) n · Redo requested n · Blank n". An unmarked choice answer's box reads needs grading, which this legend does not count (see [Open items](#open-items)).
 - "Needs grading only" works here too: the boxes that need a grade plus the one on screen.
 - The open student is the one in the URL (unless redo-locked), else the first box that needs a grade, else the first box that is not redo-locked (when nobody has handed in, this can be a still-writing student with nothing saved).
 
-**26. Same grade panel in By question.** The chosen student's answer gets the same left pane, grade panel, AI card, Regenerate, More ▾, unsaved warning, still-writing lock and Save & next, with the same fill-the-screen layout.
-- Labels: "Save & next: <student>" with "n answers left on Q<k>" while another student waits on this question; "Save & next: Q<k>" with "Last Q<j> answer to grade" when it moves to another question; else "Save & next" with "Nothing else in this test needs a grade".
+**26. Same grade panel in By question.** The chosen student's answer gets the same left pane, grade panel, AI card, Regenerate, Grade with AI, More ▾, unsaved warning, still-writing lock and Save & next, with the same fill-the-screen layout.
+- Labels: "Save & next: <student>" with "n answers left on Q<k>" while another student waits on this question; "Save & next: Q<k>" when it moves to another question, with "Last Q<j> answer to grade" only while the open answer is still waiting; else "Save & finish" with "Nothing else in this test needs a grade".
 
 ### Release
 
-**27. Release state chip.** Release ▾ shows the test's state: "Shown on submit", "Released" (whole test), "Released to x of N" (some graded students released one by one, even when x equals N) or "Not released". The rule is shared with the course Tests tab's "Students see" column; the Tests tab shows "Nothing yet" when nobody has submitted, the top bar does not.
-- When nothing is left to release (grades and correct answers both out or shown on submit), the chip shows alone with no menu.
+**27. Release state chip.** Release ▾ shows the test's state: "Grades shown on submit", "Grades released" (whole test), "Released to x of N graded students" ("student" when N is 1; some graded students released one by one, even when x equals N) or "Not released". The rule and wording are shared with the course Tests tab's "Students see" column and To grade's partial-release badge.
+- When nothing is left to release (grades and correct answers both out or shown on submit), the chip shows alone, with no "Release" word and no menu.
 - After a whole-test release, while the menu still has an entry, it says "Grades released for the whole test" with "Students graded later see theirs right away." under it.
 
-**28. Release correct answers on its own.** While correct answers are hidden, the menu offers "Release correct answers" as its own entry, also after grades are out or on a "Shown on submit" test.
+**28. Release correct answers on its own.** While correct answers are hidden, the menu offers "Release correct answers" as its own entry, also after grades are out or on a "Grades shown on submit" test.
 
-**29. Whole-test release.** "Release grades…" opens the release dialog ("Release grades · <test>", with "n graded · n waiting · n still writing · [n redo requested ·] n not started"). "Whole test" releases grades for every student, including students graded later, in one click; "Also show correct answers" (unticked by default, hidden when they are already visible) releases them in the same write. Releasing with nobody graded is allowed.
+**29. Whole-test release.** "Release grades…" opens the release dialog ("Release grades · <test>", with "n graded students" under it). "Whole test" (hint "Includes students graded later") releases grades for every student, including students graded later, in one click; "Also show correct answers" (unticked by default, hidden when they are already visible) releases them in the same write. Releasing with nobody graded is allowed.
 
-**30. Release from To grade and the Tests tab.** The Release button on To grade's "Graded, not released" rows and on the course Tests tab opens the same dialog in place. The dialog loads that test's students when it opens (showing "Loading students…", or "Could not load this test's students. Close this and try again."), listed in the grading screen's picker order, so the dialog reads the same from every entry. A roster answer from an earlier or closed opening is ignored.
+**30. Release from To grade and the Tests tab.** The "Release…" button on To grade's "Graded, not released" rows and on the course Tests tab opens the same dialog in place. After a release from To grade, a notice under the section heading names the test and how many students it reached ("<test>: released to n students."), and stays after the test's row leaves the list. The dialog loads that test's students when it opens (showing "Loading students…", or "Could not load this test's students. Close this and try again."), listed in the grading screen's picker order, so the dialog reads the same from every entry. A roster answer from an earlier or closed opening is ignored.
 
 **31. Chosen students, all or nothing.** "Only chosen students" releases every ticked student's grade in one write, or none. The server refuses the whole request when any ticked student is not Graded or has an open redo: "Nothing was released. Not graded: <names>; Open redo: <names>". A student outside the course gets "Student not found". With the correct-answers tick on, correct answers open for the whole test after the grades write.
 
-**32. Chosen-students checklist.** The checklist lists "Graded · n" (already-released students ticked and disabled, "Released") and "Not graded yet" (disabled, with "Waiting for grading", "Still writing", "Redo requested" or "Not started"), with search over name and @username, "Select all graded (n)" (ticks every graded student not yet released, not only the filtered ones; n counts them and the button is disabled when there are none) and "n selected". Release reads "Release to n students" and is disabled with nobody ticked.
+**32. Chosen-students checklist.** The checklist lists "Graded · n" (already-released students with a disabled, unticked box and "Released", so the ticks match "n selected") and "Not graded yet" (disabled, with "Waiting for grading", "Still writing", "Redo requested" or "Not started"), with search over name and @username, "Select all not yet released (n)" (ticks every graded student not yet released, not only the filtered ones; n counts them and the button is disabled when there are none) and "n selected". Release reads "Release to n students" and is disabled with nobody ticked.
 
 ### Finish panel
 
-**33. Grading done.** After the Save & next that leaves nothing to grade, the finish panel stands where the grade panel was: "Grading done · <test>", "<name>'s Q<n> saved <when>", "All n submitted students graded" with the first three graded students (Released or Graded) then "and n more", a line on who can see their grade, and who is still writing or has not started ("New submissions show up in To grade."). The answer pane shows "Your grade: <score> · saved <when>". A "Back to test" link returns to the test page. The panel shows only while nothing waits, so a stale `done=1` link falls back to the grade panel; opening a fully graded test without Save & next does not show it. Never on practice.
+**33. Grading done.** After the Save & next that leaves nothing to grade, the finish panel stands where the grade panel was: "Grading done · <test>", the first three graded students (Released or Graded) then "and n more", "Grades released." once every graded student can see their grade, and who is still writing or has not started. The answer pane shows "Your grade: <score> · saved <when>". A pinned footer holds "Next in To grade" and a link that matches the top bar's back link ("To grade" on the hub route, the test name opening its Submissions tab on the course route). The panel shows only while nothing waits, so a stale `done=1` link falls back to the grade panel; opening a fully graded test without Save & next does not show it. Never on practice.
 
-**34. Finish panel release button.** Pinned at the bottom: "Release…" (opens the release dialog) while any graded student cannot see her grade, else "Release correct answers" while those are hidden, else nothing.
+**34. Finish panel release button.** Pinned at the bottom: "Release…" (opens the release dialog) under "n graded students can't see their grades" while any graded student cannot see their grade, else "Release correct answers" under "Correct answers are still hidden" while those are hidden, else nothing.
 
-**35. Next in To grade.** "Next in To grade" opens the grading screen of the next test with waiting work, on the same route kind. With none, the link opens the To grade list and the panel says under it "Nothing else waiting", or "Nothing else waiting · Review <test or n tests> not released".
+**35. Next in To grade.** "Next in To grade" opens the grading screen of the next test with waiting work, on the same route kind, and names it under the link ("<test> · n waiting"). With none, the link opens the To grade list and the panel says under it "Nothing else waiting", or "Nothing else waiting · Review <test or n tests> not released".
 
 ### Redo
 
-**36. Redo hand-in.** After a redo, grades stay. Only the answers the student changed after their grade need a grade, so she is back in To grade with just those. Choice answers are re-marked at the hand-in.
+**36. Redo hand-in.** After a redo, grades stay. Only the answers the student changed after their grade need a grade, so she is back in To grade with just those. To grade's row adds a "n redo" / "n redos" badge counting the waiting students who hold a grade older than their latest answer. Choice answers are re-marked at the hand-in.
 
-**37. Open redo is read-only and counts nowhere.** While a redo is open the student sits under "Redo requested" in the picker, her By question box is grey and disabled, and opening her By student view shows her answers with "<name>'s answers are read-only while the redo is open. Grading opens again when <name> hands in." and no grade panel, finish panel, More ▾ or Save & next. She is left out of To grade, the sidebar badge, "x of N fully graded" (both x and N), ‹ › and release.
+**37. Open redo is read-only and counts nowhere.** While a redo is open the student sits under "Redo requested" in the picker, her By question box is grey and disabled, and opening her By student view shows her answers with "<name>'s answers are read-only while the redo is open. Grading opens again when <name> hands in." and no grade panel, finish panel, More ▾ or Save & next. She is left out of To grade, the sidebar badge, "N answers waiting", ‹ › and release.
 
-**38. AI for changed answers.** Auto-grade with AI and Regenerate all (box unticked) also draft suggestions for answers changed after their grade; each changed answer joins the student's one AI request for that round.
+**38. AI for changed answers.** Grade with AI and Regenerate all (box unticked) also draft suggestions for answers changed after their grade; each changed answer joins the student's one AI request for that round.
 
-**39. Answer changed after your grade.** A changed answer's panel shows "Answer changed after your grade" above the form, which pre-fills the old score, feedback and solution. Its box reads needs grading.
+**39. Answer changed after your grade.** A changed answer's panel shows a highlighted "Answer changed after your grade · was <score>/100" above the form. The Score box starts empty; feedback and solution pre-fill from the old grade. Its box reads needs grading.
 
-**40. Release to one student.** More ▾ offers "Release to <name>" ("Only <name> sees this grade now") for a Graded student while the test's grades are not out for everyone and she has no open redo. It posts one chosen-students release with her id, so the server applies the same refusals. Once released the item reads "Released to <name>", disabled.
+**40. Release to one student.** More ▾ offers "Release to <name>" for a Graded student while the test's grades are not out for everyone and she has no open redo. It posts one chosen-students release with her id, so the server applies the same refusals. Once released the item reads "Released to <name>", disabled.
 
-**41. Request redo.** More ▾ offers "Request redo…" for a handed-in student (Submitted or Graded) with no open redo, never on practice. The dialog "Ask <name> to redo <test>?" shows her @username and hand-in time, what she sees ("Redo Required · Your teacher has requested that you redo this test."), and "Grades stay. Answers changed come back to To grade." The redo is requested only on "Request redo". For a handed-in student the old timed start is cleared first, so the redo gets a fresh clock.
+**41. Request redo.** More ▾ offers "Request redo…" for a handed-in student (Submitted or Graded) with no open redo, never on practice. The dialog "Ask <name> to redo <test>?" shows her name, @username and hand-in time ("<name> @<username> · submitted <date>"), and "They can change their answers and hand the test in again. Your grades stay until you grade again." The redo is requested only on "Request redo". For a handed-in student the old timed start is cleared first, so the redo gets a fresh clock.
 
 **42. Answers lock after hand-in.** The student's answer save is refused after hand-in unless a redo is open: "This test is handed in. Ask your teacher for a redo to change answers." This holds on practice tests too, where a redo cannot be requested.
 
 ### Practice tests
 
-**43. Practice shows answers only.** On a practice test the screen shows the students' answers with no grade panel, AI card, More ▾, Save & next, overall feedback, release or redo. The top bar shows the chip "Practice · no grades released" and no "fully graded" bar (the "k of N submitted" stepping stays).
-- The picker puts every hand-in under one "Submitted" group, even one graded before the test became practice, and opens the first one by default; there is no "Next waiting student".
+**43. Practice shows answers only.** On a practice test the screen shows the students' answers with no grade panel, AI card, More ▾, Save & next, overall feedback, release or redo. The top bar shows the chip "Practice" and no "answers waiting" count (the ‹ › stepping stays).
+- The picker puts every hand-in under one "Submitted" group, even one graded before the test became practice, and opens the first one by default; there is no "Next waiting student". By student opens the first question the student answered, else Q1.
 - Opening a still-writing student does not ask.
-- Boxes read answered or blank (By question also still writing), with the legend "Answered n · Blank n" in By student and "Answered n · Still writing n · Blank n" in By question, and no "Needs grading only".
+- Boxes read answered or blank (By question also still writing), with the legend "Answered n · Blank n" in By student and "Answered n · Still writing n · Blank n" in By question (a state with no boxes left out), and no "Needs grading only". A handed-in blank answer reads "Left blank" in the answer pane.
 - Photos show as the student sent them, without mark tools or old marks. Compare with AI fix is hidden.
 - Grades given before a test became practice stay visible to students; the screen does not show or edit them.
 
@@ -200,7 +203,7 @@ Living spec for stage 2 of the LMS revamp. It describes the code on branch `feat
 
 **51. Mark multiple-choice answers.** An unmarked choice answer is a handed-in student's choice answer with a selection and no grade: its automatic mark never ran (for example, a hand-in made while the test was practice that the practice-to-normal marking missed). In place of the score line, its grade panel shows "Not marked yet · automatic marking did not run for this answer", a "Mark multiple-choice answers" button, and "Marks every unmarked multiple-choice answer in this test" under it.
 - One press sends one action that marks the unmarked choice answers of every hand-in of the test from the answer key, keeping existing grades except on answers changed after their grade. The button is disabled while it runs; afterwards both grading routes and To grade refresh, and the panel shows the real score and the box its result.
-- A failure shows "Marking did not finish. You can try again." under the line and keeps the button; the marking is safe to run again, so a retry finishes the rest. An expired session gets "Unauthorized: admin access required".
+- A failure shows "Marking did not finish. You can try again." under the line and keeps the button; the marking is safe to run again, so a retry finishes the rest. An ended login gets "You were signed out. Sign in again to mark the choice answers." with a "Sign in" link.
 - The number-row box and the By question box read needs grading. Save & next, "Next waiting student" and a bare open stop at such an answer, so the teacher reaches the button even when it is the only waiting work. A still-writing student's choice answer is never a stop: it has no mark only because she has not handed in.
 - The student keeps counting as waiting (Needs grading in the picker, To grade, the sidebar badge) until her choice answers are marked.
 - Works on both routes and in the narrow layout. Never on practice, where the grade panel is not shown.
@@ -218,7 +221,8 @@ Two layers decide whether an answer waits for the teacher.
 
 ### Counts
 
-The school grading counts (`grading-count-service.ts`) feed To grade, the sidebar badge, the top bar's "x of N fully graded", the picker groups and the release roster.
+The school grading counts (`grading-count-service.ts`) feed To grade, the sidebar badge, the top bar's "N answers waiting" (the test's `answersLeft`), the picker groups and the release roster.
+- `redoWaiting` counts the waiting students with at least one waiting answer that already has a grade (changed after it); To grade shows it as the "n redo" badge.
 - A pair's answers-left uses the time rule with each answer's latest save time and each grade's times. Any saved answer counts as answered, so an unmarked choice answer keeps the student waiting until it is marked: visible rather than released without its mark.
 - The page render reads the whole school's counts. Save & next reads counts for its own test and course only.
 - A student with an open redo counts as In progress: out of submitted, fully graded, waiting, answers left, ready to release and released-to. Her pair keeps `redoRequested: true`.
@@ -266,6 +270,7 @@ The server runs `findNextAnswerToGrade` after the write and redirects to the lin
 ## Access
 
 - Every grading action checks the admin session and that the test, course and student belong to the session's school (`assertGradingTarget`, `resolveOwnedTest`). The Mark multiple-choice answers action checks the session and the test (`resolveOwnedTest`); another school's test gets the fixed failure wording and nothing is marked.
+- A grading action called after the login ended answers "You were signed out. Sign in again to <what>." (for example "save the grade", "release the grades", "ask for a redo", "use the AI suggestion"), and the form shows it inline with a "Sign in" link to `/admin/login` that opens in a new tab, so typed work stays. A wrong role or a missing school still gets "Unauthorized: admin access required".
 - `GET /api/admin/tests/<testId>/release-roster` needs a school-admin session (401 without), answers 404 for a missing or other school's test, is read-only (it never hands in an expired attempt) and sends `Cache-Control: no-store`. The proxy does not cover `/api/admin/*`, so the route's own session check is its only gate. Students are listed in the grading screen's picker order (`buildStudentPickerRows`).
 - The student answer-lock check sits in the student's save action, the only production writer of answers.
 

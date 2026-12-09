@@ -59,9 +59,7 @@ test.describe("Grade panel", () => {
       await expect(
         panel.getByRole("heading", { name: "Grade · Q1 · Panel Student" }),
       ).toBeVisible();
-      await expect(
-        panel.getByText(/^\[panel\] Question · @panel-student-/),
-      ).toBeVisible();
+      await expect(panel.getByText(/^@panel-student-/)).toBeVisible();
 
       const fifty = panel.getByRole("button", { name: "50", exact: true });
       await hydrated(fifty);

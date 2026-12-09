@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Checkbox } from "src/components/ui/checkbox";
 import {
@@ -37,6 +38,8 @@ interface ReleaseDialogViewProps {
   onAlsoCorrectAnswersChange: (checked: boolean) => void;
   pending: boolean;
   error: string | null;
+  /** The error is the signed-out reply, so it offers a Sign in link. */
+  errorSignedOut?: boolean;
   onSubmit: () => void;
 }
 
@@ -72,6 +75,7 @@ export function ReleaseDialogView({
   onAlsoCorrectAnswersChange,
   pending,
   error,
+  errorSignedOut,
   onSubmit,
 }: ReleaseDialogViewProps) {
   function submit(event: FormEvent) {
@@ -103,8 +107,7 @@ export function ReleaseDialogView({
                 <Label htmlFor="release-whole" className="grid gap-0.5">
                   <span>Whole test</span>
                   <span className="text-xs font-normal text-muted-foreground">
-                    Every student sees their grade once it's graded, also
-                    students graded later.
+                    Includes students graded later
                   </span>
                 </Label>
               </div>
@@ -115,9 +118,6 @@ export function ReleaseDialogView({
                 />
                 <Label htmlFor="release-chosen" className="grid gap-0.5">
                   <span>Only chosen students</span>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    Tick the graded students who see their grade now.
-                  </span>
                 </Label>
               </div>
             </RadioGroup>
@@ -153,10 +153,16 @@ export function ReleaseDialogView({
             </div>
           )}
 
-          <p className="text-xs text-muted-foreground">
-            Edits after release show to students right away.
-          </p>
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error &&
+            (errorSignedOut ? (
+              <SignedOutMessage
+                inline
+                message={error}
+                signInHref="/admin/login"
+              />
+            ) : (
+              <p className="text-sm text-destructive">{error}</p>
+            ))}
 
           <DialogFooter>
             <Button

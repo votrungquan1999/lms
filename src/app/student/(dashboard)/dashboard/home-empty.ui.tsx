@@ -22,13 +22,7 @@ export function HomeEmpty() {
       <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <Link2 className="size-6" />
       </div>
-      <div className="space-y-1">
-        <h2 className="text-xl font-semibold">You're not in any course yet</h2>
-        <p className="text-sm text-muted-foreground">
-          Your teacher gives you a join link for each course. Open it and send a
-          request to join.
-        </p>
-      </div>
+      <h2 className="text-xl font-semibold">You're not in any course yet</h2>
       <ol className="grid w-full max-w-2xl gap-3 text-left sm:grid-cols-3">
         {STEPS.map((step, index) => (
           <li

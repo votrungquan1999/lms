@@ -91,8 +91,11 @@ describe("Feature: To grade page", () => {
       screen.queryByRole("navigation", { name: "Filter tests" }),
     ).toBeNull();
   });
-  /** Seeds a two-student test where Ann is fully graded and Bob's hand-in still waits. */
-  async function seedOneGradedOneWaiting(showGradeAfterSubmit: boolean) {
+  /** Seeds a test where Ann (and any extra graded student) is fully graded and Bob's hand-in still waits. */
+  async function seedOneGradedOneWaiting(
+    showGradeAfterSubmit: boolean,
+    extraGradedNames: string[] = [],
+  ) {
     const services = getTestServices();
     const course = await services.courseService.createCourse({
       title: "Alpha",
@@ -113,6 +116,7 @@ describe("Feature: To grade page", () => {
     });
     for (const [name, graded] of [
       ["ann", true],
+      ...extraGradedNames.map((extra) => [extra, true] as const),
       ["bob", false],
     ] as const) {
       const student = await services.studentService.createStudentDocument({
@@ -146,14 +150,14 @@ describe("Feature: To grade page", () => {
     }
   }
 
-  it("lists a test whose graded student cannot see their grade yet, linking to its Submissions tab, and never says there is nothing to release", async () => {
-    await seedOneGradedOneWaiting(false);
+  it("lists a test whose graded students cannot see their grades yet, linking to its Submissions tab, counting students in the heading and in the line, and never says there is nothing to release", async () => {
+    await seedOneGradedOneWaiting(false, ["cy"]);
     const test = await getTestServices().testService.listAllTests();
 
     render(await GradingHubPage());
 
     const line = screen.getByText(
-      "1 graded student can't see their grade yet",
+      "2 graded students can't see their grades yet",
       {
         exact: false,
       },
@@ -169,61 +173,75 @@ describe("Feature: To grade page", () => {
     expect(link).not.toHaveClass("font-semibold");
     expect(screen.queryByText("Nothing to release yet.")).toBeNull();
     expect(screen.queryByText("Nothing to release.")).toBeNull();
-  });
-
-  it("shows Release for a graded, unreleased test without a click on the group", async () => {
-    const services = getTestServices();
-    const course = await services.courseService.createCourse({
-      title: "Alpha",
-      description: "",
-      createdBy: "admin",
-    });
-    const test = await services.testService.createTest(course.id, {
-      title: "Quiz",
-      description: "",
-      showGradeAfterSubmit: false,
-      createdBy: "admin",
-    });
-    const question = await services.questionService.addQuestion(test.id, {
-      type: "free_text",
-      title: "Q",
-      content: "Q",
-      createdBy: "admin",
-    });
-    const student = await services.studentService.createStudentDocument({
-      authUserId: "auth-ann",
-      username: "ann",
-      name: "Ann",
-      createdBy: "admin",
-    });
-    await services.enrollmentService.enrollStudent(
-      course.id,
-      student.id,
-      "admin",
-    );
-    await services.answerService.submitAnswer({
-      testId: test.id,
-      questionId: question.id,
-      studentId: student.id,
-      answer: { type: "free_text", text: "x" },
-    });
-    await services.testSubmissionService.submitTest(test.id, student.id);
-    await services.gradeService.gradeQuestion({
-      testId: test.id,
-      questionId: question.id,
-      studentId: student.id,
-      score: 1,
-      feedback: "ok",
-      gradedBy: "admin",
-    });
-
-    render(await GradingHubPage());
-
     expect(
-      screen.getByRole("button", { name: /Graded, not released \(1\)/ }),
-    ).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: /^Release/ })).toBeVisible();
+      screen.getByRole("heading", {
+        name: "Graded, not released (2 students)",
+      }),
+    ).toBeInTheDocument();
   });
+
+  it.each([
+    [["ann", "bob"], /Graded, not released \(2 students\)/],
+    [["ann"], /Graded, not released \(1 student\)/],
+  ])(
+    "shows Release for a graded, unreleased test without a click on the group, counting students in the heading (%j)",
+    async (names, heading) => {
+      const services = getTestServices();
+      const course = await services.courseService.createCourse({
+        title: "Alpha",
+        description: "",
+        createdBy: "admin",
+      });
+      const test = await services.testService.createTest(course.id, {
+        title: "Quiz",
+        description: "",
+        showGradeAfterSubmit: false,
+        createdBy: "admin",
+      });
+      const question = await services.questionService.addQuestion(test.id, {
+        type: "free_text",
+        title: "Q",
+        content: "Q",
+        createdBy: "admin",
+      });
+      for (const name of names) {
+        const student = await services.studentService.createStudentDocument({
+          authUserId: `auth-${name}`,
+          username: name,
+          name,
+          createdBy: "admin",
+        });
+        await services.enrollmentService.enrollStudent(
+          course.id,
+          student.id,
+          "admin",
+        );
+        await services.answerService.submitAnswer({
+          testId: test.id,
+          questionId: question.id,
+          studentId: student.id,
+          answer: { type: "free_text", text: "x" },
+        });
+        await services.testSubmissionService.submitTest(test.id, student.id);
+        await services.gradeService.gradeQuestion({
+          testId: test.id,
+          questionId: question.id,
+          studentId: student.id,
+          score: 1,
+          feedback: "ok",
+          gradedBy: "admin",
+        });
+      }
+
+      render(await GradingHubPage());
+
+      expect(screen.getByRole("button", { name: heading })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      expect(screen.getByRole("button", { name: /^Release/ })).toBeVisible();
+    },
+  );
 
   it("does not say students can see every grade or that every graded test is released", async () => {
     await seedOneGradedOneWaiting(true);
@@ -244,6 +262,9 @@ describe("Feature: To grade page", () => {
       screen.getByRole("heading", { name: "Needs grading" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/every graded test is released/)).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Graded, not released" }),
+    ).toBeInTheDocument();
     expect(screen.getAllByText("Nothing to release.")).toHaveLength(1);
   });
 

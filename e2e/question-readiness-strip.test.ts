@@ -116,20 +116,6 @@ test.describe("Question readiness strip", () => {
       ).toBeVisible();
     }
 
-    // And the status line names the three problems, each linking to its first question
-    const status = page.getByRole("status");
-    await expect(
-      status.getByRole("link", { name: "1 question needs answer options" }),
-    ).toHaveAttribute("href", "#question-1");
-    await expect(
-      status.getByRole("link", { name: "1 question needs an answer key" }),
-    ).toHaveAttribute("href", "#question-2");
-    await expect(
-      status.getByRole("link", {
-        name: "1 written question has no answer key",
-      }),
-    ).toHaveAttribute("href", "#question-3");
-
     // And the row is not pinned yet, so it shows no title or Back to top
     await expect(
       outline.getByRole("link", { name: "Back to top" }),

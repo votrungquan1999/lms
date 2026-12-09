@@ -152,7 +152,6 @@ export function GradePanel({
     <UnsavedGradeProvider>
       <GradePanelShell
         questionOrder={question.order}
-        questionTitle={question.title}
         studentName={student.name}
         studentUsername={student.username}
         total={total}

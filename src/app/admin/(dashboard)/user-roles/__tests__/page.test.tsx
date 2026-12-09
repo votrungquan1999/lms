@@ -197,14 +197,9 @@ describe("Feature: an owner sees everyone who can sign in and their current acce
     // When: the owner opens the page
     render(await UserRolesPage());
 
-    // Then: the list says how many accounts it shows, and how they are ordered
+    // Then: the list says how many accounts it shows
     expect(
       screen.getByRole("heading", { name: "Accounts (3)" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Everyone who can sign in, and their current access. Sorted by email.",
-      ),
     ).toBeInTheDocument();
 
     // And: each row starts with the person's initials

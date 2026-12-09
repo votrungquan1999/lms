@@ -202,7 +202,7 @@ describe("Feature: the schools console is owner-only", () => {
     expect(rows[1]).toHaveTextContent(idOrder[1].slug);
   });
 
-  it("offers a Create school card with name and slug fields and says a new school has no admins", async () => {
+  it("offers a Create school card with name and slug fields", async () => {
     signInAs(
       new AdminSession({
         userId: "owner-1",
@@ -220,9 +220,6 @@ describe("Feature: the schools console is owner-only", () => {
     ).toBeInTheDocument();
     expect(screen.getByPlaceholderText("School name")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("acme-school")).toBeInTheDocument();
-    expect(
-      screen.getByText("A new school starts with no admins."),
-    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Create school" }),
     ).toBeInTheDocument();

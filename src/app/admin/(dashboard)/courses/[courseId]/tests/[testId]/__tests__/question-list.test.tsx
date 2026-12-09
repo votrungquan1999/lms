@@ -303,75 +303,6 @@ describe("Feature: Test detail page wires the answered-student count", () => {
 });
 
 /**
- * Feature: the admin test page header counts MC questions with fewer than
- * 2 options separately from the needs-an-answer-key count (Step 35 / D72).
- */
-describe("Feature: Test detail page wires the needs-answer-options count", () => {
-  beforeEach(async () => {
-    vi.clearAllMocks();
-    await setupTestDb();
-  });
-
-  afterEach(async () => {
-    await teardownTestDb();
-  });
-
-  it("shows a header count for questions missing options, distinct from the needs-an-answer-key count", async () => {
-    const services = getTestServices();
-    const course = await services.courseService.createCourse({
-      title: "Course",
-      description: "",
-      createdBy: "admin",
-    });
-    const test = await services.testService.createTest(course.id, {
-      title: "Test",
-      description: "",
-      createdBy: "admin",
-    });
-
-    // Zero options — this step's new defect.
-    await services.questionService.addQuestion(
-      test.id,
-      {
-        type: "single_select",
-        title: "Q1",
-        content: "Q1",
-        options: [],
-        createdBy: "admin",
-      },
-      { allowMissingAnswerKey: true },
-    );
-    // 2+ options, none correct — the pre-existing, distinct defect.
-    await services.questionService.addQuestion(
-      test.id,
-      {
-        type: "single_select",
-        title: "Q2",
-        content: "Q2",
-        options: [
-          { text: "a", isCorrect: false },
-          { text: "b", isCorrect: false },
-        ],
-        createdBy: "admin",
-      },
-      { allowMissingAnswerKey: true },
-    );
-
-    const page = await TestDetailPage({
-      params: Promise.resolve({ courseId: course.id, testId: test.id }),
-    });
-    render(page);
-
-    expect(
-      screen.getByText("1 question needs answer options"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("1 question needs an answer key"),
-    ).toBeInTheDocument();
-  });
-});
-
-/**
  * Feature: A teacher deletes a question from a test, told what it does to
  * the marks of students who already answered it (Step 29 / D37/D47).
  */
@@ -642,9 +573,6 @@ describe("Feature: the teacher strip under each question card", () => {
 
     // And a choice question with no explanation shows the amber prompt with Add explanation
     expect(multiStrip).toHaveTextContent("No explanation");
-    expect(multiStrip).toHaveTextContent(
-      "Students see why an answer is right only when there is one.",
-    );
     expect(
       within(multiStrip).getByRole("button", { name: "Add explanation" }),
     ).toBeInTheDocument();

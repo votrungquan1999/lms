@@ -196,8 +196,8 @@ describe("Feature: the finish panel names three graded students, then the rest a
       await FinishPanel({
         testTitle: "Quiz",
         backHref: "/admin/courses/c/tests/t",
+        backLabel: "Quiz",
         students,
-        savedLine: "Eve's Q1 saved just now",
         testId: "t",
         courseId: "c",
         schoolId: TEST_SCHOOL_ID,
@@ -216,7 +216,6 @@ describe("Feature: the finish panel names three graded students, then the rest a
 
     // Then the list names Ann, Bob and Cy, then counts the other two
     const panel = screen.getByTestId("finish-panel");
-    expect(panel).toHaveTextContent("All 5 submitted students graded");
     const items = within(panel)
       .getAllByRole("listitem")
       .map((li) => li.textContent);
@@ -226,8 +225,82 @@ describe("Feature: the finish panel names three graded students, then the rest a
       "Cy @cyGraded",
       "and 2 more",
     ]);
-    expect(panel).toHaveTextContent(
-      "Grades not released yet · Ann, Bob, Cy and 2 more can't see their grades until you release them.",
+  });
+
+  it("says one graded student can't see their grade, in the singular", async () => {
+    // Given one graded student who cannot see their grade
+    render(
+      await FinishPanel({
+        testTitle: "Quiz",
+        backHref: "/admin/courses/c/tests/t",
+        backLabel: "Quiz",
+        students: [
+          {
+            id: "Ann",
+            name: "Ann",
+            storedName: "Ann",
+            username: "ann",
+            status: ReleaseStudentStatus.Graded,
+          },
+        ],
+        testId: "t",
+        courseId: "c",
+        schoolId: TEST_SCHOOL_ID,
+        routeKind: GradingRouteKind.Hub,
+        offerCorrectAnswers: false,
+        counts: {
+          graded: 1,
+          waiting: 0,
+          stillWriting: 0,
+          redoRequested: 0,
+          notStarted: 0,
+        },
+        choiceQuestionCount: 0,
+      }),
+    );
+
+    // Then the release line uses "their", not a gendered word
+    expect(screen.getByTestId("finish-release")).toHaveTextContent(
+      "1 graded student can't see their grade",
+    );
+  });
+
+  it("says the grades are released once every graded student can see theirs", async () => {
+    // Given two graded students who were both released
+    const students = ["Ann", "Bob"].map((name) => ({
+      id: name,
+      name,
+      storedName: name,
+      username: name.toLowerCase(),
+      status: ReleaseStudentStatus.Released,
+    }));
+
+    // When the finish panel renders
+    render(
+      await FinishPanel({
+        testTitle: "Quiz",
+        backHref: "/admin/courses/c/tests/t",
+        backLabel: "Quiz",
+        students,
+        testId: "t",
+        courseId: "c",
+        schoolId: TEST_SCHOOL_ID,
+        routeKind: GradingRouteKind.Hub,
+        offerCorrectAnswers: false,
+        counts: {
+          graded: 2,
+          waiting: 0,
+          stillWriting: 0,
+          redoRequested: 0,
+          notStarted: 0,
+        },
+        choiceQuestionCount: 0,
+      }),
+    );
+
+    // Then the panel reads "Grades released."
+    expect(screen.getByTestId("finish-panel")).toHaveTextContent(
+      "Grades released.",
     );
   });
 });
@@ -255,6 +328,7 @@ describe("Feature: the finish panel names the next test before the teacher click
       await FinishPanel({
         testTitle: "Quiz",
         backHref: "/admin/courses/c/tests/t",
+        backLabel: "Quiz",
         students: [
           {
             id: ann.id,
@@ -264,7 +338,6 @@ describe("Feature: the finish panel names the next test before the teacher click
             status: ReleaseStudentStatus.Graded,
           },
         ],
-        savedLine: "Ann's Q1 saved just now",
         testId: seed.test.id,
         courseId: seed.course.id,
         schoolId: TEST_SCHOOL_ID,
@@ -285,5 +358,37 @@ describe("Feature: the finish panel names the next test before the teacher click
     expect(screen.getByTestId("finish-panel")).toHaveTextContent(
       "Quiz · 2 waiting",
     );
+  });
+  it("links back under the same label and destination as the top-bar back link", async () => {
+    // Given a finish panel handed the top bar's back link
+    render(
+      await FinishPanel({
+        testTitle: "Quiz",
+        backHref: "/admin/grading",
+        backLabel: "To grade",
+        students: [],
+        testId: "t",
+        courseId: "c",
+        schoolId: TEST_SCHOOL_ID,
+        routeKind: GradingRouteKind.Hub,
+        offerCorrectAnswers: false,
+        counts: {
+          graded: 0,
+          waiting: 0,
+          stillWriting: 0,
+          redoRequested: 0,
+          notStarted: 0,
+        },
+        choiceQuestionCount: 0,
+      }),
+    );
+
+    // Then the link reads and goes where the top-bar back link does
+    const panel = within(screen.getByTestId("finish-panel"));
+    expect(panel.getByRole("link", { name: "To grade" })).toHaveAttribute(
+      "href",
+      "/admin/grading",
+    );
+    expect(panel.queryByText("Back to test")).toBeNull();
   });
 });

@@ -11,7 +11,7 @@ When a teacher regenerates AI grading suggestions, their note steers the suggest
 - **No fake success.** If Regenerate all has nothing to regenerate, the teacher sees why:
   - box unticked: "Every question already has your grade. Tick the box to regenerate them anyway."
   - box ticked: "This student has no written answers to regenerate."
-- **The first "Auto-grade with AI" still skips graded questions.**
+- **The first "Grade with AI" round still skips graded questions.**
 
 ## Key files
 

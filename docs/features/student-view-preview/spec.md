@@ -2,12 +2,12 @@
 
 ## Feature Summary
 
-Teachers can preview how students will see questions before or after import. A "Teacher view / Student view" toggle on the AI import review screen and on the test page flips the question list to show questions as students see them: no answer keys, model answers, explanations, or saving. The same work fixes three authentication bugs found along the way (stale login redirect, missing "Account Not Set Up" state, Google join loop) and closes an answer-key leak on the student test page.
+Teachers can preview how students will see questions before or after import. A "Teacher view / Student view" toggle on the AI import review screen and on the test page flips the question list to show questions as students see them: no answer keys, model answers, explanations, or saving. The same work fixes three authentication bugs found along the way (stale login redirect, missing "Account not set up" state, Google join loop) and closes an answer-key leak on the student test page.
 
 ## Behaviors and Acceptance Criteria
 
 **Behavior 1: Stale login redirect.** A visitor holding a dead login lands on the home page signed out, not on an error page or in a redirect loop. A valid admin or student is sent to their dashboard.
-- **Route handler.** `GET /redirect` (`src/app/redirect/route.ts`) reads the session from the request headers; admin goes to `/admin/dashboard`, student to `/student/dashboard`.
+- **Route handler.** `GET /redirect` (`src/app/redirect/route.ts`) reads the session from the request headers; admin goes to `/admin/grading` (To grade), student to `/student/dashboard`.
 - **Everything else is signed out.** Dead, unknown, or role-less sessions get better-auth's own expiry `Set-Cookie` headers, then a redirect to `/`.
 - **All accepted cookie names expire.** Every login-cookie name the proxy accepts is expired when present on the request; `__Secure-` names carry the `Secure` flag so browsers honour the expiry.
 - **Lookup errors are not caught.** An outage shows an error page and keeps the cookie, so valid users are never signed out by one.
@@ -36,11 +36,11 @@ Teachers can preview how students will see questions before or after import. A "
 - **Why it mattered.** Default test settings open the reveal gate before any answer, so the flags were in the client payload.
 
 **Behavior 6: Login pages read the real session.** The login pages previously always saw a signed-out visitor because Next's read-only `headers()` made the session lookup return nothing.
-- **Role-less session.** A signed-in user with no teacher or student record sees "Account Not Set Up" instead of the sign-in form.
-- **Signed-in admin or student.** Opening a login page redirects to their own dashboard (an admin must log out before signing in as a student in the same browser).
+- **Role-less session.** A signed-in user with no teacher or student record sees "Account not set up" ("<email> isn't set up for this school yet.") with "Sign out and use another account" instead of the sign-in form; signing out returns to that sign-in page.
+- **Signed-in admin or student.** Opening a login page redirects to their own home: an admin to `/admin/grading`, a student to `/student/dashboard`, or to the safe `?next=` link when it is their own role's login page (an admin must log out before signing in as a student in the same browser).
 - **Fix.** The session lookup now copies the headers into a plain `Headers` object first.
 
-**Behavior 7: Google join fix.** A Google-created student on a course invite link gets "waiting for admin approval" or the username step instead of looping back to the join card.
+**Behavior 7: Google join fix.** A Google-created student on a course invite link gets "Your request to join <course> is waiting for your teacher to approve." or the username step instead of looping back to the join card.
 - **Same root cause.** `resolveUnclassifiedIdentity` passed the read-only headers straight to the session lookup.
 - **One private helper.** `lookupSession` in `src/lib/auth-service.ts` copies the headers and is used by `getSession`, `resolveLoginEntryState` and `resolveUnclassifiedIdentity`.
 
@@ -121,4 +121,4 @@ Teachers can preview how students will see questions before or after import. A "
 ## Notes
 
 - **Base commit.** 2f98ecc holds the pre-existing picture import work; the seven behaviors are built on top.
-- **Pre-existing bugs.** The "Account Not Set Up" state and Google join provisioning already existed but were unreachable because of the read-only-headers bug; Behaviors 6 and 7 make them reachable.
+- **Pre-existing bugs.** The "Account not set up" state and Google join provisioning already existed but were unreachable because of the read-only-headers bug; Behaviors 6 and 7 make them reachable.

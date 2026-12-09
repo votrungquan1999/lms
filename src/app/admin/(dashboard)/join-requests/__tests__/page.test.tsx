@@ -228,17 +228,6 @@ describe("Feature: Admin Join Request Queue", () => {
     }
   });
 
-  it("explains in the subtitle that approving enrolls the student right away", async () => {
-    const ui = await JoinRequestsPage({ searchParams: Promise.resolve({}) });
-    render(ui);
-
-    expect(
-      screen.getByText(
-        "Requests to join a course. Approve enrolls the student right away.",
-      ),
-    ).toBeInTheDocument();
-  });
-
   it("draws the student's initials on each row", async () => {
     const services = getTestServices();
     const course = await services.courseService.createCourse({

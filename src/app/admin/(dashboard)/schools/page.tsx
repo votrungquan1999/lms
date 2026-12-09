@@ -22,9 +22,6 @@ export default async function SchoolsPage() {
     <>
       <SchoolsHeader>
         <h1 className="text-3xl font-bold tracking-tight">Schools</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Every school on the platform.
-        </p>
       </SchoolsHeader>
       <SchoolsColumns schools={schools}>
         <p className="text-sm text-muted-foreground">

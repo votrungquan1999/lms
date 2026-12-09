@@ -130,7 +130,7 @@ describe("courseRowWord", () => {
     expect(
       row({ status: TestStatus.Submitted, ...handedIn }, { isPractice: true }),
     ).toMatchObject({
-      label: "Submitted · practice",
+      label: "Practice",
       score: "No grade",
       action: StudentAction.Open,
       group: null,
@@ -167,9 +167,7 @@ describe("headerWord", () => {
     expect(headerWord(TestStatus.Submitted, false, 17).label).toBe(
       "Submitted — waiting for grades",
     );
-    expect(headerWord(TestStatus.Submitted, true, 17).label).toBe(
-      "Submitted · practice",
-    );
+    expect(headerWord(TestStatus.Submitted, true, 17).label).toBe("Practice");
     expect(headerWord(TestStatus.Graded, false, 17).label).toBe("Graded");
   });
 

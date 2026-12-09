@@ -22,8 +22,6 @@ interface AnswerPaneProps {
   /** The answer photos with minted URLs; empty unless the answer is a photo answer. */
   photos: AnswerImage[];
   annotations: AnnotationEntry[];
-  /** Students can already see the correct answers. */
-  correctAnswersVisible: boolean;
   /** The latest AI suggestion's fixed answer; absent when there is none. */
   aiFix?: string;
   /** The saved grade, shown under the answer once grading is done. */
@@ -47,7 +45,6 @@ export function AnswerPane({
   answer,
   photos,
   annotations,
-  correctAnswersVisible,
   aiFix,
   gradeLine,
   isPractice,
@@ -139,12 +136,7 @@ export function AnswerPane({
           {gradeLine}
         </p>
       )}
-      {modelAnswer && (
-        <ModelAnswerFold
-          text={modelAnswer}
-          correctAnswersVisible={correctAnswersVisible}
-        />
-      )}
+      {modelAnswer && <ModelAnswerFold text={modelAnswer} />}
     </StudentQuestionCard>
   );
 }

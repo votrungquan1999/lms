@@ -60,7 +60,10 @@ export function ReleaseDialog({
     releasableIds(initialChosenIds, students),
   );
   const [alsoCorrectAnswers, setAlsoCorrectAnswers] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{
+    message: string;
+    signedOut: boolean;
+  } | null>(null);
   const [pending, startTransition] = useTransition();
 
   // The dialog stays mounted, so closing puts the mode and ticks back to their opening values and drops the last failure.
@@ -104,7 +107,11 @@ export function ReleaseDialog({
           count: mode === ReleaseMode.Chosen ? chosenIds.size : counts.graded,
         });
         changeOpen(false);
-      } else setError(result.message);
+      } else
+        setError({
+          message: result.message,
+          signedOut: result.signedOut === true,
+        });
     });
   }
 
@@ -125,7 +132,8 @@ export function ReleaseDialog({
       alsoCorrectAnswers={alsoCorrectAnswers}
       onAlsoCorrectAnswersChange={setAlsoCorrectAnswers}
       pending={pending}
-      error={error}
+      error={error?.message ?? null}
+      errorSignedOut={error?.signedOut}
       onSubmit={release}
     />
   );

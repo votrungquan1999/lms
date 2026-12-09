@@ -39,8 +39,7 @@ export function JoinRequestsCard({
                 </span>
               </p>
               <p className="text-[13px] text-muted-foreground">
-                Asked to join through the join link ·{" "}
-                {relativeTimeAgo(request.requestedAt, now)}
+                Asked {relativeTimeAgo(request.requestedAt, now)}
               </p>
             </div>
             <ApproveRejectButtons

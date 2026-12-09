@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -84,9 +85,17 @@ export function SchoolAdminRow({
       </CardHeader>
       {state && !state.success && (
         <CardContent>
-          <p role="alert" className="text-sm text-destructive">
-            {state.message}
-          </p>
+          {state.signedOut ? (
+            <SignedOutMessage
+              inline
+              message={state.message}
+              signInHref="/admin/login"
+            />
+          ) : (
+            <p role="alert" className="text-sm text-destructive">
+              {state.message}
+            </p>
+          )}
         </CardContent>
       )}
     </>

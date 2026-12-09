@@ -72,6 +72,11 @@ export default async function ToGradePage() {
       (a, b) =>
         a.title.localeCompare(b.title) || a.testId.localeCompare(b.testId),
     );
+  // Every graded student not yet released, on tests ready to release and on tests still waiting on work
+  const studentsNotReleased = counts.tests
+    .filter((t) => !t.isPractice)
+    .reduce((sum, t) => sum + t.gradedHidden, 0);
+  const notReleasedCount = `${studentsNotReleased} ${pluralize(studentsNotReleased, "student")}`;
 
   return (
     <ToGradeColumn>
@@ -81,8 +86,6 @@ export default async function ToGradePage() {
           {counts.waiting > 0
             ? `${counts.waiting} ${pluralize(counts.waiting, "submission")} waiting`
             : "Nothing waiting"}
-          {testsToRelease > 0 &&
-            ` · ${testsToRelease} ${pluralize(testsToRelease, "test")} graded but not released`}
         </ToGradeSummary>
       </ToGradeHeader>
 
@@ -183,11 +186,13 @@ export default async function ToGradePage() {
           <ToGradeSectionHeader>
             {testsToRelease > 0 ? (
               <GradedGroupToggle>
-                Graded, not released ({testsToRelease})
+                Graded, not released ({notReleasedCount})
               </GradedGroupToggle>
             ) : (
               <ToGradeSectionHeading>
-                Graded, not released (0)
+                {studentsNotReleased > 0
+                  ? `Graded, not released (${notReleasedCount})`
+                  : "Graded, not released"}
               </ToGradeSectionHeading>
             )}
             {testsToRelease > 0 && (
@@ -246,7 +251,10 @@ export default async function ToGradePage() {
                           )}
                         </ToGradeRowTitle>
                         <ToGradeRowMeta>
-                          {`${questionTypeSummary(test.questionCount, test.typeCounts)} · all ${test.submitted} ${pluralize(test.submitted, "submission")} graded`}
+                          {questionTypeSummary(
+                            test.questionCount,
+                            test.typeCounts,
+                          )}
                         </ToGradeRowMeta>
                       </ToGradeRowDetails>
                       <ToGradeRowActions>

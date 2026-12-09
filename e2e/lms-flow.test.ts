@@ -554,7 +554,7 @@ test.describe("LMS E2E Flow", () => {
     // All questions graded → weighted average: Q1=85, Q2=100, Q3=100 → Math.round(285/3)=95 → shown as a whole number
     await expect(
       page
-        .getByRole("region", { name: "Your score" })
+        .getByRole("navigation", { name: "Question navigator" })
         .getByText("95", { exact: true }),
     ).toBeVisible({
       timeout: 10000,

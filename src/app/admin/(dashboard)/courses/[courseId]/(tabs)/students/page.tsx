@@ -110,10 +110,6 @@ export default async function CourseStudentsPage({
           <StudentsListProvider rows={rows}>
             <StudentsList courseId={courseId} />
           </StudentsListProvider>
-          <p className="text-[13px] text-muted-foreground">
-            Removing a student takes them out of this course only; their account
-            stays on the Students page.
-          </p>
         </section>
       </div>
     </ApprovedNoticeProvider>

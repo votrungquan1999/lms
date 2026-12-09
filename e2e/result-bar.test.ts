@@ -734,32 +734,6 @@ test.describe("Result bar", () => {
     });
   }
 
-  test("the score card's result row draws a coloured swatch beside each count", async ({
-    browser,
-  }) => {
-    const ids = await seedResult({
-      test: "[result-bar] Swatches",
-      course: "[result-bar] Swatches course",
-    });
-    const { context, page } = await openAsStudent(browser, ids, {
-      width: 1280,
-      height: 900,
-    });
-
-    // A swatch with no colour class would stay transparent.
-    const fills = await page
-      .getByRole("region", { name: "Your score" })
-      .locator("[aria-hidden]")
-      .evaluateAll((els) =>
-        els.map((el) => getComputedStyle(el).backgroundColor),
-      );
-    expect(fills).toHaveLength(3);
-    expect(new Set(fills).size).toBe(3);
-    for (const fill of fills) expect(fill).not.toBe("rgba(0, 0, 0, 0)");
-
-    await context.close();
-  });
-
   test("the page heading leaves the page flow where the bar shows the test name, and returns on a phone strip", async ({
     browser,
   }) => {

@@ -29,7 +29,7 @@ export function CourseTestsTable({ rows }: { rows: CourseRowData[] }) {
     <section aria-labelledby="all-tests-heading" className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 id="all-tests-heading" className="text-xl font-semibold">
-          All tests ({rows.length})
+          All tests
         </h2>
         <span className="text-[13px] text-muted-foreground">Newest first</span>
         <fieldset
@@ -75,7 +75,7 @@ export function CourseTestsTable({ rows }: { rows: CourseRowData[] }) {
         </div>
       </div>
       <div>
-        <TestsColumnHeader total={rows.length} />
+        <TestsColumnHeader />
         <ul className="divide-y rounded-xl border bg-card md:rounded-t-none">
           {visible.map((row) => (
             <TestRow key={row.testId} row={row} />

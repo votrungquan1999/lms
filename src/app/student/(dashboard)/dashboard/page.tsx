@@ -69,6 +69,7 @@ export default async function StudentDashboardPage() {
         timeLimitMinutes: test.timeLimitMinutes,
         isPractice: test.isPractice,
         label: word.label,
+        showPill: pair.redoRequested || pair.status === TestStatus.InProgress,
         tone: word.tone,
         action: word.action,
       };

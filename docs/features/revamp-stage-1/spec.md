@@ -24,9 +24,9 @@ Living spec for stage 1 of the LMS revamp. It describes the code on branch `feat
 
 - The school name sits at the top of the sidebar. With two or more schools, it is a switcher there. With one school, it is a plain name with no chevron.
 - On a tablet the switcher is the top tile of the icon rail. The avatar menu holds the email and Sign out only (D20).
-- The email and Sign out sit at the bottom of the sidebar.
+- The email and Sign out sit at the bottom of the sidebar. Sign out lands on the teacher sign-in page (`/admin/login`).
 - Sign out and switching school both ask "Leave this page?" first when a page has unsaved work. This covers both Sign out buttons: the sidebar one (also used in the phone sheet) and the rail avatar menu item.
-- A school-less admin sees no badges and makes no counts request. School pages send them to the no-school page; the owner pages (User roles, Schools) still open for an owner.
+- A school-less admin sees no badges, no school links in the sidebar, and makes no counts request. School pages send them to the no-school page; the owner pages (User roles, Schools) still open for an owner.
 
 ### 3. Current page and breadcrumb
 
@@ -36,14 +36,15 @@ Living spec for stage 1 of the LMS revamp. It describes the code on branch `feat
 
 ### 4. Teacher lands on To grade
 
-- Every sign-in path, and every school switch, lands on `/admin/grading` (To grade).
+- Every sign-in path, and every school switch, lands on `/admin/grading` (To grade). A sign-in that started from a teacher link carries it as `?next=` and lands on that link instead.
 - The old `/admin/dashboard` address redirects to `/admin/grading` (D9). The old `?filter=` query is ignored.
 
 ### 5. To grade lists the tests with work waiting
 
 - Tests are grouped by course. The group header reads "<course> · n waiting · n tests".
 - Courses, and the tests inside each course, are ordered by their oldest waiting hand-in, oldest first.
-- Each test row shows its waiting count, the oldest waiting student, and "Continue grading" and "By question" actions. "Continue grading" opens `/admin/grading/<testId>`; "By question" adds `?mode=question`.
+- The section heading reads "Needs grading (n tests)", with no count when no test waits.
+- Each test row shows its waiting count, an "n redo" / "n redos" badge when waiting students changed an answer after it was graded, the oldest waiting student with the answers left to grade, and "Continue grading" and "By question" actions. "Continue grading" opens `/admin/grading/<testId>`; "By question" adds `?mode=question`.
 - The test title links to the course test page.
 - The oldest hand-in reads "today", "yesterday" or "n days ago", counting whole elapsed 24-hour periods (D18).
 - Practice tests never count as waiting (D5).
@@ -52,14 +53,15 @@ Living spec for stage 1 of the LMS revamp. It describes the code on branch `feat
 ### 6. "Graded, not released" group
 
 - A test sits here when nothing waits and at least one graded student cannot see their grade yet.
-- The section is collapsed and shows at 0 with "Nothing to release" (D19).
-- A partly released test stays here with "Released to x of y".
-- Its button reads "Release" through a label prop. The grading pages keep "Release Grades" (D19).
+- With tests in it, the heading reads "Graded, not released (n students)", counting every graded student who cannot see their grade yet, and the section starts open.
+- A partly released test stays here with "Released to x of y graded students". A test released to no one has no release badge.
+- Its button reads "Release…" and opens the release dialog.
+- After a release, a line reads "<test>: released to n students." with the test title linking to its Submissions tab. It stays after the test's row leaves the list.
 - Practice tests never sit here (D5).
 - Courses, and the tests inside each course, are ordered by title, then id, so the group does not reshuffle as grades come in.
 - Release sets the release time for the test only. It does not change any answer.
 - The section note reads "Students can't see these grades until you release them." when the section has tests.
-- With no tests in the section, the heading reads "Graded, not released (0)" with "Nothing to release." below it, and the note reads "Nothing to release yet." when some non-practice test still has a grade a student cannot see (its test still has work waiting), and "Students can see every grade you have given." only when every grade is visible.
+- With no tests in the section, the heading reads "Graded, not released" with "Nothing to release." below it when every grade is visible. When some non-practice test still has work waiting and holds a grade a student cannot see, the heading adds "(n students)" and one line per such test reads "n graded student(s) can't see their grade(s) yet · <test>", the title linking to its Submissions tab.
 
 ### 7. All caught up
 
@@ -105,6 +107,8 @@ Living spec for stage 1 of the LMS revamp. It describes the code on branch `feat
 
 - "New course" opens the existing dialog (D4), with a required title and an optional description.
 - The title error "Course title is required" is announced to screen readers with role "alert" (D33).
+- The dialog keeps an empty message slot above its buttons, so an error fills it without moving them.
+- If the login has ended, the dialog keeps the typed title and shows "You were signed out. Sign in again to create the course." with a Sign in link to `/admin/login` that opens in a new tab.
 - A school with no courses sees a first-run page with the same button.
 
 ### 13. Course page tabs and header
@@ -120,7 +124,9 @@ Living spec for stage 1 of the LMS revamp. It describes the code on branch `feat
 - Lists tests whose action is Grade (something waits) or Release (graded and hidden) (D31).
 - A test with both waiting and hidden grades shows once, with Grade.
 - The section is hidden when empty (D22).
-- "Students see" reads: practice shows "Answers as they go"; nothing submitted shows "Nothing yet"; a test that shows grades on submit shows "Shown on submit"; a test released as a whole (Release Grades on the test) shows "Released"; when some or all graded students were released one by one it shows "Released to x of y", even if x equals y; otherwise "Not released" (D31).
+- The line under a Grade row reads "Oldest: <student>, <today / yesterday / n days ago>".
+- "Students see" reads: practice shows "Answers as they go"; a test that shows grades on submit shows "Grades shown on submit"; a test released as a whole shows "Grades released"; when some or all graded students were released one by one it shows "Released to x of y graded students", even if x equals y; otherwise "Not released", also when nothing is submitted yet (D31).
+- The Grading column shows "—" when nothing is submitted.
 
 ### 15. Tests tab: All tests
 
@@ -129,7 +135,7 @@ Living spec for stage 1 of the LMS revamp. It describes the code on branch `feat
 - Search matches test titles and ignores accents and case (D14).
 - Filter chips: All, Needs grading, Not released, Practice. One chip at a time. Chip counts are whole-course and do not follow the search (D30).
 - Chips and search apply together.
-- "Released to x of y" rows appear in All only (D30).
+- "Released to x of y graded students" rows appear in All only (D30).
 - The header stays pinned while scrolling.
 - Empty states: "No tests yet." and "No tests match".
 
@@ -138,19 +144,21 @@ Living spec for stage 1 of the LMS revamp. It describes the code on branch `feat
 - Rows sort by name, then id (D34). Each row shows name, @username and joined date in Vietnam time (D15).
 - The search box appears only when someone is enrolled. It matches name or @username and ignores accents and case (D14, D34).
 - Remove asks "Remove <name> from this course?" and then removes only that student's enrolment. The account stays. A failure shows inline in the row (D34).
-- "Add students" opens the existing enrolment dialog, with the trigger renamed. The dialog keeps its heading and "Confirm Enrollments" (D21).
-- Note: in that dialog, unticking an enrolled student removes them, so a teacher who unticks a student by mistake removes them (D21, accepted).
+- "Add students" opens the "Add students" dialog ("Tick the students to add."). It lists only school students not in the course; the button reads "Add students" while none is ticked (disabled), then "Add 1 student" / "Add n students". With everyone enrolled it reads "Everyone in your school is already in this course." The dialog only adds, with no confirm step; removal stays on each row.
+- The header's New test button is an outline button, so "Add students" is the tab's one main button.
 
 ### 17. Students tab: pending join requests
 
-- The card lists this course's pending join requests, oldest first, with Approve and Reject.
+- The card lists this course's pending join requests, oldest first, with Approve and Reject. Each row reads "Asked <relative time>".
+- After Approve, a line above the student list reads "<name> is in the course now."
 - The card is hidden when there are none (D22).
 
 ### 18. Students tab: join link
 
-- Shows Copy, Regenerate link and Turn off link, or Get join link when no link exists.
+- Shows Copy, Make a new link and Turn off link, or Get join link when no link exists.
+- Below the buttons, "Anyone with this link can ask to join."
 - The link path stays in a `<code>` element (D21).
-- Regenerate and Turn off act on one click with no confirm, as today (D21).
+- Both ask first. Make a new link asks "Make a new link?" ("The old link stops working.", confirm "Make a new link"). Turn off link asks "Turn off this link?" ("It stops working for good. To let students join again, get a new link.", confirm "Turn off").
 
 ### 19. Materials tab
 
@@ -175,6 +183,7 @@ Living spec for stage 1 of the LMS revamp. It describes the code on branch `feat
 - `GET /api/admin/sidebar-counts` needs a school-admin session and answers 401 without one. It sends `Cache-Control: no-store`.
 - The proxy does not cover `/api/*`, so the route's own `requireAdminSession` check is its only auth gate.
 - Each course tab page and Export results check the course belongs to the school themselves (see Behavior 13).
+- If the login has ended, the forms on these pages (New course, Add students, Remove, the join link buttons) answer "You were signed out. Sign in again to <what the form does>." with a Sign in link to `/admin/login` that opens in a new tab.
 
 ## Data rules
 

@@ -5,14 +5,13 @@ import { Button } from "src/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "src/components/ui/dialog";
 import { BulkImportProvider } from "./bulk-import-dialog.state";
 import type { CourseOption } from "./bulk-import-dialog.type";
-import { BulkImportBody } from "./bulk-import-dialog.ui";
+import { BulkImportBody, BulkImportDescription } from "./bulk-import-dialog.ui";
 
 /**
  * Entry point for bulk student import. A dialog walking the teacher through
@@ -37,15 +36,12 @@ export function BulkImportDialog({
         <Button variant="outline">Import from file</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Import students from file</DialogTitle>
-          <DialogDescription>
-            Upload a CSV or Excel file to create many students at once.
-          </DialogDescription>
-        </DialogHeader>
-
         {open && (
           <BulkImportProvider courses={courses} schoolId={schoolId}>
+            <DialogHeader>
+              <DialogTitle>Import students from file</DialogTitle>
+              <BulkImportDescription />
+            </DialogHeader>
             <BulkImportBody />
           </BulkImportProvider>
         )}

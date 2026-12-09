@@ -57,7 +57,7 @@ export default async function CourseTabsLayout({
               Export results
             </Link>
           </Button>
-          <CreateTestDialog courseId={courseId} courseTitle={course.title} />
+          <CreateTestDialog courseId={courseId} />
         </div>
       </header>
 

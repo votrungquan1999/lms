@@ -64,11 +64,6 @@ function expectDrawnEmptyHome() {
       name: "You're not in any course yet",
     }),
   ).toBeInTheDocument();
-  expect(
-    screen.getByText(
-      "Your teacher gives you a join link for each course. Open it and send a request to join.",
-    ),
-  ).toBeInTheDocument();
   const steps = within(screen.getByRole("list")).getAllByRole("listitem");
   expect(steps.map((s) => s.textContent)).toEqual([
     "1Get the join linkAsk your teacher for the course link.",

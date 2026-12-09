@@ -7,7 +7,7 @@ import {
 } from "src/lib/question-labels";
 import { isBlank } from "src/lib/question-readiness";
 
-const STRIP_HEADING = "Answer key · only teachers see this";
+const STRIP_LABEL = "Only you see this";
 const KEY_PREFIX = "Correct:";
 const BLANK_VALUE = "None yet";
 
@@ -21,7 +21,7 @@ function fieldValue(text: string | undefined) {
 }
 
 /**
- * The teacher-only strip under a pool question: its answer key and settings,
+ * The teacher-only strip under a pool question: its model answer and settings,
  * which the student's card never shows. A choice question with no option
  * marked correct shows no key line.
  * @param question - The pool question, with picture references already resolved for display.
@@ -33,13 +33,7 @@ export function PoolTeacherStrip({ question }: { question: PoolQuestion }) {
       : question.options.filter((option) => option.isCorrect);
 
   return (
-    <aside
-      aria-label={STRIP_HEADING}
-      className="space-y-2 border-t pt-3 text-sm"
-    >
-      <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {STRIP_HEADING}
-      </span>
+    <aside aria-label={STRIP_LABEL} className="space-y-2 border-t pt-3 text-sm">
       {question.type === "free_text" ? (
         <>
           <p className="wrap-anywhere">

@@ -106,7 +106,7 @@ describe("Feature: the grade panel", () => {
     // Then: the panel header names the question number and the student
     const panel = within(screen.getByTestId("grade-card"));
     expect(panel.getByText("Grade · Q1 · Olive")).toBeInTheDocument();
-    expect(panel.getByText("Alpha question · @olive")).toBeInTheDocument();
+    expect(panel.getByText("@olive", { exact: true })).toBeInTheDocument();
 
     // When: the teacher clicks the quick 50 button
     await userEvent.click(panel.getByRole("button", { name: "50" }));

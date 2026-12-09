@@ -182,12 +182,12 @@ test.describe("Student timed start page on a phone", () => {
     const start = page.getByRole("button", { name: "Start test" });
     await hydrated(start);
 
-    // Then the notice shows
-    await expect(
-      page.getByRole("status", {
-        name: "Your teacher asked you to redo this test",
-      }),
-    ).toContainText("Press Start test to begin with the full time limit.");
+    // Then the notice shows without the full-time sentence, since they never started
+    const notice = page.getByRole("status", {
+      name: "Your teacher asked you to redo this test",
+    });
+    await expect(notice).toContainText("Requested on");
+    await expect(notice).not.toContainText("full time limit");
     await expectNoPageOverflow(page);
 
     // And Start test is pinned at the bottom both before and after scrolling to the end

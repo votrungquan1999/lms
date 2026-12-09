@@ -5,6 +5,7 @@ import {
   type ReleaseCorrectAnswersState,
   releaseCorrectAnswersAction,
 } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/actions";
+import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { ReleaseDialog } from "./release-dialog";
 import type { ReleaseStudentCounts } from "./release-dialog.ui";
@@ -60,7 +61,7 @@ export function FinishRelease({
           <p className="text-sm">
             {hiddenGradeCount} graded{" "}
             {hiddenGradeCount === 1
-              ? "student can't see her grade"
+              ? "student can't see their grade"
               : "students can't see their grades"}
           </p>
           <Button type="button" onClick={() => setDialogOpen(true)}>
@@ -86,7 +87,17 @@ export function FinishRelease({
           </Button>
         </>
       )}
-      {failed && <p className="text-xs text-destructive">{failed.message}</p>}
+      {failed &&
+        (failed.signedOut ? (
+          <SignedOutMessage
+            inline
+            className="text-xs"
+            message={failed.message}
+            signInHref="/admin/login"
+          />
+        ) : (
+          <p className="text-xs text-destructive">{failed.message}</p>
+        ))}
     </div>
   );
 }

@@ -24,12 +24,13 @@ Living spec for stage 5 of the LMS revamp. It describes the code on branch `feat
 - From 768px up, a "My courses" link sits beside the logo and also opens `/student/dashboard`. It is marked current (`aria-current="page"`) on home, All results and a course page, and not on Your name or any test page, the start page included.
 - On the right, a name button shows an avatar, the student's name and the active school's name, and opens the name menu.
 - The menu shows the name and "@username", then a "Switch school" radio group only when the student belongs to 2 or more schools, then "Your name" (to `/student/profile`) and "Sign out".
-- Picking another school calls the existing school-switch action; the server still refuses a school that is not on the student's list. Picking the active school does nothing.
+- Picking another school calls the existing school-switch action; the server still refuses a school that is not on the student's list. Picking the active school does nothing. A switch after the login ended goes to `/student/login`.
 - Sign out signs out of the auth client and lands on the student sign-in page `/student/login`.
 - The name shown is the nickname, else the typed name. The avatar shows initials from the shared `initialsOf` helper ("O" for "Olive"), with a leading "@" dropped.
 - There is no sidebar, per-course link list, school badge or school switcher. Each course is reached from its card on home. The layout reads the student and their schools, not enrollments or courses.
 - The test-taking question bar sits below the top bar (`top-14 md:top-16`), and a question card the student jumps to keeps its title below both bars (the student test page passes a larger scroll margin; teacher screens keep the shared default).
-- There is no leave guard: Sign out or Switch school in the middle of a test leaves the page at once.
+- Sign out in the middle of a test asks first when a question holds an answer that is not saved (the submit check's "Not saved" group): "Sign out?" with "You have answers you haven't saved. Signing out loses them.", and "Keep working" or "Sign out". With nothing unsaved it signs out at once. The desktop menu and the phone sheet share this check.
+- Switch school in the middle of a test leaves the page at once.
 
 ### 2. Your name page
 
@@ -40,6 +41,7 @@ Living spec for stage 5 of the LMS revamp. It describes the code on branch `feat
 - "Your teacher sees" previews the row a teacher sees (initials, name, "@username") and follows the field as the student types.
 - Save stores the name; "Saved" shows beside the buttons and the top bar shows the new name. Cancel goes to home.
 - Before checking, every run of whitespace (line breaks included) becomes one space and the ends are trimmed. Empty is refused with "Enter your name"; more than 60 characters (counted by code point, so an emoji counts once) is refused with "Use at most 60 characters". A refusal shows in the hint line and keeps the stored name.
+- Saving after the login ended keeps the typed name in the field and shows "You were signed out. Sign in again to save your name." with a "Sign in" link that opens `/student/login` in a new tab.
 - The nickname cannot be cleared back to the typed name, only retyped. There is no uniqueness check and no teacher override.
 - The nickname sits on the one student record that every school of the student shares, so it shows in every school.
 
@@ -51,7 +53,7 @@ Living spec for stage 5 of the LMS revamp. It describes the code on branch `feat
 - The results PDF title ("Results report — <name>") and the Export results picker keep the typed name, because schools keep the formal name on official documents. The picker sorts by the typed name, then id, and the browser receives only each student's id, typed name and username.
 - Every other teacher list keeps its own sort order and sorts by the shown name, then id.
 - Teacher search on the Students pages, the course Students tab, the grading picker, the release roster and the Submissions table matches the nickname, the typed name and "@username", ignoring case and accents.
-- The teacher's redo dialog says "<name> sees: Your teacher asked you to redo this test, with the date you asked and which buttons to press."
+- The teacher's redo dialog asks "Ask <name> to redo <test>?" and says "They can change their answers and hand the test in again. Your grades stay until you grade again."
 - The join page's "Signed in as" also shows the nickname.
 
 ### 4. "Set by you" on the Students pages
@@ -60,14 +62,14 @@ Living spec for stage 5 of the LMS revamp. It describes the code on branch `feat
 - The creating school is the first entry of the student's school list: creation writes only that school, and adding the student to another school appends.
 - Students who joined by link, a different `createdBy` such as `"seed"`, and other schools that later added the account see just the nickname and "@username".
 - The rule runs on the server; rows carry only the resulting text, so `createdBy` and the school list never reach the browser.
-- The school Students list has a footnote: "Each student's name is the one they set under 'Your name', or the one you typed if they haven't set one. Where they differ, the name you typed shows as 'Set by you'. Students sign in with their @username or Google." The course Students tab keeps its own footnote.
 
 ### 5. Home: greeting, To do and My courses
 
 - `/student/dashboard` opens with "Hi <name>" (the name teachers see; the username if the record is missing).
 - "To do · n" lists every test still to do, in progress or under an open redo, from every enrolled course of the active school. Practice tests are included with a "Practice" tag until handed in.
 - Order: an open redo first, then in progress, then not started; within each, newest test first, then test id descending.
-- Each row shows the title with a "Timed n min" tag for a timed test and "Practice" for a practice test, "<course> · n questions", a status badge and one button: grey "To do" with Start; blue "In progress · n of m answered" with Continue (Start when the timed start page will show); amber "Redo requested" with Start or Continue by the same rule.
+- Each row shows the title with a "Timed n min" tag for a timed test and "Practice" for a practice test, "<course> · n questions" and one button: Start for a test not started (no status badge, since the To do heading already says it); a blue "In progress · n of m answered" badge with Continue (Start when the timed start page will show); an amber "Redo requested" badge with Start or Continue by the same rule.
+- Home's To do, Recent results and Waiting for grades links open the test page with `?from=home`, so the test page's back button and the start page's "Not now" return to My courses.
 - The first 5 rows show, then "Show all n" / "Show fewer". No time left is shown on home rows.
 - A test with no questions is never in To do or any to-do count.
 - With courses but nothing to do the section reads "Nothing to do right now."
@@ -93,7 +95,7 @@ Living spec for stage 5 of the LMS revamp. It describes the code on branch `feat
 ### 7. All results page
 
 - "See all" opens `/student/results`: breadcrumb "My courses / All results" (on a phone a 44px "‹ My courses" back link), heading "All results", and one row per released result, newest release first.
-- Each row shows "score / 100", the test name, the course, "Redo requested" when a redo is open over it, and "See result ›".
+- Each row shows "score / 100", the test name, the course, "Redo requested" when a redo is open over it, and "See result ›". A row opens the test page with `?from=results`, so its back button reads "Back to All results".
 - It uses the same read and the same ordered list as home, so every rule of behavior 6 applies.
 - With nothing released it reads "No results yet".
 - No filters, search, sorting, paging or release date.
@@ -102,7 +104,7 @@ Living spec for stage 5 of the LMS revamp. It describes the code on branch `feat
 ### 8. Home: Waiting for grades
 
 - "Waiting for grades · n" lists hand-ins whose grades the student cannot see yet: newest hand-in first, then test id descending. The section is hidden when empty.
-- Each row is quiet and compact: a clock icon, the title, "<course> · submitted yesterday" (today / yesterday / n days ago, from the page's one clock) and, from 768px up, "Submitted — waiting for grades". The row links to the test page.
+- Each row is quiet and compact: a clock icon, the title, "<course> · submitted yesterday" (today / yesterday / n days ago, from the page's one clock); no status words, since the heading already says the rows wait. The row links to the test page.
 - A test waits when it is not practice and reads Submitted, or Graded with the grade hidden. A graded-but-hidden row shows no score and never says "Graded".
 - A handed-in practice test never waits; it shows only on its course page.
 - A test held by an open redo is not here; it is in To do.
@@ -113,55 +115,55 @@ Living spec for stage 5 of the LMS revamp. It describes the code on branch `feat
 - Each pending join request shows a notice under the greeting: "Join request pending · <course>" over "Waiting for your teacher to approve" (`role="status"`).
 - Requests from every school show, whichever school is active. Newest request first, then id.
 - A request whose course is gone, or for a course the student is already enrolled in, is skipped.
-- The notices also show on the empty home and on a phone.
+- With no course in the active school, the notices show in place of the empty home (behavior 12). They also show on a phone.
 
 ### 10. Course page: rows, status words and scores
 
-- `/student/courses/<courseId>` shows the breadcrumb "My courses / <course>", the title, the description and a subtitle such as "19 tests · 2 to do · 2 waiting for grades · 10 graded". "n tests" ("1 test") always shows; the other parts only when above 0.
-- A labelled "To do (n)" card lists the tests still to act on (same order as home), only when there are any. "Materials (n)" shows when the course has materials.
-- A labelled "All tests (n)" section, marked "Newest first", lists every test with columns Test | Status | Score | action.
-- Each row: the title (the row's one title-named link), "Timed n min", "Practice" and "No questions yet" tags, and a meta line such as "30 questions · 20 single choice · 10 written" (only the types the test has, " · " between them). The test description is not on the row.
+- `/student/courses/<courseId>` shows the breadcrumb "My courses / <course>", the title and the description. There is no count subtitle and no separate To do card; the tests to do are found with the To do chip.
+- "Materials (n)" shows when the course has materials.
+- A labelled "All tests" section, marked "Newest first", lists every test with columns Test | Status | Score | action.
+- Each row: the title (the row's one title-named link), "Timed n min", "Practice" and "No questions yet" tags, and a meta line with the question count only ("30 questions", "1 question"). A handed-in practice row has no "Practice" tag, because its status badge reads "Practice". The test description is not on the row.
 - Status words, score and action:
   - Not started: grey "To do", "—", Start.
   - In progress: blue "In progress · n of m", "—", Continue (Start when the timed start page will show).
   - Handed in, grade not visible: amber "Submitted — waiting for grades", "—", Open.
   - Graded and visible: green "Graded", "91 / 100", See result.
-  - Handed-in practice: grey "Submitted · practice", "No grade", Open.
+  - Handed-in practice: grey "Practice", "No grade", Open.
   - Open redo: amber "Redo requested", the old score when it was released (else "—"), Start or Continue.
   - No questions: grey "Not started", "—", Open.
 - A score shows only from the same released-results list home uses, so a graded but unreleased test always reads "—".
 - The test page's header badge uses the same words, so one test never reads differently on two screens. A test with no questions reads "Not started" there too.
-- A course with no tests shows "0 tests" and a "Tests" section with "No tests yet", "When your teacher adds a test to this course, it shows here and under To do on your home page." and "Back to My courses". Materials still show when the course has any.
+- A course with no tests shows a "Tests" section with "No tests yet", "When your teacher adds a test to this course, it shows here and under To do on your home page." and "Back to My courses". Materials still show when the course has any.
 - The page reads every row from one batched read narrowed to this student and course.
 
 ### 11. Course page: filters, search and pinned column header
 
 - Chips All / To do / Waiting / Graded / Practice sit above the rows, each with its count, one pressed at a time (`aria-pressed`).
-- Chip membership follows the row's words: To do holds to do, in progress and redo rows (a redo row that keeps its released score counts here, not under Graded or the subtitle's "graded"); Waiting holds "Submitted — waiting for grades"; Graded holds "Graded"; Practice holds every practice test. A submitted practice test is in no chip but All and Practice. A test with no questions is only in All (and in Practice when it is a practice test).
+- Chip membership follows the row's words: To do holds to do, in progress and redo rows (a redo row that keeps its released score counts here, not under Graded); Waiting holds "Submitted — waiting for grades"; Graded holds "Graded"; Practice holds every practice test. A submitted practice test is in no chip but All and Practice. A test with no questions is only in All (and in Practice when it is a practice test).
 - The search box ("Search n tests", n the course total) matches the title, ignoring case and accents ("tam" finds "Tâm"). Chip counts ignore the search text.
 - When nothing matches: "No tests match".
 - From 768px up the column header row stays pinned just under the top bar while the page scrolls. A phone has no column header and pins nothing.
 
 ### 12. Home with no courses
 
-- A student with no course in the active school sees "Hi <name>", "You're not in any course yet", "Your teacher gives you a join link for each course. Open it and send a request to join." and three numbered steps: "Get the join link" (Ask your teacher for the course link.), "Open it and ask to join" (Your request goes to your teacher.) and "Wait for approval" (The course shows here once your teacher approves.). There is no button.
+- A student with no course in the active school sees "Hi <name>", "You're not in any course yet" and three numbered steps: "Get the join link" (Ask your teacher for the course link.), "Open it and ask to join" (Your request goes to your teacher.) and "Wait for approval" (The course shows here once your teacher approves.). There is no button.
 - The same page shows for a student whose courses are all in another school.
-- Pending join notices still show above it.
+- A student with a pending join request (from any school) sees "Hi <name>" and the join notices instead of this page.
 
 ### 13. Timed start page
 
 - A timed test the student has not started (or is asked to redo) shows a start page instead of the questions: its own breadcrumb, then a card with the status badge (same words as the course row), the title, the course and the description when there is one.
 - Two tiles: "30 questions" over "20 single choice · 10 written" (only the types the test has), and "45 minutes" over "time limit".
 - A blue box: "The timer starts when you press Start test." with "Leaving or closing the page does not pause the timer.", "When time runs out, your test is submitted automatically.", "All 30 questions are on one page." ("The question is on one page." for one) and "You can change any answer until you submit."
-- Buttons "Start test" and "Not now" (back to the course).
+- Buttons "Start test" and "Not now". "Not now" returns to the page the test was opened from: My courses (`?from=home`), All results (`?from=results`), else the course.
 - A test with no questions shows no start page, even when timed; the page reads "No questions yet" and offers no Start test.
-- Starting refuses with its own words (not enrolled, the active school changed). Any other failure, including one in the checks before the start, shows "Failed to start test. Please press Start test again."
+- Starting refuses with its own words (not enrolled, the active school changed). Any other failure, including one in the checks before the start, shows "Failed to start test. Please press Start test again." A start after the login ended shows "You were signed out. Sign in again to start the test." with a "Sign in" link that opens in a new tab.
 
 ### 14. After handing in
 
-- Once handed in, and while the grade is not visible and no redo is open, the test page shows a message between the header and the answers: h2 "Your test is submitted", "Submitted <today / yesterday / n days ago> · n of m answered. Your teacher is grading it.", "Your score, feedback and explanations show on this page once your teacher shares them. You'll also find it under **Recent results** on My courses." and "Go to My courses".
+- Once handed in, and while the grade is not visible and no redo is open, the test page shows a message between the header and the answers: h2 "Your test is submitted", "Submitted <today / yesterday / n days ago> · n of m answered." and "Your score, feedback and explanations show on this page once your teacher shares them. You'll also find it under **Recent results** on My courses." The message has no button.
 - The same words show when the test is graded but not released; they say nothing about the hidden grade.
-- A practice test reads "Your practice test is submitted" and "Submitted … · n of m answered. Practice tests are not graded." with "Go to My courses".
+- A practice test's message has no heading and reads only "Submitted … · n of m answered."; its header badge reads "Practice".
 - An h2 "Your answers" sits above the answer cards. The test title stays the page's h1. There is no "← Back to Course" link; the breadcrumb links back to the course.
 - The pinned question bar stays hidden after hand-in, and the answer cards keep today's look.
 
@@ -170,11 +172,10 @@ Living spec for stage 5 of the LMS revamp. It describes the code on branch `feat
 - An open redo beats every other status word: "Redo requested" (amber) on the home To do row, the course row and the test page header badge, with one row per test however many requests are open.
 - On home the test sits first in To do with Start (timed, start page showing) or Continue. It is not under Waiting for grades.
 - Scores under a redo follow behavior 6: a released old score stays in Recent results, All results and the course row with "Redo requested" beside it; an unreleased one shows nowhere and the course row reads "—"; a redo with no earlier hand-in has no score.
-- The test page shows an amber notice (`role="status"`, named by its h2) "Your teacher asked you to redo this test", dated by the newest open request in Vietnam time ("Requested on 22 Nov."), then: "Your answers from last time are kept. To change one, press **Edit Answer**, then **Submit Answer**. When you are done, press **Submit Test for Grading** again. Your teacher grades the new answers."
-- With no earlier hand-in the notice names only buttons on screen: "To answer a question, press **Submit Answer**." when some question is blank, "To change an answer you saved, press **Edit Answer**, then **Submit Answer**." when some are answered, then "When you are done, press **Submit Test for Grading**. Your teacher grades your answers."
-- The button names are the ones the page shows today, so the steps stay true until stage 6 restyles those buttons.
+- The test page shows an amber notice (`role="status"`, named by its h2) "Your teacher asked you to redo this test", dated by the newest open request in Vietnam time ("Requested on 22 Nov."), then "Change any answer, then hand the test in again."
+- With no earlier hand-in the sentence after the date reads "Finish your answers, then hand the test in." The notice names no buttons.
 - While a redo is open the test page header shows no "Average Score" and no teacher feedback.
-- On a timed start page the same heading and date read "Press **Start test** to begin again with the full time limit." ("begin with" when there was no earlier hand-in).
+- On a timed start page the same heading and date are followed by "You get the full time limit again." when there was an earlier hand-in; with none, the notice has only the heading and the date.
 - After the redo is handed in, the test follows the normal grade rule (behavior 8).
 
 ### 16. Phone menu sheet
@@ -189,7 +190,7 @@ Living spec for stage 5 of the LMS revamp. It describes the code on branch `feat
 
 - Below 768px home and the course page stack into one column with no sideways scroll, long unbroken titles included.
 - Student row buttons, links, chips and the search box are at least 44px tall (one shared touch-target class).
-- Phone home: the newest result is drawn large with its score, course, "· Graded" and a full-width "See your result" bar; under an open redo "Redo requested" wraps beside the score and "· Graded" is not shown; other results are 64px rows; a full-width 48px "See all N results ›" row closes the results card when there are more than 3. To do rows put the title and button on one line with the meta and badge below. Waiting rows are at least 60px and drop the status words. Course cards stack.
+- Phone home: the newest result is drawn large with its score, course, "· Graded" and a full-width "See your result" bar; under an open redo "Redo requested" wraps beside the score and "· Graded" is not shown; other results are 64px rows; a full-width 48px "See all N results ›" row closes the results card when there are more than 3. To do rows put the title and button on one line with the meta below, and the badge under it on in-progress and redo rows. Waiting rows are at least 60px. Course cards stack.
 - The join notices and the empty home reflow to the same column.
 - Phone course page: the rows reflow, a 44px "‹ My courses" back link replaces the breadcrumb, the chips and search are 44px, and the column header is not shown or pinned.
 - A phone course row whose score is "—" shows nothing in that spot; a real score and "No grade" still show. The desktop keeps "—" under its Score column.
@@ -211,6 +212,7 @@ Living spec for stage 5 of the LMS revamp. It describes the code on branch `feat
 - The per-render student read is cached by school id and student id as two separate strings, so one student's read is never served to another.
 - The join-request notices read across every school, for the signed-in student's own id only.
 - The server's school-switch refusal and the start, answer and submit refusals keep their own words; only the start failure wording is the retry sentence (behavior 13).
+- When the login has ended, the start, answer save, photo upload, submit and Your name actions all reply "You were signed out. Sign in again to <start the test / save your answer / submit the test / save your name>." The page keeps what was typed and shows the reply with a "Sign in" link that opens `/student/login` in a new tab. Switch school has no place for a message and goes to `/student/login`.
 
 ## Data rules
 
@@ -229,16 +231,16 @@ Living spec for stage 5 of the LMS revamp. It describes the code on branch `feat
 
 Path short forms: `S/` = `src/app/student/(dashboard)/`, `T/` = `S/courses/[courseId]/tests/[testId]/`, `D/` = `src/app/admin/(dashboard)/`.
 
-- Top bar and menu: `S/layout.tsx`, `S/student-top-bar.tsx`, `S/student-top-bar.ui.tsx`, `S/student-menu-actions.ts`, `src/components/sign-in-card.tsx` (logo tile).
+- Top bar and menu: `S/layout.tsx`, `S/student-top-bar.tsx`, `S/student-top-bar.ui.tsx`, `S/student-menu-actions.ts`, `S/unsaved-answers-guard.state.tsx` (Sign out confirm), `S/href.ts` (`?from=` origin and back link), `src/components/sign-in-card.tsx` (logo tile), `src/components/signed-out-message.tsx`, `src/lib/signed-out.ts`.
 - Your name: `S/profile/page.tsx`, `profile-form.tsx`, `profile.schema.ts`, `actions.ts`, `sign-in-way.ts`; `src/lib/session.ts`, `src/lib/auth-service.ts`.
 - Shared student name: `src/lib/student-service.ts` (`shownStudentName`, `toStudent`, `setDisplayName`), `src/lib/set-by-you.ts`.
 - Teacher screens: `D/students/page.tsx`, `students-table.ui.tsx`, `D/courses/[courseId]/(tabs)/students-list.*`, `D/courses/[courseId]/results-report/`, `D/grading/page-body/student-picker-rows.ts`, `request-redo-dialog.tsx`, `src/lib/course-join-request-service.ts`, `src/lib/results-report-pdf.tsx`, `src/lib/test-submissions-read.ts`.
 - Student read and words: `src/lib/grading-count-service.ts`, `src/lib/student-test-overview.ts` (`loadStudentTestOverview`, `resultsList`, `waitingList`), `src/lib/student-status-words.ts` (`toDoWord`, `courseRowWord`, `headerWord`, `inChip`), `src/lib/weighted-mean-score.ts`, `src/lib/question-type-words.ts`, `src/lib/format-date.ts` (`formatVietnamDayMonth`), `src/lib/school-directory.ts`.
 - Home: `S/dashboard/page.tsx`, `to-do-list.tsx`, `to-do-row.ui.tsx`, `recent-results.ui.tsx`, `waiting-for-grades.ui.tsx`, `course-card.ui.tsx`, `home-empty.ui.tsx`, `S/_ui/pending-request-notice.ui.tsx`, `S/_ui/timed-tag.ui.tsx`, `S/_ui/touch-target.ts`.
 - All results: `S/results/page.tsx`, `result-row.ui.tsx`.
-- Course page: `S/courses/[courseId]/page.tsx`, `course-to-do.ui.tsx`, `course-tests-table.tsx`, `test-row.ui.tsx`, `S/_ui/status-badge.ui.tsx`.
+- Course page: `S/courses/[courseId]/page.tsx`, `course-tests-table.tsx`, `test-row.ui.tsx`, `S/_ui/status-badge.ui.tsx`.
 - Test page: `T/page.tsx`, `start-test-gate.tsx`, `redo-notice.tsx`, `submitted-notice.tsx`, `test-questions-section.tsx`, `question-navigator.ui.tsx`, `actions.ts`; `src/components/student-question-card.ui.tsx` (scroll margin prop).
-- Not in the tree: `S/student-sidebar.tsx`, `src/components/school-switcher.tsx`, `src/components/school-badge.tsx`, `S/_ui/empty-state.ui.tsx`, `S/_ui/stat-card.ui.tsx`, `S/dashboard/dashboard-summary.ts`.
+- Not in the tree: `S/student-sidebar.tsx`, `src/components/school-switcher.tsx`, `src/components/school-badge.tsx`, `S/_ui/empty-state.ui.tsx`, `S/_ui/stat-card.ui.tsx`, `S/dashboard/dashboard-summary.ts`, `S/courses/[courseId]/course-to-do.ui.tsx`.
 - E2E: new `e2e/student-profile.test.ts`, `student-course-page.test.ts`, `student-phone.test.ts`, `student-phone-start.test.ts`; updated `lms-flow`, `redo-flow`, `mc-edge-cases`, `answer-reveal-flow`, `image-answer-annotation-flow`, `course-join-request-flow`, `course-materials-flow`, `grading-hub-flow`, `grading-student-picker`, `question-navigator`, `stale-login-landing`, `student-google-sign-in`, `timed-test-recovery`, `people-layout`. Visual tours `e2e/visual/student.tour.ts` and `people.tour.ts` with their state notes; `scripts/seed-test-states.ts` gives one teacher-made student a nickname.
 - Unit and page tests sit in each folder's `__tests__/` and in `src/lib/__tests__/`; `src/tests/student-home-seed.ts` seeds the home cases.
 
@@ -284,8 +286,7 @@ Every figure below (test counts, pass counts, mutants, risks, the production che
 
 - **The creating school is read as the first school on the student's list.** A record merged by the single-school backfill could list its creating school second; that school's teachers would then not see "Set by you" for it. Production has no such record today.
 - **"My courses" is not marked current on the start page.** The canvas marks it; the layout cannot tell the start page from the taking view without page data.
-- **The redo notice names today's buttons ("Edit Answer", "Submit Answer", "Submit Test for Grading").** Stage 6 restyles those buttons and must update the notice with them.
 - **Stage 6 parts drawn on stage 5 boards are left out:** the start page's flag bullet and phone flag tip, the phone after-hand-in "Still to do" list and "Left blank" strip, and the after-hand-in pinned bar with grey boxes.
 - **The student visual tour's timed steps fail on main too.** The tour freezes the browser clock at 2026-09-23 while the server uses today's date, so the timed drill's deadline sits far past the frozen clock and the countdown hands the test in at once. The post-submit snaps (after hand-in, read-only saved answer, all visibility off) were not captured. Fix outside stage 5: freeze the tour clock relative to the server date.
-- **No leave guard on Sign out or Switch school mid-test.**
+- **No leave guard on Switch school mid-test.** Sign out asks first only when an answer is unsaved (behavior 1).
 - **The desktop menu and the phone sheet keep two item lists** sharing the same links and actions; they would be merged into one list if a third copy appears.

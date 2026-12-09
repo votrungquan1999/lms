@@ -134,12 +134,14 @@ describe("Student test page — submit check", () => {
     // When the student presses Submit test in the bar
     await userEvent.click(screen.getByRole("button", { name: "Submit test" }));
 
-    // Then the check says how many were answered
+    // Then the check says hand-in is final
     const check = await screen.findByRole("alertdialog");
     expect(
       within(check).getByRole("heading", { name: "Submit test for grading?" }),
     ).toBeInTheDocument();
-    expect(check).toHaveTextContent("You answered 1 of 3 questions.");
+    expect(check).toHaveTextContent(
+      "You can't change your answers after you submit.",
+    );
 
     // And lists the two unanswered questions as boxes that jump back
     const unanswered = within(check).getByRole("region", {

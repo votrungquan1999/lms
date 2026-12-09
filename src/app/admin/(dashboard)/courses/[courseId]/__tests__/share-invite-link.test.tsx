@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   disableInviteLinkAction,
+  getInviteLinkAction,
   regenerateInviteLinkAction,
 } from "../actions";
 import { ShareInviteLink } from "../share-invite-link";
@@ -29,26 +30,24 @@ describe("Feature: an admin gets a shareable join link for a course", () => {
       screen.getByRole("button", { name: "Get join link" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Regenerate link" }),
+      screen.queryByRole("button", { name: "Make a new link" }),
     ).toBeNull();
     expect(screen.queryByRole("button", { name: "Turn off link" })).toBeNull();
   });
 
-  it("shows the join path in a code element, Copy, Regenerate link, Turn off link and the helper text once a token exists", () => {
+  it("shows the join path in a code element, Copy, Make a new link, Turn off link and the helper text once a token exists", () => {
     render(<ShareInviteLink courseId="course-1" inviteToken="abc-123" />);
 
     expect(screen.getByText("/join/abc-123").tagName).toBe("CODE");
     expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Regenerate link" }),
+      screen.getByRole("button", { name: "Make a new link" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Turn off link" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Anyone with this link can ask to join; you approve each request above. Regenerating makes the old link stop working. Turning it off keeps everyone already in the course.",
-      ),
+      screen.getByText("Anyone with this link can ask to join."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Get join link" })).toBeNull();
   });
@@ -64,14 +63,14 @@ describe("Feature: the join link asks before it changes", () => {
     const user = userEvent.setup();
     render(<ShareInviteLink courseId="course-1" inviteToken="abc-123" />);
 
-    await user.click(screen.getByRole("button", { name: "Regenerate link" }));
+    await user.click(screen.getByRole("button", { name: "Make a new link" }));
 
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Make a new link?");
     expect(dialog).toHaveTextContent("The old link stops working.");
     expect(regenerateInviteLinkAction).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Make new link" }));
+    await user.click(screen.getByRole("button", { name: "Make a new link" }));
 
     await waitFor(() =>
       expect(regenerateInviteLinkAction).toHaveBeenCalledTimes(1),
@@ -83,7 +82,7 @@ describe("Feature: the join link asks before it changes", () => {
     const user = userEvent.setup();
     render(<ShareInviteLink courseId="course-1" inviteToken="abc-123" />);
 
-    await user.click(screen.getByRole("button", { name: "Regenerate link" }));
+    await user.click(screen.getByRole("button", { name: "Make a new link" }));
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
 
     expect(regenerateInviteLinkAction).not.toHaveBeenCalled();
@@ -118,5 +117,70 @@ describe("Feature: the join link asks before it changes", () => {
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
 
     expect(disableInviteLinkAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("Feature: a lost login on the join link shows a Sign in link", () => {
+  const signedOut = (ending: string) => ({
+    success: false as const,
+    signedOut: true as const,
+    message: `You were signed out. Sign in again to ${ending}.`,
+  });
+
+  function expectSignInLink(text: string) {
+    expect(screen.getByRole("alert")).toHaveTextContent(text);
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/admin/login",
+    );
+  }
+
+  it("shows the Sign in link when getting the link finds the login ended", async () => {
+    vi.mocked(getInviteLinkAction).mockResolvedValue(
+      signedOut("get the join link"),
+    );
+    const user = userEvent.setup();
+    render(<ShareInviteLink courseId="course-1" inviteToken={null} />);
+
+    await user.click(screen.getByRole("button", { name: "Get join link" }));
+
+    await screen.findByRole("alert");
+    expectSignInLink(
+      "You were signed out. Sign in again to get the join link.",
+    );
+  });
+
+  it("shows the Sign in link when making a new link finds the login ended", async () => {
+    vi.mocked(regenerateInviteLinkAction).mockResolvedValue(
+      signedOut("make a new join link"),
+    );
+    const user = userEvent.setup();
+    render(<ShareInviteLink courseId="course-1" inviteToken="abc-123" />);
+
+    await user.click(screen.getByRole("button", { name: "Make a new link" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Make a new link" }),
+    );
+
+    await screen.findByRole("alert");
+    expectSignInLink(
+      "You were signed out. Sign in again to make a new join link.",
+    );
+  });
+
+  it("shows the Sign in link when turning the link off finds the login ended", async () => {
+    vi.mocked(disableInviteLinkAction).mockResolvedValue(
+      signedOut("turn off the join link"),
+    );
+    const user = userEvent.setup();
+    render(<ShareInviteLink courseId="course-1" inviteToken="abc-123" />);
+
+    await user.click(screen.getByRole("button", { name: "Turn off link" }));
+    await user.click(await screen.findByRole("button", { name: "Turn off" }));
+
+    await screen.findByRole("alert");
+    expectSignInLink(
+      "You were signed out. Sign in again to turn off the join link.",
+    );
   });
 });

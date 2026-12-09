@@ -103,9 +103,6 @@ export default async function JoinRequestsPage({
       <div className="flex flex-1 flex-col gap-6 p-6">
         <header>
           <h1 className="text-3xl font-bold tracking-tight">Join Requests</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Requests to join a course. Approve enrolls the student right away.
-          </p>
         </header>
 
         <nav className="flex flex-wrap gap-2" aria-label="Filter join requests">

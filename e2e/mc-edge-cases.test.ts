@@ -246,7 +246,7 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
     // Then: student now sees the score (100 for correct MC answer)
     await expect(
       page
-        .getByRole("region", { name: "Your score" })
+        .getByRole("navigation", { name: "Question navigator" })
         .getByText("100", { exact: true }),
     ).toBeVisible({
       timeout: 10_000,
@@ -455,7 +455,7 @@ test.describe("MC Edge Cases — Partial correct multi-select", () => {
     // Then: sees their partial score — 50/100 (1 of 2 correct, no wrong selections)
     await expect(
       page
-        .getByRole("region", { name: "Your score" })
+        .getByRole("navigation", { name: "Question navigator" })
         .getByText("50", { exact: true }),
     ).toBeVisible({
       timeout: 10_000,

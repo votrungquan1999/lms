@@ -12,12 +12,12 @@ import { type ReleaseStudent, ReleaseStudentStatus } from "./release-students";
 
 interface FinishPanelProps {
   testTitle: string;
-  /** The test page the panel links back to. */
+  /** Where the top bar's back link goes. */
   backHref: string;
+  /** What the top bar's back link reads. */
+  backLabel: string;
   /** Every student of the course. */
   students: ReleaseStudent[];
-  /** The answer just graded, as "<name>'s Q<n> saved <when>". */
-  savedLine: string;
   testId: string;
   courseId: string;
   /** The page's school. */
@@ -55,8 +55,8 @@ function who(names: string[], singular: string, plural: string): string {
 export async function FinishPanel({
   testTitle,
   backHref,
+  backLabel,
   students,
-  savedLine,
   testId,
   courseId,
   schoolId,
@@ -86,10 +86,7 @@ export async function FinishPanel({
   );
   const notStarted = named(ReleaseStudentStatus.NotStarted).map((s) => s.name);
 
-  const releaseLine =
-    hidden.length > 0
-      ? `Grades not released yet · ${joinNames(hidden.map((s) => s.name))} can't see ${hidden.length === 1 ? "her grade" : "their grades"} until you release ${hidden.length === 1 ? "it" : "them"}.`
-      : "Grades released · every graded student can see her grade.";
+  const releasedLine = hidden.length === 0 ? "Grades released." : null;
 
   const notInLines = [
     stillWriting.length > 0 &&
@@ -100,17 +97,16 @@ export async function FinishPanel({
   return (
     <FinishPanelView
       testTitle={testTitle}
-      savedLine={savedLine}
-      gradedCount={graded.length}
       gradedStudents={graded.slice(0, NAMES_SHOWN).map((s) => ({
         name: s.name,
         username: s.username,
         released: s.status === ReleaseStudentStatus.Released,
       }))}
       moreGraded={Math.max(0, graded.length - NAMES_SHOWN)}
-      releaseLine={releaseLine}
+      releasedLine={releasedLine}
       notInLine={notInLines.join(" ")}
       backHref={backHref}
+      backLabel={backLabel}
       nextHref={
         nextTest
           ? gradingBasePath({

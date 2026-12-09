@@ -343,11 +343,6 @@ describe("Feature: the owner sees one school's admins", () => {
     expect(
       screen.getByRole("heading", { name: "Admins (1)" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Lists accounts by email that are not admins of this school yet.",
-      ),
-    ).toBeInTheDocument();
     const row = screen.getByTestId(`school-admin-row-${member.insertedId}`);
     expect(within(row).getByText("AL")).toBeInTheDocument();
   });
