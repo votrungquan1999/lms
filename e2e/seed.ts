@@ -10,6 +10,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { type Db, MongoClient } from "mongodb";
+import type { AiGradeJobDocument } from "../src/lib/ai-grade-job-service";
+import {
+  AiGradeJobStatus,
+  AiGradeJobTrigger,
+} from "../src/lib/ai-grade-job-service";
 import type { AiGradeSuggestionDocument } from "../src/lib/ai-grade-types";
 import { AI_GRADER_ID, AI_MODEL_NAME } from "../src/lib/ai-grade-types";
 import type { AnnotationDocument } from "../src/lib/annotation-service";
@@ -320,6 +325,37 @@ export async function insertAiGrade(
     ...fields,
   };
   await db.collection<AiGradeSuggestionDocument>("ai_grade").insertOne(doc);
+  return doc.id;
+}
+
+/** A Grade with AI job the runner has not finished, as `AiGradeJobService.create` leaves it. */
+export async function insertPendingAiGradeJob(
+  db: Db,
+  fields: Pick<
+    AiGradeJobDocument,
+    "courseId" | "testId" | "studentId" | "candidates"
+  > &
+    Partial<AiGradeJobDocument>,
+): Promise<string> {
+  const doc: AiGradeJobDocument = {
+    id: crypto.randomUUID(),
+    schoolId: fields.schoolId ?? (await e2eSchoolId(db)),
+    questionId: null,
+    trigger: AiGradeJobTrigger.AutoGrade,
+    runnerJobId: crypto.randomUUID(),
+    reason: null,
+    includeGraded: false,
+    byAdminId: "seed",
+    status: AiGradeJobStatus.Pending,
+    errorKind: null,
+    errorMessage: null,
+    createdAt: new Date(),
+    finishedAt: null,
+    events: [],
+    lastSeenRunnerStatus: null,
+    ...fields,
+  };
+  await db.collection<AiGradeJobDocument>("ai_grade_job").insertOne(doc);
   return doc.id;
 }
 

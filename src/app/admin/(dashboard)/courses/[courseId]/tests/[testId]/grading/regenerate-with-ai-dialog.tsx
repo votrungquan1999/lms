@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useMarkAiGradingRequest } from "src/app/admin/(dashboard)/grading/page-body/ai-grading-request.state";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Checkbox } from "src/components/ui/checkbox";
@@ -50,6 +51,7 @@ export function RegenerateWithAiDialog({
     RegenerateSubmissionState | null,
     FormData
   >(regenerateSubmissionAction, null);
+  const markAiRequest = useMarkAiGradingRequest();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -62,7 +64,13 @@ export function RegenerateWithAiDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form action={formAction} className="space-y-4">
+        <form
+          action={(formData) => {
+            markAiRequest();
+            formAction(formData);
+          }}
+          className="space-y-4"
+        >
           <input type="hidden" name="testId" value={testId} />
           <input type="hidden" name="courseId" value={courseId} />
           <input type="hidden" name="studentId" value={studentId} />

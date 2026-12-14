@@ -70,7 +70,7 @@ Living spec for stage 2 of the LMS revamp. It describes the code on branch `feat
 ### AI suggestions
 
 **11. AI suggestion card.** For a written answer with suggestions, the card shows the latest suggestion's score ("n / 100"), full feedback, model and time, with a "Stale" badge when it was made against an older answer.
-- The AI job notes (grading in progress, with auto-refresh, or failed) sit under the panel header.
+- While the student's AI job is pending, and from a Grade with AI or Regenerate all click until the server answers, an overlay covers the grade panel only: a spinner, "AI is grading <name>'s answers…" and, once the job is known, "Started <time>". It blocks clicks on the panel and also covers the folded bar below 900px; the answer pane, pickers and arrows stay usable. It lifts when the job ends or the request is refused, so a refusal message under the buttons is readable. The failure note sits under the panel header.
 - "View history (n)" lists older suggestions newest first (creation time, then id). Each older row has its own Use, and "Show suggested fix" when it has a fix.
 - "Suggested fix: n lines changed · shown on the left" appears on the latest row only when the fix and the student's text both exist and the suggestion is not stale.
 

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { AiGradingOverlay } from "src/app/admin/(dashboard)/grading/page-body/ai-grading-overlay.ui";
 import { Button } from "src/components/ui/button";
 
 interface GradePanelShellProps {
@@ -11,6 +12,8 @@ interface GradePanelShellProps {
   /** The student's test score out of 100; shown when every answer is graded. */
   total?: number;
   aiJobNotes?: ReactNode;
+  /** When the student's pending AI grading job started; null when none is pending. */
+  aiGradingStartedAt?: Date | null;
   /** The old score when the answer was saved after its grade; omitted otherwise. */
   changedAnswerOldScore?: number;
   /** Student-level actions shown on their own row under the title (Grade with AI, More). */
@@ -22,6 +25,7 @@ interface GradePanelShellProps {
  * The grade panel's frame: which question and student the grade is for, then its content.
  * Below 900px it folds into one bar (score, Feedback, Save & next) that expands on tap; folding only hides the fields, so a typed draft stays.
  * The AI job notes and the changed-answer note stay in the folded bar, on a row above its controls.
+ * While AI grades the student, an overlay covers the whole panel, folded or not.
  */
 export function GradePanelShell({
   questionOrder,
@@ -29,6 +33,7 @@ export function GradePanelShell({
   studentUsername,
   total,
   aiJobNotes,
+  aiGradingStartedAt = null,
   changedAnswerOldScore,
   headerAction,
   children,
@@ -36,7 +41,7 @@ export function GradePanelShell({
   const [expanded, setExpanded] = useState(false);
   return (
     <section
-      className="group/panel flex min-h-0 flex-col gap-3 rounded-lg border p-4 narrow:max-h-[70vh] narrow:data-[collapsed]:max-h-none narrow:data-[collapsed]:flex-row narrow:data-[collapsed]:flex-wrap narrow:data-[collapsed]:items-center narrow:data-[collapsed]:p-2"
+      className="group/panel relative flex min-h-0 flex-col gap-3 rounded-lg border p-4 narrow:max-h-[70vh] narrow:data-[collapsed]:max-h-none narrow:data-[collapsed]:flex-row narrow:data-[collapsed]:flex-wrap narrow:data-[collapsed]:items-center narrow:data-[collapsed]:p-2"
       data-testid="grade-card"
       data-collapsed={expanded ? undefined : ""}
     >
@@ -73,6 +78,10 @@ export function GradePanelShell({
         {expanded ? "Collapse" : "Feedback"}
       </Button>
       {children}
+      <AiGradingOverlay
+        startedAt={aiGradingStartedAt}
+        studentName={studentName}
+      />
     </section>
   );
 }

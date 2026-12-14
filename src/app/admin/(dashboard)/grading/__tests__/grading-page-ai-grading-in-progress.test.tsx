@@ -179,7 +179,7 @@ describe("Feature: a teacher sees AI grading in progress and cannot start anothe
     await teardownTestDb();
   });
 
-  it("shows the in-progress note and disables Grade with AI while a job is pending", async () => {
+  it("covers the grade panel with an AI grading overlay and disables Grade with AI while a job is pending", async () => {
     // Given a submitted student whose AI grading job is still pending
     const { seed, renderPage } = await seedSubmission({
       withSuggestions: false,
@@ -188,18 +188,18 @@ describe("Feature: a teacher sees AI grading in progress and cannot start anothe
     // When the teacher opens the grading page
     await renderPage();
 
-    // Then the page says grading is in progress and since when, in the teacher's own time
+    // Then the grade panel announces that AI is grading Stu and since when, in the teacher's own time
     const job = await getTestServices().aiGradeJobService.getLatestForStudent(
       seed.testId,
       seed.studentId,
     );
-    // inside the grade panel, beside the suggestion card, not in the student header
-    expect(
-      within(screen.getByTestId("grade-card")).getByTestId(
-        "ai-grading-in-progress",
-      ),
-    ).toHaveTextContent(
-      `AI grading in progress since ${job?.createdAt.toLocaleString()}`,
+    const overlay = within(screen.getByTestId("grade-card")).getByRole(
+      "status",
+    );
+    expect(overlay).toHaveAttribute("data-testid", "ai-grading-in-progress");
+    expect(overlay).toHaveTextContent("AI is grading Stu's answers…");
+    expect(overlay).toHaveTextContent(
+      `Started ${job?.createdAt.toLocaleString()}`,
     );
 
     // And Grade with AI cannot be clicked again
@@ -240,7 +240,7 @@ describe("Feature: a teacher sees AI grading in progress and cannot start anothe
     // When the teacher opens the grading page
     await renderPage();
 
-    // Then both regenerate triggers are disabled and the note is shown once
+    // Then both regenerate triggers are disabled and the AI grading overlay is shown once
     await userEvent.click(screen.getByRole("button", { name: /more/i }));
     expect(
       await screen.findByRole("menuitem", { name: "Regenerate all with AI…" }),
@@ -249,7 +249,7 @@ describe("Feature: a teacher sees AI grading in progress and cannot start anothe
     expect(screen.getAllByTestId("ai-grading-in-progress")).toHaveLength(1);
   });
 
-  it("still shows the note, the self-refresh and disabled per-question regenerate when the teacher hand-graded everything while the job runs", async () => {
+  it("still shows the AI grading overlay, the self-refresh and disabled per-question regenerate when the teacher hand-graded everything while the job runs", async () => {
     // Given a fully hand-graded submission, so its status is Graded, with a job still pending
     const { renderPage } = await seedSubmission({
       withSuggestions: true,
@@ -259,7 +259,7 @@ describe("Feature: a teacher sees AI grading in progress and cannot start anothe
     // When the teacher opens the grading page
     await renderPage();
 
-    // Then the page still follows the job: note, self-refresh and a disabled regenerate
+    // Then the page still follows the job: overlay, self-refresh and a disabled regenerate
     expect(screen.getAllByTestId("ai-grading-in-progress")).toHaveLength(1);
     expect(
       screen.getByTestId("pending-ai-grading-refresher"),
@@ -320,7 +320,7 @@ describe("Feature: the teacher's click confirmation does not outlive the job it 
     await teardownTestDb();
   });
 
-  it("clears the green 'AI grading started' message once the page shows the in-progress note", async () => {
+  it("clears the green 'AI grading started' message once the page shows the AI grading overlay", async () => {
     // Given a submitted student the teacher has not sent to the runner yet
     const { buildPage } = await seedSubmission({
       withSuggestions: false,
@@ -337,7 +337,7 @@ describe("Feature: the teacher's click confirmation does not outlive the job it 
     // And the page re-renders with the job pending
     rerender(await buildPage());
 
-    // Then the in-progress note stands alone, without the confirmation beside it
+    // Then the AI grading overlay stands alone, without the confirmation beside it
     expect(screen.getByTestId("ai-grading-in-progress")).toBeInTheDocument();
     expect(screen.queryByText(/AI grading started/)).toBeNull();
   });

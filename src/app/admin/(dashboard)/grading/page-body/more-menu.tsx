@@ -13,6 +13,7 @@ import {
   autoGradeSubmissionAction,
 } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/ai-grade-actions";
 import { RegenerateWithAiDialog } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/regenerate-with-ai-dialog";
+import { useMarkAiGradingRequest } from "src/app/admin/(dashboard)/grading/page-body/ai-grading-request.state";
 import { ReleaseMode } from "src/app/admin/(dashboard)/grading/page-body/grading-page-body.type";
 import { RequestRedoDialog } from "src/app/admin/(dashboard)/grading/page-body/request-redo-dialog";
 import { SignedOutMessage } from "src/components/signed-out-message";
@@ -71,13 +72,17 @@ export function MoreMenu({
     AutoGradeSubmissionState | null,
     FormData
   >(autoGradeSubmissionAction, null);
+  const markAiRequest = useMarkAiGradingRequest();
 
   function autoGrade() {
     const form = new FormData();
     form.set("testId", testId);
     form.set("courseId", courseId);
     form.set("studentId", studentId);
-    startTransition(() => formAction(form));
+    startTransition(() => {
+      markAiRequest();
+      formAction(form);
+    });
   }
 
   function releaseGrade() {

@@ -1,5 +1,4 @@
 import { AiGradingFailedNote } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/ai-grading-failed-note.ui";
-import { AiGradingInProgressNote } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/ai-grading-in-progress-note.ui";
 import { AiSuggestionPanel } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/ai-suggestion-panel";
 import type { SaveAndNextNavigation } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/grading-forms";
 import { OverallFeedbackForm } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/grading-forms";
@@ -278,15 +277,11 @@ export async function GradingDetailQuestion({
             }
             aiJobNotes={
               <>
-                {aiJob.startedAt !== null && (
-                  <>
-                    <AiGradingInProgressNote startedAt={aiJob.startedAt} />
-                    <PendingAiGradingRefresher />
-                  </>
-                )}
+                {aiJob.startedAt !== null && <PendingAiGradingRefresher />}
                 {aiJob.failed && <AiGradingFailedNote />}
               </>
             }
+            aiGradingStartedAt={aiJob.startedAt}
           >
             {question.type === "free_text" && suggestions.length > 0 && (
               <AiSuggestionPanel

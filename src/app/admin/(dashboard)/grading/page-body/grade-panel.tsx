@@ -1,5 +1,6 @@
 import type { SaveAndNextNavigation } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/grading-forms";
 import { CompactGradeForm } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/grading-forms";
+import { AiGradingRequestProvider } from "src/app/admin/(dashboard)/grading/page-body/ai-grading-request.state";
 import { GradePanelShell } from "src/app/admin/(dashboard)/grading/page-body/grade-panel.ui";
 import { StillWritingGate } from "src/app/admin/(dashboard)/grading/page-body/still-writing-confirm";
 import { UnmarkedChoiceAnswer } from "src/app/admin/(dashboard)/grading/page-body/unmarked-choice-answer.ui";
@@ -53,6 +54,8 @@ interface GradePanelProps {
   saveAndNext: SaveAndNextNavigation;
   /** What the AI grading job is doing, shown under the panel's title. */
   aiJobNotes?: React.ReactNode;
+  /** When the student's pending AI grading job started; null when none is pending. The panel is covered while it runs. */
+  aiGradingStartedAt: Date | null;
   /** The More menu, shown beside the panel's title. */
   moreMenu?: React.ReactNode;
   /** The AI suggestion card; sits between Score and Feedback for a written or photo answer. */
@@ -78,6 +81,7 @@ export function GradePanel({
   total,
   saveAndNext,
   aiJobNotes,
+  aiGradingStartedAt,
   moreMenu,
   children,
   overallFeedback,
@@ -150,24 +154,27 @@ export function GradePanel({
 
   return (
     <UnsavedGradeProvider>
-      <GradePanelShell
-        questionOrder={question.order}
-        studentName={student.name}
-        studentUsername={student.username}
-        total={total}
-        aiJobNotes={aiJobNotes}
-        changedAnswerOldScore={answerChanged ? grade?.score : undefined}
-        headerAction={moreMenu}
-      >
-        <StillWritingGate
-          studentId={student.id}
+      <AiGradingRequestProvider>
+        <GradePanelShell
+          questionOrder={question.order}
           studentName={student.name}
-          testTitle={testTitle}
-          stillWriting={status === TestStatus.InProgress}
+          studentUsername={student.username}
+          total={total}
+          aiJobNotes={aiJobNotes}
+          aiGradingStartedAt={aiGradingStartedAt}
+          changedAnswerOldScore={answerChanged ? grade?.score : undefined}
+          headerAction={moreMenu}
         >
-          {renderBody()}
-        </StillWritingGate>
-      </GradePanelShell>
+          <StillWritingGate
+            studentId={student.id}
+            studentName={student.name}
+            testTitle={testTitle}
+            stillWriting={status === TestStatus.InProgress}
+          >
+            {renderBody()}
+          </StillWritingGate>
+        </GradePanelShell>
+      </AiGradingRequestProvider>
     </UnsavedGradeProvider>
   );
 }

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { hydrated } from "./hydrated";
 import {
   enroll,
@@ -6,6 +6,7 @@ import {
   insertAnswer,
   insertCourse,
   insertGrade,
+  insertPendingAiGradeJob,
   insertQuestion,
   insertStudent,
   insertSubmission,
@@ -158,5 +159,102 @@ test.describe("Regenerate all with AI from More", () => {
         .poll(() => suggestionCount(ids.gradedQ), { timeout: 15000 })
         .toBe(2);
     });
+  }
+});
+
+/** Whether the element on top at `target`'s centre sits inside `cover`, so a click there lands on the cover. */
+async function coveredBy(page: Page, target: Locator, cover: Locator) {
+  const box = await target.boundingBox();
+  if (!box) throw new Error("target has no box");
+  const coverHandle = await cover.elementHandle();
+  return page.evaluate(
+    ({ x, y, coverNode }) =>
+      coverNode?.contains(document.elementFromPoint(x, y)) ?? false,
+    {
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+      coverNode: coverHandle,
+    },
+  );
+}
+
+test.describe("AI grading overlay on the grade panel", () => {
+  const pivots = [
+    { name: "By student", query: "" },
+    { name: "By question", query: "&mode=question" },
+  ];
+  const viewports = [
+    { name: "a desktop", size: { width: 1280, height: 800 } },
+    {
+      name: "a tablet, where the panel folds into a bar",
+      size: { width: 834, height: 1194 },
+    },
+  ];
+
+  for (const pivot of pivots) {
+    for (const viewport of viewports) {
+      test(`${pivot.name} on ${viewport.name} covers only the grade panel while the student's AI grading job is pending`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport.size);
+        const ids = await withDb(async (db) => {
+          const courseId = await insertCourse(db);
+          const testId = await insertTest(db, courseId);
+          const questionId = await insertQuestion(db, testId, {
+            title: "[overlay] Question",
+          });
+          const studentId = await insertStudent(db, {
+            name: "Overlay Student",
+          });
+          await enroll(db, { courseId, studentId });
+          const answerId = await insertAnswer(db, {
+            testId,
+            questionId,
+            studentId,
+            answer: { type: "free_text", text: "a loop that counts" },
+          });
+          await insertSubmission(db, { testId, studentId });
+          await insertPendingAiGradeJob(db, {
+            courseId,
+            testId,
+            studentId,
+            candidates: [{ questionId, answerId }],
+          });
+          return { testId, studentId, questionId };
+        });
+
+        await page.goto(
+          `/admin/grading/${ids.testId}?studentId=${ids.studentId}&questionId=${ids.questionId}${pivot.query}`,
+        );
+
+        // The panel says AI is grading the student and since when
+        const panel = page.getByTestId("grade-card");
+        const overlay = panel.getByRole("status");
+        await expect(overlay).toContainText(
+          "AI is grading Overlay Student's answers…",
+        );
+        await expect(overlay).toContainText(/Started /);
+
+        // It covers the whole panel, so a click on Save lands on it
+        const save = panel.getByRole("button", { name: /^Save/ });
+        await hydrated(save);
+        await expect(overlay).toBeVisible();
+        const panelBox = await panel.boundingBox();
+        const overlayBox = await overlay.boundingBox();
+        if (!panelBox || !overlayBox)
+          throw new Error("panel or overlay has no box");
+        // Inside the panel's 1px border on every side
+        expect(Math.abs(overlayBox.x - panelBox.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(overlayBox.y - panelBox.y)).toBeLessThanOrEqual(1);
+        expect(panelBox.width - overlayBox.width).toBeLessThanOrEqual(2);
+        expect(panelBox.height - overlayBox.height).toBeLessThanOrEqual(2);
+        expect(await coveredBy(page, save, overlay)).toBe(true);
+
+        // The student's answer beside it stays readable
+        const answer = page.getByText("a loop that counts");
+        await expect(answer).toBeVisible();
+        expect(await coveredBy(page, answer, overlay)).toBe(false);
+      });
+    }
   }
 });

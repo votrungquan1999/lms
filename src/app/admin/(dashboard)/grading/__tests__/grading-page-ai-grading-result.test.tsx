@@ -243,7 +243,7 @@ describe("Feature: a teacher finds the runner's finished suggestions when the gr
       gradedAgainstAnswerId: seed.answer.id,
     });
 
-    // And the same render shows the suggestion, with neither the in-progress nor the failure note
+    // And the same render shows the suggestion, with neither the AI grading overlay nor the failure note
     expect(screen.getAllByTestId("ai-suggestion-row")).toHaveLength(1);
     expect(screen.queryByTestId("ai-grading-in-progress")).toBeNull();
     expect(screen.queryByTestId("ai-grading-failed")).toBeNull();
@@ -399,7 +399,7 @@ describe("Feature: a teacher finds the runner's finished suggestions when the gr
     expect(screen.getByRole("button", { name: "Grade with AI" })).toBeEnabled();
   });
 
-  it("still renders the page with the in-progress note and the job pending when the runner cannot be reached", async () => {
+  it("still renders the page with the AI grading overlay and the job pending when the runner cannot be reached", async () => {
     // Given a pending job and a runner whose requests fail at the network
     const unreachable = vi.fn(async () => {
       throw new TypeError("fetch failed");
