@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 import { useGradeLocked } from "src/app/admin/(dashboard)/grading/page-body/still-writing-confirm";
+import { FormulaText } from "src/components/formula-text";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   AlertDialog,
@@ -158,7 +159,7 @@ export function AiSuggestionPanel({
             {isPreview && (
               <span className="text-xs text-muted-foreground">
                 Previous suggestion: {previous.score} —{" "}
-                {feedbackStart(previous.feedback)} ·
+                <FormulaText>{feedbackStart(previous.feedback)}</FormulaText> ·
               </span>
             )}
             <Button
@@ -272,7 +273,7 @@ function SuggestionRow({
       </div>
 
       <pre className="whitespace-pre-wrap text-sm text-foreground">
-        {suggestion.feedback}
+        <FormulaText>{suggestion.feedback}</FormulaText>
       </pre>
 
       {isLatest && !isStale && fix && studentAnswer && (

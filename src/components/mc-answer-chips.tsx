@@ -1,3 +1,4 @@
+import { FormulaText } from "src/components/formula-text";
 import type { McOption } from "src/lib/question-service";
 
 interface McAnswerChipsProps {
@@ -110,7 +111,7 @@ function Chip({ option, state }: { option: McOption; state: ChipState }) {
       data-state={state}
       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${CHIP_CLASS[state]}`}
     >
-      {option.text}
+      <FormulaText>{option.text}</FormulaText>
     </span>
   );
 }

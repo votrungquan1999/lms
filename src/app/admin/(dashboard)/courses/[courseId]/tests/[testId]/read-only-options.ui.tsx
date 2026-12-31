@@ -1,3 +1,4 @@
+import { FormulaText } from "src/components/formula-text";
 import type { McOption } from "src/lib/question-service";
 
 /**
@@ -27,7 +28,9 @@ export function ReadOnlyOptions({
               multiple ? "rounded-sm" : "rounded-full"
             }`}
           />
-          <span className="min-w-0 wrap-anywhere">{option.text}</span>
+          <span className="min-w-0 wrap-anywhere">
+            <FormulaText>{option.text}</FormulaText>
+          </span>
           {markCorrect && option.isCorrect && (
             <span className="shrink-0 text-xs font-semibold text-success">
               Correct

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { FormulaText } from "src/components/formula-text";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import {
@@ -87,7 +88,7 @@ export function RegenerateQuestionDialog({
         {currentSuggestion && (
           <p className="text-sm">
             Current suggestion {currentSuggestion.score} —{" "}
-            {currentSuggestion.feedback}
+            <FormulaText>{currentSuggestion.feedback}</FormulaText>
           </p>
         )}
 

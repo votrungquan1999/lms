@@ -1,4 +1,5 @@
 import { AnswerCodeText } from "src/components/answer-code-text";
+import { FormulaText } from "src/components/formula-text";
 import { McAnswerChips } from "src/components/mc-answer-chips";
 import { StudentQuestionCard } from "src/components/student-question-card.ui";
 import type { AnnotationEntry } from "src/lib/annotation-service";
@@ -302,7 +303,7 @@ export function TestQuestionsSection({
                             style={answerMono.style}
                             className="min-w-0 wrap-anywhere"
                           >
-                            {option.text}
+                            <FormulaText>{option.text}</FormulaText>
                           </span>
                         </li>
                       ))}

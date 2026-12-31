@@ -55,6 +55,19 @@ describe("buildQuestionImportPrompt", () => {
     expect(prompt).toMatch(/never (copy|include|keep).{0,60}(mark|tag)/i);
   });
 
+  it("says formulas arrive as LaTeX between dollar signs and must be copied unchanged into any field", () => {
+    const prompt = buildQuestionImportPrompt("1. What is 2+2?\nA) 3 B) 4");
+
+    // Both forms are named, so the model links them to the document text.
+    expect(prompt).toMatch(/\$…\$/);
+    expect(prompt).toMatch(/\$\$…\$\$/);
+    expect(prompt).toMatch(/copy each formula exactly.{0,80}dollar signs/i);
+    // "Output only the plain text" must not be read as "write formulas as plain text".
+    expect(prompt).toMatch(/never.{0,60}(plain text|Unicode)/i);
+    // The rule against writing "\\n" as text must not be read as "drop \\neq".
+    expect(prompt).toMatch(/\\neq.{0,40}not a line break/i);
+  });
+
   it("asks for content as Markdown that keeps the document's line breaks and tables, since the LMS renders it that way", () => {
     const prompt = buildQuestionImportPrompt("1. What is 2+2?\nA) 3 B) 4");
 

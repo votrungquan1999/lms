@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AnswerCodeText } from "src/components/answer-code-text";
 import { DiffViewer } from "src/components/diff-viewer";
+import { FormulaText } from "src/components/formula-text";
 import { answerMono } from "src/lib/fonts/answer-mono";
 import type {
   FreeTextQuestion,
@@ -87,7 +88,7 @@ export function choiceReveal({
               className={`flex min-h-[46px] flex-wrap items-center justify-between gap-2 rounded-[10px] border px-3 py-2 text-sm ${OPTION_STYLE[state]}`}
             >
               <span style={answerMono.style} className="min-w-0 wrap-anywhere">
-                {option.text}
+                <FormulaText>{option.text}</FormulaText>
               </span>
               {tag && <span className="text-xs font-semibold">{tag}</span>}
             </li>
@@ -142,7 +143,9 @@ export function writtenReveal({
         ) : (
           <div className="rounded-md border border-green-600 bg-green-50 p-3 text-green-950 dark:bg-green-950/40 dark:text-green-100">
             <p className="mb-1 text-xs font-semibold">Model answer</p>
-            <AnswerCodeText>{referenceAnswer}</AnswerCodeText>
+            <AnswerCodeText>
+              <FormulaText>{referenceAnswer}</FormulaText>
+            </AnswerCodeText>
           </div>
         ))}
       <ExplanationBox text={explanation} />

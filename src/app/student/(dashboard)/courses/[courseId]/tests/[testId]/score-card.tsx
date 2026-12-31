@@ -1,3 +1,4 @@
+import { FormulaText } from "src/components/formula-text";
 import { questionTypeWord } from "src/lib/question-type-words";
 import { cn } from "src/lib/utils";
 import type { ResultSummary, TypeSummary } from "./question-results";
@@ -43,7 +44,7 @@ export function ScoreCard({
         <div className="mt-3 border-t pt-3">
           <h2 className="text-sm font-semibold">Feedback from your teacher</h2>
           <p className="mt-1 text-sm wrap-anywhere text-muted-foreground">
-            {feedback}
+            <FormulaText>{feedback}</FormulaText>
           </p>
         </div>
       )}

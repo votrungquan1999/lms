@@ -1,3 +1,4 @@
+import { FormulaText } from "src/components/formula-text";
 import { MarkdownContent } from "src/components/markdown-content";
 import { QuestionMedia } from "src/components/question-media.ui";
 import {
@@ -64,7 +65,7 @@ export function StudentQuestionCard({
     <Card id={anchorId} tabIndex={tabIndex} className={scrollMarginClass}>
       <CardHeader>
         <CardTitle className="min-w-0 text-lg wrap-anywhere">
-          Question {question.order}: {question.title}
+          Question {question.order}: <FormulaText>{question.title}</FormulaText>
         </CardTitle>
         {headerActions && (
           <CardAction className="flex shrink-0 flex-wrap items-center justify-end gap-2">

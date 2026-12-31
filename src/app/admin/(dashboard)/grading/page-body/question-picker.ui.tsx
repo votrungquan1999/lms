@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { GuardedLink } from "src/app/admin/(dashboard)/guarded-link";
+import { FormulaText } from "src/components/formula-text";
 import { Button } from "src/components/ui/button";
 import {
   DropdownMenu,
@@ -34,7 +35,9 @@ export function QuestionPickerUi({
           aria-label="Question picker"
           className="min-w-0 max-w-64 gap-1"
         >
-          <span className="truncate font-medium">{currentLabel}</span>
+          <span className="truncate font-medium">
+            <FormulaText>{currentLabel}</FormulaText>
+          </span>
           <ChevronDown className="size-3 shrink-0" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
@@ -49,7 +52,9 @@ export function QuestionPickerUi({
               scroll={false}
               aria-current={item.id === currentId ? "true" : undefined}
             >
-              <span className="truncate">{item.label}</span>
+              <span className="truncate">
+                <FormulaText>{item.label}</FormulaText>
+              </span>
             </GuardedLink>
           </DropdownMenuItem>
         ))}

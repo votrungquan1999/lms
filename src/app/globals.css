@@ -307,3 +307,23 @@
   margin-top: 0.75em;
   margin-bottom: 0.75em;
 }
+
+/* ── Formulas ── */
+
+/* A long block formula scrolls inside itself. */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25em;
+}
+
+/* A fraction or root is one piece and cannot wrap, so the box around it
+   scrolls instead of widening the page. In a layer, so a box that cuts its
+   text with "…" still does. */
+@layer components {
+  .prose:has(.katex),
+  :has(> .formula-text) {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}
