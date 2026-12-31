@@ -992,7 +992,7 @@ test.describe("Course page", () => {
     await main.getByRole("button", { name: "Export PDF" }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe(
-      `results-report-${ids.oliveId}.pdf`,
+      "Results report - Olive Green.pdf",
     );
     const stream = await download.createReadStream();
     const firstChunk: Buffer = await new Promise((resolve, reject) => {
