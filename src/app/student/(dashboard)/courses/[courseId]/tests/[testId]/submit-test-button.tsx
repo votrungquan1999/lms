@@ -15,12 +15,18 @@ import {
 import { Button } from "src/components/ui/button";
 import { useNow } from "src/hooks/use-now";
 import { ScreenSize, useScreenSize } from "src/hooks/use-screen-size";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { cn } from "src/lib/utils";
 import { type SubmitTestState, submitTestAction } from "./actions";
 import { formatRemaining } from "./countdown.state";
 import { questionAnchorId } from "./question-anchor";
 import { NavigatorBox, NavigatorBoxes } from "./question-navigator.ui";
 import { useFlags, useSubmitCheck, useUnsavedIds } from "./test-taking.state";
+
+const submitTest = catchFailedRequest(
+  submitTestAction,
+  "Your test may not be submitted yet.",
+);
 
 /**
  * A "Submit test" button on the page, which opens the submit check.
@@ -243,7 +249,7 @@ function SubmitCheckHandIn({
   const [state, formAction, isPending] = useActionState<
     SubmitTestState | null,
     FormData
-  >(submitTestAction, null);
+  >(submitTest, null);
 
   // The dialog closes only on success, so a refusal stays visible inside it.
   useEffect(() => {

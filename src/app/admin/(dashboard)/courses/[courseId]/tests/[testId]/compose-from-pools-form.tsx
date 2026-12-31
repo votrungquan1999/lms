@@ -5,6 +5,7 @@ import { useActionState, useReducer } from "react";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { cn } from "src/lib/utils";
 import {
@@ -12,6 +13,12 @@ import {
   composeFromPoolsAction,
 } from "./compose-from-pools-actions";
 import { buildTestQuestionsHref } from "./href";
+
+const composeFromPools = catchFailedRequest(
+  composeFromPoolsAction,
+  "The questions may not have been added.",
+  "look at the test's questions before trying again",
+);
 
 const QUESTION_BANK_HREF = "/admin/pools";
 
@@ -140,7 +147,7 @@ export function ComposeFromPoolsForm({
       .filter((pool) => selections[pool.id]?.selected)
       .map((pool) => ({ poolId: pool.id, count: selections[pool.id].count }));
     rawFormData.set("selections", JSON.stringify(chosen));
-    const result = await composeFromPoolsAction(_prevState, rawFormData);
+    const result = await composeFromPools(_prevState, rawFormData);
     if (result.success) {
       dispatch({ type: "reset", pools });
     }

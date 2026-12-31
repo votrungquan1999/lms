@@ -15,8 +15,19 @@ import {
 } from "src/components/ui/alert-dialog";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { Role } from "src/lib/session";
 import { grantAdminAction, revokeAdminAction } from "./actions";
+
+const revokeAdmin = catchFailedRequest(
+  revokeAdminAction,
+  "They may still be an admin.",
+);
+
+const grantAdmin = catchFailedRequest(
+  grantAdminAction,
+  "They may not be an admin yet.",
+);
 
 /**
  * One user-roles row: server-rendered name/email (children), role badge and
@@ -44,7 +55,7 @@ export function RoleRow({
 }) {
   const isAdmin = role === Role.Admin;
   const [state, formAction, isPending] = useActionState(
-    isAdmin ? revokeAdminAction : grantAdminAction,
+    isAdmin ? revokeAdmin : grantAdmin,
     null,
   );
 

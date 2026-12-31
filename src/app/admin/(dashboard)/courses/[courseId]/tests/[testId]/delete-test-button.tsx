@@ -15,7 +15,13 @@ import {
   AlertDialogTrigger,
 } from "src/components/ui/alert-dialog";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { deleteTestAction } from "./actions";
+
+const deleteTest = catchFailedRequest(
+  deleteTestAction,
+  "The test may not have been deleted.",
+);
 
 interface DeleteTestButtonProps {
   courseId: string;
@@ -23,7 +29,7 @@ interface DeleteTestButtonProps {
 }
 
 export function DeleteTestButton({ courseId, testId }: DeleteTestButtonProps) {
-  const [state, formAction, isPending] = useActionState(deleteTestAction, null);
+  const [state, formAction, isPending] = useActionState(deleteTest, null);
 
   return (
     <>

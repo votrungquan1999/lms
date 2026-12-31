@@ -3,12 +3,23 @@
 import { useActionState } from "react";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
 import {
   approveJoinRequestAction,
   type JoinRequestActionState,
   rejectJoinRequestAction,
 } from "./actions";
 import { useOnApproved } from "./approved-notice.state";
+
+const rejectJoinRequest = catchFailedRequest(
+  rejectJoinRequestAction,
+  "The request may not be rejected yet.",
+);
+
+const approveJoinRequest = catchFailedRequest(
+  approveJoinRequestAction,
+  "The request may not be approved yet.",
+);
 
 /**
  * Approve/reject actions for one request. The caller decides when to show
@@ -31,7 +42,7 @@ export function ApproveRejectButtons({
   const onApproved = useOnApproved();
   const [approveState, approveAction, isApproving] = useActionState(
     async (prevState: JoinRequestActionState | null, formData: FormData) => {
-      const result = await approveJoinRequestAction(prevState, formData);
+      const result = await approveJoinRequest(prevState, formData);
       // Reported from here, not an effect: the refresh can remove this row before an effect runs.
       if (result.success) onApproved(studentName);
       return result;
@@ -39,7 +50,7 @@ export function ApproveRejectButtons({
     null,
   );
   const [rejectState, rejectAction, isRejecting] = useActionState(
-    rejectJoinRequestAction,
+    rejectJoinRequest,
     null,
   );
 

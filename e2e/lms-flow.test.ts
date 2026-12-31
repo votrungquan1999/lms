@@ -104,8 +104,8 @@ test.describe("LMS E2E Flow", () => {
     await page.getByLabel("Description").fill("A course created by e2e tests");
     await page.getByRole("button", { name: "Create Course" }).click();
 
-    // Then a success message appears
-    await expect(page.getByText("created successfully")).toBeVisible({
+    // Then the new course opens
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 10000,
     });
 

@@ -12,6 +12,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "src/components/ui/dialog";
+import { catchFailedRequest } from "src/lib/failed-request";
+
+const sendRedoRequest = catchFailedRequest(
+  requestRedoAction,
+  "The redo may not have been requested.",
+);
 
 interface RequestRedoDialogProps {
   testId: string;
@@ -52,7 +58,7 @@ export function RequestRedoDialog({
     form.set("studentId", student.id);
     setError(null);
     startTransition(async () => {
-      const result = await requestRedoAction(null, form);
+      const result = await sendRedoRequest(null, form);
       if (result.success) changeOpen(false);
       else
         setError({

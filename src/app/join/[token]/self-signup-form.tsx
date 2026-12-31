@@ -10,9 +10,15 @@ import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { authClient } from "src/lib/auth-client";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type JoinSignupState, joinSignupAction } from "./actions";
 import { InviteRecoveryLinks, ValidInviteCard } from "./join-page.ui";
+
+const joinSignup = catchFailedRequest(
+  joinSignupAction,
+  "Your account may not have been created.",
+);
 
 /**
  * Signs the browser in the same way the sign-in page does, so the same limits
@@ -59,7 +65,7 @@ export function SelfSignupForm({
     JoinSignupState | null,
     FormData
   >(async (previous, formData) => {
-    const result = await joinSignupAction(previous, formData);
+    const result = await joinSignup(previous, formData);
     if (!result.success) return result;
 
     if (result.username && !result.otherAccountSignedIn) {

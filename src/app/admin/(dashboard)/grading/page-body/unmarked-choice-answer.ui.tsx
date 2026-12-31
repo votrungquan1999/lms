@@ -7,6 +7,12 @@ import {
 } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/mark-choice-answers-action";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
+
+const markChoiceAnswers = catchFailedRequest(
+  markChoiceAnswersAction,
+  "The answers may not be marked yet.",
+);
 
 interface UnmarkedChoiceAnswerProps {
   testId: string;
@@ -23,7 +29,7 @@ export function UnmarkedChoiceAnswer({
   const [state, formAction, isMarking] = useActionState<
     MarkChoiceAnswersState | null,
     FormData
-  >(markChoiceAnswersAction, null);
+  >(markChoiceAnswers, null);
 
   return (
     <form

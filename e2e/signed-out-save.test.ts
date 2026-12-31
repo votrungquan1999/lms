@@ -58,7 +58,7 @@ async function openAsStudent(
   return { context, page };
 }
 
-test.describe("Saving after sign-out", () => {
+test.describe("Saving after sign-out or while offline", () => {
   test.describe.configure({ mode: "serial" });
 
   // A real, UI-created and logged-in student: the test page needs an actual
@@ -117,6 +117,39 @@ test.describe("Saving after sign-out", () => {
     const link = page.getByRole("link", { name: "Sign in" });
     await expect(link).toHaveAttribute("href", "/student/login");
     await expect(link).toHaveAttribute("target", "_blank");
+
+    await context.close();
+  });
+
+  test("a written answer stays in the box when the internet drops, and saves once it is back", async ({
+    browser,
+  }) => {
+    // Given a student on a free-text question, with the answer typed
+    const ids = await seedTest();
+    const { context, page } = await openAsStudent(browser, ids);
+    const box = page.getByPlaceholder("Type your answer here...");
+    await hydrated(box);
+    await box.fill("Paris");
+
+    // When the internet drops and they press Save answer
+    await context.setOffline(true);
+    await page.getByRole("button", { name: "Save answer" }).click();
+
+    // Then the message shows and the answer is still in the box
+    await expect(
+      page.getByText("Not saved. Check your internet and try again."),
+    ).toBeVisible();
+    await expect(box).toHaveValue("Paris");
+
+    // When the internet is back and they press Save answer again
+    await context.setOffline(false);
+    await page.getByRole("button", { name: "Save answer" }).click();
+
+    // Then the saved answer shows
+    await expect(
+      page.getByRole("button", { name: "Edit answer" }),
+    ).toBeVisible();
+    await expect(page.getByText("Paris")).toBeVisible();
 
     await context.close();
   });

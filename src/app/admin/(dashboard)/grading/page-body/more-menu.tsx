@@ -24,6 +24,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "src/components/ui/dropdown-menu";
+import { catchFailedRequest } from "src/lib/failed-request";
+
+const startAutoGrade = catchFailedRequest(
+  autoGradeSubmissionAction,
+  "AI grading may not have started.",
+);
 
 interface MoreMenuProps {
   testId: string;
@@ -71,7 +77,7 @@ export function MoreMenu({
   const [state, formAction, autoGradePending] = useActionState<
     AutoGradeSubmissionState | null,
     FormData
-  >(autoGradeSubmissionAction, null);
+  >(startAutoGrade, null);
   const markAiRequest = useMarkAiGradingRequest();
 
   function autoGrade() {
@@ -93,7 +99,10 @@ export function MoreMenu({
     form.append("studentId", studentId);
     setReleaseError(null);
     startRelease(async () => {
-      const result = await releaseTestAction(null, form);
+      const result = await catchFailedRequest(
+        releaseTestAction,
+        "The grade may not be released yet.",
+      )(null, form);
       if (result.success) setReleasedNow(true);
       else
         setReleaseError({

@@ -16,12 +16,18 @@ import {
 } from "src/components/ui/alert-dialog";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { setEnrollmentsAction } from "../actions";
 import {
   type StudentRowData,
   useStudentsList,
   useStudentsListActions,
 } from "./students-list.state";
+
+const setEnrollments = catchFailedRequest(
+  setEnrollmentsAction,
+  "The student may not have been removed.",
+);
 
 /** One enrolled student with Remove behind a confirm. */
 function StudentRow({
@@ -31,10 +37,7 @@ function StudentRow({
   courseId: string;
   student: StudentRowData;
 }) {
-  const [state, formAction, isPending] = useActionState(
-    setEnrollmentsAction,
-    null,
-  );
+  const [state, formAction, isPending] = useActionState(setEnrollments, null);
   return (
     <li className="grid gap-1 border-b px-4 py-3 last:border-b-0">
       <div className="flex items-center gap-3">

@@ -14,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from "src/components/ui/alert-dialog";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
 import {
   disableInviteLinkAction,
   getInviteLinkAction,
@@ -21,6 +22,22 @@ import {
   regenerateInviteLinkAction,
 } from "./actions";
 import { buildJoinInviteHref } from "./href";
+
+const disableInviteLink = catchFailedRequest(
+  disableInviteLinkAction,
+  "The link may still work.",
+);
+
+const regenerateInviteLink = catchFailedRequest(
+  regenerateInviteLinkAction,
+  "The link may or may not have changed.",
+  "reload this page to see the one that works",
+);
+
+const getInviteLink = catchFailedRequest(
+  getInviteLinkAction,
+  "The join link could not be loaded.",
+);
 
 /**
  * Admin invite-link panel. The displayed token always comes from the
@@ -39,15 +56,15 @@ export function ShareInviteLink({
   const [getState, getAction, getPending] = useActionState<
     InviteLinkState | null,
     FormData
-  >(getInviteLinkAction, null);
+  >(getInviteLink, null);
   const [regenState, regenAction, regenPending] = useActionState<
     InviteLinkState | null,
     FormData
-  >(regenerateInviteLinkAction, null);
+  >(regenerateInviteLink, null);
   const [disableState, disableAction, disablePending] = useActionState<
     InviteLinkState | null,
     FormData
-  >(disableInviteLinkAction, null);
+  >(disableInviteLink, null);
 
   // Relative path only — deterministic on server and client, so hydration
   // never mismatches. The absolute URL is built on demand when copying.

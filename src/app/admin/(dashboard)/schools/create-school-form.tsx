@@ -12,8 +12,14 @@ import {
 } from "src/components/ui/card";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type CreateSchoolState, createSchoolAction } from "./actions";
+
+const createSchool = catchFailedRequest(
+  createSchoolAction,
+  "The school may not have been created.",
+);
 
 /**
  * The owner's form to create a school: a name and a short unique slug.
@@ -25,7 +31,7 @@ export function CreateSchoolForm() {
     CreateSchoolState | null,
     FormData
   >(async (prevState, formData) => {
-    const result = await createSchoolAction(prevState, formData);
+    const result = await createSchool(prevState, formData);
     // The opened school is the confirmation that it exists.
     if (result.success && result.schoolId) {
       router.push(`/admin/schools/${result.schoolId}`);

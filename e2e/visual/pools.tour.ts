@@ -391,7 +391,7 @@ test("pools: drawing pool questions into a test", async ({ page }) => {
   await page.getByRole("button", { name: "New course" }).first().click();
   await page.getByLabel("Course Title").fill(COURSE_TITLE);
   await page.getByRole("button", { name: "Create Course" }).click();
-  await expect(page.getByText("created successfully")).toBeVisible({
+  await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
     timeout: 20000,
   });
   const courseId = await idOf("course", { title: COURSE_TITLE });

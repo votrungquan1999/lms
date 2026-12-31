@@ -14,6 +14,7 @@ import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "src/components/ui/radio-group";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
 import {
   ANSWER_REVEAL_MODE_HEADING,
   ANSWER_REVEAL_MODE_INHERIT_LABEL,
@@ -39,6 +40,12 @@ import {
   type AddPoolQuestionState,
   addPoolQuestionAction,
 } from "../pool-question-actions";
+
+const addPoolQuestion = catchFailedRequest(
+  addPoolQuestionAction,
+  "The question may not have been added.",
+  "look at the pool's questions before trying again",
+);
 
 type QuestionType = "free_text" | "single_select" | "multi_select";
 
@@ -117,7 +124,7 @@ function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
       };
     }
     rawFormData.set("media", JSON.stringify(submittedMedia));
-    const result = await addPoolQuestionAction(_prevState, rawFormData);
+    const result = await addPoolQuestion(_prevState, rawFormData);
     if (result.success) {
       setSuccessCount((c) => c + 1);
       setOptions(INITIAL_OPTIONS);

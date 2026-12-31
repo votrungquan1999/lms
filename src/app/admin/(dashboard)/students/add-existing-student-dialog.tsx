@@ -14,11 +14,17 @@ import {
 } from "src/components/ui/dialog";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import {
   type AddExistingStudentState,
   addExistingStudentAction,
 } from "./actions";
+
+const addExistingStudent = catchFailedRequest(
+  addExistingStudentAction,
+  "The student may not have been added.",
+);
 
 /**
  * Client component: dialog for admins to add a student who already has an
@@ -32,7 +38,7 @@ export function AddExistingStudentDialog({ schoolId }: { schoolId: string }) {
     AddExistingStudentState | null,
     FormData
   >(async (prevState, formData) => {
-    const result = await addExistingStudentAction(prevState, formData);
+    const result = await addExistingStudent(prevState, formData);
     // A new key empties the field after an add; a refusal keeps what was typed.
     if (result.success) setFormKey((k) => k + 1);
     return result;
