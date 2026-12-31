@@ -62,12 +62,13 @@ export function StudentQuestionCard({
   return (
     // Scroll margin keeps a jumped-to card clear of the pinned bars.
     <Card id={anchorId} tabIndex={tabIndex} className={scrollMarginClass}>
-      <CardHeader>
-        <CardTitle className="min-w-0 text-lg wrap-anywhere">
+      {/* The title keeps its basis; actions that do not fit beside it wrap below. */}
+      <CardHeader className="flex flex-wrap">
+        <CardTitle className="min-w-0 flex-1 basis-44 text-lg wrap-anywhere">
           Question {question.order}: {question.title}
         </CardTitle>
         {headerActions && (
-          <CardAction className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <CardAction className="flex max-w-full flex-wrap items-center gap-2">
             {headerActions}
           </CardAction>
         )}

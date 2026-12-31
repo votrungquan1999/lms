@@ -31,7 +31,8 @@ export function JoinRequestsCard({
             data-testid={`join-request-row-${request.id}`}
             className="flex flex-wrap items-center gap-3 rounded-xl border border-l-4 border-l-amber-500 bg-card px-4 py-3.5"
           >
-            <div className="min-w-0 flex-1 wrap-anywhere">
+            {/* The basis is the width the name keeps before the buttons wrap below it. */}
+            <div className="min-w-0 flex-1 basis-44 wrap-anywhere">
               <p className="text-[15px] font-semibold">
                 {request.studentName}{" "}
                 <span className="font-normal text-muted-foreground">
