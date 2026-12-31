@@ -268,7 +268,7 @@ describe("equations in a Word file", () => {
     expect(leftOut).toEqual([]);
   });
 
-  it("reports a picture in a format the LMS cannot show, quoting only the end of a long text", async () => {
+  it("reports a picture in a format the LMS cannot show, quoting the document without the tags that mark pictures for the AI", async () => {
     const { leftOut } = await readDocx({
       buffer: fs.readFileSync(PICTURES_DOCX),
     });
@@ -276,9 +276,22 @@ describe("equations in a Word file", () => {
     expect(leftOut).toEqual([
       {
         kind: LeftOutKind.Picture,
-        after: expect.stringMatching(/^….*Câu 3: Phương trình$/),
+        after:
+          "Câu 1: Quan sát hình bên. Câu 2: Hình bên là cấu trúc nào? Câu 3: Phương trình",
       },
     ]);
-    expect(leftOut?.[0].after.length).toBeLessThanOrEqual(81);
+  });
+
+  it("quotes only the end of a long text, from a whole word", async () => {
+    const { leftOut } = await readBody(
+      paragraph(
+        words(`Câu 6. ${"Cho hàm số liên tục. ".repeat(10)}Tính `),
+        math("<m:somethingNew/>"),
+      ),
+    );
+
+    const quote = leftOut?.[0].after ?? "";
+    expect(quote).toMatch(/^…(Cho|hàm|số|liên|tục\.) .*Tính$/);
+    expect(quote.length).toBeLessThanOrEqual(81);
   });
 });

@@ -231,7 +231,8 @@ const QUOTE_LENGTH = 80;
 /** The last words of a text on one line, starting at a whole word and never inside a formula. */
 function endOf(text: string): string {
   const line = text
-    .replace(/<\/?mark[^>]*>/g, "")
+    // Tags written for the AI; the teacher's document does not have them.
+    .replace(/<\/?mark[^>]*>|\[image \d+\]/g, "")
     .replace(/\s+/g, " ")
     .trim();
   if (line.length <= QUOTE_LENGTH) return line;
