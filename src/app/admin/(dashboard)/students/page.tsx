@@ -84,7 +84,8 @@ export default async function StudentsPage({
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
-      <header className="flex items-center justify-between">
+      {/* Phone: buttons drop below the title and wrap. */}
+      <header className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-0">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Students</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -92,7 +93,7 @@ export default async function StudentsPage({
             registered in {session.school.name}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
           <BulkImportDialog
             courses={courseOptions}
             schoolId={session.school.id}

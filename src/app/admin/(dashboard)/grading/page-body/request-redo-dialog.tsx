@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "src/components/ui/dialog";
 import { catchFailedRequest } from "src/lib/failed-request";
+import { formatVietnamDateTime } from "src/lib/format-date";
 
 const sendRedoRequest = catchFailedRequest(
   requestRedoAction,
@@ -78,10 +79,7 @@ export function RequestRedoDialog({
           <DialogDescription>
             <bdi>{student.name}</bdi> @{student.username}
             {submittedAt &&
-              ` · submitted ${submittedAt.toLocaleString("en-US", {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}`}
+              ` · submitted ${formatVietnamDateTime(submittedAt)}`}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 text-sm">

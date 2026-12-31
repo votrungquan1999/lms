@@ -48,7 +48,7 @@ export function SchoolAdminRow({
 
   return (
     <>
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-y-3">
         {children}
         <AlertDialog>
           <AlertDialogTrigger asChild>

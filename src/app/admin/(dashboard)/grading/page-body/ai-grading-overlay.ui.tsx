@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useAiGradingRequestInFlight } from "src/app/admin/(dashboard)/grading/page-body/ai-grading-request.state";
+import { formatVietnamDateTime } from "src/lib/format-date";
 import { cn } from "src/lib/utils";
 
 interface AiGradingOverlayProps {
@@ -41,7 +42,7 @@ export function AiGradingOverlay({
       </span>
       {startedAt !== null && (
         <span className="text-xs text-muted-foreground">
-          Started {startedAt.toLocaleString()}
+          Started {formatVietnamDateTime(startedAt)}
         </span>
       )}
     </output>

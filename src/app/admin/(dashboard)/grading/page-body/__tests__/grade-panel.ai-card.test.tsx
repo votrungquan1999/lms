@@ -161,7 +161,7 @@ describe("Feature: the AI suggestion card in the grade panel", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the suggestion's score out of 100, its full feedback, its model and how many lines its fix changes", async () => {
+  it("shows the suggestion's score out of 100, its full feedback, no model name and how many lines its fix changes", async () => {
     await renderWithSuggestions(db, (ids) => [
       suggestion({
         id: "s-1",
@@ -181,7 +181,7 @@ describe("Feature: the AI suggestion card in the grade panel", () => {
     expect(card).toHaveTextContent(
       "Good structure. The second line has a typo.",
     );
-    expect(card).toHaveTextContent(AI_MODEL_NAME);
+    expect(card).not.toHaveTextContent(AI_MODEL_NAME);
     expect(card).toHaveTextContent(
       "Suggested fix: 1 line changed · shown on the left",
     );

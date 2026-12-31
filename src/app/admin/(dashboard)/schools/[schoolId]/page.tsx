@@ -83,7 +83,7 @@ export default async function SchoolDetailPage({
               userId={admin.id}
               email={admin.email}
             >
-              <div className="flex min-w-0 items-center gap-3">
+              <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
                 <Initials name={admin.name} />
                 <div className="min-w-0 wrap-anywhere">
                   <CardTitle className="text-base">{admin.name}</CardTitle>

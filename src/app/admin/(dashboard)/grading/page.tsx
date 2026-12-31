@@ -202,6 +202,20 @@ export default async function ToGradePage() {
             )}
           </ToGradeSectionHeader>
           <ReleasedNotice />
+          {/* The heading counts these students too, but only tests ready to release are listed below. */}
+          {testsToRelease > 0 &&
+            testsHoldingGrades
+              .filter((test) => !test.readyToRelease)
+              .map((test) => (
+                <ToGradeNote key={test.testId}>
+                  {`${test.gradedHidden} of these ${studentsNotReleased} students ${test.gradedHidden === 1 ? "is" : "are"} graded in a test you are still grading · `}
+                  <ToGradeNoteLink
+                    href={buildTestSubmissionsHref(test.courseId, test.testId)}
+                  >
+                    {test.title}
+                  </ToGradeNoteLink>
+                </ToGradeNote>
+              ))}
           {testsToRelease === 0 && testsHoldingGrades.length === 0 && (
             <ToGradeNote>Nothing to release.</ToGradeNote>
           )}

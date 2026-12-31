@@ -24,7 +24,7 @@ export function OutlineCard({ children }: { children: ReactNode }) {
   return (
     <section
       aria-label="Question outline"
-      className="sticky top-14 z-10 grid gap-2 rounded-md border bg-background p-3 shadow-sm md:top-0"
+      className="sticky top-14 z-10 grid grid-cols-[minmax(0,1fr)] gap-2 rounded-md border bg-background p-3 shadow-sm md:top-0"
     >
       {children}
     </section>

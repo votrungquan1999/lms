@@ -202,11 +202,11 @@ export function ComposeFromPoolsForm({
           {bankLink}
         </div>
 
-        <ul className="divide-y rounded-md border">
-          <li className="grid grid-cols-[1.5rem_minmax(0,1fr)_8rem_5rem] gap-3 px-3 py-2 text-xs font-medium uppercase text-muted-foreground">
+        <ul className="@container divide-y rounded-md border">
+          <li className="grid grid-cols-[1.5rem_minmax(0,1fr)_5rem] gap-3 px-3 py-2 text-xs font-medium uppercase text-muted-foreground @lg:grid-cols-[1.5rem_minmax(0,1fr)_8rem_5rem]">
             <span />
             <span>Pool</span>
-            <span>Available</span>
+            <span className="hidden @lg:block">Available</span>
             <span>Take</span>
           </li>
           {pools.map((pool) => {
@@ -216,7 +216,8 @@ export function ComposeFromPoolsForm({
               <li key={pool.id}>
                 <label
                   className={cn(
-                    "grid cursor-pointer grid-cols-[1.5rem_minmax(0,1fr)_8rem_5rem] items-center gap-3 px-3 py-3",
+                    // A narrow list puts the pool's size under its name, so the name keeps the width.
+                    "grid cursor-pointer grid-cols-[1.5rem_minmax(0,1fr)_5rem] items-center gap-x-3 gap-y-1 px-3 py-3 @lg:grid-cols-[1.5rem_minmax(0,1fr)_8rem_5rem] @lg:gap-y-3",
                     isEmpty && "opacity-55",
                   )}
                   data-testid="compose-pool-row"
@@ -247,7 +248,7 @@ export function ComposeFromPoolsForm({
                       </span>
                     )}
                   </span>
-                  <span className="text-sm">
+                  <span className="col-start-2 row-start-2 text-sm @max-lg:text-muted-foreground @lg:col-auto @lg:row-auto">
                     {isEmpty
                       ? "No questions"
                       : questionsText(pool.questionCount)}
@@ -266,7 +267,7 @@ export function ComposeFromPoolsForm({
                         max: pool.questionCount,
                       })
                     }
-                    className="w-18"
+                    className="col-start-3 row-start-1 w-18 @lg:col-auto @lg:row-auto"
                     aria-label={`How many from ${pool.name}`}
                   />
                 </label>

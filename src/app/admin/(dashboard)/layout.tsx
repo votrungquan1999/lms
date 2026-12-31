@@ -63,7 +63,7 @@ export default async function AdminDashboardLayout({
             />
           </SidebarCountsProvider>
           <SidebarInset>
-            <AdminMobileBar />
+            <AdminMobileBar schoolName={adminSession.school?.name} />
             <div className="min-w-0 px-6 pt-4 empty:hidden">{breadcrumb}</div>
             {children}
           </SidebarInset>

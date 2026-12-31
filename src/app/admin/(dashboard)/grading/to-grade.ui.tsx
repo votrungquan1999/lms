@@ -113,9 +113,9 @@ export function ToGradeRow({
   );
 }
 
-/** The left side of a row: title line, then the detail lines. */
+/** The left side of a row: title line, then the detail lines. The basis is the width it keeps before the actions wrap below it. */
 export function ToGradeRowDetails({ children }: { children: ReactNode }) {
-  return <div className="grid min-w-0 flex-1 gap-1">{children}</div>;
+  return <div className="grid min-w-0 flex-1 basis-44 gap-1">{children}</div>;
 }
 
 /** The row's title with its badge. */
