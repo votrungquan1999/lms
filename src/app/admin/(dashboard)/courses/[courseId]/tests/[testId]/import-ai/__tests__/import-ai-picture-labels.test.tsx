@@ -269,7 +269,7 @@ describe("Feature: AI document import — pictures are named by their place in t
     await user.click(
       within(questionCard("Câu 1")).getByRole("button", { name: /^edit$/i }),
     );
-    expect(screen.getByLabelText("Content")).toHaveAccessibleDescription(
+    expect(screen.getByLabelText("Question text")).toHaveAccessibleDescription(
       "Names a picture this question does not have",
     );
   });

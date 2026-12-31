@@ -286,11 +286,11 @@ describe("Feature: a school admin's lists show only their current school's stude
       params: Promise.resolve({ courseId: ownCourseId }),
     });
 
-    const selection = propsPassedTo<{ students: { name: string }[] }>(
+    const selection = propsPassedTo<{ students: { storedName: string }[] }>(
       page,
       ResultsReportSelectionProvider,
     );
-    expect(selection?.students.map((student) => student.name)).toEqual([
+    expect(selection?.students.map((student) => student.storedName)).toEqual([
       "Own Student",
     ]);
   });
