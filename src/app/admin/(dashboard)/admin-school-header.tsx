@@ -11,10 +11,16 @@ import {
   DropdownMenuTrigger,
 } from "src/components/ui/dropdown-menu";
 import { SidebarMenuButton, useSidebar } from "src/components/ui/sidebar";
+import { catchFailedRequest } from "src/lib/failed-request";
 import type { UserSchool } from "src/lib/school-service";
 import { GuardedLink } from "./guarded-link";
 import { useLeaveGuard } from "./leave-guard.state";
 import { switchSchoolAction } from "./switch-school-actions";
+
+const switchSchool = catchFailedRequest(
+  switchSchoolAction,
+  "The school may not have been switched.",
+);
 
 /** In the rail the header is a 40 px tile, with room for the switcher's corner chevron. */
 const tileClass =
@@ -46,9 +52,12 @@ function HeaderLabel({ schoolName }: { schoolName?: string }) {
 export function AdminSchoolHeader({
   school,
   schools,
+  onSwitchError,
 }: {
   school: UserSchool | null;
   schools: UserSchool[];
+  /** Gets the sentence to show when a switch fails, null when one starts; the phone sheet closes first, so this header cannot show it. */
+  onSwitchError: (message: string | null) => void;
 }) {
   const { requestLeave } = useLeaveGuard();
   const { setOpenMobile } = useSidebar();
@@ -79,7 +88,12 @@ export function AdminSchoolHeader({
     requestLeave(() => {
       // The switch redirects to /admin/grading inside this same layout, so nothing else would close the phone sheet
       setOpenMobile(false);
-      startTransition(() => switchSchoolAction(formData));
+      onSwitchError(null);
+      startTransition(async () => {
+        // Only a failed request answers; a switch that worked redirects.
+        const failed = await switchSchool(formData);
+        if (failed) onSwitchError(failed.message);
+      });
     });
   }
 

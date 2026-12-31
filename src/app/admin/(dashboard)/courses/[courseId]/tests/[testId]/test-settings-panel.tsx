@@ -8,6 +8,7 @@ import { Checkbox } from "src/components/ui/checkbox";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { RadioGroup } from "src/components/ui/radio-group";
+import { catchFailedRequest } from "src/lib/failed-request";
 import {
   ANSWER_REVEAL_MODE_HEADING,
   ANSWER_REVEAL_MODE_LABELS,
@@ -15,6 +16,11 @@ import {
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import type { AnswerRevealMode } from "src/lib/test-service";
 import { setTestSettingsAction } from "./settings-actions";
+
+const saveTestSettings = catchFailedRequest(
+  setTestSettingsAction,
+  "Not saved.",
+);
 
 interface TestSettingsPanelProps {
   courseId: string;
@@ -73,7 +79,7 @@ export function TestSettingsPanel({
   const [state, formAction, isPending] = useActionState<
     Awaited<ReturnType<typeof setTestSettingsAction>> | null,
     FormData
-  >(setTestSettingsAction, null);
+  >(saveTestSettings, null);
   const handleFormSubmit = submitWithoutReset(formAction);
   const [practice, setPractice] = useState(isPractice);
   // Typed text of the time field; a new saved value from the server replaces it

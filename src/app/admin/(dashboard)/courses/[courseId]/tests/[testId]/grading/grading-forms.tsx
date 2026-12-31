@@ -19,7 +19,9 @@ import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
 import type { GradingMode } from "src/lib/grading-mode";
+import { submitWithoutReset } from "src/lib/submit-without-reset";
 import {
   type SaveAndNextState,
   saveAndNextAction,
@@ -27,6 +29,10 @@ import {
   type TestFeedbackState,
 } from "./actions";
 import { useMoreBelow } from "./more-below.state";
+
+const setTestFeedback = catchFailedRequest(setTestFeedbackAction, "Not saved.");
+
+const postSaveAndNext = catchFailedRequest(saveAndNextAction, "Not saved.");
 
 // ── Shared base props ─────────────────────────────────────────────────────────
 
@@ -254,7 +260,7 @@ export function CompactGradeForm({
   const [saveState, saveAction, isSaving] = useActionState<
     SaveAndNextState | null,
     FormData
-  >((_previous, formData) => saveAndNextAction(formData), null);
+  >((_previous, formData) => postSaveAndNext(formData), null);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 narrow:group-data-[collapsed]/panel:contents">
@@ -387,7 +393,7 @@ export function OverallFeedbackForm({
   const [state, formAction, isPending] = useActionState<
     TestFeedbackState | null,
     FormData
-  >(setTestFeedbackAction, null);
+  >(setTestFeedback, null);
   // The field stays uncontrolled; this holds what was typed, null until then.
   // A save makes the saved feedback equal it, so it stops counting as a draft.
   const [typed, setTyped] = useState<string | null>(null);
@@ -400,7 +406,11 @@ export function OverallFeedbackForm({
       <summary className="cursor-pointer text-sm font-medium wrap-anywhere">
         Overall feedback for {studentName}
       </summary>
-      <form action={formAction} className="mt-3">
+      <form
+        action={formAction}
+        onSubmit={submitWithoutReset(formAction)}
+        className="mt-3"
+      >
         <fieldset
           disabled={locked}
           className="m-0 min-w-0 space-y-3 border-0 p-0"

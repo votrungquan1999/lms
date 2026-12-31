@@ -28,6 +28,7 @@ import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "src/components/ui/radio-group";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
 import {
   heldPictureNumbers,
   linksToMarkers,
@@ -71,6 +72,16 @@ import {
   deletePoolQuestionAction,
   updatePoolQuestionAction,
 } from "../pool-question-actions";
+
+const deletePoolQuestion = catchFailedRequest(
+  deletePoolQuestionAction,
+  "The question may not have been deleted.",
+);
+
+const updatePoolQuestion = catchFailedRequest(
+  updatePoolQuestionAction,
+  "Not saved.",
+);
 
 interface PoolQuestionEditButtonProps {
   question: PoolQuestion;
@@ -309,7 +320,7 @@ function PoolQuestionEditForm({
         ),
       );
     }
-    const result = await updatePoolQuestionAction(prevState, formData);
+    const result = await updatePoolQuestion(prevState, formData);
     if (result.success) onSaved?.();
     return result;
   }
@@ -744,7 +755,7 @@ export function DeletePoolQuestionButton({
   poolId,
 }: DeletePoolQuestionButtonProps) {
   const [state, formAction, isPending] = useActionState(
-    deletePoolQuestionAction,
+    deletePoolQuestion,
     null,
   );
 

@@ -11,6 +11,7 @@ import {
 } from "src/components/student-answer-controls.ui";
 import type { StudentOption } from "src/components/student-question-card.ui";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { answerMono } from "src/lib/fonts/answer-mono";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type SubmitAnswerState, submitAnswerAction } from "./actions";
@@ -22,6 +23,8 @@ import {
   useAnswerImagePickerState,
 } from "./answer-image-picker.state";
 import { useReportUnsaved } from "./test-taking.state";
+
+const saveAnswer = catchFailedRequest(submitAnswerAction, "Not saved.");
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -170,7 +173,7 @@ function AnswerFormInner(props: AnswerFormProps) {
       }
       rawFormData.set("mediaKeys", JSON.stringify(mediaKeys));
     }
-    const result = await submitAnswerAction(_prevState, rawFormData);
+    const result = await saveAnswer(_prevState, rawFormData);
     if (result.success) {
       // The saved photos live on the server; the next edit starts empty.
       if (isImage) imageActions.reset();

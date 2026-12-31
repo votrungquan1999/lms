@@ -5,8 +5,14 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { type RequestToJoinState, requestToJoinAction } from "./actions";
 import { JoinStateCard, SignedInAs } from "./join-page.ui";
+
+const requestToJoin = catchFailedRequest(
+  requestToJoinAction,
+  "Your request may not have been sent.",
+);
 
 /**
  * Client component: lets an EXISTING, signed-in student ask to join a course
@@ -34,7 +40,7 @@ export function RequestToJoinForm({
   const [state, formAction, isPending] = useActionState<
     RequestToJoinState | null,
     FormData
-  >(requestToJoinAction, null);
+  >(requestToJoin, null);
 
   if (state?.success) {
     return (

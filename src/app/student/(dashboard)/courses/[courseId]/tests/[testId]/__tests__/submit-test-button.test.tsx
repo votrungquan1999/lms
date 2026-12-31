@@ -306,4 +306,30 @@ describe("Feature: the submit check", () => {
     );
     expect(flagged).not.toHaveTextContent("Both are answered.");
   });
+
+  it("stays open and says so when the hand-in request fails, and hands in on the next press", async () => {
+    // Given a hand-in that loses its connection
+    vi.mocked(submitTestAction).mockRejectedValueOnce(
+      new TypeError("Failed to fetch"),
+    );
+    renderCheck();
+    const check = await openCheck();
+    const submit = within(check).getByRole("button", { name: "Submit test" });
+    await userEvent.click(submit);
+
+    // Then the check says what is known, without claiming either way
+    expect(await within(check).findByRole("alert")).toHaveTextContent(
+      "Your test may not be submitted yet. Check your internet and try again.",
+    );
+
+    // And pressing again hands it in
+    vi.mocked(submitTestAction).mockResolvedValueOnce({
+      success: true,
+      message: "Test submitted for grading",
+    });
+    await userEvent.click(submit);
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+  });
 });

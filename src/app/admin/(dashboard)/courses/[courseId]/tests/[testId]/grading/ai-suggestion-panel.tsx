@@ -16,6 +16,7 @@ import {
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import type { AiGradeSuggestion } from "src/lib/ai-grade-types";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { lineDiffCount } from "src/lib/line-diff-count";
 import { pluralize } from "src/lib/pluralize";
 import {
@@ -27,6 +28,11 @@ import {
   applyAiSuggestionAction,
 } from "./ai-grade-actions";
 import { RegenerateQuestionDialog } from "./regenerate-question-dialog";
+
+const applyAiSuggestion = catchFailedRequest(
+  applyAiSuggestionAction,
+  "The suggestion may not be saved yet.",
+);
 
 interface AiSuggestionPanelProps {
   testId: string;
@@ -226,7 +232,7 @@ function SuggestionRow({
   const [state, formAction, isPending] = useActionState<
     ApplyAiSuggestionState | null,
     FormData
-  >(applyAiSuggestionAction, null);
+  >(applyAiSuggestion, null);
   const locked = useGradeLocked();
 
   // An older suggestion's fix is not on the left, so its row can unfold it before the teacher uses it.

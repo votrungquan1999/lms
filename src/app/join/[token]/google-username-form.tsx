@@ -4,12 +4,18 @@ import { useActionState } from "react";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import {
   type GoogleUsernameSignupState,
   googleUsernameSignupAction,
 } from "./actions";
 import { InviteRecoveryLinks } from "./join-page.ui";
+
+const joinWithUsername = catchFailedRequest(
+  googleUsernameSignupAction,
+  "You may not have joined yet.",
+);
 
 /**
  * Client component: lets a Google signup whose derived username was taken
@@ -33,7 +39,7 @@ export function GoogleUsernameForm({
   const [state, formAction, isPending] = useActionState<
     GoogleUsernameSignupState | null,
     FormData
-  >(googleUsernameSignupAction, null);
+  >(joinWithUsername, null);
 
   if (state?.success) {
     return (

@@ -14,7 +14,13 @@ import {
   AlertDialogTrigger,
 } from "src/components/ui/alert-dialog";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { releaseCorrectAnswersAction } from "../grading/actions";
+
+const releaseCorrectAnswers = catchFailedRequest(
+  releaseCorrectAnswersAction,
+  "The correct answers may not be released yet.",
+);
 
 const TITLE = "Release the correct answers?";
 const DESCRIPTION =
@@ -44,10 +50,7 @@ export function ReleaseButton({
   const [state, formAction, isPending] = useActionState<
     ReleaseActionResult | null,
     FormData
-  >(
-    (_prevState, formData) => releaseCorrectAnswersAction(null, formData),
-    null,
-  );
+  >((_prevState, formData) => releaseCorrectAnswers(null, formData), null);
 
   return (
     <>

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { releaseTestAction } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/actions";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { ReleaseMode } from "./grading-page-body.type";
 import {
   ReleaseDialogView,
@@ -99,7 +100,10 @@ export function ReleaseDialog({
     }
     setError(null);
     startTransition(async () => {
-      const result = await releaseTestAction(null, form);
+      const result = await catchFailedRequest(
+        releaseTestAction,
+        "The grades may not be released yet.",
+      )(null, form);
       if (result.success) {
         // Whole-test mode reaches every student graded now, not the ticks.
         onReleased?.({

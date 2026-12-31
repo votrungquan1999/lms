@@ -5,6 +5,7 @@ import { releaseTestAction } from "src/app/admin/(dashboard)/courses/[courseId]/
 import { ReleaseMode } from "src/app/admin/(dashboard)/grading/page-body/grading-page-body.type";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
 import type { SubmissionRow } from "src/lib/test-submissions-read";
 
 /** Releases one graded student's grade alone, never the correct answers, so it asks nothing first. */
@@ -33,7 +34,10 @@ export function ReleaseGradeButton({
     form.append("studentId", row.studentId);
     setError(null);
     startRelease(async () => {
-      const result = await releaseTestAction(null, form);
+      const result = await catchFailedRequest(
+        releaseTestAction,
+        "The grade may not be released yet.",
+      )(null, form);
       if (result.success) onReleased(row.studentId);
       else
         setError({

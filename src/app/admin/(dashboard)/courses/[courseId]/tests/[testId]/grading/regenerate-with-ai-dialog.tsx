@@ -14,10 +14,17 @@ import {
 } from "src/components/ui/dialog";
 import { Label } from "src/components/ui/label";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
+import { submitWithoutReset } from "src/lib/submit-without-reset";
 import {
   type RegenerateSubmissionState,
   regenerateSubmissionAction,
 } from "./ai-grade-actions";
+
+const regenerateSubmission = catchFailedRequest(
+  regenerateSubmissionAction,
+  "AI grading may not have started.",
+);
 
 interface RegenerateWithAiDialogProps {
   testId: string;
@@ -50,8 +57,13 @@ export function RegenerateWithAiDialog({
   const [state, formAction, isPending] = useActionState<
     RegenerateSubmissionState | null,
     FormData
-  >(regenerateSubmissionAction, null);
+  >(regenerateSubmission, null);
   const markAiRequest = useMarkAiGradingRequest();
+
+  function requestRegenerate(formData: FormData) {
+    markAiRequest();
+    formAction(formData);
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -65,10 +77,8 @@ export function RegenerateWithAiDialog({
         </DialogHeader>
 
         <form
-          action={(formData) => {
-            markAiRequest();
-            formAction(formData);
-          }}
+          action={requestRegenerate}
+          onSubmit={submitWithoutReset(requestRegenerate)}
           className="space-y-4"
         >
           <input type="hidden" name="testId" value={testId} />

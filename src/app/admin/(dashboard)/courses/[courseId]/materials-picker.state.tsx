@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useContext, useReducer } from "react";
+import { catchFailedRequest } from "src/lib/failed-request";
+import { uploadFile } from "src/lib/upload-file";
 import {
   addCourseMaterialAction,
   requestMaterialUploadSlotsAction,
@@ -9,6 +11,17 @@ import {
   MAX_MATERIAL_SIZE_BYTES,
   MaterialContentType,
 } from "./material-upload.schema";
+
+const addCourseMaterial = catchFailedRequest(
+  addCourseMaterialAction,
+  "Some files may not have been added.",
+  "look at the list before trying again",
+);
+
+const requestMaterialUploadSlots = catchFailedRequest(
+  requestMaterialUploadSlotsAction,
+  "The files were not added.",
+);
 
 const ALLOWED_CONTENT_TYPES = Object.values(MaterialContentType) as string[];
 
@@ -168,7 +181,7 @@ export function MaterialsPickerProvider({
 
     dispatch({ type: "SET_UPLOADING", isUploading: true });
     try {
-      const slotResult = await requestMaterialUploadSlotsAction(
+      const slotResult = await requestMaterialUploadSlots(
         courseId,
         files.map((file) => ({
           fileName: file.name,
@@ -186,18 +199,12 @@ export function MaterialsPickerProvider({
       const { slots } = slotResult;
       await Promise.all(
         slots.map((slot, i) =>
-          fetch(slot.url, {
-            method: "PUT",
-            headers: { "Content-Type": files[i].type },
-            body: files[i],
-          }).then((res) => {
-            if (!res.ok) throw new Error(`Upload failed for ${files[i].name}`);
-          }),
+          uploadFile(slot.url, files[i], "The files were not added."),
         ),
       );
 
       for (const slot of slots) {
-        const persisted = await addCourseMaterialAction(courseId, {
+        const persisted = await addCourseMaterial(courseId, {
           key: slot.key,
           contentType: slot.contentType as MaterialContentType,
           fileName: slot.fileName,

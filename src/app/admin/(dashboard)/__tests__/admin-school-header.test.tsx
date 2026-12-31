@@ -30,7 +30,11 @@ describe("Feature: switching school asks first when work is unsaved", () => {
         <SidebarProvider>
           <LeaveGuardProvider>
             <UnsavedWork />
-            <AdminSchoolHeader school={alpha} schools={[alpha, beta]} />
+            <AdminSchoolHeader
+              school={alpha}
+              schools={[alpha, beta]}
+              onSwitchError={() => {}}
+            />
           </LeaveGuardProvider>
         </SidebarProvider>
       </TooltipProvider>,
@@ -61,7 +65,11 @@ describe("Feature: the sidebar top uses the app name", () => {
       <TooltipProvider>
         <SidebarProvider>
           <LeaveGuardProvider>
-            <AdminSchoolHeader school={alpha} schools={[alpha, beta]} />
+            <AdminSchoolHeader
+              school={alpha}
+              schools={[alpha, beta]}
+              onSwitchError={() => {}}
+            />
           </LeaveGuardProvider>
         </SidebarProvider>
       </TooltipProvider>,

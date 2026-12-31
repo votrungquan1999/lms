@@ -6,6 +6,10 @@ import {
   releaseCorrectAnswersAction,
 } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/actions";
 import {
+  catchFailedRequest,
+  type FailedRequestReply,
+} from "src/lib/failed-request";
+import {
   GradeReleaseKind,
   type GradeReleaseState,
   gradeReleaseText,
@@ -18,6 +22,11 @@ import {
   ReleaseMenuView,
 } from "./release-menu.ui";
 import type { ReleaseStudent } from "./release-students";
+
+const releaseCorrectAnswers = catchFailedRequest(
+  releaseCorrectAnswersAction,
+  "The correct answers may not be released yet.",
+);
 
 interface ReleaseMenuProps {
   testId: string;
@@ -53,9 +62,9 @@ export function ReleaseMenu({
   // The dialog and the action live here, outside the menu content, so they outlive the menu closing.
   const [dialogOpen, setDialogOpen] = useState(false);
   const [answersState, releaseAnswers] = useActionState<
-    ReleaseCorrectAnswersState | null,
+    ReleaseCorrectAnswersState | FailedRequestReply | null,
     FormData
-  >(releaseCorrectAnswersAction, null);
+  >((_previous, formData) => releaseCorrectAnswers(null, formData), null);
 
   function post(action: (form: FormData) => void) {
     const form = new FormData();

@@ -4,7 +4,18 @@ import { useEffect, useState } from "react";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { useNow } from "src/hooks/use-now";
 import { EXPECTED_SCHOOL_FIELD } from "src/lib/expected-school";
+import {
+  catchFailedRequest,
+  type FailedRequestReply,
+} from "src/lib/failed-request";
 import { type SubmitTestState, submitTestAction } from "./actions";
+
+// Opening the page after the deadline hands in the saved answers, so a reload finishes the job.
+const submitAtDeadline = catchFailedRequest(
+  submitTestAction,
+  "Time is up. Your saved answers are kept, but the server could not be reached.",
+  "reload this page",
+);
 
 interface TestCountdownProps {
   deadlineMs: number;
@@ -72,7 +83,9 @@ export function TestCountdown({
 }: TestCountdownProps) {
   const now = useNow();
   const remainingSeconds = Math.max(0, Math.ceil((deadlineMs - now) / 1000));
-  const [handInReply, setHandInReply] = useState<SubmitTestState | null>(null);
+  const [handInReply, setHandInReply] = useState<
+    SubmitTestState | FailedRequestReply | null
+  >(null);
 
   useEffect(() => {
     const fire = () => {
@@ -80,12 +93,14 @@ export function TestCountdown({
       formData.set("testId", testId);
       formData.set("courseId", courseId);
       formData.set(EXPECTED_SCHOOL_FIELD, schoolId);
-      // Only a signed-out reply needs the student; other refusals are picked up on reload.
-      submitTestAction(null, formData).then(setHandInReply);
+      // Only a lost login or connection needs the student; other refusals are picked up on reload.
+      submitAtDeadline(null, formData).then(setHandInReply);
     };
     const timer = setTimeout(fire, Math.max(0, deadlineMs - Date.now()));
     return () => clearTimeout(timer);
   }, [deadlineMs, testId, courseId, schoolId]);
+
+  const requestFailed = handInReply && "requestFailed" in handInReply;
 
   return (
     <>
@@ -99,13 +114,22 @@ export function TestCountdown({
         </span>
         <span className="hidden md:inline"> left</span>
       </span>
-      {handInReply?.signedOut && (
+      {(handInReply?.signedOut || requestFailed) && (
         // Pinned to the bottom of the screen so it never covers the question bar, scrolled or not.
         <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-lg bg-background shadow-lg">
-          <SignedOutMessage
-            message={handInReply.message}
-            signInHref="/student/login"
-          />
+          {handInReply.signedOut ? (
+            <SignedOutMessage
+              message={handInReply.message}
+              signInHref="/student/login"
+            />
+          ) : (
+            <div
+              className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
+              role="alert"
+            >
+              {handInReply.message}
+            </div>
+          )}
         </div>
       )}
     </>

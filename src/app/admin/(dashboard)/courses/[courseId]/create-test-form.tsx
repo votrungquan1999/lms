@@ -17,9 +17,16 @@ import {
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type CreateTestState, createTestAction } from "./actions";
 import { buildTestQuestionsHref } from "./tests/[testId]/href";
+
+const createTest = catchFailedRequest(
+  createTestAction,
+  "The test may not have been created.",
+  "look at this course's tests before trying again",
+);
 
 /**
  * Client component: dialog for admins to create a test within a course, then
@@ -40,7 +47,7 @@ export function CreateTestDialog({ courseId }: { courseId: string }) {
   >(async (prevState, formData) => {
     if (created.current) return prevState;
     setDismissed(false);
-    const result = await createTestAction(prevState, formData);
+    const result = await createTest(prevState, formData);
     if (result.success && result.testId) {
       created.current = true;
       router.push(buildTestQuestionsHref(courseId, result.testId));

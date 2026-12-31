@@ -30,6 +30,7 @@ import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "src/components/ui/radio-group";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
 import {
   heldPictureNumbers,
   linksToMarkers,
@@ -559,11 +560,18 @@ function QuestionEditForm({
       );
     }
     if (isCreate) {
-      const created = await addQuestionAction(prevState, formData);
+      const created = await catchFailedRequest(
+        addQuestionAction,
+        "The question may not have been added.",
+        "look at the question list before trying again",
+      )(prevState, formData);
       if (created.success) onSaved?.(created);
       return created;
     }
-    const result = await updateQuestionAction(prevState, formData);
+    const result = await catchFailedRequest(updateQuestionAction, "Not saved.")(
+      prevState,
+      formData,
+    );
     if (result.success) onSaved?.();
     return result;
   }
@@ -1143,7 +1151,10 @@ export function DeleteQuestionButton({
   answeredCount,
 }: DeleteQuestionButtonProps) {
   const [state, formAction, isPending] = useActionState(
-    deleteQuestionAction,
+    catchFailedRequest(
+      deleteQuestionAction,
+      "The question may not have been deleted.",
+    ),
     null,
   );
   const clearImportResult = useClearImportResult();

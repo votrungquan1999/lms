@@ -13,7 +13,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "src/components/ui/dialog";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { type AddStudentsState, addStudentsToCourseAction } from "./actions";
+
+const addStudentsToCourse = catchFailedRequest(
+  addStudentsToCourseAction,
+  "The students may not have been added.",
+);
 
 interface StudentItem {
   id: string;
@@ -49,7 +55,7 @@ export function ManageEnrollmentsDialog({
   const [state, formAction, isPending] = useActionState<
     AddStudentsState | null,
     FormData
-  >(addStudentsToCourseAction, null);
+  >(addStudentsToCourse, null);
 
   const enrolled = new Set(enrolledStudentIds);
   const available = students.filter((student) => !enrolled.has(student.id));

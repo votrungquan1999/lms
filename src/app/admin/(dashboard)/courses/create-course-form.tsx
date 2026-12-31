@@ -15,8 +15,15 @@ import {
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type CreateCourseState, createCourseAction } from "./actions";
+
+const createCourse = catchFailedRequest(
+  createCourseAction,
+  "The course may not have been created.",
+  "look in Courses before trying again",
+);
 
 /** Opens the New course dialog it sits inside; a page may hold several. */
 export function NewCourseButton() {
@@ -51,7 +58,7 @@ export function CreateCourseDialog({
     FormData
   >(async (_prevState, formData) => {
     setDismissed(false);
-    const result = await createCourseAction(_prevState, formData);
+    const result = await createCourse(_prevState, formData);
     if (result.success) {
       setSuccessCount((c) => c + 1);
     }

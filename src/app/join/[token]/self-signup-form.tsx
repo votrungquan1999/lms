@@ -6,9 +6,15 @@ import { type ReactNode, useActionState, useState } from "react";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type JoinSignupState, joinSignupAction } from "./actions";
 import { InviteRecoveryLinks, ValidInviteCard } from "./join-page.ui";
+
+const joinSignup = catchFailedRequest(
+  joinSignupAction,
+  "Your account may not have been created.",
+);
 
 /**
  * Client component: lets a prospective student create their own account from
@@ -30,7 +36,7 @@ export function SelfSignupForm({
     JoinSignupState | null,
     FormData
   >(async (previous, formData) => {
-    const result = await joinSignupAction(previous, formData);
+    const result = await joinSignup(previous, formData);
     if (result.success) onSignedUp();
     return result;
   }, null);

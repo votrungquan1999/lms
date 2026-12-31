@@ -33,6 +33,8 @@ export function BulkImportFilePicker(): React.ReactNode {
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) selectFile(file);
+          // Without this, choosing the same file again after a failure does nothing.
+          event.target.value = "";
         }}
       />
       <p className="text-sm text-muted-foreground">

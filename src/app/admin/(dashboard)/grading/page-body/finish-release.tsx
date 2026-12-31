@@ -7,9 +7,18 @@ import {
 } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/grading/actions";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
+import {
+  catchFailedRequest,
+  type FailedRequestReply,
+} from "src/lib/failed-request";
 import { ReleaseDialog } from "./release-dialog";
 import type { ReleaseStudentCounts } from "./release-dialog.ui";
 import type { ReleaseStudent } from "./release-students";
+
+const postCorrectAnswersRelease = catchFailedRequest(
+  releaseCorrectAnswersAction,
+  "The correct answers may not be released yet.",
+);
 
 interface FinishReleaseProps {
   testId: string;
@@ -37,9 +46,9 @@ export function FinishRelease({
 }: FinishReleaseProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [answersState, releaseAnswers] = useActionState<
-    ReleaseCorrectAnswersState | null,
+    ReleaseCorrectAnswersState | FailedRequestReply | null,
     FormData
-  >(releaseCorrectAnswersAction, null);
+  >((_previous, formData) => postCorrectAnswersRelease(null, formData), null);
 
   function releaseCorrectAnswers() {
     const form = new FormData();

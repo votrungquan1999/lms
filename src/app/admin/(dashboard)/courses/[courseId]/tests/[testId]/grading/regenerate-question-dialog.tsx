@@ -13,10 +13,17 @@ import {
 } from "src/components/ui/dialog";
 import { Label } from "src/components/ui/label";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
 import {
   type RegenerateQuestionState,
   regenerateQuestionAction,
 } from "./ai-grade-actions";
+
+const regenerateQuestion = catchFailedRequest(
+  regenerateQuestionAction,
+  "The new suggestion may not have been made.",
+  "reload this page before trying again",
+);
 
 interface RegenerateQuestionDialogProps {
   testId: string;
@@ -51,7 +58,7 @@ export function RegenerateQuestionDialog({
     RegenerateQuestionState | null,
     FormData
   >(async (previous, formData) => {
-    const result = await regenerateQuestionAction(previous, formData);
+    const result = await regenerateQuestion(previous, formData);
     // The new suggestion shows on the card, so a finished regenerate closes the dialog.
     if (result.success) {
       setOpen(false);

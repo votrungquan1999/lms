@@ -223,7 +223,7 @@ describe("Feature: New question form — media upload on submit", () => {
       const user = userEvent.setup();
       vi.stubGlobal(
         "fetch",
-        vi.fn().mockRejectedValue(new Error("Network error")),
+        vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
       );
       render(<QuestionCreatePanel testId="test-1" courseId="course-1" />);
       const png = new File(["a"], "photo.png", { type: "image/png" });
@@ -241,7 +241,9 @@ describe("Feature: New question form — media upload on submit", () => {
 
       // Then — an error is shown to the admin
       await waitFor(() =>
-        expect(screen.getByText("Network error")).toBeInTheDocument(),
+        expect(
+          screen.getByText("Not saved. Check your internet and try again."),
+        ).toBeInTheDocument(),
       );
       // ...the selected file remains for retry...
       expect(screen.getByText(/^photo\.png/)).toBeInTheDocument();
