@@ -105,6 +105,39 @@ describe("Feature: McAnswerChips", () => {
       // selected-correct, which uses a solid fill).
       expect(missedChip).toHaveAttribute("data-state", "missed-correct");
     });
+
+    it("keeps the missed option out of the student's picks, under its own Correct answer label", () => {
+      // Given a wrong pick (Berlin) and a missed correct option (Paris)
+      render(
+        <McAnswerChips
+          selectedIds={["opt-a"]}
+          options={OPTIONS}
+          colorPicks={true}
+          showMissedCorrect={true}
+        />,
+      );
+
+      // Then Correct answer holds only the missed option
+      const correctAnswer = screen.getByRole("group", {
+        name: "Correct answer",
+      });
+      expect(correctAnswer).toHaveTextContent(/^Correct answerParis$/);
+      expect(screen.getByText("Berlin")).toBeInTheDocument();
+    });
+
+    it("shows no Correct answer label when nothing correct was missed", () => {
+      render(
+        <McAnswerChips
+          selectedIds={["opt-b"]}
+          options={OPTIONS}
+          colorPicks={true}
+          showMissedCorrect={true}
+        />,
+      );
+
+      expect(screen.getByText("Paris")).toBeInTheDocument();
+      expect(screen.queryByText("Correct answer")).not.toBeInTheDocument();
+    });
   });
 
   describe("Scenario: correctness is withheld from the viewer", () => {

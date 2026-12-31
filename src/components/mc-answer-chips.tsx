@@ -14,7 +14,7 @@ interface McAnswerChipsProps {
   colorPicks: boolean;
   /**
    * Whether an unselected-but-correct option also renders, as an outlined
-   * "missed" chip. Required for the same reason as colorPicks — independent
+   * "missed" chip under its own "Correct answer" label. Required for the same reason as colorPicks — independent
    * of it, since a caller may want picks coloured without also revealing
    * which correct option the student missed (e.g. a view that already shows
    * the full answer key elsewhere).
@@ -33,7 +33,8 @@ interface McAnswerChipsProps {
  *   only rendered when showMissedCorrect is true)
  *
  * Not-selected options are not rendered unless showMissedCorrect is true
- * (in which case unselected correct options are shown with an outline style).
+ * (in which case unselected correct options are shown with an outline style,
+ * under a "Correct answer" label so they never read as the student's picks).
  */
 export function McAnswerChips({
   selectedIds,
@@ -43,63 +44,73 @@ export function McAnswerChips({
 }: McAnswerChipsProps) {
   const selectedSet = new Set(selectedIds);
 
-  // Build the list of chips to render
-  const chips: { option: McOption; isSelected: boolean }[] = [];
+  const picks = options.filter((o) => selectedSet.has(o.id));
+  const missed = showMissedCorrect
+    ? options.filter((o) => o.isCorrect && !selectedSet.has(o.id))
+    : [];
 
-  for (const option of options) {
-    const isSelected = selectedSet.has(option.id);
-    if (isSelected) {
-      chips.push({ option, isSelected: true });
-    } else if (showMissedCorrect && option.isCorrect) {
-      chips.push({ option, isSelected: false });
-    }
-  }
-
-  if (chips.length === 0) return null;
+  if (picks.length === 0 && missed.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {chips.map(({ option, isSelected }) => {
-        let className: string;
-        let chipState:
-          | "selected-correct"
-          | "selected-wrong"
-          | "selected-neutral"
-          | "missed-correct";
-        if (isSelected && !colorPicks) {
-          // Selected, correctness withheld → grey "your pick", regardless
-          // of whether the pick is actually right — nothing may hint at it.
-          chipState = "selected-neutral";
-          className =
-            "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground";
-        } else if (isSelected && option.isCorrect) {
-          // Selected + correct → solid green
-          chipState = "selected-correct";
-          className =
-            "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300";
-        } else if (isSelected && !option.isCorrect) {
-          // Selected + wrong → solid red
-          chipState = "selected-wrong";
-          className =
-            "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300";
-        } else {
-          // Not selected + correct (missed) → green outline
-          chipState = "missed-correct";
-          className =
-            "border border-green-300 text-green-700 dark:border-green-700 dark:text-green-300";
-        }
-
-        return (
-          <span
-            key={option.id}
-            data-testid={`mc-chip-${option.id}`}
-            data-state={chipState}
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${className}`}
-          >
-            {option.text}
-          </span>
-        );
-      })}
+    <div className="space-y-2">
+      {picks.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {picks.map((option) => (
+            <Chip
+              key={option.id}
+              option={option}
+              state={pickState(option, colorPicks)}
+            />
+          ))}
+        </div>
+      )}
+      {missed.length > 0 && (
+        // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls
+        <div role="group" aria-label="Correct answer">
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-green-800 dark:text-green-300">
+            Correct answer
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {missed.map((option) => (
+              <Chip key={option.id} option={option} state="missed-correct" />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+type ChipState =
+  | "selected-correct"
+  | "selected-wrong"
+  | "selected-neutral"
+  | "missed-correct";
+
+const CHIP_CLASS: Record<ChipState, string> = {
+  "selected-correct":
+    "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
+  "selected-wrong": "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
+  "selected-neutral":
+    "bg-muted text-muted-foreground dark:bg-muted dark:text-muted-foreground",
+  "missed-correct":
+    "border border-green-300 text-green-700 dark:border-green-700 dark:text-green-300",
+};
+
+/** A pick's state; with colours withheld it stays neutral, so nothing hints whether it was right. */
+function pickState(option: McOption, colorPicks: boolean): ChipState {
+  if (!colorPicks) return "selected-neutral";
+  return option.isCorrect ? "selected-correct" : "selected-wrong";
+}
+
+function Chip({ option, state }: { option: McOption; state: ChipState }) {
+  return (
+    <span
+      data-testid={`mc-chip-${option.id}`}
+      data-state={state}
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${CHIP_CLASS[state]}`}
+    >
+      {option.text}
+    </span>
   );
 }
