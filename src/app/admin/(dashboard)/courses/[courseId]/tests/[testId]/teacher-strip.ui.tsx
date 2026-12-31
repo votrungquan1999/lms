@@ -1,3 +1,4 @@
+import { FormulaText } from "src/components/formula-text";
 import { Badge } from "src/components/ui/badge";
 import {
   ANSWER_REVEAL_MODE_HEADING,
@@ -80,7 +81,7 @@ export function TeacherStrip({
           {keyText !== null && (
             <span className="min-w-0 font-mono text-success wrap-anywhere">
               {question.type === "free_text" ? "Model answer" : "Answer key"}:{" "}
-              {keyText}
+              <FormulaText>{keyText}</FormulaText>
               {question.type === "multi_select" && (
                 <> · {MC_GRADING_STRATEGY_LABELS[question.mcGradingStrategy]}</>
               )}
@@ -134,7 +135,7 @@ export function TeacherStrip({
         (!isBlank(question.explanation) ? (
           <p className="wrap-anywhere">
             <span className="font-medium">Explanation:</span>{" "}
-            {question.explanation}
+            <FormulaText>{question.explanation}</FormulaText>
           </p>
         ) : (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

@@ -1,4 +1,5 @@
 import { Lightbulb } from "lucide-react";
+import { FormulaText } from "src/components/formula-text";
 
 interface ExplanationBoxProps {
   /** Explanation text; the caller passes it only once the reveal gate is open. */
@@ -6,7 +7,7 @@ interface ExplanationBoxProps {
 }
 
 /**
- * Blue "Explanation" box with the authored text as plain text. Renders nothing
+ * Blue "Explanation" box with the authored text as plain text, formulas shown. Renders nothing
  * when there is no text, so a closed gate or an unauthored explanation leaves
  * no empty box.
  * @param props - See {@link ExplanationBoxProps}.
@@ -21,7 +22,7 @@ export function ExplanationBox({ text }: ExplanationBoxProps) {
         Explanation
       </p>
       <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
-        {text}
+        <FormulaText>{text}</FormulaText>
       </p>
     </div>
   );

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 import { ThemeProvider } from "src/components/theme-provider";
 import { cn } from "src/lib/utils";

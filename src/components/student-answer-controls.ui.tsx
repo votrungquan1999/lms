@@ -2,6 +2,7 @@
 
 import { Camera, ImagePlus, X } from "lucide-react";
 import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
+import { FormulaText } from "src/components/formula-text";
 import type { StudentOption } from "src/components/student-question-card.ui";
 import { Button } from "src/components/ui/button";
 import { Textarea } from "src/components/ui/textarea";
@@ -74,7 +75,7 @@ export function McAnswerControls({
                 style={answerMono.style}
                 className="min-w-0 text-sm wrap-anywhere"
               >
-                {opt.text}
+                <FormulaText>{opt.text}</FormulaText>
               </span>
             </label>
           );

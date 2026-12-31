@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FormulaText } from "src/components/formula-text";
 
 /** A written answer under its label; `children` sit under it. */
 export function FreeTextAnswerBlock({
@@ -40,7 +41,9 @@ export function ModelAnswerFold({ text }: { text: string }) {
       <summary className="cursor-pointer text-sm font-medium">
         Model answer
       </summary>
-      <p className="mt-2 whitespace-pre-wrap text-sm">{text}</p>
+      <p className="mt-2 whitespace-pre-wrap text-sm">
+        <FormulaText>{text}</FormulaText>
+      </p>
     </details>
   );
 }

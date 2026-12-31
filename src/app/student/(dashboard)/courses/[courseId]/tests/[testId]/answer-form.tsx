@@ -3,6 +3,7 @@
 import { type ReactNode, useActionState, useState } from "react";
 import { AnswerCodeText } from "src/components/answer-code-text";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
+import { FormulaText } from "src/components/formula-text";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   FreeTextAnswerControl,
@@ -208,7 +209,7 @@ function AnswerFormInner(props: AnswerFormProps) {
                     style={answerMono.style}
                     className={`min-w-0 wrap-anywhere ${picked ? "font-bold" : ""}`}
                   >
-                    {opt.text}
+                    <FormulaText>{opt.text}</FormulaText>
                   </span>
                 </li>
               );

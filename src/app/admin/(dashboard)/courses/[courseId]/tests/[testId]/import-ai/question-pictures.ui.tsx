@@ -1,5 +1,6 @@
 "use client";
 
+import { FormulaText } from "src/components/formula-text";
 import { Button } from "src/components/ui/button";
 import {
   DropdownMenu,
@@ -78,7 +79,12 @@ export function QuestionPictures({
                       }
                     >
                       #{firstQuestionNumber + index}
-                      {title && ` ${title}`}
+                      {title && (
+                        <>
+                          {" "}
+                          <FormulaText>{title}</FormulaText>
+                        </>
+                      )}
                       {unavailable && ` — ${unavailable}`}
                     </DropdownMenuItem>
                   );
