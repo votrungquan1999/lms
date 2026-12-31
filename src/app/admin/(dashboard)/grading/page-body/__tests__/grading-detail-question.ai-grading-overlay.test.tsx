@@ -3,6 +3,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { GradingRouteKind } from "src/app/admin/(dashboard)/grading/page-body/grading-page-body.type";
 import { AiGradeJobTrigger } from "src/lib/ai-grade-job-service";
+import { formatVietnamDateTime } from "src/lib/format-date";
 import { TEST_SCHOOL, TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
   getTestServices,
@@ -122,7 +123,7 @@ describe("Feature: By question covers the grade panel while AI grades the studen
     );
     expect(overlay).toHaveTextContent("AI is grading Stu's answers…");
     expect(overlay).toHaveTextContent(
-      `Started ${jobStartedAt.toLocaleString()}`,
+      `Started ${formatVietnamDateTime(jobStartedAt)}`,
     );
     expect(screen.getAllByTestId("ai-grading-in-progress")).toHaveLength(1);
   });

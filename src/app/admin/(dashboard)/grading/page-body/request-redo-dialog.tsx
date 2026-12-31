@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "src/components/ui/dialog";
+import { formatVietnamDateTime } from "src/lib/format-date";
 
 interface RequestRedoDialogProps {
   testId: string;
@@ -72,10 +73,7 @@ export function RequestRedoDialog({
           <DialogDescription>
             <bdi>{student.name}</bdi> @{student.username}
             {submittedAt &&
-              ` · submitted ${submittedAt.toLocaleString("en-US", {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}`}
+              ` · submitted ${formatVietnamDateTime(submittedAt)}`}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 text-sm">

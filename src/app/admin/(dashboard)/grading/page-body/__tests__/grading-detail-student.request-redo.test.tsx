@@ -2,6 +2,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { GradingRouteKind } from "src/app/admin/(dashboard)/grading/page-body/grading-page-body.type";
+import { formatVietnamDateTime } from "src/lib/format-date";
 import { TEST_SCHOOL, TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
   getTestServices,
@@ -121,6 +122,14 @@ describe("Feature: requesting a redo from More", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Ask Stu to redo Fractions Test?",
     });
+    const submission = await services.testSubmissionService.getActiveSubmission(
+      testId,
+      studentId,
+    );
+    if (!submission) throw new Error("Stu's hand-in is missing");
+    expect(dialog).toHaveTextContent(
+      `@stu · submitted ${formatVietnamDateTime(submission.submittedAt)}`,
+    );
     expect(
       await services.redoRequestService.getActiveRedoRequest(testId, studentId),
     ).toBeNull();

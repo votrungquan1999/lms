@@ -16,6 +16,7 @@ import {
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import type { AiGradeSuggestion } from "src/lib/ai-grade-types";
+import { formatVietnamDateTime } from "src/lib/format-date";
 import { lineDiffCount } from "src/lib/line-diff-count";
 import { pluralize } from "src/lib/pluralize";
 import {
@@ -207,7 +208,7 @@ function feedbackStart(feedback: string): string {
 }
 
 /**
- * Single suggestion row — renders the score, feedback, model, regenerate
+ * Single suggestion row — renders the score, feedback, date, regenerate
  * reason (if any), the "Used" marker, and a Use submit button posting to
  * `applyAiSuggestionAction`.
  */
@@ -264,10 +265,7 @@ function SuggestionRow({
           </Badge>
         )}
         <span className="text-xs text-muted-foreground">
-          {suggestion.model}
-        </span>
-        <span className="text-xs text-muted-foreground">
-          {suggestion.generatedAt.toLocaleString()}
+          {formatVietnamDateTime(suggestion.generatedAt)}
         </span>
       </div>
 

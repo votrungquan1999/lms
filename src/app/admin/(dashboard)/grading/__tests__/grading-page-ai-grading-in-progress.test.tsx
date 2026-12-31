@@ -6,6 +6,7 @@ import type { AiClient, AiGradeBatchInput } from "src/lib/ai/ai-client";
 import { BackgroundClaudeRunnerClient } from "src/lib/ai/background-claude-runner-client";
 import { ready } from "src/lib/ai/runner-settings";
 import { AiGradeJobTrigger } from "src/lib/ai-grade-job-service";
+import { formatVietnamDateTime } from "src/lib/format-date";
 import { TEST_SCHOOL, TEST_SCHOOL_ID } from "src/tests/create-test-db";
 import {
   getTestServices,
@@ -188,7 +189,7 @@ describe("Feature: a teacher sees AI grading in progress and cannot start anothe
     // When the teacher opens the grading page
     await renderPage();
 
-    // Then the grade panel announces that AI is grading Stu and since when, in the teacher's own time
+    // Then the grade panel announces that AI is grading Stu and since when, in Vietnam time
     const job = await getTestServices().aiGradeJobService.getLatestForStudent(
       seed.testId,
       seed.studentId,
@@ -199,7 +200,7 @@ describe("Feature: a teacher sees AI grading in progress and cannot start anothe
     expect(overlay).toHaveAttribute("data-testid", "ai-grading-in-progress");
     expect(overlay).toHaveTextContent("AI is grading Stu's answers…");
     expect(overlay).toHaveTextContent(
-      `Started ${job?.createdAt.toLocaleString()}`,
+      `Started ${job && formatVietnamDateTime(job.createdAt)}`,
     );
 
     // And Grade with AI cannot be clicked again
