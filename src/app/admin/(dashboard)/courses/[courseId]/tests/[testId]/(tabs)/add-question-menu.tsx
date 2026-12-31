@@ -94,7 +94,7 @@ export function AddQuestionMenu({
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => openDialog(() => setJsonOpen(true))}>
           <MenuItemText
-            title="Import a JSON file"
+            title="Import a questions file"
             hint="Questions saved from another test"
           />
         </DropdownMenuItem>

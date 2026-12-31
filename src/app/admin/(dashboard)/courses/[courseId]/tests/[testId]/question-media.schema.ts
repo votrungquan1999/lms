@@ -25,19 +25,22 @@ export const EXTENSION_BY_CONTENT_TYPE: Record<MediaContentType, string> = {
 export const mediaItemSchema = z.object({
   fileName: z.string().min(1, "File name is required"),
   contentType: z.nativeEnum(MediaContentType, {
-    message: "Unsupported media type",
+    message: "Only PNG, JPG, WebP or MP4 files can be added",
   }),
   size: z
     .number()
     .int()
     .positive()
-    .max(MAX_MEDIA_SIZE_BYTES, "Each media file must be 10 MB or smaller"),
+    .max(MAX_MEDIA_SIZE_BYTES, "Each file must be 10 MB or smaller"),
 });
 
 /** Schema for the files a teacher requests upload slots for (count-capped). */
 export const requestUploadSlotsSchema = z
   .array(mediaItemSchema)
-  .max(MAX_MEDIA_PER_QUESTION, "A question can have at most 3 media files");
+  .max(
+    MAX_MEDIA_PER_QUESTION,
+    "A question can have at most 3 pictures or videos",
+  );
 
 /**
  * Shape of the stored media entries submitted alongside a created question.
@@ -50,7 +53,10 @@ const submittedMediaEntrySchema = mediaItemSchema.extend({
 
 const submittedMediaSchema = z
   .array(submittedMediaEntrySchema)
-  .max(MAX_MEDIA_PER_QUESTION, "A question can have at most 3 media files");
+  .max(
+    MAX_MEDIA_PER_QUESTION,
+    "A question can have at most 3 pictures or videos",
+  );
 
 /** Validated, ordered media entries persisted alongside a created question. */
 export type SubmittedMedia = z.infer<typeof submittedMediaSchema>;

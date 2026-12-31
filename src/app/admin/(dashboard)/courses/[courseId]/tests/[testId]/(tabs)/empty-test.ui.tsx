@@ -94,8 +94,8 @@ export function EmptyTest({
           >
             <OptionBody
               icon={FileJson}
-              title="Import from a JSON file"
-              description="Upload a .json list of questions, each with a title and content."
+              title="Import a questions file"
+              description="Upload questions saved in a file, each with a title and content."
             />
           </button>
         </div>

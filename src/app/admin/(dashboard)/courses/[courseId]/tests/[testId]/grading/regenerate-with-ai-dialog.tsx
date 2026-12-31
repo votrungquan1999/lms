@@ -59,8 +59,8 @@ export function RegenerateWithAiDialog({
         <DialogHeader>
           <DialogTitle>Regenerate all with AI</DialogTitle>
           <DialogDescription>
-            Explain why a fresh round is needed. Your reason is logged with the
-            new suggestions for traceability.
+            Explain why a fresh round is needed. Your reason is saved with the
+            new suggestions.
           </DialogDescription>
         </DialogHeader>
 

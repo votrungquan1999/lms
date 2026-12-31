@@ -35,14 +35,22 @@ export function ImportJsonDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Import a JSON file</DialogTitle>
+          <DialogTitle>Import a questions file</DialogTitle>
           <DialogDescription>
-            Upload a .json file with format:{" "}
-            <code className="rounded bg-muted px-1 py-0.5 text-xs">
-              {'[{ "title": "...", "content": "..." }]'}
-            </code>
+            Add questions saved in a file. Each one needs a title and content.
           </DialogDescription>
         </DialogHeader>
+        <details className="rounded-md border p-3 text-sm">
+          <summary className="cursor-pointer font-medium">
+            How to write this file
+          </summary>
+          <p className="mt-2">
+            Give it a name that ends in .json and write the questions like this:
+          </p>
+          <code className="mt-2 block rounded bg-muted px-2 py-1 text-xs">
+            {'[{ "title": "...", "content": "..." }]'}
+          </code>
+        </details>
         <ImportQuestionsForm
           testId={testId}
           courseId={courseId}

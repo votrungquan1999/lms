@@ -184,7 +184,7 @@ describe("Feature: New question form — media upload on submit", () => {
         "Read [[image 1]",
       );
       await user.type(
-        screen.getByLabelText("Question text (Markdown)"),
+        screen.getByLabelText("Question text"),
         "Look at [[image 1] and [[image 2]",
       );
       await user.type(screen.getByLabelText("Option 1"), "[[image 1]");

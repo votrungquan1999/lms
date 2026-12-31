@@ -140,9 +140,7 @@ async function fillQuestion(page: Page, spec: QuestionSpec): Promise<void> {
   }
   const form = addQuestionForm(page);
   await form.getByLabel("Question title").fill(spec.title);
-  await form
-    .getByLabel("Content · Markdown, code blocks allowed")
-    .fill(spec.content);
+  await form.getByLabel("Question text").fill(spec.content);
 
   for (const [index, option] of (spec.options ?? []).entries()) {
     // The form starts with exactly two blank option rows.

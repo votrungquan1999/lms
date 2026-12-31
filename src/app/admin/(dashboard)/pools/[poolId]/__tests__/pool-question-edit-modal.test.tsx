@@ -146,7 +146,7 @@ describe("Feature: Question Bank question Edit modal", () => {
       within(dialog).getByRole("button", { name: /remove picture 1/i }),
     );
     await user.upload(
-      within(dialog).getByLabelText("Media Files"),
+      within(dialog).getByLabelText("Pictures and video"),
       new File(["c"], "c.png", { type: "image/png" }),
     );
     const title = within(dialog).getByLabelText("Title");

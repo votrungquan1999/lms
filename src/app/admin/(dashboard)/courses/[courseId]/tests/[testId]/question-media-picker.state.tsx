@@ -110,15 +110,15 @@ export function QuestionMediaPickerProvider({
 
     for (const file of files) {
       if (!ALLOWED_CONTENT_TYPES.includes(file.type)) {
-        error = "Unsupported media type";
+        error = "Only PNG, JPG, WebP or MP4 files can be added";
         continue;
       }
       if (file.size > MAX_MEDIA_SIZE_BYTES) {
-        error = "Each media file must be 10 MB or smaller";
+        error = "Each file must be 10 MB or smaller";
         continue;
       }
       if (state.selectedFiles.length + accepted.length >= maxFiles) {
-        error = "A question can have at most 3 media files";
+        error = "A question can have at most 3 pictures or videos";
         continue;
       }
       accepted.push({ id: crypto.randomUUID(), file });

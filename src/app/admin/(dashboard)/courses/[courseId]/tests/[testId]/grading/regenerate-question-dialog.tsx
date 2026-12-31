@@ -79,7 +79,7 @@ export function RegenerateQuestionDialog({
         <DialogHeader>
           <DialogTitle>Regenerate this answer's AI suggestion</DialogTitle>
           <DialogDescription>
-            Explain why a fresh take is needed. Your reason is logged with the
+            Explain why a fresh take is needed. Your reason is saved with the
             new suggestion for this question only.
           </DialogDescription>
         </DialogHeader>
@@ -107,7 +107,7 @@ export function RegenerateQuestionDialog({
               maxLength={500}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="e.g. The AI under-credited the base-case explanation."
+              placeholder="e.g. The AI gave too few marks for the second step."
             />
             <p className="flex justify-between text-xs text-muted-foreground">
               <span>3–500 characters. Shown on the new suggestion.</span>

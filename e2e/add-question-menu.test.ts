@@ -82,7 +82,7 @@ test.describe("Add question menu", () => {
     ).toBeVisible();
     await expect(
       menu.getByRole("menuitem", {
-        name: /^Import a JSON file\s*Questions saved from another test$/,
+        name: /^Import a questions file\s*Questions saved from another test$/,
       }),
     ).toBeVisible();
 
@@ -108,15 +108,17 @@ test.describe("Add question menu", () => {
     await page.getByRole("button", { name: "Discard" }).click();
     await expect(dialog).toBeHidden();
 
-    // When the teacher picks Import a JSON file and chooses a file of two questions
+    // When the teacher picks Import a questions file and chooses a file of two questions
     await trigger.click();
     await page
       .getByRole("menu")
-      .getByRole("menuitem", { name: /^Import a JSON file/ })
+      .getByRole("menuitem", { name: /^Import a questions file/ })
       .click();
-    const jsonDialog = page.getByRole("dialog", { name: "Import a JSON file" });
+    const jsonDialog = page.getByRole("dialog", {
+      name: "Import a questions file",
+    });
     await expect(jsonDialog).toBeVisible();
-    await jsonDialog.getByLabel("JSON File").setInputFiles(QUESTIONS_FILE);
+    await jsonDialog.getByLabel("Questions file").setInputFiles(QUESTIONS_FILE);
     await jsonDialog.getByRole("button", { name: "Import Questions" }).click();
 
     // Then the dialog closes and the page says how many came in and shows both cards
@@ -131,17 +133,17 @@ test.describe("Add question menu", () => {
     await trigger.click();
     await page
       .getByRole("menu")
-      .getByRole("menuitem", { name: /^Import a JSON file/ })
+      .getByRole("menuitem", { name: /^Import a questions file/ })
       .click();
     const secondDialog = page.getByRole("dialog", {
-      name: "Import a JSON file",
+      name: "Import a questions file",
     });
-    await secondDialog.getByLabel("JSON File").setInputFiles(PICTURE_FILE);
+    await secondDialog.getByLabel("Questions file").setInputFiles(PICTURE_FILE);
     await secondDialog
       .getByRole("button", { name: "Import Questions" })
       .click();
     await expect(secondDialog.getByRole("alert")).toHaveText(
-      "Invalid JSON file",
+      "This is not a questions file, or it is damaged. Choose another file.",
     );
     await expect(secondDialog).toBeVisible();
   });
@@ -172,10 +174,12 @@ test.describe("Add question menu", () => {
     await main.getByRole("button", { name: "Add question" }).click();
     await page
       .getByRole("menu")
-      .getByRole("menuitem", { name: /^Import a JSON file/ })
+      .getByRole("menuitem", { name: /^Import a questions file/ })
       .click();
-    const dialog = page.getByRole("dialog", { name: "Import a JSON file" });
-    await dialog.getByLabel("JSON File").setInputFiles(QUESTIONS_FILE);
+    const dialog = page.getByRole("dialog", {
+      name: "Import a questions file",
+    });
+    await dialog.getByLabel("Questions file").setInputFiles(QUESTIONS_FILE);
     await dialog.getByRole("button", { name: "Import Questions" }).click();
 
     // Then the dialog closes, the result line shows and the list holds three questions

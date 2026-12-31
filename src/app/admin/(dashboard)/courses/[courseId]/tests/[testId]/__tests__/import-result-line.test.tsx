@@ -64,7 +64,7 @@ async function renderWithImportResultShowing() {
   );
   await user.click(screen.getByRole("button", { name: "open import" }));
   await user.upload(
-    screen.getByLabelText("JSON File"),
+    screen.getByLabelText("Questions file"),
     new File(["[]"], "questions.json", { type: "application/json" }),
   );
   const form = screen

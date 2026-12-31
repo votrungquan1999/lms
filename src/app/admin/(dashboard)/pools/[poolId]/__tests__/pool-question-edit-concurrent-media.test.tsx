@@ -151,7 +151,7 @@ describe("Feature: Concurrent picture edits in the Question Bank", () => {
     const user = userEvent.setup();
     const { question, dialog } = await seedAndOpenEdit();
     await user.upload(
-      within(dialog).getByLabelText("Media Files"),
+      within(dialog).getByLabelText("Pictures and video"),
       new File(["d"], "d.png", { type: "image/png" }),
     );
 
@@ -162,7 +162,7 @@ describe("Feature: Concurrent picture edits in the Question Bank", () => {
     // Then: the save is refused with the limit message and A, B, C stay
     expect(
       await within(dialog).findByText(
-        "A question can have at most 3 media files",
+        "A question can have at most 3 pictures or videos",
       ),
     ).toBeInTheDocument();
     const stored = await db
@@ -182,7 +182,7 @@ describe("Feature: Concurrent picture edits in the Question Bank", () => {
     const { question, dialog } = await seedAndOpenEdit();
     const fetchMock = vi.mocked(fetch);
     await user.upload(
-      within(dialog).getByLabelText("Media Files"),
+      within(dialog).getByLabelText("Pictures and video"),
       new File(["d"], "d.png", { type: "image/png" }),
     );
 

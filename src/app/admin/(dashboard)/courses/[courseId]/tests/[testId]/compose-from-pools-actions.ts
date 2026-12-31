@@ -159,7 +159,7 @@ export async function composeFromPoolsAction(
   } catch (error) {
     console.error(error instanceof Error ? error.stack : JSON.stringify(error));
     const message =
-      error instanceof Error ? error.message : "Failed to compose from pools";
+      error instanceof Error ? error.message : "Failed to add the questions";
     return { success: false, message };
   }
 }

@@ -303,7 +303,8 @@ function SuggestionRow({
 
       {suggestion.regenerateReason !== null && (
         <p className="text-xs text-muted-foreground">
-          {isPreview ? "Reason" : "Regen reason"}: {suggestion.regenerateReason}
+          {isPreview ? "Reason" : "Reason for asking again"}:{" "}
+          {suggestion.regenerateReason}
         </p>
       )}
 

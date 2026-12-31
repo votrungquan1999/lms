@@ -50,7 +50,7 @@ export function ImportQuestionsForm({
       <input type="hidden" name="courseId" value={courseId} />
 
       <div className="space-y-2">
-        <Label htmlFor="import-file">JSON File</Label>
+        <Label htmlFor="import-file">Questions file</Label>
         <Input
           id="import-file"
           name="file"

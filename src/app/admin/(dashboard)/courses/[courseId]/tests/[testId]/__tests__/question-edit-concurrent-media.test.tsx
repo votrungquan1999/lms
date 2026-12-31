@@ -190,7 +190,7 @@ describe("Feature: Concurrent picture edits on the test page", () => {
     // Then: the save is refused with the limit message and A, B, C stay
     expect(
       await within(dialog).findByText(
-        "A question can have at most 3 media files",
+        "A question can have at most 3 pictures or videos",
       ),
     ).toBeInTheDocument();
     const [stored] = await getTestServices().questionService.listQuestions(

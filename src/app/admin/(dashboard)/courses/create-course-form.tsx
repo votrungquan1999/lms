@@ -89,7 +89,7 @@ export function CreateCourseDialog({
               name="title"
               type="text"
               required
-              placeholder="e.g. Introduction to Algorithms"
+              placeholder="e.g. Math, Grade 10"
               autoComplete="off"
               aria-invalid={
                 !dismissed && state?.fieldErrors?.title ? "true" : undefined

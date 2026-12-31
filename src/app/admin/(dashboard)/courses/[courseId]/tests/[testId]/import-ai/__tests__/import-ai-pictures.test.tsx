@@ -229,7 +229,7 @@ describe("Feature: AI document import — the document's pictures come along wit
     const user = userEvent.setup();
     vi.mocked(requestUploadSlotsAction).mockResolvedValue({
       success: false,
-      message: "Each media file must be 10 MB or smaller",
+      message: "Each file must be 10 MB or smaller",
     });
     await uploadDocumentWithPictures();
 
@@ -238,7 +238,7 @@ describe("Feature: AI document import — the document's pictures come along wit
     expect(
       await within(questionCard("Câu 14")).findByRole("alert"),
     ).toHaveTextContent(
-      "Question 1 — Its pictures could not be uploaded: Each media file must be 10 MB or smaller",
+      "Question 1 — Its pictures could not be uploaded: Each file must be 10 MB or smaller",
     );
     expect(importAiQuestionsAction).not.toHaveBeenCalled();
     expect(

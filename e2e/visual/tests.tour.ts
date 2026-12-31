@@ -177,7 +177,7 @@ test("tests: add-question filled for free text", async ({ page }) => {
     .getByLabel("Title", { exact: true })
     .fill("Q1: Giải thích độ phức tạp thời gian của thuật toán sắp xếp nhanh");
   await dialog
-    .getByLabel("Question text (Markdown)")
+    .getByLabel("Question text")
     .fill(
       "## Yêu cầu\n\nGiải thích **quicksort** và cho biết:\n\n1. Trường hợp tốt nhất\n2. Trường hợp xấu nhất\n3. Trung bình\n\n```ts\nfunction quicksort(xs: number[]): number[] {}\n```",
     );
@@ -205,7 +205,7 @@ test("tests: add-question filled for single select", async ({ page }) => {
     .getByLabel("Title", { exact: true })
     .fill("Q2: Which mailbox owns the course?");
   await dialog
-    .getByLabel("Question text (Markdown)")
+    .getByLabel("Question text")
     .fill("Pick the address the enrolment confirmation is sent from.");
 
   await dialog.getByLabel("Option 1", { exact: true }).fill("A short one");
@@ -237,7 +237,7 @@ test("tests: add-question filled for multi select", async ({ page }) => {
       "Q3: Chọn tất cả các cấu trúc dữ liệu có thời gian tra cứu trung bình O(1)",
     );
   await dialog
-    .getByLabel("Question text (Markdown)")
+    .getByLabel("Question text")
     .fill("Chọn **tất cả** các đáp án đúng. Câu hỏi này được chấm tự động.");
 
   await dialog.getByLabel("Option 1", { exact: true }).fill("Hash table");
@@ -299,7 +299,7 @@ test("tests: add-question rejected with a blank title", async ({ page }) => {
   const dialog = await openNewQuestion(page);
   await dialog.getByLabel("Title", { exact: true }).fill("   ");
   await dialog
-    .getByLabel("Question text (Markdown)")
+    .getByLabel("Question text")
     .fill("Body written, title forgotten.");
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
 
@@ -317,7 +317,7 @@ test("tests: the list right after a question is saved", async ({ page }) => {
     .getByLabel("Title", { exact: true })
     .fill("Q1: Mảng và danh sách liên kết");
   await dialog
-    .getByLabel("Question text (Markdown)")
+    .getByLabel("Question text")
     .fill(
       "So sánh mảng động và danh sách liên kết đôi về chi phí chèn và xoá.",
     );
@@ -335,9 +335,7 @@ test("tests: a question pasted as one unbroken string", async ({ page }) => {
 
   const dialog = await openNewQuestion(page);
   await dialog.getByLabel("Title", { exact: true }).fill(UNBROKEN);
-  await dialog
-    .getByLabel("Question text (Markdown)")
-    .fill(`${UNBROKEN} ${UNBROKEN}`);
+  await dialog.getByLabel("Question text").fill(`${UNBROKEN} ${UNBROKEN}`);
   await saveNewQuestion(dialog);
 
   await expect(page.getByText(`Question 2: ${UNBROKEN}`)).toBeVisible();

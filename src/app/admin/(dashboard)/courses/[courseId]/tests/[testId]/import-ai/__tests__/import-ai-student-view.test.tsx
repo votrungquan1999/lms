@@ -417,14 +417,14 @@ describe("Feature: teacher previews AI-drafted questions in Student view", () =>
     await uploadDocument({ count: 2, highest: 3 });
     vi.mocked(requestUploadSlotsAction).mockResolvedValue({
       success: false,
-      message: "Each media file must be 10 MB or smaller",
+      message: "Each file must be 10 MB or smaller",
     });
 
     await user.click(screen.getByRole("button", { name: "Student view" }));
     await user.click(screen.getByRole("button", { name: "Import questions" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Question 4: Câu 14 — Its pictures could not be uploaded: Each media file must be 10 MB or smaller",
+      "Question 4: Câu 14 — Its pictures could not be uploaded: Each file must be 10 MB or smaller",
     );
     expect(importAiQuestionsAction).not.toHaveBeenCalled();
   });
