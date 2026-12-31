@@ -1,13 +1,27 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { authClient } from "src/lib/auth-client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { joinSignupAction } from "../actions";
 import { SelfSignupCard, SelfSignupForm } from "../self-signup-form";
 
 vi.mock("../actions", () => ({
   joinSignupAction: vi.fn(),
 }));
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, refresh: vi.fn() }),
+}));
+
+vi.mock("src/lib/auth-client", () => ({
+  authClient: { signIn: { email: vi.fn() }, signOut: vi.fn() },
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 /**
  * Feature: a refused self-signup keeps what the visitor typed
@@ -97,52 +111,134 @@ describe("Feature: a sign-up refused because the invite died mid-form offers a w
 });
 
 /**
- * Feature: after a successful sign-up the whole join card says so
+ * Feature: a new student goes straight in after signing up
  * As a new student who just created an account
- * I want the page to stop asking me to sign up
- * So that I know the request is sent and what to do next
+ * I want to be signed in with it
+ * So that I land on my courses, where the request waits for approval
  */
-describe("Feature: a successful sign-up replaces the whole join card", () => {
-  it("swaps the form, Google button and footer for a success card with a Sign in button", async () => {
+describe("Feature: a new student goes straight in after signing up", () => {
+  async function signUp() {
     const user = userEvent.setup();
-    vi.mocked(joinSignupAction).mockResolvedValue({
-      success: true,
-      message: "ignored",
-    });
-
     render(
-      <SelfSignupCard token="tok-1" courseTitle="Intro to Algorithms">
+      <SelfSignupCard token="tok-1" courseTitle="Toán 10">
         <button type="button">Continue with Google</button>
       </SelfSignupCard>,
     );
-    expect(
-      screen.getByText("Create an account to ask to join."),
-    ).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText("Full name"), "Alice Smith");
-    await user.type(screen.getByLabelText("Username"), "alice");
+    await user.type(screen.getByLabelText("Full name"), "Phương Thảo");
+    await user.type(screen.getByLabelText("Username"), " PhuongThao ");
     await user.type(screen.getByLabelText("Password"), "hunter2pass");
     await user.click(screen.getByRole("button", { name: "Create account" }));
+  }
+
+  it("signs in with the new account and opens My courses", async () => {
+    vi.mocked(joinSignupAction).mockResolvedValue({
+      success: true,
+      message: "ignored",
+      username: "phuongthao",
+    });
+    vi.mocked(authClient.signIn.email).mockResolvedValue({
+      data: {},
+      error: null,
+    });
+
+    await signUp();
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/student/dashboard"),
+    );
+    expect(authClient.signIn.email).toHaveBeenCalledExactlyOnceWith({
+      email: "phuongthao@lms.internal",
+      password: "hunter2pass",
+    });
+    expect(
+      screen.getByRole("button", { name: "Signing you in…" }),
+    ).toBeDisabled();
+  });
+
+  it("never signs in after a refused sign-up", async () => {
+    vi.mocked(joinSignupAction).mockResolvedValue({
+      success: false,
+      message: "That username is already taken.",
+    });
+
+    await signUp();
+
+    await screen.findByRole("alert");
+    expect(authClient.signIn.email).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "is refused",
+      () =>
+        vi.mocked(authClient.signIn.email).mockResolvedValue({
+          data: null,
+          error: { status: 429, statusText: "Too Many Requests" },
+        }),
+    ],
+    [
+      "can't connect",
+      () =>
+        vi
+          .mocked(authClient.signIn.email)
+          .mockRejectedValue(new TypeError("Failed to fetch")),
+    ],
+  ])(
+    "says they are signed up and offers Sign in when signing in %s",
+    async (_, failSignIn) => {
+      vi.mocked(joinSignupAction).mockResolvedValue({
+        success: true,
+        message: "ignored",
+        username: "phuongthao",
+      });
+      failSignIn();
+
+      await signUp();
+
+      expect(
+        await screen.findByRole("heading", { name: "You're signed up" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Your request to join Toán 10 is waiting for your teacher to approve.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+        "href",
+        "/student/login",
+      );
+      expect(
+        screen.queryByRole("button", { name: "Continue with Google" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
+      expect(push).not.toHaveBeenCalled();
+    },
+  );
+
+  it("leaves another account signed in on this browser alone and asks to sign out first", async () => {
+    vi.mocked(joinSignupAction).mockResolvedValue({
+      success: true,
+      message: "ignored",
+      username: "phuongthao",
+      otherAccountSignedIn: true,
+    });
+
+    await signUp();
 
     expect(
-      await screen.findByRole("heading", { name: "You're signed up" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Your request to join Intro to Algorithms is waiting for your teacher to approve.",
+      await screen.findByText(
+        "Another account is still signed in on this browser. Sign out, then sign in as @phuongthao.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-      "href",
-      "/student/login",
-    );
     expect(
-      screen.queryByText("Create an account to ask to join."),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Sign out" }),
+    ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Continue with Google" }),
+      screen.queryByRole("link", { name: "Sign in" }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
+    expect(authClient.signIn.email).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 });
 

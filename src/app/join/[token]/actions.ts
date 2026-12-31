@@ -50,6 +50,11 @@ export interface JoinSignupState {
    * submit — lets the form offer the same recovery links as the
    * invalid-invite card instead of a dead-end message. */
   invalidInvite?: boolean;
+  /** The new account's username as stored, to sign in with. */
+  username?: string;
+  /** True when this browser is signed in as someone else, whose sign-in must
+   * not be replaced. */
+  otherAccountSignedIn?: boolean;
 }
 
 export interface GoogleUsernameSignupState {
@@ -122,6 +127,8 @@ export async function joinSignupAction(
         const { course, schoolId } = invite;
 
         const authService = await getAuthService();
+        // The form can sit open while someone signs in on another tab.
+        const currentSession = await authService.getSession(await headers());
         let student: Awaited<ReturnType<typeof authService.registerStudent>>;
         try {
           student = await authService.registerStudent({
@@ -152,6 +159,8 @@ export async function joinSignupAction(
         return {
           success: true,
           message: `Account created. Your request to join ${course.title} is now waiting for your teacher to approve.`,
+          username: student.username,
+          otherAccountSignedIn: currentSession !== null,
         };
       },
     );

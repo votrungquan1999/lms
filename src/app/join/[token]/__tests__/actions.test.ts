@@ -736,6 +736,93 @@ describe("Feature: an existing student with no school yet is never provisioned a
 });
 
 /**
+ * Feature: sign-up reports whose sign-in the browser holds
+ * As a student signing up on a computer someone else is still signed in on
+ * I want the page to know that
+ * So that my new account and theirs never get mixed up
+ */
+describe("Feature: sign-up reports whose sign-in the browser holds", () => {
+  async function signUpForm() {
+    const { courseService } = getTestServices();
+    const course = await courseService.createCourse({
+      title: "Toán 10",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const formData = new FormData();
+    formData.set(
+      "token",
+      await courseService.getOrCreateInviteToken(course.id),
+    );
+    formData.set("name", "Phương Thảo");
+    formData.set("username", "PhuongThao");
+    formData.set("password", "secret1234");
+    return formData;
+  }
+
+  async function cookieFor(email: string, password: string) {
+    const { headers: signedIn } = await (
+      authHolder.authService as AuthService
+    ).auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
+    return signedIn
+      .getSetCookie()
+      .map((entry) => entry.split(";")[0])
+      .join("; ");
+  }
+
+  it("names the new account and nobody else for a signed-out visitor", async () => {
+    const result = await joinSignupAction(null, await signUpForm());
+
+    expect(result).toMatchObject({
+      success: true,
+      username: "phuongthao",
+      otherAccountSignedIn: false,
+    });
+  });
+
+  it("flags another student still signed in, and leaves their sign-in working", async () => {
+    const authService = authHolder.authService as AuthService;
+    await authService.registerStudent({
+      name: "Bình",
+      username: "binh",
+      password: "secret1234",
+      createdBy: "admin-1",
+      schoolId: TEST_SCHOOL_ID,
+    });
+    const cookie = await cookieFor("binh@lms.internal", "secret1234");
+    vi.mocked(headers).mockResolvedValueOnce(new Headers({ cookie }));
+
+    const result = await joinSignupAction(null, await signUpForm());
+
+    expect(result).toMatchObject({
+      success: true,
+      username: "phuongthao",
+      otherAccountSignedIn: true,
+    });
+    expect(await authService.getSession(new Headers({ cookie }))).toMatchObject(
+      {
+        username: "binh",
+      },
+    );
+  });
+
+  it("does not count a Google sign-in that has no account here", async () => {
+    await (authHolder.authService as AuthService).auth.api.signUpEmail({
+      body: { email: "g@example.com", password: "secret1234", name: "G" },
+    });
+    const cookie = await cookieFor("g@example.com", "secret1234");
+    vi.mocked(headers).mockResolvedValueOnce(new Headers({ cookie }));
+
+    const result = await joinSignupAction(null, await signUpForm());
+
+    expect(result).toMatchObject({
+      success: true,
+      otherAccountSignedIn: false,
+    });
+  });
+});
+
+/**
  * Feature: an invite into a course with no school yet never works
  * As the LMS system
  * I want every join action to refuse a course that hasn't been assigned a
