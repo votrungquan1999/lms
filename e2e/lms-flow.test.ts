@@ -256,7 +256,7 @@ test.describe("LMS E2E Flow", () => {
     const dialog = await openNewQuestion(page);
     await dialog.getByLabel("Title", { exact: true }).fill("Q1: Hello World");
     await dialog
-      .getByLabel("Question text (Markdown)")
+      .getByLabel("Question text")
       .fill("Write a function that returns the string `hello world`.");
     await saveNewQuestion(dialog);
 
@@ -332,7 +332,7 @@ test.describe("LMS E2E Flow", () => {
       .getByLabel("Title", { exact: true })
       .fill("Q2: MC Capital of France");
     await dialog
-      .getByLabel("Question text (Markdown)")
+      .getByLabel("Question text")
       .fill("What is the capital of France?");
 
     // Fill options (two default options should exist)
@@ -377,7 +377,7 @@ test.describe("LMS E2E Flow", () => {
     // Fill in the question title and content
     await dialog.getByLabel("Title", { exact: true }).fill("Q3: MC Planets");
     await dialog
-      .getByLabel("Question text (Markdown)")
+      .getByLabel("Question text")
       .fill(
         "Which of the following are planets in our solar system? Select all that apply.",
       );

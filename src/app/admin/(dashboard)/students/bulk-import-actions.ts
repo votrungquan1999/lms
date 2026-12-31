@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { isSignInUsername } from "src/lib/auth-service";
 import { getAuthService } from "src/lib/auth-singleton";
 import { assertExpectedSchool } from "src/lib/expected-school";
 import { withSpan } from "src/lib/observability/with-span";
@@ -11,6 +12,7 @@ import {
   getSchoolDirectory,
 } from "src/lib/services-singleton";
 import { signedOutReply } from "src/lib/signed-out";
+import { DuplicateUsernameError } from "src/lib/student-service";
 import { z } from "zod";
 import {
   ImportOutcome,
@@ -62,6 +64,9 @@ function classifyImportRow(
   // passes it but is blank once trimmed, so it could never be typed back in.
   if (row.password.trim() === "") {
     return PreviewStatus.PasswordBlank;
+  }
+  if (!isSignInUsername(row.username)) {
+    return PreviewStatus.InvalidUsername;
   }
   if ((usernameCounts.get(row.username) ?? 0) > 1) {
     return PreviewStatus.DupInFile;
@@ -284,10 +289,21 @@ export async function bulkImportStudentsAction(
             outcome: ImportOutcome.Created,
           });
         } catch (error) {
+          // Taken between the check above and this create.
+          if (error instanceof DuplicateUsernameError) {
+            report.push({
+              username: row.username,
+              outcome: ImportOutcome.Skipped,
+              reason: PreviewStatus.AlreadyExists,
+            });
+            continue;
+          }
+          console.error(
+            error instanceof Error ? error.stack : JSON.stringify(error),
+          );
           report.push({
             username: row.username,
             outcome: ImportOutcome.Failed,
-            reason: error instanceof Error ? error.message : "Failed to create",
           });
         }
       }

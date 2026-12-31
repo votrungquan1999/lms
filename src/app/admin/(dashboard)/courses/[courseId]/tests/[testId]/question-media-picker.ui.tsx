@@ -11,7 +11,7 @@ import {
 interface QuestionMediaFileInputProps {
   /** Unique per form, since the add-question form shares the page. */
   id?: string;
-  /** The visible label; defaults to "Media Files". */
+  /** The visible label; defaults to "Pictures and video". */
   label?: string;
   /** A line of help under the file input. */
   hint?: string;
@@ -64,7 +64,7 @@ export function QuestionTypeSidebar<T extends string>({
  */
 export function QuestionMediaFileInput({
   id = "media-files",
-  label = "Media Files",
+  label = "Pictures and video",
   hint,
 }: QuestionMediaFileInputProps): React.ReactNode {
   const { addFiles } = useQuestionMediaPickerActions();
@@ -120,7 +120,7 @@ export function QuestionMediaFileList({
   if (selectedFiles.length === 0) return null;
 
   return (
-    <ul className="space-y-1" aria-label="Selected media files">
+    <ul className="space-y-1" aria-label="Selected pictures and video">
       {selectedFiles.map(({ id, file }, index) => (
         <li key={id} className="flex items-center gap-2">
           <span className="flex-1 truncate text-sm">

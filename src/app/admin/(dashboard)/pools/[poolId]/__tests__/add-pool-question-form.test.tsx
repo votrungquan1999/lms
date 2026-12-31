@@ -34,9 +34,7 @@ describe("Feature: Add Pool Question Form", () => {
     renderForm();
 
     expect(screen.getByLabelText("Question title")).toBeInTheDocument();
-    expect(
-      screen.getByLabelText("Content · Markdown, code blocks allowed"),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Question text")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Add question" }),
     ).toBeInTheDocument();
@@ -64,7 +62,7 @@ describe("Feature: Add Pool Question Form", () => {
     await user.click(screen.getByRole("button", { name: /multiple choice/i }));
     await user.type(screen.getByLabelText("Question title"), "Closures");
     await user.type(
-      screen.getByLabelText("Content · Markdown, code blocks allowed"),
+      screen.getByLabelText("Question text"),
       "Choose all that apply.",
     );
     await user.click(
@@ -77,9 +75,9 @@ describe("Feature: Add Pool Question Form", () => {
     // Read immediately after the refusal — retyping would append to
     // whatever a reset left behind, masking the bug this pins.
     expect(screen.getByLabelText("Question title")).toHaveValue("Closures");
-    expect(
-      screen.getByLabelText("Content · Markdown, code blocks allowed"),
-    ).toHaveValue("Choose all that apply.");
+    expect(screen.getByLabelText("Question text")).toHaveValue(
+      "Choose all that apply.",
+    );
     expect(
       screen.getByRole("checkbox", { name: /mark option 1 correct/i }),
     ).toBeChecked();

@@ -30,9 +30,9 @@ const initialState: BulkImportState = {
 /** Human-readable message for each file-format error kind. */
 const FORMAT_ERROR_MESSAGES: Record<ParseImportErrorKind, string> = {
   [ParseImportErrorKind.Unreadable]:
-    "This file could not be read. Upload a .csv or .xlsx file.",
+    "This file could not be read. Open it in Excel, save it as .xlsx and upload it again.",
   [ParseImportErrorKind.MissingHeader]:
-    "The file is missing a required column. It must have name, username and password columns.",
+    "A column is missing. The first row must have name, username and password, or họ và tên, tên đăng nhập and mật khẩu. The sample file shows how.",
   [ParseImportErrorKind.NoRows]: "The file has no student rows.",
   [ParseImportErrorKind.TooManyRows]:
     "The file has more than 200 rows. Split it into smaller files.",

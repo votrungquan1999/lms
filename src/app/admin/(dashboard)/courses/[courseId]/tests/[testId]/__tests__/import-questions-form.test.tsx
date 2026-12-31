@@ -23,7 +23,7 @@ describe("Feature: Import Questions Form", () => {
       render(<ImportQuestionsForm testId="test-1" courseId="course-1" />);
 
       // Assert
-      expect(screen.getByLabelText("JSON File")).toBeInTheDocument();
+      expect(screen.getByLabelText("Questions file")).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Import Questions" }),
       ).toBeInTheDocument();
@@ -66,9 +66,9 @@ describe("Feature: Import Questions Form", () => {
 
       // Action
       const reset = vi.spyOn(HTMLFormElement.prototype, "reset");
-      await user.upload(screen.getByLabelText("JSON File"), file);
+      await user.upload(screen.getByLabelText("Questions file"), file);
       // jsdom does not count an uploaded file toward `required`, so the form is submitted directly.
-      const input = screen.getByLabelText("JSON File") as HTMLInputElement;
+      const input = screen.getByLabelText("Questions file") as HTMLInputElement;
       fireEvent.submit(input.form as HTMLFormElement);
       await screen.findByRole("alert");
 

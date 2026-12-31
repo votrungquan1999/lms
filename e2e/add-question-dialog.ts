@@ -14,7 +14,7 @@ export async function chooseAddQuestionItem(
     | "Write one"
     | "Import with AI"
     | "From question bank"
-    | "Import a JSON file",
+    | "Import a questions file",
 ): Promise<void> {
   const trigger = page.getByRole("button", { name: "Add question" });
   await hydrated(trigger);
@@ -36,8 +36,7 @@ export async function addWrittenQuestion(
   await chooseAddQuestionItem(page, "Write one");
   const dialog = page.getByRole("dialog", { name: "New question" });
   await dialog.getByLabel("Title", { exact: true }).fill(title);
-  if (content)
-    await dialog.getByLabel("Question text (Markdown)").fill(content);
+  if (content) await dialog.getByLabel("Question text").fill(content);
   if (modelAnswer) await dialog.getByLabel("Model answer").fill(modelAnswer);
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog).toBeHidden({ timeout: 10000 });

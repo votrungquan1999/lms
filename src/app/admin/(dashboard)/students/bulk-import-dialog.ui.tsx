@@ -1,5 +1,6 @@
 "use client";
 
+import { Download } from "lucide-react";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
@@ -8,12 +9,26 @@ import { DialogDescription } from "src/components/ui/dialog";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import {
-  ADD_EXISTING_HINT,
-  ALREADY_EXISTS_LABEL,
+  ImportOutcome,
+  OUTCOME_LABEL,
   PreviewStatus,
+  SKIP_ADVICE,
+  STATUS_LABEL,
 } from "./bulk-import.types";
 import { useBulkImport } from "./bulk-import-dialog.state";
 import { ImportStage } from "./bulk-import-dialog.type";
+import { buildSampleImportFile } from "./sample-import-file";
+
+/** Saves the sample roster to the teacher's computer. */
+async function downloadSampleFile(): Promise<void> {
+  const file = await buildSampleImportFile();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  // Safari starts reading the file after the click returns.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
 
 /**
  * File picker stage: choose a roster file; shows a format error if unusable.
@@ -30,14 +45,28 @@ export function BulkImportFilePicker(): React.ReactNode {
         type="file"
         accept=".csv,.xlsx"
         disabled={isBusy}
+        // Browsers skip the change event when a corrected file has the same name.
+        onClick={(event) => {
+          event.currentTarget.value = "";
+        }}
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) selectFile(file);
         }}
       />
       <p className="text-sm text-muted-foreground">
-        Columns: name, username, password. Up to 200 students.
+        Name the columns in the first row: name, username, password, or họ và
+        tên, tên đăng nhập, mật khẩu. Up to 200 students.
       </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => downloadSampleFile()}
+      >
+        <Download />
+        Download a sample file
+      </Button>
       {formatError && (
         <div
           className="rounded-md bg-destructive/10 p-3 text-sm text-destructive"
@@ -89,22 +118,20 @@ export function BulkImportPreview(): React.ReactNode {
         {preview.map((row, index) => (
           <div
             key={`${row.username}-${index}`}
-            className="flex items-center justify-between rounded-md border p-2"
+            className="flex items-center justify-between gap-3 rounded-md border p-2"
           >
-            <div>
+            <div className="min-w-0 wrap-anywhere">
               <p className="text-sm font-medium">{row.name || "—"}</p>
-              <p className="text-xs text-muted-foreground">@{row.username}</p>
-              {row.status === PreviewStatus.AlreadyExists && (
+              {row.username && (
+                <p className="text-xs text-muted-foreground">@{row.username}</p>
+              )}
+              {row.status !== PreviewStatus.Valid && (
                 <p className="text-xs text-muted-foreground">
-                  {ADD_EXISTING_HINT}
+                  {SKIP_ADVICE[row.status](row.username)}
                 </p>
               )}
             </div>
-            <Badge variant="outline">
-              {row.status === PreviewStatus.AlreadyExists
-                ? ALREADY_EXISTS_LABEL
-                : row.status}
-            </Badge>
+            <Badge variant="outline">{STATUS_LABEL[row.status]}</Badge>
           </div>
         ))}
       </div>
@@ -163,10 +190,6 @@ export function BulkImportReport(): React.ReactNode {
   const { report, reportSummary, preview, courses, selectedCourseIds } =
     useBulkImport();
   const created = reportSummary?.created ?? 0;
-  // The report only carries usernames; the preview rows hold the same normalized usernames with names.
-  const nameByUsername = new Map(
-    preview.map((row) => [row.username, row.name]),
-  );
   const addedCourseTitles = courses
     .filter((course) => selectedCourseIds.includes(course.id))
     .map((course) => course.title);
@@ -185,28 +208,30 @@ export function BulkImportReport(): React.ReactNode {
         {report.map((row, index) => (
           <div
             key={`${row.username}-${index}`}
-            className="flex items-center justify-between rounded-md border p-2 text-sm"
+            className="flex items-center justify-between gap-3 rounded-md border p-2 text-sm"
           >
-            <div>
+            <div className="min-w-0 wrap-anywhere">
               <p className="font-medium">
-                {nameByUsername.get(row.username) || "—"}
+                {/* The report keeps the file's row order; usernames can repeat. */}
+                {preview[index]?.name || "—"}
               </p>
-              <p className="text-xs text-muted-foreground">@{row.username}</p>
-              {row.reason === PreviewStatus.AlreadyExists && (
+              {row.username && (
+                <p className="text-xs text-muted-foreground">@{row.username}</p>
+              )}
+              {row.reason && (
                 <p className="text-xs text-muted-foreground">
-                  {ADD_EXISTING_HINT}
+                  {SKIP_ADVICE[row.reason](row.username)}
+                </p>
+              )}
+              {row.outcome === ImportOutcome.Failed && (
+                <p className="text-xs text-muted-foreground">
+                  Something went wrong. Import this student again.
                 </p>
               )}
             </div>
             <Badge variant="outline">
-              {row.outcome}
-              {row.reason
-                ? `: ${
-                    row.reason === PreviewStatus.AlreadyExists
-                      ? ALREADY_EXISTS_LABEL
-                      : row.reason
-                  }`
-                : ""}
+              {OUTCOME_LABEL[row.outcome]}
+              {row.reason ? `: ${STATUS_LABEL[row.reason]}` : ""}
             </Badge>
           </div>
         ))}

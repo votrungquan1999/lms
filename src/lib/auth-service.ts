@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { type Db, ObjectId } from "mongodb";
+import { z } from "zod";
 import { readActiveSchoolCookie } from "./active-school-cookie";
 import type { AppConfig } from "./config";
 import type { SchoolDirectory } from "./school-directory";
@@ -15,6 +16,7 @@ import {
 } from "./session";
 import { SignedOutError } from "./signed-out";
 import { DuplicateUsernameError, type StudentService } from "./student-service";
+import { usernameRefusal } from "./username";
 
 /**
  * What a login page should show for the current caller (BUG-4): a genuinely
@@ -120,6 +122,23 @@ function toInternalEmail(username: string): string {
   return `${username}${INTERNAL_EMAIL_SUFFIX}`;
 }
 
+/**
+ * Whether Better Auth can make a sign-in account for this username. It checks
+ * the made-up address as an email, and its own error would talk about an email
+ * nobody typed.
+ */
+export function isSignInUsername(username: string): boolean {
+  return z.email().safeParse(toInternalEmail(username)).success;
+}
+
+/** The username can't be used to sign in. The message is user-facing. */
+export class InvalidUsernameError extends Error {
+  constructor(username: string) {
+    super(usernameRefusal(username));
+    this.name = "InvalidUsernameError";
+  }
+}
+
 /** The `user` shape Better Auth's `getSession()` resolves to. */
 type BetterAuthSessionUser = NonNullable<
   Awaited<ReturnType<ReturnType<typeof createBetterAuth>["api"]["getSession"]>>
@@ -221,6 +240,9 @@ export class AuthService {
     // and then collides inside better-auth instead, surfacing its raw
     // "User already exists" error on a form with no email field.
     const username = input.username.toLowerCase();
+    if (!isSignInUsername(username)) {
+      throw new InvalidUsernameError(username);
+    }
 
     // Usernames are unique across schools, so the check reads every school.
     const existing = await this.schoolDirectory.findByUsername(username);

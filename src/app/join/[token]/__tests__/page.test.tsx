@@ -763,7 +763,9 @@ describe("Feature: the signed-out join page uses the shared sign-in card", () =>
     // And the sign-up fields carry their hints
     expect(screen.getByLabelText("Full name")).toBeInTheDocument();
     expect(
-      screen.getByText("You sign in with this, not an email."),
+      screen.getByText(
+        "You sign in with this, not an email. No spaces or accents.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("At least 8 characters.")).toBeInTheDocument();
     expect(

@@ -49,6 +49,7 @@ import {
   ANSWER_REVEAL_MODE_LABELS,
   MC_GRADING_STRATEGY_HINTS,
   MC_GRADING_STRATEGY_LABELS,
+  QUESTION_TEXT_HINT,
   QUESTION_TYPE_LABELS,
 } from "src/lib/question-labels";
 import { MAX_MEDIA_PER_QUESTION } from "src/lib/question-media-merge";
@@ -772,14 +773,21 @@ function QuestionEditForm({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor={`content-${idKey}`}>Question text (Markdown)</Label>
+          <Label htmlFor={`content-${idKey}`}>Question text</Label>
           <Textarea
             id={`content-${idKey}`}
             name="content"
             rows={4}
             className="font-mono text-sm"
             defaultValue={question.content}
+            aria-describedby={`content-hint-${idKey}`}
           />
+          <p
+            id={`content-hint-${idKey}`}
+            className="text-xs text-muted-foreground"
+          >
+            {QUESTION_TEXT_HINT}
+          </p>
         </div>
 
         <div className="space-y-2">

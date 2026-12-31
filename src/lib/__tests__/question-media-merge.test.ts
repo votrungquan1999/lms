@@ -78,7 +78,7 @@ describe("applyMediaChange", () => {
         removedKeys: [],
         added: [stored("d", 3)],
       }),
-    ).toThrow("A question can have at most 3 media files");
+    ).toThrow("A question can have at most 3 pictures or videos");
   });
 });
 

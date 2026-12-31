@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { ADMIN_ACCOUNT_CANNOT_BE_STUDENT } from "src/lib/account-kind-refusals";
+import { InvalidUsernameError } from "src/lib/auth-service";
 import { getAuthService } from "src/lib/auth-singleton";
 import {
   assertExpectedSchool,
@@ -213,6 +214,8 @@ export async function createStudentAction(
     let fieldErrors: CreateStudentState["fieldErrors"];
     if (error instanceof DuplicateUsernameError) {
       fieldErrors = { username: `${message}. ${ADD_EXISTING_HINT}` };
+    } else if (error instanceof InvalidUsernameError) {
+      fieldErrors = { username: message };
     } else if (message === "Password cannot be only spaces") {
       fieldErrors = { password: message };
     }

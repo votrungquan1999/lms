@@ -492,7 +492,7 @@ test.describe("student setup: scratch timed test", () => {
       .getByLabel("Title", { exact: true })
       .fill("Q1: Giải thích độ phức tạp O(n)");
     await questionDialog
-      .getByLabel("Question text (Markdown)")
+      .getByLabel("Question text")
       .fill("Viết 2-3 câu giải thích O(n) nghĩa là gì.");
     await questionDialog
       .getByRole("button", { name: "Save", exact: true })

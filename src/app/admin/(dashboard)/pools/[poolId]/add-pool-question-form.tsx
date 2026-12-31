@@ -19,6 +19,7 @@ import {
   ANSWER_REVEAL_MODE_INHERIT_LABEL,
   ANSWER_REVEAL_MODE_LABELS,
   MC_GRADING_STRATEGY_LABELS,
+  QUESTION_TEXT_HINT,
   QUESTION_TYPE_LABELS,
 } from "src/lib/question-labels";
 import type { McGradingStrategy } from "src/lib/question-service";
@@ -177,22 +178,27 @@ function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
                   name="title"
                   type="text"
                   required
-                  placeholder="e.g. Q1: Arrays"
+                  placeholder="e.g. Q1: Fractions"
                   autoComplete="off"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="question-content">
-                  Content · Markdown, code blocks allowed
-                </Label>
+                <Label htmlFor="question-content">Question text</Label>
                 <Textarea
                   id="question-content"
                   name="content"
-                  placeholder="Paste your markdown content here…"
+                  placeholder="Type or paste the question here…"
                   rows={isMC ? 4 : 15}
                   className="font-mono text-sm"
+                  aria-describedby="question-content-hint"
                 />
+                <p
+                  id="question-content-hint"
+                  className="text-xs text-muted-foreground"
+                >
+                  {QUESTION_TEXT_HINT}
+                </p>
               </div>
 
               {isMC && (

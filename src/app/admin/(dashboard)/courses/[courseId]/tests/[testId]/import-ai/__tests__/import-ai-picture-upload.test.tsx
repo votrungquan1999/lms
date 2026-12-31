@@ -318,7 +318,7 @@ describe("Feature: AI document import — each picture uploads once per read", (
     expect(
       await within(questionCard("Câu 15")).findByRole("alert"),
     ).toHaveTextContent(
-      "Question 2 — Its pictures could not be uploaded: A question can have at most 3 media files",
+      "Question 2 — Its pictures could not be uploaded: A question can have at most 3 pictures or videos",
     );
     expect(requestUploadSlotsAction).not.toHaveBeenCalled();
     expect(importAiQuestionsAction).not.toHaveBeenCalled();

@@ -47,6 +47,7 @@ import {
   ANSWER_REVEAL_MODE_INHERIT_LABEL,
   ANSWER_REVEAL_MODE_LABELS,
   MC_GRADING_STRATEGY_LABELS,
+  QUESTION_TEXT_HINT,
   QUESTION_TYPE_LABELS,
 } from "src/lib/question-labels";
 import { MAX_MEDIA_PER_QUESTION } from "src/lib/question-media-merge";
@@ -409,16 +410,21 @@ function PoolQuestionEditForm({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor={`pool-content-${question.id}`}>
-            Content (Markdown)
-          </Label>
+          <Label htmlFor={`pool-content-${question.id}`}>Question text</Label>
           <Textarea
             id={`pool-content-${question.id}`}
             name="content"
             rows={4}
             className="font-mono text-sm"
             defaultValue={question.content}
+            aria-describedby={`pool-content-hint-${question.id}`}
           />
+          <p
+            id={`pool-content-hint-${question.id}`}
+            className="text-xs text-muted-foreground"
+          >
+            {QUESTION_TEXT_HINT}
+          </p>
         </div>
 
         <div className="space-y-1">
@@ -767,7 +773,7 @@ export function DeletePoolQuestionButton({
             <AlertDialogTitle>Delete this question?</AlertDialogTitle>
             <AlertDialogDescription>
               This removes the question from the pool; it can't be restored.
-              Tests already composed from it keep their own copy unchanged.
+              Tests that already use it keep their own copy.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <form action={formAction}>

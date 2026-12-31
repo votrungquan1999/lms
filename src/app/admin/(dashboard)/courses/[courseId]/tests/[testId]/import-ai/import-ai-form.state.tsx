@@ -817,7 +817,7 @@ export function ImportAiProvider({
     );
     if (overfull) {
       // Worded like the server's own refusal of a fourth file.
-      const detail = `A question can have at most ${MAX_MEDIA_PER_QUESTION} media files`;
+      const detail = `A question can have at most ${MAX_MEDIA_PER_QUESTION} pictures or videos`;
       dispatch({
         type: "IMPORT_FAILED",
         message: `This question's pictures could not be uploaded: ${detail}`,

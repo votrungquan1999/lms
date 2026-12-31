@@ -84,7 +84,7 @@ export function CreateStudentDialog({ schoolId }: { schoolId: string }) {
         <DialogHeader>
           <DialogTitle>Create Student Account</DialogTitle>
           <DialogDescription>
-            Add a new student with username and password credentials.
+            Add a new student with a username and a password.
           </DialogDescription>
         </DialogHeader>
 

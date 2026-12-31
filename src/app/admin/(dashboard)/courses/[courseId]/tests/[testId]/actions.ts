@@ -28,6 +28,7 @@ import {
   addQuestionSchema,
   editQuestionSchema,
   importQuestionsFileSchema,
+  NOT_A_QUESTIONS_FILE,
 } from "./test-question.schema";
 
 export interface AddQuestionState {
@@ -433,7 +434,7 @@ export async function importQuestionsAction(
   }
 
   if (!file || file.size === 0) {
-    return { success: false, message: "Please select a JSON file" };
+    return { success: false, message: "Choose a questions file first" };
   }
 
   try {
@@ -477,7 +478,7 @@ export async function importQuestionsAction(
   } catch (error) {
     if (error instanceof SyntaxError) {
       console.error("JSON parse error:", error.message);
-      return { success: false, message: "Invalid JSON file" };
+      return { success: false, message: NOT_A_QUESTIONS_FILE };
     }
     console.error(error instanceof Error ? error.stack : JSON.stringify(error));
     const message =
