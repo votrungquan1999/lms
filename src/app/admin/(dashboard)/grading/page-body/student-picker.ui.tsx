@@ -79,9 +79,10 @@ export function StudentPickerUi({
             variant="ghost"
             size="sm"
             aria-label="Student picker"
-            className="min-w-0 max-w-96 gap-1"
+            // A name too long for one line wraps, so its end stays readable.
+            className="h-auto min-h-7 min-w-0 max-w-96 shrink gap-1 text-left whitespace-normal"
           >
-            <span className="truncate font-medium">
+            <span className="min-w-0 font-medium wrap-anywhere">
               {currentName ?? "Pick a student"}
             </span>
             {currentName && currentUsername && (
@@ -94,7 +95,7 @@ export function StudentPickerUi({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
-          className="max-h-96 w-96 max-w-[calc(100vw-2rem)] overflow-y-auto"
+          className="max-h-96 w-96 max-w-[calc(100vw-3rem)] overflow-y-auto"
         >
           <div className="p-1">
             <Input
