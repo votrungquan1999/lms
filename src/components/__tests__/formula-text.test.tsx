@@ -143,7 +143,8 @@ describe("every place that shows a teacher's words shows their formulas", () => 
           showMissedCorrect
         />,
       ),
-    ).toEqual(["x_a", "x_b"]);
+      // The pick comes first, the missed correct option after it.
+    ).toEqual(["x_b", "x_a"]);
   });
 
   it("in a practice question's marked choices and explanation", () => {
