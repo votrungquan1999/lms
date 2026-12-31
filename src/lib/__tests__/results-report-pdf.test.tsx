@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { isValidElement } from "react";
+import { extractTextFromPdf } from "src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/import-ai/document-extract";
 import {
   QuestionGradeStatus,
   type StudentResultsReport,
@@ -88,6 +89,141 @@ function makeModel(): StudentResultsReport {
     ],
   };
 }
+
+/**
+ * Makes the PDF and reads its text back. Spaces are dropped because a PDF
+ * splits a line into pieces wherever the font changes.
+ * @param model - The report to print.
+ */
+async function readPrintedText(model: StudentResultsReport): Promise<string> {
+  const pdf = await renderResultsReportToBuffer(model);
+  const file = new File([new Uint8Array(pdf)], "report.pdf");
+  return withoutSpaces(await extractTextFromPdf(file));
+}
+
+/**
+ * How far from the page's left edge a piece of text is printed.
+ * @param model - The report to print.
+ * @param piece - The exact text of one line, without its indent.
+ */
+async function leftEdgeOf(
+  model: StudentResultsReport,
+  piece: string,
+): Promise<number> {
+  const pdf = await renderResultsReportToBuffer(model);
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const file = await pdfjs.getDocument({ data: new Uint8Array(pdf) }).promise;
+  const { items } = await (await file.getPage(1)).getTextContent();
+  const item = items.find((i) => "str" in i && i.str === piece);
+  if (!item || !("transform" in item)) {
+    throw new Error(`Not printed as one line: ${piece}`);
+  }
+  return item.transform[4];
+}
+
+/** The text without any white space. */
+function withoutSpaces(text: string): string {
+  return text.replace(/\s+/g, "");
+}
+
+describe("Feature: the printed PDF keeps every character", () => {
+  it("prints Vietnamese in the title, headings, answers and feedback", async () => {
+    // Given a report whose every text is Vietnamese
+    const model = makeModel();
+    model.student.storedName = "Nguyễn Thị Phương Thảo";
+    const test = model.tests[0];
+    test.title = "Khảo sát giữa năm";
+    test.overallFeedback = "Tiến bộ rõ rệt, cần cẩn thận hơn";
+    test.questions[0].title = "Giải bất phương trình bậc hai";
+    test.questions[0].answer = ["Vẽ đồ thị rồi kết luận: ẵ ẫ ỡ ữ ỵ Ặ Ễ Ộ Ừ Đ"];
+    test.questions[0].feedback = "Trình bày rõ ràng, lập luận đúng";
+
+    // When the PDF is made and read back
+    const printed = await readPrintedText(model);
+
+    // Then each text is there, letter for letter
+    for (const text of [
+      `Results report — ${model.student.storedName}`,
+      test.title,
+      test.overallFeedback,
+      test.questions[0].title,
+      test.questions[0].answer[0],
+      test.questions[0].feedback,
+    ]) {
+      expect(printed).toContain(withoutSpaces(text));
+    }
+  });
+
+  it("prints accents typed as separate characters as whole letters", async () => {
+    // Given an answer from a keyboard that sends each accent after its letter
+    const model = makeModel();
+    model.tests[0].questions[0].answer = ["Nguyễn Thị Thảo".normalize("NFD")];
+
+    // When the PDF is made and read back
+    const printed = await readPrintedText(model);
+
+    // Then the accents sit on their letters
+    expect(printed).toContain("NguyễnThịThảo");
+  });
+
+  it.each([
+    ["spaces", "    "],
+    ["a tab", "\t"],
+  ])("keeps a program's lines indented with %s", async (_name, indent) => {
+    // Given an answer that is a program with an indented line
+    const model = makeModel();
+    model.tests[0].questions[0].answer = [
+      `n = 5\nwhile n > 0:\n${indent}n = n - 1`,
+    ];
+
+    // When the PDF is made
+    const outer = await leftEdgeOf(model, "while n > 0:");
+    const inner = await leftEdgeOf(model, "n = n - 1");
+
+    // Then the inner line starts further right
+    expect(inner).toBeGreaterThan(outer + 5);
+  });
+
+  it("keeps plain letters in a report made after one with their accented forms", async () => {
+    // Given a report already made with an accented capital whose plain letter it lacks
+    const earlier = makeModel();
+    earlier.tests[0].questions[0].answer = ["Ỷ lại"];
+    await renderResultsReportToBuffer(earlier);
+
+    // When the next report has the plain letter
+    const later = makeModel();
+    later.tests[0].questions[0].answer = ["Yên Bái"];
+    const printed = await readPrintedText(later);
+
+    // Then the plain letter is printed
+    expect(printed).toContain("Answer:YênBái");
+  });
+
+  it("prints math signs, arrows and ticks", async () => {
+    // Given an answer with signs outside the everyday alphabet
+    const model = makeModel();
+    const signs = "x² ≤ 3 ⇒ x ∈ ℝ, △ABC ⊥ ∠A, π ≈ 3,14 → ✓";
+    model.tests[0].questions[0].answer = [signs];
+
+    // When the PDF is made and read back
+    const printed = await readPrintedText(model);
+
+    // Then every sign is there
+    expect(printed).toContain(withoutSpaces(signs));
+  });
+
+  it("prints a box for a character no embedded font can draw", async () => {
+    // Given an answer with emoji and Chinese
+    const model = makeModel();
+    model.tests[0].questions[0].answer = ["Em xong rồi 😀 👨‍👩‍👧 中 nhé"];
+
+    // When the PDF is made and read back
+    const printed = await readPrintedText(model);
+
+    // Then each one is a box and the words around them stay
+    expect(printed).toContain("Answer:Emxongrồi□□□□□nhéScore");
+  });
+});
 
 describe("renderResultsReportToBuffer", () => {
   it("renders a multi-test report model to a non-empty PDF buffer", async () => {
