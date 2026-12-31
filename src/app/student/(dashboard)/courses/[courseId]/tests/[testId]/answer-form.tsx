@@ -54,6 +54,8 @@ interface ImageProps extends BaseProps {
   questionType: "image_answer";
   /** Number of photos the student previously submitted (0 when none). */
   existingImageCount: number;
+  /** The submitted photos, shown in the read-only view. */
+  savedPhotos?: ReactNode;
   options?: never;
   existingAnswer?: never;
 }
@@ -232,9 +234,12 @@ function AnswerFormInner(props: AnswerFormProps) {
   if (isImage && !isEditing) {
     return (
       <div className="space-y-3">
-        <div className="rounded-md border bg-muted/50 p-3 text-sm">
-          {props.existingImageCount} photo
-          {props.existingImageCount === 1 ? "" : "s"} submitted.
+        <div className="space-y-2 rounded-md border bg-muted/50 p-3 text-sm">
+          <p>
+            {props.existingImageCount} photo
+            {props.existingImageCount === 1 ? "" : "s"} submitted.
+          </p>
+          {props.savedPhotos}
         </div>
         <AnswerCardFooter end={flagSlot}>
           <Button

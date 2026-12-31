@@ -17,6 +17,7 @@ import { FlagButton } from "./flag-button";
 import { GradedQuestion } from "./graded-question";
 import { choiceReveal, writtenReveal } from "./practice-reveal";
 import { questionAnchorId } from "./question-anchor";
+import { SavedAnswerPhotos } from "./saved-answer-photos.state";
 import {
   awaitsGradesIn,
   canAnswerIn,
@@ -218,6 +219,11 @@ export function TestQuestionsSection({
                         ? studentAnswer.mediaKeys.length
                         : 0
                     }
+                    savedPhotos={
+                      <SavedAnswerPhotos
+                        photos={answerImagesMap.get(question.id) ?? []}
+                      />
+                    }
                   />
                 ) : (
                   <AnswerForm
@@ -254,6 +260,10 @@ export function TestQuestionsSection({
                     />
                   ) : studentAnswer.type === "free_text" ? (
                     <AnswerCodeText>{studentAnswer.text}</AnswerCodeText>
+                  ) : studentAnswer.type === "image" ? (
+                    <SavedAnswerPhotos
+                      photos={answerImagesMap.get(question.id) ?? []}
+                    />
                   ) : null}
                 </div>
               )}

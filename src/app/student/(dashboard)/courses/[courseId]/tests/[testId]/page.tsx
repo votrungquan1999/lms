@@ -271,26 +271,28 @@ export default async function StudentTestDetailPage({
       : { ...q, explanation: undefined };
   });
 
-  // Mint photo URLs for image answers whose grade is revealed, plus the
-  // grader's annotations (stored separately from the grade) over those photos.
-  // Same reveal gate as grades — annotations stay hidden until release.
+  // The student always gets links to their own photos. The grader's annotations
+  // (stored separately from the grade) follow the grade's reveal gate, so they
+  // stay hidden until release.
   const annotationService = await getAnnotationService(session.schoolId);
   const answerImagesMap = new Map<string, AnswerImage[]>();
   const annotationsMap = new Map<string, AnnotationEntry[]>();
   for (const [questionId, ans] of answerMap) {
-    if (ans.type === "image" && gradeMap.has(questionId)) {
+    if (ans.type === "image") {
       answerImagesMap.set(
         questionId,
         await attachAnswerImageUrls(ans.mediaKeys),
       );
-      annotationsMap.set(
-        questionId,
-        await annotationService.getAnnotations(
-          testId,
+      if (gradeMap.has(questionId)) {
+        annotationsMap.set(
           questionId,
-          session.studentId,
-        ),
-      );
+          await annotationService.getAnnotations(
+            testId,
+            questionId,
+            session.studentId,
+          ),
+        );
+      }
     }
   }
 
