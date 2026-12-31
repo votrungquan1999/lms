@@ -91,7 +91,7 @@ export function RecentResultCard({
       }`}
     >
       <span
-        className={`truncate font-medium ${featured ? "" : "[grid-area:title]"}`}
+        className={`font-medium wrap-anywhere md:truncate ${featured ? "" : "[grid-area:title]"}`}
       >
         {result.title}
       </span>
