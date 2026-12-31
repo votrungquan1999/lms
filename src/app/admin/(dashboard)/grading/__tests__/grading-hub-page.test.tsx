@@ -180,6 +180,63 @@ describe("Feature: To grade page", () => {
     ).toBeInTheDocument();
   });
 
+  it("says where the counted students missing from the release list are: graded in a test still being graded", async () => {
+    // Given two graded students held in a test still being graded, and one in a test ready to release
+    await seedOneGradedOneWaiting(false, ["cy"]);
+    const services = getTestServices();
+    const [held] = await services.testService.listAllTests();
+    const ready = await services.testService.createTest(held.courseId, {
+      title: "Warm-up",
+      description: "",
+      showGradeAfterSubmit: false,
+      createdBy: "admin",
+    });
+    const question = await services.questionService.addQuestion(ready.id, {
+      type: "free_text",
+      title: "Q",
+      content: "Q",
+      createdBy: "admin",
+    });
+    const ann = (await services.studentService.listStudents()).find(
+      (student) => student.username === "ann",
+    );
+    if (!ann) throw new Error("Ann is missing");
+    const pair = {
+      testId: ready.id,
+      questionId: question.id,
+      studentId: ann.id,
+    };
+    await services.answerService.submitAnswer({
+      ...pair,
+      answer: { type: "free_text", text: "x" },
+    });
+    await services.testSubmissionService.submitTest(ready.id, ann.id);
+    await services.gradeService.gradeQuestion({
+      ...pair,
+      score: 1,
+      feedback: "ok",
+      gradedBy: "admin",
+    });
+
+    // When the teacher opens To grade
+    render(await GradingHubPage());
+
+    // Then the heading counts all three, and a line accounts for the two not listed
+    expect(
+      screen.getByRole("button", {
+        name: "Graded, not released (3 students)",
+      }),
+    ).toBeInTheDocument();
+    const line = screen.getByText(/2 of these 3 students/);
+    expect(line).toHaveTextContent(
+      "2 of these 3 students are graded in a test you are still grading · Quiz",
+    );
+    expect(within(line).getByRole("link", { name: "Quiz" })).toHaveAttribute(
+      "href",
+      `/admin/courses/${held.courseId}/tests/${held.id}/submissions`,
+    );
+  });
+
   it.each([
     [["ann", "bob"], /Graded, not released \(2 students\)/],
     [["ann"], /Graded, not released \(1 student\)/],
