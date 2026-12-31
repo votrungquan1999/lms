@@ -15,6 +15,36 @@ import {
 } from "src/lib/services-singleton";
 
 /**
+ * The download header that names the PDF after the student.
+ * @param studentName - The name the teacher typed.
+ */
+function buildContentDisposition(studentName: string): string {
+  // Characters that end the header or that Windows and macOS refuse in a file name.
+  const safeName = studentName.replace(/[\p{Cc}"*/:<>?\\|]+/gu, " ");
+  const fullName = buildFileName(safeName.normalize("NFC"));
+  // Browsers that skip the encoded name get the same one without accents; đ is a letter of its own.
+  const plainName = buildFileName(
+    safeName
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D")
+      .normalize("NFD")
+      .replace(/[^\x20-\x7e]/g, ""),
+  );
+  // encodeURIComponent leaves these three, which the header's encoded form does not allow.
+  const encodedName = encodeURIComponent(fullName).replace(
+    /['()]/g,
+    (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `attachment; filename="${plainName}"; filename*=UTF-8''${encodedName}`;
+}
+
+/** The PDF's file name for a student name, which may have come out empty. */
+function buildFileName(studentName: string): string {
+  const name = studentName.replace(/\s+/g, " ").trim();
+  return name ? `Results report - ${name}.pdf` : "Results report.pdf";
+}
+
+/**
  * GET handler for the per-student results-report PDF download. Admin-only.
  * Reads a `studentId` and the repeated `testId` query params, assembles that
  * student's report across exactly those tests, and returns it as a PDF
@@ -113,7 +143,7 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="results-report-${studentId}.pdf"`,
+      "Content-Disposition": buildContentDisposition(model.student.storedName),
     },
   });
 }
