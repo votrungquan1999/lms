@@ -1,5 +1,11 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { expectNotClipped, insertStudent, withDb } from "./seed";
+import { SchoolService } from "../src/lib/school-service";
+import {
+  expectNotClipped,
+  expectSingleLine,
+  insertStudent,
+  withDb,
+} from "./seed";
 
 // Must match e2e/auth.setup.ts's ADMIN_EMAIL — the row under test is the
 // signed-in admin's own row, whose "Revoke admin" is disabled.
@@ -163,6 +169,45 @@ test.describe("People layout", () => {
     expect(await rightEdge(profileRow)).toBeCloseTo(
       await rightEdge(adminRow),
       0,
+    );
+  });
+
+  test("an admin of several schools with long names keeps a readable name and a whole Revoke button", async ({
+    page,
+  }) => {
+    const tag = crypto.randomUUID().slice(0, 8);
+    const name = `Minh Tuấn ${tag}`;
+    await withDb(async (db) => {
+      const { insertedId } = await db.collection("user").insertOne({
+        email: `layout-${tag}@lms.internal`,
+        name,
+        role: "admin",
+      });
+      const schools = new SchoolService(db);
+      for (const city of ["Hải Dương", "Đà Nẵng", "Thành phố Hồ Chí Minh"]) {
+        const school = await schools.ensureSchoolBySlug({
+          slug: `layout-${tag}-${city.length}`,
+          name: `Trường THPT Chuyên Lê Hồng Phong – ${city}`,
+          createdBy: "seed",
+        });
+        await schools.addMembership(
+          school.id,
+          insertedId.toHexString(),
+          "seed",
+        );
+      }
+    });
+
+    await page.goto("/admin/user-roles");
+    const row = userRow(page, name);
+    await expectSingleLine(row.getByText(name, { exact: true }));
+    const rowBox = await row.boundingBox();
+    const buttonBox = await row
+      .getByRole("button", { name: /^Revoke admin/ })
+      .boundingBox();
+    if (!rowBox || !buttonBox) throw new Error("Row or button not found");
+    expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(
+      rowBox.x + rowBox.width,
     );
   });
 });
