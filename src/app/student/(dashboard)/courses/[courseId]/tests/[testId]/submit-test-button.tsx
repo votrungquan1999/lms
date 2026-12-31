@@ -22,11 +22,14 @@ import { questionAnchorId } from "./question-anchor";
 import { NavigatorBox, NavigatorBoxes } from "./question-navigator.ui";
 import { useFlags, useSubmitCheck, useUnsavedIds } from "./test-taking.state";
 
-/** The bar's "Submit test" button, which opens the submit check. */
-export function SubmitTestTrigger() {
+/**
+ * A "Submit test" button on the page, which opens the submit check.
+ * @param className - Extra classes for the button's size.
+ */
+export function SubmitTestTrigger({ className }: { className?: string }) {
   const { setOpen } = useSubmitCheck();
   return (
-    <Button type="button" onClick={() => setOpen(true)}>
+    <Button type="button" className={className} onClick={() => setOpen(true)}>
       Submit test
     </Button>
   );
@@ -52,7 +55,8 @@ interface SubmitCheckProps {
 /**
  * The check the student sees before handing the test in: how many questions
  * are answered, and boxes that jump back to the unanswered and flagged ones.
- * It never blocks the hand-in. Mounted once per page; the bar's button opens it.
+ * It never blocks the hand-in. Mounted once per page; every "Submit test"
+ * button on the page opens it.
  * @param testId - The test to hand in.
  * @param courseId - The course the test belongs to.
  * @param schoolId - The active school when the page rendered.

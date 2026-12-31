@@ -190,7 +190,9 @@ describe("Feature: Student test page — practice revise/resubmit coexists with 
     // Whole-test finalize remains available (D4) — resubmitting doesn't
     // consume or hide the Submit control.
     expect(
-      screen.getByRole("button", { name: "Submit test" }),
+      within(
+        screen.getByRole("navigation", { name: "Question navigator" }),
+      ).getByRole("button", { name: "Submit test" }),
     ).toBeInTheDocument();
   });
 

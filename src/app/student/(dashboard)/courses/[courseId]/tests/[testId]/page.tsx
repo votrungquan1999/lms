@@ -53,6 +53,7 @@ import { RedoNotice } from "./redo-notice";
 import { ResultNavigator, WaitingNavigator } from "./result-navigator";
 import { ScoreCard } from "./score-card";
 import { StartTestGate } from "./start-test-gate";
+import { SubmitAfterLastQuestion } from "./submit-after-last-question";
 import { SubmitCheck, SubmitTestTrigger } from "./submit-test-button";
 import { SubmittedNotice } from "./submitted-notice";
 import {
@@ -566,6 +567,7 @@ export default async function StudentTestDetailPage({
               view === TestPageView.GradedResult ? "max-md:order-3" : undefined
             }
           />
+          {canAnswer && questions.length > 0 && <SubmitAfterLastQuestion />}
         </TestTakingProvider>
       )}
     </div>

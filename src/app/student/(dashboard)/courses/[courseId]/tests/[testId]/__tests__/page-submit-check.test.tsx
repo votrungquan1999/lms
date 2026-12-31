@@ -309,3 +309,53 @@ describe("Student test page — submit check", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("Student test page — Submit test after the last question", () => {
+  let restoreScreen: () => void;
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    restoreScreen = setScreenWidth(390);
+    await setupTestDb();
+  });
+  afterEach(async () => {
+    restoreScreen();
+    await teardownTestDb();
+  });
+
+  /** The "Submit test" buttons that come after the given question's card. */
+  function submitButtonsAfterQuestion(order: number) {
+    const card = document.getElementById(`question-${order}`);
+    if (!card) throw new Error(`question ${order} is not on the page`);
+    return screen
+      .queryAllByRole("button", { name: "Submit test" })
+      .filter(
+        (button) =>
+          card.compareDocumentPosition(button) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+  }
+
+  it("on a phone opens the same check, with the unanswered questions listed", async () => {
+    // Given a two-question test with only question 1 answered
+    const { s, courseId, testId, studentId } = await seedTest({
+      questionCount: 2,
+      answered: [1],
+    });
+    await openTestPage(courseId, testId);
+
+    // When the student presses Submit test under the last question
+    const buttons = submitButtonsAfterQuestion(2);
+    expect(buttons).toHaveLength(1);
+    await userEvent.click(buttons[0]);
+
+    // Then the check warns about question 2 and nothing is handed in yet
+    const check = await screen.findByRole("alertdialog");
+    expect(check).toHaveTextContent("1 question unanswered.");
+    expect(
+      within(check).getByRole("region", { name: "Not answered · 1" }),
+    ).toBeInTheDocument();
+    expect(
+      await s.testSubmissionService.isTestSubmitted(testId, studentId),
+    ).toBe(false);
+  });
+});

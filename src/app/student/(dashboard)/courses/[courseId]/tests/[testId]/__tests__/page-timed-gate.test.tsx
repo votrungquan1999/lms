@@ -312,7 +312,11 @@ describe("Student timed test — Start gate", () => {
     render(ui);
 
     // When the student opens the submit check.
-    await userEvent.click(screen.getByRole("button", { name: "Submit test" }));
+    await userEvent.click(
+      within(
+        screen.getByRole("navigation", { name: "Question navigator" }),
+      ).getByRole("button", { name: "Submit test" }),
+    );
 
     // Then the check's form names the active school.
     const confirm = within(await screen.findByRole("alertdialog")).getByRole(
