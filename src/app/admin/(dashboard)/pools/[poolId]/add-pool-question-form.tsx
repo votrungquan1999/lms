@@ -154,14 +154,15 @@ function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
         <CardTitle>Add question</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex gap-0 rounded-lg border overflow-hidden">
+        {/* Phone: the type list sits above the form, so the fields get the full width. */}
+        <div className="flex flex-col gap-0 overflow-hidden rounded-lg border md:flex-row">
           <QuestionTypeSidebar
             options={Object.entries(TYPE_LABELS) as [QuestionType, string][]}
             value={questionType}
             onSelect={setQuestionType}
           />
 
-          <div className="flex-1 p-5">
+          <div className="min-w-0 flex-1 p-5">
             <form
               key={successCount}
               action={formAction}

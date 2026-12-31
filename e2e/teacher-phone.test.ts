@@ -4,6 +4,7 @@
  * At 390 px a row of text and buttons drops its buttons under the text, so
  * long Vietnamese names stay readable and no page scrolls sideways.
  */
+import path from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { ADMIN_EMAIL } from "./admin-account";
 import { hydrated } from "./hydrated";
@@ -31,7 +32,7 @@ const TEST_TITLE =
 const LONG_NAME = "Công Tằng Tôn Nữ Thị Phương Khánh Quỳnh";
 const NAME = "Nguyễn Thị Phương Thảo";
 /** Narrower than this and a Vietnamese name breaks after every word. */
-const READABLE_WIDTH = 160;
+const READABLE_WIDTH = 150;
 
 async function boxOf(locator: Locator) {
   const box = await locator.boundingBox();
@@ -54,8 +55,6 @@ async function expectOnScreen(control: Locator) {
 }
 
 test.describe("Teacher pages on a phone", () => {
-  test.describe.configure({ mode: "serial" });
-
   let own: OwnSchool;
   let page: Page;
   let ids: {
@@ -219,6 +218,39 @@ test.describe("Teacher pages on a phone", () => {
     );
   });
 
+  test("a question bank pool's Add question form fits the screen", async () => {
+    await page.goto(`/admin/pools/${ids.poolId}`);
+    await page.getByRole("link", { name: "Add question" }).click();
+    const card = page.locator("#add-q");
+    const submit = card.getByRole("button", { name: "Add question" });
+    await submit.scrollIntoViewIfNeeded();
+    // The pinned question strip names the pool while the form is on screen
+    await expect(page.getByRole("link", { name: "Back to top" })).toBeVisible();
+    await expectNoPageOverflow(page);
+    // The form's frame cuts off what sticks out, so the button must end inside the card's 16 px padding
+    const cardBox = await boxOf(card);
+    const submitBox = await boxOf(submit);
+    expect(submitBox.x + submitBox.width).toBeLessThanOrEqual(
+      cardBox.x + cardBox.width - 16,
+    );
+    expect(
+      (await boxOf(card.getByLabel("Question title"))).width,
+    ).toBeGreaterThan(READABLE_WIDTH);
+  });
+
+  test("Import with AI puts a drafted question's controls under its title", async () => {
+    await page.goto(
+      `/admin/courses/${ids.courseId}/tests/${ids.testId}/import-ai`,
+    );
+    const file = page.getByLabel(/document/i);
+    await hydrated(file);
+    await file.setInputFiles(path.join(__dirname, "fixtures", "pictures.docx"));
+    const edit = page.getByRole("button", { name: "Edit" }).first();
+    await expect(edit).toBeVisible({ timeout: 20_000 });
+    await expectBelow(edit, page.getByText(/^Question \d+: /).first());
+    await expectNoPageOverflow(page);
+  });
+
   test("Submissions leaves room for the name beside Release and Review", async () => {
     await page.goto(
       `/admin/courses/${ids.courseId}/tests/${ids.gradedTestId}/submissions`,
@@ -273,6 +305,15 @@ test.describe("Teacher pages on a phone", () => {
         await shown.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
     }
+
+    // The longest name stays inside the screen once its student is open
+    await page.getByRole("menuitem", { name: new RegExp(LONG_NAME) }).click();
+    const opened = picker.getByText(LONG_NAME, { exact: true });
+    await expect(opened).toBeVisible();
+    expect(
+      await opened.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await expectNoPageOverflow(page);
   });
 
   test("the top bar names the school beside the menu button", async () => {

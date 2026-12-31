@@ -18,8 +18,8 @@ interface QuestionMediaFileInputProps {
 }
 
 /**
- * Left sidebar that lists selectable question types and highlights the active
- * one. Display-only — selection state is owned by the parent form.
+ * Left sidebar (on a phone, a list above the form) of the selectable question types, which
+ * highlights the active one. Display-only — selection state is owned by the parent form.
  * @param options - Ordered [value, label] pairs to render as buttons.
  * @param value - The currently selected question-type value.
  * @param onSelect - Called with a type value when its button is clicked.
@@ -35,7 +35,7 @@ export function QuestionTypeSidebar<T extends string>({
   onSelect: (value: T) => void;
 }): React.ReactNode {
   return (
-    <aside className="w-40 shrink-0 border-r bg-muted/40 flex flex-col">
+    <aside className="flex shrink-0 flex-col border-b bg-muted/40 md:w-40 md:border-r md:border-b-0">
       {options.map(([type, label]) => (
         <button
           key={type}
