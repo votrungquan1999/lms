@@ -40,6 +40,14 @@ export function ImportJsonDialog({
             Add questions saved in a file. Each one needs a title and content.
           </DialogDescription>
         </DialogHeader>
+        <ImportQuestionsForm
+          testId={testId}
+          courseId={courseId}
+          onSuccess={(message) => {
+            onImported(message);
+            onOpenChange(false);
+          }}
+        />
         <details className="rounded-md border p-3 text-sm">
           <summary className="cursor-pointer font-medium">
             How to write this file
@@ -51,14 +59,6 @@ export function ImportJsonDialog({
             {'[{ "title": "...", "content": "..." }]'}
           </code>
         </details>
-        <ImportQuestionsForm
-          testId={testId}
-          courseId={courseId}
-          onSuccess={(message) => {
-            onImported(message);
-            onOpenChange(false);
-          }}
-        />
       </DialogContent>
     </Dialog>
   );

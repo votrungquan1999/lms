@@ -118,7 +118,9 @@ test.describe("Add question menu", () => {
       name: "Import a questions file",
     });
     await expect(jsonDialog).toBeVisible();
-    await jsonDialog.getByLabel("Questions file").setInputFiles(QUESTIONS_FILE);
+    await jsonDialog
+      .getByLabel("Questions file", { exact: true })
+      .setInputFiles(QUESTIONS_FILE);
     await jsonDialog.getByRole("button", { name: "Import Questions" }).click();
 
     // Then the dialog closes and the page says how many came in and shows both cards
@@ -138,7 +140,9 @@ test.describe("Add question menu", () => {
     const secondDialog = page.getByRole("dialog", {
       name: "Import a questions file",
     });
-    await secondDialog.getByLabel("Questions file").setInputFiles(PICTURE_FILE);
+    await secondDialog
+      .getByLabel("Questions file", { exact: true })
+      .setInputFiles(PICTURE_FILE);
     await secondDialog
       .getByRole("button", { name: "Import Questions" })
       .click();
@@ -179,7 +183,9 @@ test.describe("Add question menu", () => {
     const dialog = page.getByRole("dialog", {
       name: "Import a questions file",
     });
-    await dialog.getByLabel("Questions file").setInputFiles(QUESTIONS_FILE);
+    await dialog
+      .getByLabel("Questions file", { exact: true })
+      .setInputFiles(QUESTIONS_FILE);
     await dialog.getByRole("button", { name: "Import Questions" }).click();
 
     // Then the dialog closes, the result line shows and the list holds three questions
