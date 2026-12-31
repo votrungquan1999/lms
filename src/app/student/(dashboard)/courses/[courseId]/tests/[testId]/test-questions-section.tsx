@@ -268,14 +268,15 @@ export function TestQuestionsSection({
                 </div>
               )}
 
-              {/* ── Blank question, once grades are visible ──
-                  Mirrors the teacher's "No answer — counts as 0": the
-                  average already counts this as 0, so the student sees
-                  why instead of a silently missing answer. Withheld
-                  grades hide this 0 like every other score. */}
-              {gradesReleasedIn(view) && !studentAnswer && !isPractice && (
+              {/* ── Blank question on a handed-in test ──
+                  Once grades are out it mirrors the teacher's "No answer —
+                  counts as 0", since the average already counts it as 0.
+                  Withheld grades hide this 0 like every other score. */}
+              {!canAnswer && !studentAnswer && !isPractice && (
                 <BlankQuestionNote
+                  gradesReleased={gradesReleasedIn(view)}
                   explanation={
+                    gradesReleasedIn(view) &&
                     correctAnswersVisible &&
                     (isMC || question.type === "free_text")
                       ? question.explanation

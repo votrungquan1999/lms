@@ -406,6 +406,18 @@ describe("Feature: Student sees the explanation of a blank question on a graded 
     expect(screen.queryByText(CHOICE_EXPLANATION)).toBeNull();
   });
 
+  it("says 'Left blank' on each blank question while grades are withheld", async () => {
+    await seedBlankWithExplanations({ showGradeAfterSubmit: false });
+
+    // Question 1 is answered, questions 2 and 3 are blank
+    const saysLeftBlank = [1, 2, 3].map((order) =>
+      document
+        .getElementById(`question-${order}`)
+        ?.textContent?.includes("Left blank"),
+    );
+    expect(saysLeftBlank).toEqual([false, true, true]);
+  });
+
   it("shows no explanation and no zero while grades are withheld", async () => {
     await seedBlankWithExplanations({ showGradeAfterSubmit: false });
 
