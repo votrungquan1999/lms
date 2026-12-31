@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -96,7 +96,7 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
 
     // Preview rows appear with their statuses
     expect(await screen.findByText("@alice")).toBeInTheDocument();
-    expect(screen.getByText(PreviewStatus.Valid)).toBeInTheDocument();
+    expect(screen.getByText("Ready")).toBeInTheDocument();
     expect(screen.getByText(ALREADY_EXISTS_LABEL)).toBeInTheDocument();
     expect(screen.getByText(ADD_EXISTING_HINT)).toBeInTheDocument();
 
@@ -120,8 +120,9 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
     expect(await screen.findByText(/imported 1 student/i)).toBeInTheDocument();
     expect(screen.queryByText(description)).not.toBeInTheDocument();
     expect(
-      screen.getByText(`skipped: ${ALREADY_EXISTS_LABEL}`),
+      screen.getByText(`Skipped: ${ALREADY_EXISTS_LABEL}`),
     ).toBeInTheDocument();
+    expect(screen.getByText("Created")).toBeInTheDocument();
     expect(screen.getByText(ADD_EXISTING_HINT)).toBeInTheDocument();
     expect(screen.getByText("Alice")).toBeInTheDocument();
     expect(screen.getByText("Taker")).toBeInTheDocument();
@@ -233,5 +234,94 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
 
     await screen.findByText("@taken");
     expect(screen.getByRole("button", { name: /^import 0 /i })).toBeDisabled();
+  });
+
+  it("says in plain words what to change for every kind of row it can't create", async () => {
+    const user = userEvent.setup();
+    vi.mocked(parseImportFile).mockResolvedValue({
+      ok: true,
+      rows: parsedRows,
+    });
+    const skipped = Object.values(PreviewStatus).filter(
+      (status) => status !== PreviewStatus.Valid,
+    );
+    const rows = skipped.map((status) => ({
+      name: "Phương Thảo",
+      username: "phương thảo",
+      status,
+    }));
+    vi.mocked(previewImportAction).mockResolvedValue({
+      success: true,
+      message: "Preview ready",
+      rows: [
+        { name: "An", username: "an", status: PreviewStatus.Valid },
+        ...rows,
+      ],
+      summary: { total: rows.length + 1, valid: 1, skipped: rows.length },
+    });
+    vi.mocked(bulkImportStudentsAction).mockResolvedValue({
+      success: true,
+      message: "Imported 0 students",
+      report: [
+        { username: "an", outcome: ImportOutcome.Failed },
+        ...skipped.map((reason) => ({
+          username: "phương thảo",
+          outcome: ImportOutcome.Skipped,
+          reason,
+        })),
+      ],
+      summary: { created: 0, skipped: rows.length, failed: 1 },
+    });
+    const advice = [
+      "Fill in the name, username and password for this student in your file.",
+      "Give this student a password of at least 8 characters.",
+      "This password is only spaces. Give this student a real one.",
+      "Another row in your file has this username. Give each student their own.",
+      /no spaces or accents. Try “phuongthao”/,
+      ADD_EXISTING_HINT,
+    ];
+
+    render(<BulkImportDialog courses={courses} schoolId="school-1" />);
+    await user.click(screen.getByRole("button", { name: "Import from file" }));
+    await user.upload(screen.getByLabelText(/roster file/i), makeFile());
+
+    await screen.findByText("@an");
+    for (const line of advice) {
+      expect(screen.getByText(line)).toBeInTheDocument();
+    }
+    for (const code of skipped) {
+      expect(screen.queryByText(code)).not.toBeInTheDocument();
+    }
+
+    await user.click(screen.getByRole("button", { name: /^import 1 /i }));
+
+    expect(await screen.findByText("Not created")).toBeInTheDocument();
+    for (const line of advice) {
+      expect(screen.getByText(line)).toBeInTheDocument();
+    }
+    for (const code of skipped) {
+      expect(screen.queryByText(new RegExp(code))).not.toBeInTheDocument();
+    }
+  });
+
+  it("names the Vietnamese columns it reads and downloads a sample file", async () => {
+    const user = userEvent.setup();
+    const saved: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push(this.download);
+    });
+
+    render(<BulkImportDialog courses={courses} schoolId="school-1" />);
+    await user.click(screen.getByRole("button", { name: "Import from file" }));
+
+    expect(
+      screen.getByText(/họ và tên, tên đăng nhập, mật khẩu/),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Download a sample file" }),
+    );
+    await waitFor(() => expect(saved).toEqual(["student-import-sample.xlsx"]));
   });
 });

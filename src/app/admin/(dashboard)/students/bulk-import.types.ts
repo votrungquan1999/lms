@@ -4,6 +4,8 @@
  * can be exported safely.
  */
 
+import { usernameRefusal } from "src/lib/username";
+
 /** A single parsed roster row submitted for preview/import. */
 export interface ImportRowInput {
   name: string;
@@ -32,6 +34,31 @@ export const ALREADY_EXISTS_LABEL = "Already exists";
 export const ADD_EXISTING_HINT =
   'To add a student who already has an account, use "Add existing student".';
 
+/** Short label for each row status. */
+export const STATUS_LABEL: Record<PreviewStatus, string> = {
+  [PreviewStatus.Valid]: "Ready",
+  [PreviewStatus.MissingField]: "Something is missing",
+  [PreviewStatus.PasswordTooShort]: "Password too short",
+  [PreviewStatus.PasswordBlank]: "Password is blank",
+  [PreviewStatus.InvalidUsername]: "Username not allowed",
+  [PreviewStatus.DupInFile]: "Username used twice",
+  [PreviewStatus.AlreadyExists]: ALREADY_EXISTS_LABEL,
+};
+
+/** What the teacher should change so a skipped row can be created. */
+export const SKIP_ADVICE: Record<SkipReason, (username: string) => string> = {
+  [PreviewStatus.MissingField]: () =>
+    "Fill in the name, username and password for this student in your file.",
+  [PreviewStatus.PasswordTooShort]: () =>
+    "Give this student a password of at least 8 characters.",
+  [PreviewStatus.PasswordBlank]: () =>
+    "This password is only spaces. Give this student a real one.",
+  [PreviewStatus.InvalidUsername]: usernameRefusal,
+  [PreviewStatus.DupInFile]: () =>
+    "Another row in your file has this username. Give each student their own.",
+  [PreviewStatus.AlreadyExists]: () => ADD_EXISTING_HINT,
+};
+
 /** A row's preview classification (password is never echoed back). */
 export interface PreviewRow {
   name: string;
@@ -55,6 +82,13 @@ export enum ImportOutcome {
   Skipped = "skipped",
   Failed = "failed",
 }
+
+/** Label for each row's result. */
+export const OUTCOME_LABEL: Record<ImportOutcome, string> = {
+  [ImportOutcome.Created]: "Created",
+  [ImportOutcome.Skipped]: "Skipped",
+  [ImportOutcome.Failed]: "Not created",
+};
 
 /** Per-row result of a bulk import. */
 export interface ImportReportRow {

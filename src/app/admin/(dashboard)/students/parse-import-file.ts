@@ -7,6 +7,9 @@
  * out of the server bundle and the initial client bundle.
  */
 
+import { foldText } from "src/lib/search-text";
+import type { WorkBook } from "xlsx";
+
 /** A parsed roster row (all fields trimmed strings). */
 export interface ImportRow {
   name: string;
@@ -27,7 +30,32 @@ export enum ParseImportErrorKind {
   TooManyRows = "too-many-rows",
 }
 
-const REQUIRED_HEADERS = ["name", "username", "password"] as const;
+/**
+ * The first-row titles accepted for each column, in English and Vietnamese.
+ * Written as `headerKey` leaves them: lowercase, no accents, no spaces.
+ */
+const HEADERS = {
+  fullName: [
+    "name",
+    "fullname",
+    "studentname",
+    "hovaten",
+    "hoten",
+    "hovatenhocsinh",
+    "hotenhocsinh",
+    "tenhocsinh",
+  ],
+  familyName: ["hovatendem", "hotendem", "hovatenlot", "hodem", "holot", "ho"],
+  givenName: ["ten"],
+  username: [
+    "username",
+    "tendangnhap",
+    "tentaikhoan",
+    "taikhoan",
+    "tennguoidung",
+  ],
+  password: ["password", "matkhau"],
+};
 
 /** Maximum number of data rows accepted per upload (bounds latency on the M0 tier). */
 const MAX_ROWS = 200;
@@ -39,7 +67,13 @@ const MAX_ROWS = 200;
  */
 export async function parseImportFile(file: File): Promise<ParseImportResult> {
   const XLSX = await import("xlsx");
-  const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  let workbook: WorkBook;
+  try {
+    workbook = readWorkbook(XLSX, await file.arrayBuffer());
+  } catch {
+    // The library throws on a damaged or password-protected file.
+    return { ok: false, error: ParseImportErrorKind.Unreadable };
+  }
 
   const sheetName = workbook.SheetNames[0];
   const sheet = sheetName ? workbook.Sheets[sheetName] : undefined;
@@ -53,22 +87,18 @@ export async function parseImportFile(file: File): Promise<ParseImportResult> {
     raw: false,
   });
 
-  const headerRow = matrix[0] ?? [];
-  const columnIndex = resolveColumnIndices(headerRow);
-  if (
-    columnIndex.name === -1 ||
-    columnIndex.username === -1 ||
-    columnIndex.password === -1
-  ) {
+  const columns = findColumns(matrix[0] ?? []);
+  if (!columns) {
     return { ok: false, error: ParseImportErrorKind.MissingHeader };
   }
 
   const rows: ImportRow[] = [];
   for (const cells of matrix.slice(1)) {
+    const cell = (index: number) => (cells[index] ?? "").trim();
     const row: ImportRow = {
-      name: (cells[columnIndex.name] ?? "").trim(),
-      username: (cells[columnIndex.username] ?? "").trim(),
-      password: (cells[columnIndex.password] ?? "").trim(),
+      name: columns.name.map(cell).filter(Boolean).join(" "),
+      username: cell(columns.username),
+      password: cell(columns.password),
     };
     if (row.name === "" && row.username === "" && row.password === "") {
       continue;
@@ -88,17 +118,48 @@ export async function parseImportFile(file: File): Promise<ParseImportResult> {
 }
 
 /**
- * Maps each required header to its column index, matching case-insensitively and trimmed.
- * @param headerRow - The first row of the sheet.
- * @returns A record of required-header name to its column index.
+ * Reads the file's cells. Text files are decoded here because the library reads
+ * a UTF-8 file without a byte order mark as Latin-1, which breaks every accent.
  */
-function resolveColumnIndices(
+function readWorkbook(
+  XLSX: typeof import("xlsx"),
+  buffer: ArrayBuffer,
+): WorkBook {
+  // `raw` keeps CSV cells as typed; a password like 12/05/2010 is not a date.
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+    return XLSX.read(text, { type: "string", raw: true });
+  } catch {
+    return XLSX.read(buffer, { type: "array", raw: true });
+  }
+}
+
+/** A column title without case, accents, spaces or punctuation. */
+function headerKey(cell: string | undefined): string {
+  return foldText(cell ?? "").replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * Finds the column of each field from the titles in the first row.
+ * @param headerRow - The first row of the sheet.
+ * @returns The column indexes, or null when one is missing. `name` holds two
+ *   when the family name and given name have a column each.
+ */
+function findColumns(
   headerRow: string[],
-): Record<(typeof REQUIRED_HEADERS)[number], number> {
-  const normalized = headerRow.map((cell) => (cell ?? "").trim().toLowerCase());
-  return {
-    name: normalized.indexOf("name"),
-    username: normalized.indexOf("username"),
-    password: normalized.indexOf("password"),
-  };
+): { name: number[]; username: number; password: number } | null {
+  const keys = Array.from(headerRow, headerKey);
+  const find = (titles: string[]) =>
+    keys.findIndex((key) => titles.includes(key));
+
+  const fullName = find(HEADERS.fullName);
+  const givenName = find(HEADERS.givenName);
+  const name =
+    fullName === -1 ? [find(HEADERS.familyName), givenName] : [fullName];
+  const username = find(HEADERS.username);
+  const password = find(HEADERS.password);
+
+  const hasName = fullName !== -1 || givenName !== -1;
+  if (!hasName || username === -1 || password === -1) return null;
+  return { name: name.filter((index) => index !== -1), username, password };
 }
