@@ -73,7 +73,7 @@ test.describe("Image-answer + annotation flow", () => {
     await page.getByLabel("Course Title").fill(COURSE_TITLE);
     await page.getByLabel("Description").fill("For annotation e2e");
     await page.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 10000,
     });
 

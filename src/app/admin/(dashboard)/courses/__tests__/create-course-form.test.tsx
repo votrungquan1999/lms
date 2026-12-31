@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { createCourseAction } from "../actions";
@@ -7,6 +7,11 @@ import { CreateCourseDialog, NewCourseButton } from "../create-course-form";
 
 vi.mock("../actions", () => ({
   createCourseAction: vi.fn(),
+}));
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
 }));
 
 /**
@@ -17,13 +22,16 @@ vi.mock("../actions", () => ({
  */
 
 describe("Feature: Course Creation Dialog", () => {
-  describe("Scenario: Admin successfully creates a course", () => {
-    it("should show a success message after submitting with a title", async () => {
-      // Setup — mock the server action to return success
+  describe("Scenario: A successful create opens the new course", () => {
+    it("creates and navigates once even when submitted twice, and locks the form until the page opens", async () => {
+      // Setup — mock the server action to return success with the new id.
       const user = userEvent.setup();
+      push.mockClear();
+      vi.mocked(createCourseAction).mockClear();
       vi.mocked(createCourseAction).mockResolvedValue({
         success: true,
         message: 'Course "Algorithms 101" created successfully',
+        courseId: "course-9",
       });
       render(
         <CreateCourseDialog schoolId="school-1">
@@ -31,38 +39,25 @@ describe("Feature: Course Creation Dialog", () => {
         </CreateCourseDialog>,
       );
       await user.click(screen.getByRole("button", { name: "New course" }));
+      const title = screen.getByLabelText<HTMLInputElement>("Course title");
+      await user.type(title, "Algorithms 101");
+      const form = title.form;
+      if (!form) throw new Error("Course title is not inside a form");
 
-      // Action — fill the title and submit
-      await user.type(screen.getByLabelText("Course title"), "Algorithms 101");
-      await user.click(screen.getByRole("button", { name: "Create course" }));
+      // Action — two submits in one tick: the second is queued behind the first.
+      fireEvent.submit(form);
+      fireEvent.submit(form);
 
-      // Assert — the user sees the success banner
-      expect(
-        await screen.findByText('Course "Algorithms 101" created successfully'),
-      ).toBeInTheDocument();
-    });
-
-    it("clears the title field after a successful create", async () => {
-      // Setup — mock the server action to return success
-      const user = userEvent.setup();
-      vi.mocked(createCourseAction).mockResolvedValue({
-        success: true,
-        message: 'Course "Algorithms 101" created successfully',
-      });
-      render(
-        <CreateCourseDialog schoolId="school-1">
-          <NewCourseButton />
-        </CreateCourseDialog>,
+      // Assert — one course, one navigation to it, and nothing left to submit.
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledWith("/admin/courses/course-9"),
       );
-      await user.click(screen.getByRole("button", { name: "New course" }));
-
-      // Action — fill the title and submit
-      await user.type(screen.getByLabelText("Course title"), "Algorithms 101");
-      await user.click(screen.getByRole("button", { name: "Create course" }));
-      await screen.findByText('Course "Algorithms 101" created successfully');
-
-      // Assert — the form is clean for the next course.
-      expect(screen.getByLabelText("Course title")).toHaveValue("");
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: /Creating/ })).toBeDisabled(),
+      );
+      expect(createCourseAction).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledTimes(1);
+      expect(title).toBeDisabled();
     });
   });
 
@@ -174,12 +169,12 @@ describe("Feature: Course Creation Dialog", () => {
   });
 
   describe("Scenario: Closing and reopening the dialog abandons the last attempt", () => {
-    it("shows a fresh form with no stale success banner after reopening", async () => {
-      // Setup — a successful submit, then close the dialog.
+    it("shows no stale error after reopening", async () => {
+      // Setup — a refused submit, then close the dialog.
       const user = userEvent.setup();
       vi.mocked(createCourseAction).mockResolvedValue({
-        success: true,
-        message: 'Course "Algorithms 101" created successfully',
+        success: false,
+        message: "Could not create the course",
       });
       render(
         <CreateCourseDialog schoolId="school-1">
@@ -189,15 +184,15 @@ describe("Feature: Course Creation Dialog", () => {
       await user.click(screen.getByRole("button", { name: "New course" }));
       await user.type(screen.getByLabelText("Course title"), "Algorithms 101");
       await user.click(screen.getByRole("button", { name: "Create course" }));
-      await screen.findByText('Course "Algorithms 101" created successfully');
+      await screen.findByText("Could not create the course");
       await user.keyboard("{Escape}");
 
       // Action — reopen the dialog.
       await user.click(screen.getByRole("button", { name: "New course" }));
 
-      // Assert — no stale banner from the last attempt.
+      // Assert — no error from the last attempt.
       expect(
-        screen.queryByText('Course "Algorithms 101" created successfully'),
+        screen.queryByText("Could not create the course"),
       ).not.toBeInTheDocument();
     });
   });

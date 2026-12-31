@@ -31,7 +31,7 @@ test.describe("Google sign-in on a course invite link", () => {
     await page.getByLabel("Course Title").fill(courseTitle);
     await page.getByLabel("Description").fill("Course for the Google join e2e");
     await page.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 10000,
     });
     await page.goto(`${BASE_URL}/admin/courses`);

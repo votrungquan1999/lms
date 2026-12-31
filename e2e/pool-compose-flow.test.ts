@@ -21,11 +21,10 @@ test.describe("Question pool → compose test flow", () => {
     await page.getByRole("button", { name: "New course" }).first().click();
     await page.getByLabel("Course Title").fill(COURSE_NAME);
     await page.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 10000,
     });
 
-    await page.keyboard.press("Escape");
     await page.goto("/admin/courses");
     await page.getByText(COURSE_NAME).click();
     await page.getByRole("button", { name: "New test" }).click();

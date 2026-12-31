@@ -20,6 +20,8 @@ const createCourseSchema = z.object({
 export interface CreateCourseState {
   success: boolean;
   message: string;
+  /** The new course's id, on success; the dialog opens the course with it. */
+  courseId?: string;
   /** True when the login ended; the dialog shows a Sign in link. */
   signedOut?: boolean;
   fieldErrors?: { title?: string };
@@ -88,6 +90,7 @@ export async function createCourseAction(
         return {
           success: true,
           message: `Course "${course.title}" created successfully`,
+          courseId: course.id,
         };
       },
     );

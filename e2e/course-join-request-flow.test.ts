@@ -36,7 +36,7 @@ test.describe("Course Join Request Flow", () => {
       .getByLabel("Description")
       .fill("Course used by the join-request e2e journey");
     await page.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 10000,
     });
 

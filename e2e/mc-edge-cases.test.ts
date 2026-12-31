@@ -40,10 +40,9 @@ test.describe("MC Edge Cases — Delayed grade reveal", () => {
       .getByLabel("Description")
       .fill("Edge case delayed release course");
     await page.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 10_000,
     });
-    await page.keyboard.press("Escape");
 
     // And: a test whose grades are held back until the admin releases them
     await withDb(async (db) => {

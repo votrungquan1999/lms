@@ -121,7 +121,7 @@ async function ensureSandboxCourse(page: Page): Promise<string> {
       .getByLabel("Description")
       .fill("[grading] Visual QA sandbox — deliberately has no students.");
     await dialog.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 30_000,
     });
     await page.goto("/admin/courses");
