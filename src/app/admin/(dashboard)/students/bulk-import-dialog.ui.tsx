@@ -120,9 +120,11 @@ export function BulkImportPreview(): React.ReactNode {
             key={`${row.username}-${index}`}
             className="flex items-center justify-between gap-3 rounded-md border p-2"
           >
-            <div className="min-w-0 break-words">
+            <div className="min-w-0 wrap-anywhere">
               <p className="text-sm font-medium">{row.name || "—"}</p>
-              <p className="text-xs text-muted-foreground">@{row.username}</p>
+              {row.username && (
+                <p className="text-xs text-muted-foreground">@{row.username}</p>
+              )}
               {row.status !== PreviewStatus.Valid && (
                 <p className="text-xs text-muted-foreground">
                   {SKIP_ADVICE[row.status](row.username)}
@@ -188,10 +190,6 @@ export function BulkImportReport(): React.ReactNode {
   const { report, reportSummary, preview, courses, selectedCourseIds } =
     useBulkImport();
   const created = reportSummary?.created ?? 0;
-  // The report only carries usernames; the preview rows hold the same normalized usernames with names.
-  const nameByUsername = new Map(
-    preview.map((row) => [row.username, row.name]),
-  );
   const addedCourseTitles = courses
     .filter((course) => selectedCourseIds.includes(course.id))
     .map((course) => course.title);
@@ -212,11 +210,14 @@ export function BulkImportReport(): React.ReactNode {
             key={`${row.username}-${index}`}
             className="flex items-center justify-between gap-3 rounded-md border p-2 text-sm"
           >
-            <div className="min-w-0 break-words">
+            <div className="min-w-0 wrap-anywhere">
               <p className="font-medium">
-                {nameByUsername.get(row.username) || "—"}
+                {/* The report keeps the file's row order; usernames can repeat. */}
+                {preview[index]?.name || "—"}
               </p>
-              <p className="text-xs text-muted-foreground">@{row.username}</p>
+              {row.username && (
+                <p className="text-xs text-muted-foreground">@{row.username}</p>
+              )}
               {row.reason && (
                 <p className="text-xs text-muted-foreground">
                   {SKIP_ADVICE[row.reason](row.username)}

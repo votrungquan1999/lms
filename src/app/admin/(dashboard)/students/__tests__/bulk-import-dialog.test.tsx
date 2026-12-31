@@ -129,6 +129,46 @@ describe("Feature: Bulk import — teacher onboards a class via the Students pag
     expect(screen.getByText("Added to Math 101.")).toBeInTheDocument();
   });
 
+  it("names each student on their own row when two rows share a username", async () => {
+    const user = userEvent.setup();
+    vi.mocked(parseImportFile).mockResolvedValue({
+      ok: true,
+      rows: parsedRows,
+    });
+    vi.mocked(previewImportAction).mockResolvedValue({
+      success: true,
+      message: "Preview ready",
+      rows: [
+        { name: "An", username: "an", status: PreviewStatus.Valid },
+        { name: "Chi", username: "twin", status: PreviewStatus.DupInFile },
+        { name: "Dung", username: "twin", status: PreviewStatus.DupInFile },
+      ],
+      summary: { total: 3, valid: 1, skipped: 2 },
+    });
+    const twin = {
+      username: "twin",
+      outcome: ImportOutcome.Skipped,
+      reason: PreviewStatus.DupInFile,
+    } as const;
+    vi.mocked(bulkImportStudentsAction).mockResolvedValue({
+      success: true,
+      message: "Imported 1 student",
+      report: [{ username: "an", outcome: ImportOutcome.Created }, twin, twin],
+      summary: { created: 1, skipped: 2, failed: 0 },
+    });
+
+    render(<BulkImportDialog courses={courses} schoolId="school-1" />);
+    await user.click(screen.getByRole("button", { name: "Import from file" }));
+    await user.upload(screen.getByLabelText(/roster file/i), makeFile());
+    await user.click(
+      await screen.findByRole("button", { name: /^import 1 /i }),
+    );
+
+    await screen.findByText(/imported 1 student/i);
+    expect(screen.getByText("Chi")).toBeInTheDocument();
+    expect(screen.getByText("Dung")).toBeInTheDocument();
+  });
+
   it("does not say students were added to courses when every row already existed at import time", async () => {
     const user = userEvent.setup();
     vi.mocked(parseImportFile).mockResolvedValue({
