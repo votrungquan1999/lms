@@ -65,9 +65,9 @@ test.describe("Teacher shell: school at the top of the sidebar", () => {
     await page.goto("/admin/courses");
     const sidebar = page.locator(SIDEBAR);
 
-    // Then the school name shows once, in the sidebar and not in a top bar
+    // Then the school name shows once, in the sidebar; the phone's top bar stays hidden
     await expect(sidebar.getByText(own.name)).toHaveCount(1);
-    await expect(page.locator("header").getByText(own.name)).toHaveCount(0);
+    await expect(page.locator("header").getByText(own.name)).toBeHidden();
 
     const trigger = sidebar.getByRole("button", { name: new RegExp(own.name) });
 
