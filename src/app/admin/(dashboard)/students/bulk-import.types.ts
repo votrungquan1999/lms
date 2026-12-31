@@ -17,9 +17,13 @@ export enum PreviewStatus {
   MissingField = "missing-field",
   PasswordTooShort = "password-too-short",
   PasswordBlank = "password-blank",
+  InvalidUsername = "invalid-username",
   DupInFile = "dup-in-file",
   AlreadyExists = "already-exists",
 }
+
+/** Why a row was not created. */
+export type SkipReason = Exclude<PreviewStatus, PreviewStatus.Valid>;
 
 /** Readable label for a row skipped because the username already exists. */
 export const ALREADY_EXISTS_LABEL = "Already exists";
@@ -56,7 +60,8 @@ export enum ImportOutcome {
 export interface ImportReportRow {
   username: string;
   outcome: ImportOutcome;
-  reason?: string;
+  /** Set when the row was skipped. */
+  reason?: SkipReason;
 }
 
 /** Result of a bulk import: per-row report plus summary counts. */

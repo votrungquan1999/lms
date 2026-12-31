@@ -68,7 +68,7 @@ export function SelfSignupForm({
           className="h-11"
         />
         <p className="text-xs text-muted-foreground">
-          You sign in with this, not an email.
+          You sign in with this, not an email. No spaces or accents.
         </p>
       </div>
 

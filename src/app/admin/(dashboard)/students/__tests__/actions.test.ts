@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createAuthService } from "src/lib/auth-service";
 import type { AppConfig } from "src/lib/config";
 import { SignedOutError } from "src/lib/signed-out";
+import { DuplicateUsernameError } from "src/lib/student-service";
 import {
   addTestSchool,
   getTestServices,
@@ -107,6 +108,7 @@ describe("Feature: Bulk import — teacher previews a roster", () => {
       { name: "Dup One", username: "dup", password: "secret123" }, // dup-in-file
       { name: "Dup Two", username: "dup", password: "secret123" }, // dup-in-file
       { name: "Taker", username: "taken", password: "secret123" }, // already-exists
+      { name: "Thảo", username: "Phương Thảo", password: "secret123" }, // invalid-username
     ]);
 
     // Then each row carries its status and a summary, and nothing was written
@@ -127,8 +129,13 @@ describe("Feature: Bulk import — teacher previews a roster", () => {
       { name: "Dup One", username: "dup", status: PreviewStatus.DupInFile },
       { name: "Dup Two", username: "dup", status: PreviewStatus.DupInFile },
       { name: "Taker", username: "taken", status: PreviewStatus.AlreadyExists },
+      {
+        name: "Thảo",
+        username: "phương thảo",
+        status: PreviewStatus.InvalidUsername,
+      },
     ]);
-    expect(result.summary).toEqual({ total: 7, valid: 1, skipped: 6 });
+    expect(result.summary).toEqual({ total: 8, valid: 1, skipped: 7 });
 
     // Read-only: only the pre-seeded student exists
     const all = await studentService.listStudents();
@@ -283,7 +290,31 @@ describe("Feature: Bulk import — teacher confirms the import", () => {
     expect(enrolledInB.sort()).toEqual(createdIds);
   });
 
-  it("reports a Failed outcome when registerStudent throws for a valid row", async () => {
+  it("reports a username taken while the preview was open as already existing", async () => {
+    const authService = authHolder.authService as {
+      registerStudent: (input: unknown) => Promise<unknown>;
+    };
+    vi.spyOn(authService, "registerStudent").mockRejectedValue(
+      new DuplicateUsernameError(),
+    );
+
+    const result = await bulkImportStudentsAction(
+      [{ name: "Alice", username: "alice", password: "secret123" }],
+      [],
+      TEST_SCHOOL.id,
+    );
+
+    expect(result.report).toEqual([
+      {
+        username: "alice",
+        outcome: ImportOutcome.Skipped,
+        reason: PreviewStatus.AlreadyExists,
+      },
+    ]);
+    expect(result.summary).toEqual({ created: 0, skipped: 1, failed: 0 });
+  });
+
+  it("reports a Failed outcome without the raw error when registerStudent throws for a valid row", async () => {
     // Given registerStudent fails for the second valid row only
     const { studentService, courseService, enrollmentService } =
       getTestServices();
@@ -320,14 +351,13 @@ describe("Feature: Bulk import — teacher confirms the import", () => {
       TEST_SCHOOL.id,
     );
 
-    // Then the failing row is reported as Failed with the thrown reason
+    // Then the failing row is reported as Failed; the raw error stays off the screen
     expect(result.success).toBe(true);
     expect(result.report).toEqual([
       { username: "alice", outcome: ImportOutcome.Created },
       {
         username: "bob",
         outcome: ImportOutcome.Failed,
-        reason: "auth backend exploded",
       },
     ]);
     expect(result.summary).toEqual({ created: 1, skipped: 0, failed: 1 });
@@ -384,6 +414,34 @@ describe("Feature: Create Student names a taken username as a field error", () =
     expect(result.fieldErrors?.username).toBe(
       `Username already exists. ${ADD_EXISTING_HINT}`,
     );
+  });
+});
+
+describe("Feature: Create Student explains a username that can't be used", () => {
+  it("says no spaces or accents on the username field and offers a working one", async () => {
+    const form = new FormData();
+    form.set("name", "Phương Thảo");
+    form.set("username", "Phương Thảo");
+    form.set("password", "password123");
+    form.set("expectedSchoolId", TEST_SCHOOL.id);
+
+    const result = await createStudentAction(null, form);
+
+    expect(result.success).toBe(false);
+    expect(result.fieldErrors?.username).toMatch(/no spaces or accents/);
+    expect(result.fieldErrors?.username).toContain("“phuongthao”");
+  });
+
+  it("still lets a teacher give a two-letter username", async () => {
+    const form = new FormData();
+    form.set("name", "An");
+    form.set("username", "an");
+    form.set("password", "password123");
+    form.set("expectedSchoolId", TEST_SCHOOL.id);
+
+    const result = await createStudentAction(null, form);
+
+    expect(result.success).toBe(true);
   });
 });
 

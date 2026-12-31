@@ -364,6 +364,51 @@ describe("Feature: a prospective student is stopped from taking a username someb
   });
 });
 
+describe("Feature: a username with spaces or accents is refused with one that works", () => {
+  const refusal =
+    "A username is 3 to 32 letters, numbers, dots, dashes or underscores, with no spaces or accents. Try “phuongthao”.";
+
+  async function inviteToken() {
+    const { courseService } = getTestServices();
+    const course = await courseService.createCourse({
+      title: "Toán 10",
+      description: "",
+      createdBy: "admin-1",
+    });
+    return courseService.getOrCreateInviteToken(course.id);
+  }
+
+  it("explains the rule on sign-up, the same whether or not the offered name is taken", async () => {
+    const formData = new FormData();
+    formData.set("token", await inviteToken());
+    formData.set("name", "Phương Thảo");
+    formData.set("username", "Phương Thảo");
+    formData.set("password", "secret1234");
+
+    const whileFree = await joinSignupAction(null, formData);
+    await getTestServices().studentService.createStudentDocument({
+      authUserId: "existing-auth-id",
+      username: "phuongthao",
+      name: "Existing",
+      createdBy: "admin-1",
+    });
+    const whileTaken = await joinSignupAction(null, formData);
+
+    expect(whileFree).toEqual({ success: false, message: refusal });
+    expect(whileTaken).toEqual(whileFree);
+  });
+
+  it("explains the rule when finishing a Google sign-up", async () => {
+    const formData = new FormData();
+    formData.set("token", await inviteToken());
+    formData.set("username", "Phương Thảo");
+
+    const result = await googleUsernameSignupAction(null, formData);
+
+    expect(result).toEqual({ success: false, message: refusal });
+  });
+});
+
 describe("Feature: self-signup refuses a password made only of spaces", () => {
   it("blocks account creation and names the password in the refusal message", async () => {
     // Given a course with a live invite link

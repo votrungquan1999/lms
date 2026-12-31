@@ -11,27 +11,25 @@ import {
 } from "src/lib/services-singleton";
 import { signedOutReply } from "src/lib/signed-out";
 import { DuplicateUsernameError } from "src/lib/student-service";
-import { USERNAME_PATTERN } from "src/lib/username";
+import { USERNAME_PATTERN, usernameRefusal } from "src/lib/username";
 import { z } from "zod";
+
+// Lowercased before the rule is checked, so "Alice" is accepted and stored as
+// "alice", as AuthService.registerStudent does.
+const chosenUsernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .superRefine((username, context) => {
+    if (!USERNAME_PATTERN.test(username)) {
+      context.addIssue({ code: "custom", message: usernameRefusal(username) });
+    }
+  });
 
 const joinSignupSchema = z.object({
   token: z.string().min(1, "Invalid invite link"),
   name: z.string().trim().min(1, "Name is required"),
-  // Lowercased before the charset check (not after) so "Alice" is accepted
-  // and stored as "alice" — matching what AuthService.registerStudent does
-  // internally (D45) — rather than rejected as if uppercase were forbidden.
-  // The charset/length bound itself keeps a malformed username from ever
-  // reaching better-auth's own email validator, which would otherwise
-  // surface its raw error (and the internal @lms.internal scheme) to a
-  // visitor filling out a form with no email field.
-  username: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(
-      USERNAME_PATTERN,
-      "Username may use letters, numbers, dots, dashes and underscores",
-    ),
+  username: chosenUsernameSchema,
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")
@@ -42,14 +40,7 @@ const joinSignupSchema = z.object({
 // they are only picking a username the derived one couldn't use.
 const googleUsernameSchema = z.object({
   token: z.string().min(1, "Invalid invite link"),
-  username: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(
-      USERNAME_PATTERN,
-      "Username may use letters, numbers, dots, dashes and underscores",
-    ),
+  username: chosenUsernameSchema,
 });
 
 export interface JoinSignupState {
