@@ -149,6 +149,56 @@ describe("results-report export view", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("narrows the students to those whose name or @username matches the search", async () => {
+    // Given the export view with a student whose name has accents
+    const user = userEvent.setup();
+    render(
+      <ResultsReportSelectionProvider
+        courseId="course-1"
+        students={[
+          {
+            id: "s1",
+            storedName: "Nguyễn Thị Phương Thảo",
+            username: "thao9a",
+          },
+          { id: "s2", storedName: "Trần Hoàng Bảo Ngọc", username: "ngoc9a" },
+        ]}
+        tests={makeTests()}
+      >
+        <StudentChoiceList labelledBy="s" />
+        <ExportButton />
+      </ResultsReportSelectionProvider>,
+    );
+    const search = screen.getByRole("searchbox", { name: "Search students" });
+    const shownNames = () =>
+      screen
+        .queryAllByRole("radio")
+        .map((radio) => radio.parentElement?.textContent);
+
+    // When the admin types part of the name without accents
+    await user.type(search, "phuong thao");
+
+    // Then only that student is left
+    expect(shownNames()).toEqual(["Nguyễn Thị Phương Thảo @thao9a"]);
+
+    // When the admin picks that student and searches another by @username
+    await user.click(screen.getByRole("radio"));
+    await user.clear(search);
+    await user.type(search, "@ngoc");
+
+    // Then the other student is listed and the pick is kept
+    expect(shownNames()).toEqual(["Trần Hoàng Bảo Ngọc @ngoc9a"]);
+    expect(
+      screen.getByText(/One PDF for Nguyễn Thị Phương Thảo/),
+    ).toBeInTheDocument();
+
+    // When nothing matches, the list says so
+    await user.clear(search);
+    await user.type(search, "zzz");
+    expect(shownNames()).toEqual([]);
+    expect(screen.getByText("No students match")).toBeInTheDocument();
+  });
+
   it("explains why each list is empty and links back to the course page", () => {
     // Given a course with no enrolled students and no tests.
     render(
