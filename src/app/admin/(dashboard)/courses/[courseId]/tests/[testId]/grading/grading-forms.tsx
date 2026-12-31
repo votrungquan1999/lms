@@ -124,7 +124,7 @@ function GradeInputs({
         disabled={locked}
         className="m-0 min-w-0 border-0 p-0 narrow:group-data-[collapsed]/panel:contents"
       >
-        <div className="flex items-center gap-3 narrow:group-data-[collapsed]/panel:order-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 narrow:group-data-[collapsed]/panel:order-1">
           <label
             htmlFor={`score-${questionId}`}
             className="shrink-0 whitespace-nowrap text-sm font-medium"
@@ -140,22 +140,25 @@ function GradeInputs({
             max={100}
             value={score}
             onChange={(event) => setScore(event.target.value)}
-            className="w-24"
+            // Gives up at most 1rem to keep the quick scores beside it, then they wrap below.
+            className="w-20 max-w-24 grow narrow:w-24"
             required
           />
-          {showQuickScores &&
-            QUICK_SCORES.map((quick) => (
-              <Button
-                key={quick}
-                type="button"
-                size="sm"
-                variant="outline"
-                className="narrow:group-data-[collapsed]/panel:hidden"
-                onClick={() => setScore(String(quick))}
-              >
-                {quick}
-              </Button>
-            ))}
+          {showQuickScores && (
+            <div className="flex gap-3 narrow:group-data-[collapsed]/panel:hidden">
+              {QUICK_SCORES.map((quick) => (
+                <Button
+                  key={quick}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setScore(String(quick))}
+                >
+                  {quick}
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
       </fieldset>
 
