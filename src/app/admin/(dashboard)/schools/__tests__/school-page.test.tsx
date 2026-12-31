@@ -32,7 +32,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("../actions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../actions")>()),
   removeSchoolAdminAction: vi.fn(),
-  addSchoolAdminAction: vi.fn(),
+  addSchoolAdminAction: vi.fn(async () => ({ success: true, message: "" })),
 }));
 vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
 

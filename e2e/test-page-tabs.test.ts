@@ -303,9 +303,7 @@ test.describe("Test page tabs", () => {
       );
 
       // Then the tab is not found and the foreign title shows nowhere
-      await expect(
-        page.getByText("This page could not be found."),
-      ).toBeVisible();
+      await expect(page.getByText("Page not found")).toBeVisible();
       await expect(page.getByText("Foreign Quiz")).toHaveCount(0);
     }
     await page.close();
