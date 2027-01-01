@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useReducer } from "react";
+import { catchFailedRequest } from "src/lib/failed-request";
 import {
   bulkImportStudentsAction,
   previewImportAction,
@@ -12,6 +13,18 @@ import type {
 } from "./bulk-import-dialog.type";
 import { ImportStage } from "./bulk-import-dialog.type";
 import { ParseImportErrorKind, parseImportFile } from "./parse-import-file";
+
+const bulkImportStudents = catchFailedRequest(
+  bulkImportStudentsAction,
+  "Some students may not have been added.",
+  "look at the Students page before trying again",
+);
+
+const previewImport = catchFailedRequest(
+  previewImportAction,
+  "The file could not be checked.",
+  "choose it again",
+);
 
 const initialState: BulkImportState = {
   stage: ImportStage.Idle,
@@ -30,9 +43,9 @@ const initialState: BulkImportState = {
 /** Human-readable message for each file-format error kind. */
 const FORMAT_ERROR_MESSAGES: Record<ParseImportErrorKind, string> = {
   [ParseImportErrorKind.Unreadable]:
-    "This file could not be read. Upload a .csv or .xlsx file.",
+    "This file could not be read. Open it in Excel, save it as .xlsx and upload it again.",
   [ParseImportErrorKind.MissingHeader]:
-    "The file is missing a required column. It must have name, username and password columns.",
+    "A column is missing. The first row must have name, username and password, or họ và tên, tên đăng nhập and mật khẩu. The sample file shows how.",
   [ParseImportErrorKind.NoRows]: "The file has no student rows.",
   [ParseImportErrorKind.TooManyRows]:
     "The file has more than 200 rows. Split it into smaller files.",
@@ -132,7 +145,7 @@ export function BulkImportProvider({
       return;
     }
     dispatch({ type: "BUSY" });
-    const result = await previewImportAction(parsed.rows);
+    const result = await previewImport(parsed.rows);
     if (!result.success || !result.rows || !result.summary) {
       dispatch({
         type: "ACTION_ERROR",
@@ -152,7 +165,7 @@ export function BulkImportProvider({
   /** Confirms the import, creating students and enrolling them. */
   async function confirmImport(): Promise<void> {
     dispatch({ type: "BUSY" });
-    const result = await bulkImportStudentsAction(
+    const result = await bulkImportStudents(
       state.parsedRows,
       state.selectedCourseIds,
       schoolId,

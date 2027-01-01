@@ -22,6 +22,5 @@ Routes: `src/app/admin/(dashboard)/courses/page.tsx`,
 ## Not captured
 
 - [skip] courses/list-empty: the "No courses yet" branch (page.tsx) needs an empty course collection; the seeded course is shared and must not be deleted
-- [skip] courses/create-success: the dialog's success banner (create-course-form.tsx:69) only renders right after a create, so capturing it would add a throwaway course to the shared list on every run
 - [skip] courses/detail-not-found: notFound() (\[courseId\]/page.tsx:48) renders Next's built-in 404 — there is no custom not-found.tsx anywhere under src/app, so nothing course-specific to review
 - [skip] courses/enrollments-no-students: "No students found" (enroll-student-form.tsx:132) needs zero students in the shared seeded database

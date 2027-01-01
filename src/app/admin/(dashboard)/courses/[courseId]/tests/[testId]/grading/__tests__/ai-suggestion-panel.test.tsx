@@ -292,3 +292,32 @@ describe("Feature: Regenerate labels say what they regenerate", () => {
     ).toHaveLength(0);
   });
 });
+
+describe("Feature: what an AI suggestion says about itself", () => {
+  it("dates each suggestion in Vietnam time and never names the AI model", () => {
+    render(
+      <AiSuggestionPanel
+        testId="test-1"
+        courseId="course-1"
+        studentId="student-1"
+        questionId="q-1"
+        suggestions={[
+          buildSuggestion({
+            id: "latest",
+            generatedAt: new Date("2026-12-31T02:15:00Z"),
+          }),
+          buildSuggestion({
+            id: "older",
+            generatedAt: new Date("2026-12-30T18:30:00Z"),
+          }),
+        ]}
+        defaultHistoryOpen
+      />,
+    );
+
+    const [latest, older] = screen.getAllByTestId("ai-suggestion-row");
+    expect(latest).toHaveTextContent("31 Dec 2026, 09:15");
+    expect(older).toHaveTextContent("31 Dec 2026, 01:30");
+    expect(screen.queryByText(/gemini/i)).toBeNull();
+  });
+});

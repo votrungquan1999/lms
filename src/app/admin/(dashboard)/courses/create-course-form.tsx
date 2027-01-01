@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useActionState, useRef, useState } from "react";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
@@ -15,8 +16,16 @@ import {
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
+import { buildCourseDetailHref } from "./[courseId]/href";
 import { type CreateCourseState, createCourseAction } from "./actions";
+
+const createCourse = catchFailedRequest(
+  createCourseAction,
+  "The course may not have been created.",
+  "look in Courses before trying again",
+);
 
 /** Opens the New course dialog it sits inside; a page may hold several. */
 export function NewCourseButton() {
@@ -28,7 +37,7 @@ export function NewCourseButton() {
 }
 
 /**
- * Client component: dialog for admins to create a new course.
+ * Client component: dialog for admins to create a new course, then open it.
  * @param schoolId - The school this dialog was opened in; posted with the
  *   form so the action can refuse a create from a stale tab.
  * @param children - Content holding the `NewCourseButton`s; the dialog
@@ -41,22 +50,29 @@ export function CreateCourseDialog({
   schoolId: string;
   children: ReactNode;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [successCount, setSuccessCount] = useState(0);
   // A closed-and-reopened dialog abandons the last attempt — its banner
   // must not resurface until the admin submits again.
   const [dismissed, setDismissed] = useState(false);
+  // Set synchronously: a second submit queued behind the first would
+  // otherwise create a second course before the page navigates.
+  const created = useRef(false);
   const [state, formAction, isPending] = useActionState<
     CreateCourseState | null,
     FormData
-  >(async (_prevState, formData) => {
+  >(async (prevState, formData) => {
+    if (created.current) return prevState;
     setDismissed(false);
-    const result = await createCourseAction(_prevState, formData);
-    if (result.success) {
-      setSuccessCount((c) => c + 1);
+    const result = await createCourse(prevState, formData);
+    if (result.success && result.courseId) {
+      created.current = true;
+      router.push(buildCourseDetailHref(result.courseId));
     }
     return result;
   }, null);
+  // Between the save and the navigation the form is idle but must not submit again.
+  const locked = isPending || Boolean(state?.success);
 
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen);
@@ -75,7 +91,6 @@ export function CreateCourseDialog({
         </DialogHeader>
 
         <form
-          key={successCount}
           action={formAction}
           onSubmit={submitWithoutReset(formAction)}
           className="space-y-4"
@@ -89,7 +104,8 @@ export function CreateCourseDialog({
               name="title"
               type="text"
               required
-              placeholder="e.g. Introduction to Algorithms"
+              disabled={locked}
+              placeholder="e.g. Math, Grade 10"
               autoComplete="off"
               aria-invalid={
                 !dismissed && state?.fieldErrors?.title ? "true" : undefined
@@ -116,11 +132,12 @@ export function CreateCourseDialog({
             <Textarea
               id="description"
               name="description"
+              disabled={locked}
               placeholder="Optional course description"
               rows={3}
             />
             <p className="text-sm text-muted-foreground">
-              After it is created, open the course to add tests, share its
+              Once created, the course opens so you can add tests, share its
               invite link and add students.
             </p>
           </div>
@@ -156,17 +173,11 @@ export function CreateCourseDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? "Creating…" : "Create course"}
+            <Button type="submit" disabled={locked}>
+              {locked ? "Creating…" : "Create course"}
             </Button>
           </div>
         </form>
-
-        {!dismissed && state?.success && (
-          <output className="block rounded-md bg-green-50 p-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
-            {state.message}
-          </output>
-        )}
       </DialogContent>
     </Dialog>
   );

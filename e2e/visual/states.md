@@ -28,7 +28,6 @@ Routes: `src/app/admin/(dashboard)/courses/page.tsx`,
 ## Not captured
 
 - [skip] courses/list-empty: the "No courses yet" branch (page.tsx:57) needs an empty course collection; the seeded course is shared and must not be deleted
-- [skip] courses/create-success: the dialog's success banner (create-course-form.tsx:69) only renders right after a create, so capturing it would add a throwaway course to the shared list on every run
 - [skip] courses/detail-not-found: notFound() (\[courseId\]/page.tsx:48) renders Next's built-in 404 — there is no custom not-found.tsx anywhere under src/app, so nothing course-specific to review
 - [skip] courses/enrollments-no-students: "No students found" (enroll-student-form.tsx:132) needs zero students in the shared seeded database
 
@@ -195,7 +194,7 @@ identically, so the tour skips the answering steps when it is already there.
 
 ## tests (src/app/admin/(dashboard)/courses/[courseId]/tests/[testId]/(tabs)/page.tsx, .../(tabs)/submissions/page.tsx, .../import-ai/page.tsx)
 
-- [T1] tests/detail-empty: brand-new test created through the UI, zero questions — the "No questions yet" tag beside the h1 and the "No questions yet" card with its four ways to add (Write a question, Import with AI, From question bank, Import from a JSON file) under the "Questions (0)" heading and its "Add question" menu button; its h1 is the long name with spaces
+- [T1] tests/detail-empty: brand-new test created through the UI, zero questions — the "No questions yet" tag beside the h1 and the "No questions yet" card with its four ways to add (Write a question, Import with AI, From question bank, Import a questions file) under the "Questions (0)" heading and its "Add question" menu button; its h1 is the long name with spaces
 - [T1] tests/header-seeded: a test with 4 questions (one per type), 5 enrolled students and 2 waiting hand-ins — h1 with the meta line "4 questions · 1 single choice · 1 multiple choice · 1 written · 1 photo · 2 of 5 submitted", the primary "Grade · 2 waiting" button linking to grading (plain "Grade" at 0 waiting), the release badge and one state-following button beside it ("Release…" while grades can be released, "Release correct answers…" once only they are left, none once everything is out), and the Questions | Submissions | Settings tab strip with Questions current
 - [T2] tests/header-zero: a test with no questions or students — "0 questions · 0 of 0 submitted" and a plain "Grade" button
 - [T1] tests/readiness-row-mixed: Questions tab of a 14-question test (one-option choice, unmarked choice, written without model answer, choice without explanation, a photo, the rest ready) — the Question outline card with 14 numbered boxes (red for no answer key, amber for no explanation, grey ready, ringed current box), legend "No answer key 3 · No explanation 1 · Ready 10", and the red status lines above it each linking to the first offender

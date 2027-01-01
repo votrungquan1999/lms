@@ -113,7 +113,7 @@ function SubmissionRowView({
         </Cell>
       </div>
       <div
-        className={`${selection ? "col-start-3" : "col-start-2"} row-start-1 flex flex-wrap items-center justify-end gap-2 md:col-auto md:row-auto md:flex-col md:items-stretch md:flex-nowrap`}
+        className={`${selection ? "col-start-3" : "col-start-2"} row-start-1 flex flex-col gap-2 md:col-auto md:row-auto`}
       >
         {row.releasable && row.status === "graded" && (
           <ReleaseGradeButton

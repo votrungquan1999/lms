@@ -79,7 +79,7 @@ test.describe("AI Document Import Flow", () => {
     await page.getByLabel("Course Title").fill(COURSE_TITLE);
     await page.getByLabel("Description").fill("For import-ai e2e");
     await page.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 10000,
     });
 
@@ -280,7 +280,7 @@ test.describe("AI Document Import Flow — REPLACE mode", () => {
     await page.getByLabel("Course Title").fill(REPLACE_COURSE_TITLE);
     await page.getByLabel("Description").fill("For import-ai REPLACE e2e");
     await page.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 10000,
     });
 

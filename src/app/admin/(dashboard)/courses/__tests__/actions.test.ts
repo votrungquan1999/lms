@@ -79,6 +79,7 @@ describe("Feature: a new course lands in the admin's current school", () => {
       school.id,
     ).courseService.listCourses();
     expect(ownCourses.map((course) => course.title)).toEqual(["Algebra"]);
+    expect(result.courseId).toBe(ownCourses[0].id);
     expect(await getTestServices().courseService.listCourses()).toEqual([]);
   });
 });

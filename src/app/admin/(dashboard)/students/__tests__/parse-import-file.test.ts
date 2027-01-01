@@ -134,3 +134,76 @@ describe("Feature: Bulk student import — file parsing", () => {
     });
   });
 });
+
+describe("Feature: Bulk student import — Vietnamese files", () => {
+  const thao = {
+    name: "Nguyễn Phương Thảo",
+    username: "phuongthao",
+    password: "secret123",
+  };
+
+  it.each([
+    ["Họ và tên", "Tên đăng nhập", "Mật khẩu"],
+    ["HỌ TÊN", "TÊN TÀI KHOẢN", "MẬT KHẨU"],
+    ["ho va ten", "ten dang nhap", "mat khau"],
+    ["  Họ  và tên học sinh ", "Tài khoản", "Mật  khẩu"],
+    ["Tên", "Tên người dùng", "Mật khẩu:"],
+    ["Full name", "User name", "Password"],
+  ])("reads the columns %s | %s | %s", async (...headers) => {
+    for (const form of ["NFC", "NFD"]) {
+      const file = makeXlsxFile([
+        headers.map((header) => header.normalize(form)),
+        [thao.name, thao.username, thao.password],
+      ]);
+
+      const result = await parseImportFile(file);
+
+      expect(result).toEqual({ ok: true, rows: [thao] });
+    }
+  });
+
+  it("joins a name split into family name and given name columns", async () => {
+    const file = makeXlsxFile([
+      ["STT", "Họ và tên đệm", "Tên", "Tên đăng nhập", "Mật khẩu"],
+      ["1", "Nguyễn Phương", "Thảo", "phuongthao", "secret123"],
+    ]);
+
+    const result = await parseImportFile(file);
+
+    expect(result).toEqual({ ok: true, rows: [thao] });
+  });
+
+  it("keeps accents in a CSV that carries no byte order mark, as Google Sheets saves it", async () => {
+    const csv =
+      "Họ và tên,Tên đăng nhập,Mật khẩu\nNguyễn Phương Thảo,phuongthao,secret123\n";
+    const file = new File([csv], "roster.csv", { type: "text/csv" });
+
+    const result = await parseImportFile(file);
+
+    expect(result).toEqual({ ok: true, rows: [thao] });
+  });
+
+  it("keeps a CSV password that looks like a date exactly as typed", async () => {
+    const csv = "name,username,password\nAn,may2010,12/05/2010\n";
+    const file = new File([csv], "roster.csv", { type: "text/csv" });
+
+    const result = await parseImportFile(file);
+
+    expect(result).toEqual({
+      ok: true,
+      rows: [{ name: "An", username: "may2010", password: "12/05/2010" }],
+    });
+  });
+
+  it("reports a damaged Excel file as unreadable", async () => {
+    const whole = await makeXlsxFile([["name"]]).arrayBuffer();
+    const file = new File([whole.slice(0, 200)], "roster.xlsx");
+
+    const result = await parseImportFile(file);
+
+    expect(result).toEqual({
+      ok: false,
+      error: ParseImportErrorKind.Unreadable,
+    });
+  });
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { FormulaText } from "src/components/formula-text";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import {
@@ -13,10 +14,17 @@ import {
 } from "src/components/ui/dialog";
 import { Label } from "src/components/ui/label";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
 import {
   type RegenerateQuestionState,
   regenerateQuestionAction,
 } from "./ai-grade-actions";
+
+const regenerateQuestion = catchFailedRequest(
+  regenerateQuestionAction,
+  "The new suggestion may not have been made.",
+  "reload this page before trying again",
+);
 
 interface RegenerateQuestionDialogProps {
   testId: string;
@@ -51,7 +59,7 @@ export function RegenerateQuestionDialog({
     RegenerateQuestionState | null,
     FormData
   >(async (previous, formData) => {
-    const result = await regenerateQuestionAction(previous, formData);
+    const result = await regenerateQuestion(previous, formData);
     // The new suggestion shows on the card, so a finished regenerate closes the dialog.
     if (result.success) {
       setOpen(false);
@@ -79,7 +87,7 @@ export function RegenerateQuestionDialog({
         <DialogHeader>
           <DialogTitle>Regenerate this answer's AI suggestion</DialogTitle>
           <DialogDescription>
-            Explain why a fresh take is needed. Your reason is logged with the
+            Explain why a fresh take is needed. Your reason is saved with the
             new suggestion for this question only.
           </DialogDescription>
         </DialogHeader>
@@ -87,7 +95,7 @@ export function RegenerateQuestionDialog({
         {currentSuggestion && (
           <p className="text-sm">
             Current suggestion {currentSuggestion.score} —{" "}
-            {currentSuggestion.feedback}
+            <FormulaText>{currentSuggestion.feedback}</FormulaText>
           </p>
         )}
 
@@ -107,7 +115,7 @@ export function RegenerateQuestionDialog({
               maxLength={500}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="e.g. The AI under-credited the base-case explanation."
+              placeholder="e.g. The AI gave too few marks for the second step."
             />
             <p className="flex justify-between text-xs text-muted-foreground">
               <span>3–500 characters. Shown on the new suggestion.</span>

@@ -15,8 +15,15 @@ import {
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { createPoolAction, type PoolActionState } from "./actions";
+
+const createPool = catchFailedRequest(
+  createPoolAction,
+  "The pool may not have been created.",
+  "look in the question bank before trying again",
+);
 
 /**
  * Client component: dialog for admins to create a new global question pool.
@@ -34,7 +41,7 @@ export function CreatePoolDialog({ schoolId }: { schoolId: string }) {
     FormData
   >(async (_prevState, formData) => {
     setDismissed(false);
-    const result = await createPoolAction(_prevState, formData);
+    const result = await createPool(_prevState, formData);
     if (result.success) {
       setSuccessCount((c) => c + 1);
     }

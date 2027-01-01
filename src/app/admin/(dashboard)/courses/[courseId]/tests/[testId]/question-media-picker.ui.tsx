@@ -11,15 +11,15 @@ import {
 interface QuestionMediaFileInputProps {
   /** Unique per form, since the add-question form shares the page. */
   id?: string;
-  /** The visible label; defaults to "Media Files". */
+  /** The visible label; defaults to "Pictures and video". */
   label?: string;
   /** A line of help under the file input. */
   hint?: string;
 }
 
 /**
- * Left sidebar that lists selectable question types and highlights the active
- * one. Display-only — selection state is owned by the parent form.
+ * Left sidebar (on a phone, a list above the form) of the selectable question types, which
+ * highlights the active one. Display-only — selection state is owned by the parent form.
  * @param options - Ordered [value, label] pairs to render as buttons.
  * @param value - The currently selected question-type value.
  * @param onSelect - Called with a type value when its button is clicked.
@@ -35,7 +35,7 @@ export function QuestionTypeSidebar<T extends string>({
   onSelect: (value: T) => void;
 }): React.ReactNode {
   return (
-    <aside className="w-40 shrink-0 border-r bg-muted/40 flex flex-col">
+    <aside className="flex shrink-0 flex-col border-b bg-muted/40 md:w-40 md:border-r md:border-b-0">
       {options.map(([type, label]) => (
         <button
           key={type}
@@ -64,7 +64,7 @@ export function QuestionTypeSidebar<T extends string>({
  */
 export function QuestionMediaFileInput({
   id = "media-files",
-  label = "Media Files",
+  label = "Pictures and video",
   hint,
 }: QuestionMediaFileInputProps): React.ReactNode {
   const { addFiles } = useQuestionMediaPickerActions();
@@ -120,7 +120,7 @@ export function QuestionMediaFileList({
   if (selectedFiles.length === 0) return null;
 
   return (
-    <ul className="space-y-1" aria-label="Selected media files">
+    <ul className="space-y-1" aria-label="Selected pictures and video">
       {selectedFiles.map(({ id, file }, index) => (
         <li key={id} className="flex items-center gap-2">
           <span className="flex-1 truncate text-sm">

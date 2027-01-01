@@ -278,4 +278,28 @@ describe("TestCountdown — signed-out auto-submit", () => {
     // Then nothing is announced.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("tells the student to reload when the auto-submit cannot reach the server", async () => {
+    // Given the internet is down when time runs out.
+    submitTestActionSpy.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(
+      <TestCountdown
+        deadlineMs={Date.now() + 1_000}
+        testId="t-1"
+        courseId="c-1"
+        schoolId="school-a"
+        timeLimitMinutes={45}
+      />,
+    );
+
+    // When the deadline arrives.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+
+    // Then the student knows what happened and what to do.
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Time is up. Your saved answers are kept, but the server could not be reached. Check your internet and reload this page.",
+    );
+  });
 });

@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { FormulaText } from "src/components/formula-text";
 import { MarkdownContent } from "src/components/markdown-content";
 import { QuestionEditModal } from "src/components/question-edit-modal.state";
 import { SignedOutMessage } from "src/components/signed-out-message";
@@ -55,6 +56,7 @@ import {
   useImportAi,
 } from "./import-ai-form.state";
 import { historyLabel } from "./import-ai-history";
+import { LeftOutItems } from "./left-out-items.ui";
 import { QuestionEditProvider } from "./question-edit.state";
 import { QuestionEditFields } from "./question-edit-fields.ui";
 import { QuestionPictures } from "./question-pictures.ui";
@@ -423,6 +425,8 @@ function ReviewScreen({
           isReading && "opacity-50",
         )}
       >
+        {/* Before the Import button, so the teacher meets it first on a phone too. */}
+        <LeftOutItems />
         <Card>
           <CardContent className="space-y-4">
             <h2 id="import-panel-heading" className="text-lg font-semibold">
@@ -833,7 +837,9 @@ function QuestionCard({
             <li key={idx} className="flex items-center gap-2">
               <span>{option.isCorrect ? "✓" : "○"}</span>
               <span className="min-w-0 wrap-anywhere">
-                {pictureReferenceText(option.text, pictureNumbers)}
+                <FormulaText>
+                  {pictureReferenceText(option.text, pictureNumbers)}
+                </FormulaText>
               </span>
             </li>
           ))}

@@ -135,7 +135,7 @@ describe("Feature: closing the Question Bank Edit modal with unsaved changes", (
     await user.click(screen.getByRole("button", { name: /^edit$/i }));
     const dialog = await screen.findByRole("dialog");
     await user.upload(
-      within(dialog).getByLabelText("Media Files"),
+      within(dialog).getByLabelText("Pictures and video"),
       new File(["c"], "c.png", { type: "image/png" }),
     );
 

@@ -3,10 +3,15 @@
 import ReactMarkdown, { type ExtraProps, type Options } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
+import {
+  FORMULA_REHYPE_PLUGINS,
+  FORMULA_REMARK_PLUGINS,
+} from "src/lib/markdown-formulas";
 
 /** How question content is parsed — shared so tests render exactly what students see. */
 export const MARKDOWN_REMARK_PLUGINS: Options["remarkPlugins"] = [
   remarkGfm,
+  ...FORMULA_REMARK_PLUGINS,
   remarkBreaks,
 ];
 
@@ -38,8 +43,9 @@ function MarkdownTable({
 
 /**
  * Renders markdown content with proper Vietnamese diacritics and formatting.
- * Uses react-markdown with GFM (GitHub Flavored Markdown) and remark-breaks
- * (to naturally respect single-newline breaks).
+ * Uses react-markdown with GFM (GitHub Flavored Markdown), LaTeX formulas
+ * between dollar signs, and remark-breaks (to naturally respect single-newline
+ * breaks).
  */
 export function MarkdownContent({
   content,
@@ -54,6 +60,7 @@ export function MarkdownContent({
     >
       <ReactMarkdown
         remarkPlugins={MARKDOWN_REMARK_PLUGINS}
+        rehypePlugins={FORMULA_REHYPE_PLUGINS}
         components={{ table: MarkdownTable }}
       >
         {content}

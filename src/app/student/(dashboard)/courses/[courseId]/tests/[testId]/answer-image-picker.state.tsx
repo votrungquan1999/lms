@@ -2,7 +2,14 @@
 
 import { createContext, useContext, useReducer } from "react";
 import { validateAnswerPhotos } from "src/lib/answer-photo-validation";
+import { catchFailedRequest } from "src/lib/failed-request";
+import { uploadFile } from "src/lib/upload-file";
 import { requestAnswerImageUploadSlotsAction } from "./answer-image-actions";
+
+const requestUploadSlots = catchFailedRequest(
+  requestAnswerImageUploadSlotsAction,
+  "Not saved.",
+);
 
 interface SelectedAnswerImage {
   id: string;
@@ -133,7 +140,7 @@ export function AnswerImagePickerProvider({
     const files = state.selectedFiles.map(({ file }) => file);
     if (files.length === 0) return [];
 
-    const slotResult = await requestAnswerImageUploadSlotsAction(
+    const slotResult = await requestUploadSlots(
       files.map((file) => ({
         fileName: file.name,
         contentType: file.type,
@@ -149,15 +156,7 @@ export function AnswerImagePickerProvider({
 
     const { slots } = slotResult;
     await Promise.all(
-      slots.map((slot, i) =>
-        fetch(slot.url, {
-          method: "PUT",
-          headers: { "Content-Type": files[i].type },
-          body: files[i],
-        }).then((res) => {
-          if (!res.ok) throw new Error(`Upload failed for ${files[i].name}`);
-        }),
-      ),
+      slots.map((slot, i) => uploadFile(slot.url, files[i], "Not saved.")),
     );
 
     return slots.map((slot) => slot.key);

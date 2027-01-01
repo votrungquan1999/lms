@@ -208,7 +208,7 @@ test.describe("Test page tabs", () => {
       main.getByRole("button", { name: /^Write a question/ }),
     ).toBeVisible();
     await expect(
-      main.getByRole("button", { name: /^Import from a JSON file/ }),
+      main.getByRole("button", { name: /^Import a questions file/ }),
     ).toBeVisible();
 
     // And there is no number row, status line or view toggle
@@ -229,14 +229,14 @@ test.describe("Test page tabs", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
-    // When the teacher picks Import from a JSON file
+    // When the teacher picks Import a questions file
     await main
-      .getByRole("button", { name: /^Import from a JSON file/ })
+      .getByRole("button", { name: /^Import a questions file/ })
       .click();
 
     // Then the JSON dialog opens
     await expect(
-      page.getByRole("dialog", { name: "Import a JSON file" }),
+      page.getByRole("dialog", { name: "Import a questions file" }),
     ).toBeVisible();
     await page.close();
   });
@@ -303,9 +303,7 @@ test.describe("Test page tabs", () => {
       );
 
       // Then the tab is not found and the foreign title shows nowhere
-      await expect(
-        page.getByText("This page could not be found."),
-      ).toBeVisible();
+      await expect(page.getByText("Page not found")).toBeVisible();
       await expect(page.getByText("Foreign Quiz")).toHaveCount(0);
     }
     await page.close();

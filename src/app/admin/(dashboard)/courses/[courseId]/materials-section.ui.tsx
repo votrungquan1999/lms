@@ -5,11 +5,17 @@ import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { removeCourseMaterialAction } from "./material-actions";
 import {
   useMaterialsPickerActions,
   useMaterialsPickerState,
 } from "./materials-picker.state";
+
+const removeCourseMaterial = catchFailedRequest(
+  removeCourseMaterialAction,
+  "The file may not have been removed.",
+);
 
 /**
  * Client upload control: a file picker, the list of pending files, an upload
@@ -142,7 +148,7 @@ export function MaterialRow({
             aria-label={`Remove ${fileName}`}
             onClick={() =>
               startTransition(async () => {
-                const result = await removeCourseMaterialAction(
+                const result = await removeCourseMaterial(
                   courseId,
                   materialKey,
                 );

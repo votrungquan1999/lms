@@ -1,4 +1,5 @@
 import { AnswerCodeText } from "src/components/answer-code-text";
+import { FormulaText } from "src/components/formula-text";
 import { McAnswerChips } from "src/components/mc-answer-chips";
 import { StudentQuestionCard } from "src/components/student-question-card.ui";
 import type { AnnotationEntry } from "src/lib/annotation-service";
@@ -17,6 +18,7 @@ import { FlagButton } from "./flag-button";
 import { GradedQuestion } from "./graded-question";
 import { choiceReveal, writtenReveal } from "./practice-reveal";
 import { questionAnchorId } from "./question-anchor";
+import { SavedAnswerPhotos } from "./saved-answer-photos.state";
 import {
   awaitsGradesIn,
   canAnswerIn,
@@ -218,6 +220,11 @@ export function TestQuestionsSection({
                         ? studentAnswer.mediaKeys.length
                         : 0
                     }
+                    savedPhotos={
+                      <SavedAnswerPhotos
+                        photos={answerImagesMap.get(question.id) ?? []}
+                      />
+                    }
                   />
                 ) : (
                   <AnswerForm
@@ -254,18 +261,23 @@ export function TestQuestionsSection({
                     />
                   ) : studentAnswer.type === "free_text" ? (
                     <AnswerCodeText>{studentAnswer.text}</AnswerCodeText>
+                  ) : studentAnswer.type === "image" ? (
+                    <SavedAnswerPhotos
+                      photos={answerImagesMap.get(question.id) ?? []}
+                    />
                   ) : null}
                 </div>
               )}
 
-              {/* ── Blank question, once grades are visible ──
-                  Mirrors the teacher's "No answer — counts as 0": the
-                  average already counts this as 0, so the student sees
-                  why instead of a silently missing answer. Withheld
-                  grades hide this 0 like every other score. */}
-              {gradesReleasedIn(view) && !studentAnswer && !isPractice && (
+              {/* ── Blank question on a handed-in test ──
+                  Once grades are out it mirrors the teacher's "No answer —
+                  counts as 0", since the average already counts it as 0.
+                  Withheld grades hide this 0 like every other score. */}
+              {!canAnswer && !studentAnswer && !isPractice && (
                 <BlankQuestionNote
+                  gradesReleased={gradesReleasedIn(view)}
                   explanation={
+                    gradesReleasedIn(view) &&
                     correctAnswersVisible &&
                     (isMC || question.type === "free_text")
                       ? question.explanation
@@ -291,7 +303,7 @@ export function TestQuestionsSection({
                             style={answerMono.style}
                             className="min-w-0 wrap-anywhere"
                           >
-                            {option.text}
+                            <FormulaText>{option.text}</FormulaText>
                           </span>
                         </li>
                       ))}

@@ -60,7 +60,7 @@ export function applyMediaChange(
 
   if (media.length > MAX_MEDIA_PER_QUESTION) {
     throw new Error(
-      `A question can have at most ${MAX_MEDIA_PER_QUESTION} media files`,
+      `A question can have at most ${MAX_MEDIA_PER_QUESTION} pictures or videos`,
     );
   }
   return {

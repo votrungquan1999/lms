@@ -90,7 +90,7 @@ export function QuestionEditFields({
         <PictureHint id={`${titleId}-picture`} hint={titleHint} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={contentId}>Content</Label>
+        <Label htmlFor={contentId}>Question text</Label>
         <Textarea
           id={contentId}
           value={draft.content}

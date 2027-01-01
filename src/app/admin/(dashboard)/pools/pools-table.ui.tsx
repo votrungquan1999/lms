@@ -75,12 +75,14 @@ function PoolRowView({ pool }: { pool: PoolRow }) {
           </p>
         )}
       </div>
-      <span className="text-sm text-muted-foreground">{count}</span>
+      <span className="col-start-1 text-sm text-muted-foreground md:col-auto">
+        {count}
+      </span>
       <Button
         asChild
         variant="outline"
         size="sm"
-        className="relative z-10 justify-self-end"
+        className="relative z-10 col-start-2 row-span-2 row-start-1 justify-self-end md:col-auto md:row-auto"
       >
         <Link href={href} aria-label={`Open ${pool.name}`}>
           Open

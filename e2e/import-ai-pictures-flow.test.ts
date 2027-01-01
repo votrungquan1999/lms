@@ -39,7 +39,7 @@ test.describe("AI Document Import — pictures", () => {
     await page.getByLabel("Course Title").fill(COURSE_TITLE);
     await page.getByLabel("Description").fill("For import-ai pictures e2e");
     await page.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 10000,
     });
 

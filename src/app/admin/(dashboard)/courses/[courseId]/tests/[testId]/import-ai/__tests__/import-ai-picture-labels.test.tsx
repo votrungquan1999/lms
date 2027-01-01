@@ -269,7 +269,7 @@ describe("Feature: AI document import — pictures are named by their place in t
     await user.click(
       within(questionCard("Câu 1")).getByRole("button", { name: /^edit$/i }),
     );
-    expect(screen.getByLabelText("Content")).toHaveAccessibleDescription(
+    expect(screen.getByLabelText("Question text")).toHaveAccessibleDescription(
       "Names a picture this question does not have",
     );
   });
@@ -414,7 +414,7 @@ describe("Feature: AI document import — a title that is only a picture marker 
     await user.click(screen.getByRole("button", { name: "Import questions" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Question 1: Picture 1 — Its pictures could not be uploaded: A question can have at most 3 media files",
+      "Question 1: Picture 1 — Its pictures could not be uploaded: A question can have at most 3 pictures or videos",
     );
   });
 });

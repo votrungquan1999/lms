@@ -1,8 +1,10 @@
 "use client";
 
 import { createContext, useContext, useReducer, useRef } from "react";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { MAX_MEDIA_PER_QUESTION } from "src/lib/question-media-merge";
 import { MediaContentType } from "src/lib/question-service";
+import { uploadFile } from "src/lib/upload-file";
 import {
   MAX_MEDIA_SIZE_BYTES,
   type SubmittedMedia,
@@ -13,6 +15,11 @@ import type {
   QuestionMediaPickerState,
   SelectedMediaFile,
 } from "./question-media-picker.type";
+
+const requestUploadSlots = catchFailedRequest(
+  requestUploadSlotsAction,
+  "Not saved.",
+);
 
 const ALLOWED_CONTENT_TYPES = Object.values(MediaContentType) as string[];
 
@@ -110,15 +117,15 @@ export function QuestionMediaPickerProvider({
 
     for (const file of files) {
       if (!ALLOWED_CONTENT_TYPES.includes(file.type)) {
-        error = "Unsupported media type";
+        error = "Only PNG, JPG, WebP or MP4 files can be added";
         continue;
       }
       if (file.size > MAX_MEDIA_SIZE_BYTES) {
-        error = "Each media file must be 10 MB or smaller";
+        error = "Each file must be 10 MB or smaller";
         continue;
       }
       if (state.selectedFiles.length + accepted.length >= maxFiles) {
-        error = "A question can have at most 3 media files";
+        error = "A question can have at most 3 pictures or videos";
         continue;
       }
       accepted.push({ id: crypto.randomUUID(), file });
@@ -143,7 +150,7 @@ export function QuestionMediaPickerProvider({
 
     if (pending.length > 0) {
       const files = pending.map(({ file }) => file);
-      const slotResult = await requestUploadSlotsAction(
+      const slotResult = await requestUploadSlots(
         files.map((file) => ({
           fileName: file.name,
           contentType: file.type,
@@ -161,12 +168,7 @@ export function QuestionMediaPickerProvider({
       // Each file is remembered as soon as its own PUT succeeds
       await Promise.all(
         slots.map((slot, i) =>
-          fetch(slot.url, {
-            method: "PUT",
-            headers: { "Content-Type": files[i].type },
-            body: files[i],
-          }).then((res) => {
-            if (!res.ok) throw new Error(`Upload failed for ${files[i].name}`);
+          uploadFile(slot.url, files[i], "Not saved.").then(() => {
             uploadedById.current.set(pending[i].id, {
               fileName: files[i].name,
               contentType: files[i].type as MediaContentType,

@@ -1,10 +1,17 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Label } from "src/components/ui/label";
+import { catchFailedRequest } from "src/lib/failed-request";
+import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { addSchoolAdminAction } from "../actions";
+
+const addSchoolAdmin = catchFailedRequest(
+  addSchoolAdminAction,
+  "The admin may not have been added.",
+);
 
 /** One account the owner can pick from — not yet an admin of this school. */
 export interface SchoolAdminCandidate {
@@ -24,13 +31,27 @@ export function AddSchoolAdminForm({
   schoolId: string;
   candidates: SchoolAdminCandidate[];
 }) {
+  const [formKey, setFormKey] = useState(0);
   const [state, formAction, isPending] = useActionState(
-    addSchoolAdminAction,
+    async (
+      previous: Awaited<ReturnType<typeof addSchoolAdmin>> | null,
+      formData: FormData,
+    ) => {
+      const result = await addSchoolAdmin(previous, formData);
+      // A new key empties the picker after an add; a failure keeps the pick.
+      if (result.success) setFormKey((k) => k + 1);
+      return result;
+    },
     null,
   );
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form
+      key={formKey}
+      action={formAction}
+      onSubmit={submitWithoutReset(formAction)}
+      className="flex flex-col gap-3"
+    >
       <input type="hidden" name="schoolId" value={schoolId} />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="userId">Account</Label>

@@ -15,8 +15,19 @@ import {
 } from "src/components/ui/alert-dialog";
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { Role } from "src/lib/session";
 import { grantAdminAction, revokeAdminAction } from "./actions";
+
+const revokeAdmin = catchFailedRequest(
+  revokeAdminAction,
+  "They may still be an admin.",
+);
+
+const grantAdmin = catchFailedRequest(
+  grantAdminAction,
+  "They may not be an admin yet.",
+);
 
 /**
  * One user-roles row: server-rendered name/email (children), role badge and
@@ -44,7 +55,7 @@ export function RoleRow({
 }) {
   const isAdmin = role === Role.Admin;
   const [state, formAction, isPending] = useActionState(
-    isAdmin ? revokeAdminAction : grantAdminAction,
+    isAdmin ? revokeAdmin : grantAdmin,
     null,
   );
 
@@ -63,10 +74,17 @@ export function RoleRow({
 
   return (
     <>
-      <div className="flex min-h-[72px] items-center gap-3 px-4 py-3">
-        {children}
-        <div className="flex shrink-0 items-center gap-3">
-          <Badge variant={isAdmin ? "default" : "secondary"}>
+      {/* Phone: the role and its button sit under the account, lined up with the name. */}
+      <div className="flex min-h-[72px] flex-col gap-3 px-4 py-3 md:flex-row md:items-center">
+        <div className="flex min-w-0 items-center gap-3 md:min-w-60 md:flex-1">
+          {children}
+        </div>
+        <div className="flex flex-col items-start gap-2 pl-[52px] md:min-w-0 md:flex-row md:items-center md:gap-3 md:pl-0">
+          <Badge
+            variant={isAdmin ? "default" : "secondary"}
+            // Several school names wrap inside the badge instead of pushing the account and the button out.
+            className="h-auto max-w-full shrink rounded-xl whitespace-normal"
+          >
             {isAdmin
               ? ["Admin", schoolNames.join(", ")].filter(Boolean).join(" · ")
               : "Student"}

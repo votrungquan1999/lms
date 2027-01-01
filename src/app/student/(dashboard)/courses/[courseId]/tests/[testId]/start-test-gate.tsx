@@ -5,11 +5,17 @@ import { type ReactNode, useActionState } from "react";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { pluralize } from "src/lib/pluralize";
 import { TimedTag } from "../../../../_ui/timed-tag.ui";
 import { type StudentOrigin, studentBackLink } from "../../../../href";
 import { type StartTestState, startTest } from "./actions";
-import { START_FAILED_MESSAGE } from "./start-test-messages";
+
+const start = catchFailedRequest(
+  startTest,
+  "Failed to start test.",
+  "press Start test again",
+);
 
 interface StartTestGateProps {
   testId: string;
@@ -28,26 +34,6 @@ interface StartTestGateProps {
   typeBreakdown: string;
   timeLimitMinutes: number;
   schoolId: string;
-}
-
-/**
- * Posts the start; a request that fails before the server answers reads like any other failed start.
- * @param previous - The last result.
- * @param formData - The Start form.
- * @returns The server's answer, or the retry sentence.
- */
-async function startOrRetrySentence(
-  previous: StartTestState | null,
-  formData: FormData,
-): Promise<StartTestState> {
-  try {
-    return await startTest(previous, formData);
-  } catch {
-    return {
-      success: false,
-      message: START_FAILED_MESSAGE,
-    };
-  }
 }
 
 /**
@@ -72,7 +58,7 @@ export function StartTestGate({
   const [state, formAction, isPending] = useActionState<
     StartTestState | null,
     FormData
-  >(startOrRetrySentence, null);
+  >(start, null);
   const onePage =
     questionCount === 1
       ? "The question is on one page."

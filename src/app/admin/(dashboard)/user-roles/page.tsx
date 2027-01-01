@@ -63,7 +63,7 @@ export default async function UserRolesPage() {
         <h2 className="border-b px-4 py-3 text-base font-semibold">
           Accounts ({rows.length})
         </h2>
-        <div className="flex items-center justify-between gap-3 border-b bg-muted/50 px-4 py-2 text-xs font-medium text-muted-foreground">
+        <div className="hidden items-center justify-between gap-3 border-b bg-muted/50 px-4 py-2 text-xs font-medium text-muted-foreground md:flex">
           <span>Account</span>
           <span className="flex items-center gap-3">
             <span>Access</span>

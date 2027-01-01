@@ -32,8 +32,6 @@ test.describe("Deleting a test from its own page", () => {
     ).toBeVisible();
     await expect(page.getByText(keptTitle)).toBeVisible();
     await expect(page.getByText(doomedTitle)).toHaveCount(0);
-    await expect(page.getByText("This page could not be found.")).toHaveCount(
-      0,
-    );
+    await expect(page.getByText("Page not found")).toHaveCount(0);
   });
 });

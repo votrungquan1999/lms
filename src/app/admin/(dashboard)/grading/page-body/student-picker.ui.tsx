@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "src/components/ui/dropdown-menu";
 import { Input } from "src/components/ui/input";
+import { cn } from "src/lib/utils";
 import { StillWritingConfirm, useStillWriting } from "./still-writing-confirm";
 import {
   matchesPickerSearch,
@@ -37,6 +38,9 @@ interface StudentPickerUiProps {
   /** A practice test has no waiting students and never asks before opening one still writing. */
   isPractice: boolean;
 }
+
+/** Shrinks long before the name does: the given name comes last in Vietnamese names, so a cut name hides who it is. */
+const USERNAME = "shrink-[9999] truncate text-xs text-muted-foreground";
 
 const GROUP_TITLES: Record<StudentPickerGroup, string> = {
   [StudentPickerGroup.NeedsGrading]: "Needs grading",
@@ -75,13 +79,14 @@ export function StudentPickerUi({
             variant="ghost"
             size="sm"
             aria-label="Student picker"
-            className="min-w-0 max-w-64 gap-1"
+            // A name too long for one line wraps, so its end stays readable.
+            className="h-auto min-h-7 min-w-0 max-w-96 shrink gap-1 text-left whitespace-normal"
           >
-            <span className="truncate font-medium">
+            <span className="min-w-0 font-medium wrap-anywhere">
               {currentName ?? "Pick a student"}
             </span>
             {currentName && currentUsername && (
-              <span className="truncate text-xs font-normal text-muted-foreground">
+              <span className={cn(USERNAME, "font-normal")}>
                 @{currentUsername}
               </span>
             )}
@@ -90,7 +95,7 @@ export function StudentPickerUi({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
-          className="max-h-96 w-72 overflow-y-auto"
+          className="max-h-96 w-96 max-w-[calc(100vw-3rem)] overflow-y-auto"
         >
           <div className="p-1">
             <Input
@@ -181,11 +186,9 @@ function PickerItem({
   const label = (
     <span className="flex w-full min-w-0 items-baseline justify-between gap-2">
       <span className="flex min-w-0 items-baseline gap-1.5">
-        <span className="truncate">{row.name}</span>
+        <span className="min-w-0 wrap-anywhere">{row.name}</span>
         {/* Two students can share a name, so the username tells them apart. */}
-        <span className="truncate text-xs text-muted-foreground">
-          @{row.username}
-        </span>
+        <span className={USERNAME}>@{row.username}</span>
       </span>
       {row.detail && (
         <span className="shrink-0 text-xs text-muted-foreground">

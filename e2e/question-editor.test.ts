@@ -89,7 +89,7 @@ test.describe("Question editor", () => {
     // And the fields follow the order a question is written
     const title = dialog.getByLabel("Title", { exact: true });
     const type = dialog.getByRole("radiogroup", { name: "Question type" });
-    const text = dialog.getByLabel("Question text (Markdown)");
+    const text = dialog.getByLabel("Question text");
     const pictures = dialog.getByLabel("Pictures and video (up to 3)");
     const option1 = dialog.getByLabel("Option 1", { exact: true });
     const grading = dialog.getByRole("group", { name: "Grading" });
@@ -218,9 +218,7 @@ test.describe("Question editor", () => {
     const dialog = page.getByRole("dialog", { name: "New question" });
     await dialog.getByRole("radio", { name: "Multiple choice" }).click();
     await dialog.getByLabel("Title", { exact: true }).fill("Prime numbers");
-    await dialog
-      .getByLabel("Question text (Markdown)")
-      .fill("Which of these are prime?");
+    await dialog.getByLabel("Question text").fill("Which of these are prime?");
     await dialog.getByLabel("Option 1", { exact: true }).fill("2");
     await dialog.getByLabel("Option 2", { exact: true }).fill("4");
     await dialog

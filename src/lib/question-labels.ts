@@ -13,6 +13,10 @@ export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   image_answer: "Photo answer",
 };
 
+/** Shown under every box a question's text is typed in: how to format it. */
+export const QUESTION_TEXT_HINT =
+  "For bold text, type **bold**. For a list, start each line with a dash and a space.";
+
 /**
  * One heading and one wording per answer-display option, used by the test
  * settings panel and every per-question override (add forms, edit panels).

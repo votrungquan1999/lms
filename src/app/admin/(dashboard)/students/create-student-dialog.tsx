@@ -16,8 +16,14 @@ import {
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { useNow } from "src/hooks/use-now";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type CreateStudentState, createStudentAction } from "./actions";
+
+const createStudent = catchFailedRequest(
+  createStudentAction,
+  "The student may not have been created.",
+);
 
 const AUTO_CLOSE_MS = 3000;
 
@@ -42,7 +48,7 @@ export function CreateStudentDialog({ schoolId }: { schoolId: string }) {
     FormData
   >(async (prevState, formData) => {
     setDismissed(false);
-    const result = await createStudentAction(prevState, formData);
+    const result = await createStudent(prevState, formData);
     if (result.success) {
       setCloseAt(Date.now() + AUTO_CLOSE_MS);
       setFormKey((k) => k + 1);
@@ -84,7 +90,7 @@ export function CreateStudentDialog({ schoolId }: { schoolId: string }) {
         <DialogHeader>
           <DialogTitle>Create Student Account</DialogTitle>
           <DialogDescription>
-            Add a new student with username and password credentials.
+            Add a new student with a username and a password.
           </DialogDescription>
         </DialogHeader>
 

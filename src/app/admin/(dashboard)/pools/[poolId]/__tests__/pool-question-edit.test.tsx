@@ -291,7 +291,7 @@ describe("Feature: a lost login on the pool question forms shows a Sign in link"
 
     const dialog = await openEditModal(freeTextQuestion());
     await user.upload(
-      within(dialog).getByLabelText("Media Files"),
+      within(dialog).getByLabelText("Pictures and video"),
       new File(["png"], "a.png", { type: "image/png" }),
     );
     await user.click(within(dialog).getByRole("button", { name: /^save$/i }));

@@ -1,3 +1,4 @@
+import { FormulaText } from "src/components/formula-text";
 import type { PoolQuestion } from "src/lib/pool-question-service";
 import {
   ANSWER_REVEAL_MODE_HEADING,
@@ -16,7 +17,7 @@ function fieldValue(text: string | undefined) {
   return isBlank(text) ? (
     <span className="text-muted-foreground">{BLANK_VALUE}</span>
   ) : (
-    text
+    <FormulaText>{text}</FormulaText>
   );
 }
 
@@ -55,7 +56,10 @@ export function PoolTeacherStrip({ question }: { question: PoolQuestion }) {
         <>
           {correct.length > 0 && (
             <p className="font-mono text-success wrap-anywhere">
-              {KEY_PREFIX} {correct.map((option) => option.text).join(", ")}
+              {KEY_PREFIX}{" "}
+              <FormulaText>
+                {correct.map((option) => option.text).join(", ")}
+              </FormulaText>
             </p>
           )}
           {question.type === "multi_select" && (

@@ -60,6 +60,7 @@ import {
   uploadPictures,
 } from "./import-ai-uploads";
 import { reportDocumentReadFailureAction } from "./read-failure-actions";
+import type { LeftOutItem } from "./word-equations";
 
 /** A document picture, previewed on the review screen and uploaded on import. */
 export interface ReviewPicture {
@@ -116,6 +117,8 @@ interface ImportAiState {
   documentText: string;
   /** Every picture the document had, keyed by its `[image N]` number. */
   pictures: ReviewPicture[];
+  /** What the document held that could not be read, for the teacher to add by hand. */
+  leftOut: LeftOutItem[];
   /** Identifies the last read, so the review screen resets only when a new file is read. */
   readId: string | null;
   /** The drafts as the last read returned them; `changes` are replayed over them. */
@@ -159,6 +162,7 @@ type ImportAiAction =
       readId: string;
       documentText: string;
       pictures: ReviewPicture[];
+      leftOut: LeftOutItem[];
       questions: ImportQuestionDraft[];
     }
   | { type: "RESET" }
@@ -188,6 +192,7 @@ type ImportAiAction =
 const initialState: ImportAiState = {
   documentText: "",
   pictures: [],
+  leftOut: [],
   readId: null,
   base: [],
   changes: [],
@@ -282,6 +287,7 @@ function importAiReducer(
         importOutcomeUnknown: false,
         documentText: action.documentText,
         pictures: action.pictures,
+        leftOut: action.leftOut,
         readId: action.readId,
         base: action.questions,
         changes: [],
@@ -599,11 +605,19 @@ export function ImportAiProvider({
     // which would otherwise leave the picker stuck on busy.
     let text: string;
     let pictures: DocumentPicture[];
+    let leftOut: LeftOutItem[];
     try {
-      ({ text, pictures } =
-        extension === "docx"
-          ? await extractDocx(file)
-          : { text: await extractTextFromPdf(file), pictures: [] });
+      ({
+        text,
+        pictures,
+        leftOut = [],
+      } = extension === "docx"
+        ? await extractDocx(file)
+        : {
+            text: await extractTextFromPdf(file),
+            pictures: [],
+            leftOut: [],
+          });
     } catch (error) {
       settle({
         type: "ERROR",
@@ -695,6 +709,7 @@ export function ImportAiProvider({
         ...picture,
         previewUrl: URL.createObjectURL(picture.file),
       })),
+      leftOut,
       questions: result.questions.map((q) => ({
         id: crypto.randomUUID(),
         edited: false,
@@ -802,7 +817,7 @@ export function ImportAiProvider({
     );
     if (overfull) {
       // Worded like the server's own refusal of a fourth file.
-      const detail = `A question can have at most ${MAX_MEDIA_PER_QUESTION} media files`;
+      const detail = `A question can have at most ${MAX_MEDIA_PER_QUESTION} pictures or videos`;
       dispatch({
         type: "IMPORT_FAILED",
         message: `This question's pictures could not be uploaded: ${detail}`,

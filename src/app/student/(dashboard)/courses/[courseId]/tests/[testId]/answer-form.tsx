@@ -3,6 +3,7 @@
 import { type ReactNode, useActionState, useState } from "react";
 import { AnswerCodeText } from "src/components/answer-code-text";
 import { ExpectedSchoolField } from "src/components/expected-school-field";
+import { FormulaText } from "src/components/formula-text";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   FreeTextAnswerControl,
@@ -11,6 +12,7 @@ import {
 } from "src/components/student-answer-controls.ui";
 import type { StudentOption } from "src/components/student-question-card.ui";
 import { Button } from "src/components/ui/button";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { answerMono } from "src/lib/fonts/answer-mono";
 import { submitWithoutReset } from "src/lib/submit-without-reset";
 import { type SubmitAnswerState, submitAnswerAction } from "./actions";
@@ -22,6 +24,8 @@ import {
   useAnswerImagePickerState,
 } from "./answer-image-picker.state";
 import { useReportUnsaved } from "./test-taking.state";
+
+const saveAnswer = catchFailedRequest(submitAnswerAction, "Not saved.");
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -54,6 +58,8 @@ interface ImageProps extends BaseProps {
   questionType: "image_answer";
   /** Number of photos the student previously submitted (0 when none). */
   existingImageCount: number;
+  /** The submitted photos, shown in the read-only view. */
+  savedPhotos?: ReactNode;
   options?: never;
   existingAnswer?: never;
 }
@@ -170,7 +176,7 @@ function AnswerFormInner(props: AnswerFormProps) {
       }
       rawFormData.set("mediaKeys", JSON.stringify(mediaKeys));
     }
-    const result = await submitAnswerAction(_prevState, rawFormData);
+    const result = await saveAnswer(_prevState, rawFormData);
     if (result.success) {
       // The saved photos live on the server; the next edit starts empty.
       if (isImage) imageActions.reset();
@@ -208,7 +214,7 @@ function AnswerFormInner(props: AnswerFormProps) {
                     style={answerMono.style}
                     className={`min-w-0 wrap-anywhere ${picked ? "font-bold" : ""}`}
                   >
-                    {opt.text}
+                    <FormulaText>{opt.text}</FormulaText>
                   </span>
                 </li>
               );
@@ -232,9 +238,12 @@ function AnswerFormInner(props: AnswerFormProps) {
   if (isImage && !isEditing) {
     return (
       <div className="space-y-3">
-        <div className="rounded-md border bg-muted/50 p-3 text-sm">
-          {props.existingImageCount} photo
-          {props.existingImageCount === 1 ? "" : "s"} submitted.
+        <div className="space-y-2 rounded-md border bg-muted/50 p-3 text-sm">
+          <p>
+            {props.existingImageCount} photo
+            {props.existingImageCount === 1 ? "" : "s"} submitted.
+          </p>
+          {props.savedPhotos}
         </div>
         <AnswerCardFooter end={flagSlot}>
           <Button

@@ -1,3 +1,4 @@
+import { FormulaText } from "src/components/formula-text";
 import { MarkdownContent } from "src/components/markdown-content";
 import { QuestionMedia } from "src/components/question-media.ui";
 import {
@@ -62,12 +63,13 @@ export function StudentQuestionCard({
   return (
     // Scroll margin keeps a jumped-to card clear of the pinned bars.
     <Card id={anchorId} tabIndex={tabIndex} className={scrollMarginClass}>
-      <CardHeader>
-        <CardTitle className="min-w-0 text-lg wrap-anywhere">
-          Question {question.order}: {question.title}
+      {/* Phone: the title keeps its basis, and actions that do not fit beside it wrap below. */}
+      <CardHeader className="max-md:flex max-md:flex-wrap">
+        <CardTitle className="min-w-0 flex-1 basis-44 text-lg wrap-anywhere">
+          Question {question.order}: <FormulaText>{question.title}</FormulaText>
         </CardTitle>
         {headerActions && (
-          <CardAction className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <CardAction className="flex shrink-0 flex-wrap items-center justify-end gap-2 max-md:max-w-full max-md:justify-start">
             {headerActions}
           </CardAction>
         )}

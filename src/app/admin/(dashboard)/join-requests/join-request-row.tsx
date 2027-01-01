@@ -21,7 +21,8 @@ export function JoinRequestRow({
       className="flex min-h-[72px] flex-wrap items-center gap-3 border-b px-4 py-3 last:border-b-0"
     >
       <Initials name={row.studentName} />
-      <div className="min-w-0 flex-1 wrap-anywhere">
+      {/* The basis is the width the name keeps before the buttons wrap below it. */}
+      <div className="min-w-0 flex-1 basis-44 wrap-anywhere">
         <p className="text-[15px] font-semibold">{row.studentName}</p>
         <p className="text-[13px] text-muted-foreground">
           @{row.studentUsername} wants to join{" "}

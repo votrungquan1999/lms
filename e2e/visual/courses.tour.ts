@@ -66,11 +66,10 @@ async function ensureCourse(
     await page.getByLabel("Course Title").fill(title);
     if (description) await page.getByLabel("Description").fill(description);
     await page.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 20000,
     });
-    await page.keyboard.press("Escape");
-    await page.reload();
+    await page.goto("/admin/courses");
     await expect(card).toHaveCount(1, { timeout: 20000 });
   }
 

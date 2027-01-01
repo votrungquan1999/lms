@@ -2,6 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { FormulaText } from "src/components/formula-text";
 import { Button } from "src/components/ui/button";
 import { Card, CardContent, CardHeader } from "src/components/ui/card";
 import {
@@ -59,7 +60,7 @@ export function GradedQuestionShell({
         <CardHeader className="space-y-2">
           <div className="flex items-start justify-between gap-3">
             <span className="min-w-0 wrap-anywhere text-lg font-semibold">
-              {questionLabel}
+              <FormulaText>{questionLabel}</FormulaText>
             </span>
             <span className="flex shrink-0 items-center gap-2">
               {headerBadge}

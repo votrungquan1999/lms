@@ -100,10 +100,21 @@ export const editQuestionSchema = z.object({
   remarkChoiceAnswers: z.literal("1").optional(),
 });
 
+/** Shown when an uploaded file does not hold a list of questions. */
+export const NOT_A_QUESTIONS_FILE =
+  "This is not a questions file, or it is damaged. Choose another file.";
+
+const EACH_NEEDS_TITLE = "Each question must have a title";
+const EACH_NEEDS_CONTENT = "Each question must have content";
+
 /** Schema validating the JSON file body for bulk question import. */
 export const importQuestionsFileSchema = z.array(
-  z.object({
-    title: z.string().min(1, "Each question must have a title"),
-    content: z.string().min(1, "Each question must have content"),
-  }),
+  z.object(
+    {
+      title: z.string(EACH_NEEDS_TITLE).min(1, EACH_NEEDS_TITLE),
+      content: z.string(EACH_NEEDS_CONTENT).min(1, EACH_NEEDS_CONTENT),
+    },
+    NOT_A_QUESTIONS_FILE,
+  ),
+  NOT_A_QUESTIONS_FILE,
 );

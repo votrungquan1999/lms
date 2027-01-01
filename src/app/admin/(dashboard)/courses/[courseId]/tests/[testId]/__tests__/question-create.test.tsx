@@ -180,7 +180,9 @@ describe("Feature: New question form", () => {
       );
 
       // Then
-      expect(screen.getByText("Unsupported media type")).toBeInTheDocument();
+      expect(
+        screen.getByText("Only PNG, JPG, WebP or MP4 files can be added"),
+      ).toBeInTheDocument();
       expect(screen.queryByText(/^anim\.gif/)).not.toBeInTheDocument();
     });
   });
@@ -201,7 +203,7 @@ describe("Feature: New question form", () => {
 
       // Then
       expect(
-        screen.getByText("Each media file must be 10 MB or smaller"),
+        screen.getByText("Each file must be 10 MB or smaller"),
       ).toBeInTheDocument();
       expect(screen.queryByText(/^big\.png/)).not.toBeInTheDocument();
     });
@@ -214,7 +216,7 @@ describe("Feature: New question form", () => {
       render(<QuestionCreatePanel testId="test-1" courseId="course-1" />);
       const png = (n: number) =>
         new File(["x"], `p${n}.png`, { type: "image/png" });
-      // Exact label avoids matching the list's "Selected media files" aria-label.
+      // Exact label avoids matching the list's "Selected pictures and video" aria-label.
       const input = screen.getByLabelText("Pictures and video (up to 3)");
       await user.upload(input, [png(1), png(2), png(3)]);
 
@@ -223,7 +225,7 @@ describe("Feature: New question form", () => {
 
       // Then — fourth blocked, error shown, the first three remain
       expect(
-        screen.getByText("A question can have at most 3 media files"),
+        screen.getByText("A question can have at most 3 pictures or videos"),
       ).toBeInTheDocument();
       expect(screen.queryByText(/^p4\.png/)).not.toBeInTheDocument();
       expect(screen.getByText(/^p1\.png/)).toBeInTheDocument();
@@ -242,7 +244,7 @@ describe("Feature: New question form", () => {
       await user.click(screen.getByRole("radio", { name: "Multiple choice" }));
       await user.type(screen.getByLabelText("Title", { exact: true }), "Q1");
       await user.type(
-        screen.getByLabelText("Question text (Markdown)"),
+        screen.getByLabelText("Question text"),
         "Choose all that apply.",
       );
       await user.click(
@@ -255,7 +257,7 @@ describe("Feature: New question form", () => {
       // Read immediately after the refusal — retyping would append to
       // whatever a reset left behind, masking the bug this pins.
       expect(screen.getByLabelText("Title", { exact: true })).toHaveValue("Q1");
-      expect(screen.getByLabelText("Question text (Markdown)")).toHaveValue(
+      expect(screen.getByLabelText("Question text")).toHaveValue(
         "Choose all that apply.",
       );
       expect(

@@ -1,9 +1,11 @@
 "use client";
 
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "src/components/ui/button";
 import { Checkbox } from "src/components/ui/checkbox";
+import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "src/components/ui/radio-group";
 import { buildCourseDetailHref, buildCourseStudentsHref } from "../href";
@@ -11,15 +13,23 @@ import { buildResultsReportDownloadHref } from "./href";
 import { useResultsReportSelection } from "./results-report-selection.state";
 
 /**
- * The student single-choice list for the results-report export view.
+ * The student single-choice list for the results-report export view, with a
+ * search box that matches the name or the @username.
  */
 export function StudentChoiceList({
   labelledBy,
 }: {
   labelledBy: string;
 }): React.ReactNode {
-  const { courseId, students, selectedStudentId, selectStudent } =
-    useResultsReportSelection();
+  const {
+    courseId,
+    students,
+    studentQuery,
+    visibleStudents,
+    selectedStudentId,
+    selectStudent,
+    setStudentQuery,
+  } = useResultsReportSelection();
 
   if (students.length === 0) {
     return (
@@ -35,28 +45,50 @@ export function StudentChoiceList({
   }
 
   return (
-    <RadioGroup
-      aria-labelledby={labelledBy}
-      value={selectedStudentId ?? ""}
-      onValueChange={selectStudent}
-      className="gap-0.5"
-    >
-      {students.map((student) => (
-        <Label
-          key={student.id}
-          htmlFor={`student-${student.id}`}
-          className="min-w-0 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 font-normal hover:bg-muted/50 has-[[data-state=checked]]:bg-muted"
+    <div className="grid gap-2">
+      <div className="relative block w-full">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground"
+        />
+        <Input
+          type="search"
+          aria-label="Search students"
+          placeholder="Search students"
+          value={studentQuery}
+          onChange={(e) => setStudentQuery(e.target.value)}
+          className="h-8 pl-8"
+        />
+      </div>
+      {visibleStudents.length > 0 ? (
+        <RadioGroup
+          aria-labelledby={labelledBy}
+          value={selectedStudentId ?? ""}
+          onValueChange={selectStudent}
+          className="gap-0.5"
         >
-          <RadioGroupItem value={student.id} id={`student-${student.id}`} />
-          <span className="min-w-0 wrap-anywhere">
-            <span className="font-medium">{student.storedName}</span>{" "}
-            <span className="text-sm text-muted-foreground">
-              @{student.username}
-            </span>
-          </span>
-        </Label>
-      ))}
-    </RadioGroup>
+          {visibleStudents.map((student) => (
+            <Label
+              key={student.id}
+              htmlFor={`student-${student.id}`}
+              className="min-w-0 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 font-normal hover:bg-muted/50 has-[[data-state=checked]]:bg-muted"
+            >
+              <RadioGroupItem value={student.id} id={`student-${student.id}`} />
+              <span className="min-w-0 wrap-anywhere">
+                <span className="font-medium">{student.storedName}</span>{" "}
+                <span className="text-sm text-muted-foreground">
+                  @{student.username}
+                </span>
+              </span>
+            </Label>
+          ))}
+        </RadioGroup>
+      ) : (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          No students match
+        </p>
+      )}
+    </div>
   );
 }
 

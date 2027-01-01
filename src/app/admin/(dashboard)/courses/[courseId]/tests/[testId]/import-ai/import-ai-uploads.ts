@@ -1,7 +1,16 @@
+import { catchFailedRequest } from "src/lib/failed-request";
 import type { MediaContentType } from "src/lib/question-service";
+import { uploadFile } from "src/lib/upload-file";
 import type { SubmittedMedia } from "../question-media.schema";
 import { requestUploadSlotsAction } from "../question-media-actions";
 import { QuestionPictureUploadError } from "../question-media-picker.state";
+
+const UPLOAD_CUT_OFF = "The upload didn't finish.";
+
+const requestUploadSlots = catchFailedRequest(
+  requestUploadSlotsAction,
+  UPLOAD_CUT_OFF,
+);
 
 /** A job of `runInOrder` that threw, by its position. */
 export interface JobFailure {
@@ -18,7 +27,7 @@ export interface JobFailure {
 export async function uploadPictures(files: File[]): Promise<SubmittedMedia> {
   if (files.length === 0) return [];
 
-  const slotResult = await requestUploadSlotsAction(
+  const slotResult = await requestUploadSlots(
     files.map((file) => ({
       fileName: file.name,
       contentType: file.type,
@@ -34,15 +43,7 @@ export async function uploadPictures(files: File[]): Promise<SubmittedMedia> {
 
   const { slots } = slotResult;
   await Promise.all(
-    slots.map((slot, i) =>
-      fetch(slot.url, {
-        method: "PUT",
-        headers: { "Content-Type": files[i].type },
-        body: files[i],
-      }).then((res) => {
-        if (!res.ok) throw new Error(`Upload failed for ${files[i].name}`);
-      }),
-    ),
+    slots.map((slot, i) => uploadFile(slot.url, files[i], UPLOAD_CUT_OFF)),
   );
 
   return slots.map((slot, i) => ({

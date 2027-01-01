@@ -14,11 +14,13 @@ import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "src/components/ui/radio-group";
 import { Textarea } from "src/components/ui/textarea";
+import { catchFailedRequest } from "src/lib/failed-request";
 import {
   ANSWER_REVEAL_MODE_HEADING,
   ANSWER_REVEAL_MODE_INHERIT_LABEL,
   ANSWER_REVEAL_MODE_LABELS,
   MC_GRADING_STRATEGY_LABELS,
+  QUESTION_TEXT_HINT,
   QUESTION_TYPE_LABELS,
 } from "src/lib/question-labels";
 import type { McGradingStrategy } from "src/lib/question-service";
@@ -38,6 +40,12 @@ import {
   type AddPoolQuestionState,
   addPoolQuestionAction,
 } from "../pool-question-actions";
+
+const addPoolQuestion = catchFailedRequest(
+  addPoolQuestionAction,
+  "The question may not have been added.",
+  "look at the pool's questions before trying again",
+);
 
 type QuestionType = "free_text" | "single_select" | "multi_select";
 
@@ -116,7 +124,7 @@ function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
       };
     }
     rawFormData.set("media", JSON.stringify(submittedMedia));
-    const result = await addPoolQuestionAction(_prevState, rawFormData);
+    const result = await addPoolQuestion(_prevState, rawFormData);
     if (result.success) {
       setSuccessCount((c) => c + 1);
       setOptions(INITIAL_OPTIONS);
@@ -154,14 +162,15 @@ function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
         <CardTitle>Add question</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex gap-0 rounded-lg border overflow-hidden">
+        {/* Phone: the type list sits above the form, so the fields get the full width. */}
+        <div className="flex flex-col gap-0 overflow-hidden rounded-lg border md:flex-row">
           <QuestionTypeSidebar
             options={Object.entries(TYPE_LABELS) as [QuestionType, string][]}
             value={questionType}
             onSelect={setQuestionType}
           />
 
-          <div className="flex-1 p-5">
+          <div className="min-w-0 flex-1 p-5">
             <form
               key={successCount}
               action={formAction}
@@ -177,22 +186,27 @@ function AddPoolQuestionFormInner({ poolId }: { poolId: string }) {
                   name="title"
                   type="text"
                   required
-                  placeholder="e.g. Q1: Arrays"
+                  placeholder="e.g. Q1: Fractions"
                   autoComplete="off"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="question-content">
-                  Content · Markdown, code blocks allowed
-                </Label>
+                <Label htmlFor="question-content">Question text</Label>
                 <Textarea
                   id="question-content"
                   name="content"
-                  placeholder="Paste your markdown content here…"
+                  placeholder="Type or paste the question here…"
                   rows={isMC ? 4 : 15}
                   className="font-mono text-sm"
+                  aria-describedby="question-content-hint"
                 />
+                <p
+                  id="question-content-hint"
+                  className="text-xs text-muted-foreground"
+                >
+                  {QUESTION_TEXT_HINT}
+                </p>
               </div>
 
               {isMC && (

@@ -145,7 +145,7 @@ describe("Feature: Test question Edit modal", () => {
     const title = within(dialog).getByLabelText("Title");
     await user.clear(title);
     await user.type(title, "Which result is right?");
-    const content = within(dialog).getByLabelText("Question text (Markdown)");
+    const content = within(dialog).getByLabelText("Question text");
     await user.clear(content);
     await user.type(content, "Pick one.");
     await user.click(
@@ -439,7 +439,7 @@ describe("Feature: Test question Edit modal", () => {
     // Then: the cap message shows
     expect(
       await within(dialog).findByText(
-        "A question can have at most 3 media files",
+        "A question can have at most 3 pictures or videos",
       ),
     ).toBeInTheDocument();
 

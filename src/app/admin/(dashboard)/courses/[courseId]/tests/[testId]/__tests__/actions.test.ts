@@ -1021,6 +1021,28 @@ describe("Feature: a teacher imports questions from a JSON file", () => {
     expect(result.message).not.toContain("question(s)");
   });
 
+  it.each([
+    [
+      "not a list",
+      "This is not a questions file, or it is damaged. Choose another file.",
+    ],
+    [
+      "{}",
+      "This is not a questions file, or it is damaged. Choose another file.",
+    ],
+    ["[{}]", "Each question must have a title"],
+    ['[{"title":"Q1"}]', "Each question must have content"],
+  ])("refuses the file %s in plain words", async (body, message) => {
+    const formData = new FormData();
+    formData.set("testId", "test-1");
+    formData.set("courseId", "course-1");
+    formData.set("file", new File([body], "questions.json"));
+
+    const result = await importQuestionsAction(null, formData);
+
+    expect(result).toEqual({ success: false, message });
+  });
+
   it("accepts an empty list and reports zero questions imported", async () => {
     const services = getTestServices();
     const course = await services.courseService.createCourse({

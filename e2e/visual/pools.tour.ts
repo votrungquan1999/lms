@@ -140,9 +140,7 @@ async function fillQuestion(page: Page, spec: QuestionSpec): Promise<void> {
   }
   const form = addQuestionForm(page);
   await form.getByLabel("Question title").fill(spec.title);
-  await form
-    .getByLabel("Content · Markdown, code blocks allowed")
-    .fill(spec.content);
+  await form.getByLabel("Question text").fill(spec.content);
 
   for (const [index, option] of (spec.options ?? []).entries()) {
     // The form starts with exactly two blank option rows.
@@ -393,7 +391,7 @@ test("pools: drawing pool questions into a test", async ({ page }) => {
   await page.getByRole("button", { name: "New course" }).first().click();
   await page.getByLabel("Course Title").fill(COURSE_TITLE);
   await page.getByRole("button", { name: "Create Course" }).click();
-  await expect(page.getByText("created successfully")).toBeVisible({
+  await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
     timeout: 20000,
   });
   const courseId = await idOf("course", { title: COURSE_TITLE });

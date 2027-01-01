@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState } from "react";
 import { useGradeLocked } from "src/app/admin/(dashboard)/grading/page-body/still-writing-confirm";
+import { FormulaText } from "src/components/formula-text";
 import { SignedOutMessage } from "src/components/signed-out-message";
 import {
   AlertDialog,
@@ -16,6 +17,8 @@ import {
 import { Badge } from "src/components/ui/badge";
 import { Button } from "src/components/ui/button";
 import type { AiGradeSuggestion } from "src/lib/ai-grade-types";
+import { catchFailedRequest } from "src/lib/failed-request";
+import { formatVietnamDateTime } from "src/lib/format-date";
 import { lineDiffCount } from "src/lib/line-diff-count";
 import { pluralize } from "src/lib/pluralize";
 import {
@@ -27,6 +30,11 @@ import {
   applyAiSuggestionAction,
 } from "./ai-grade-actions";
 import { RegenerateQuestionDialog } from "./regenerate-question-dialog";
+
+const applyAiSuggestion = catchFailedRequest(
+  applyAiSuggestionAction,
+  "The suggestion may not be saved yet.",
+);
 
 interface AiSuggestionPanelProps {
   testId: string;
@@ -158,7 +166,7 @@ export function AiSuggestionPanel({
             {isPreview && (
               <span className="text-xs text-muted-foreground">
                 Previous suggestion: {previous.score} —{" "}
-                {feedbackStart(previous.feedback)} ·
+                <FormulaText>{feedbackStart(previous.feedback)}</FormulaText> ·
               </span>
             )}
             <Button
@@ -207,7 +215,7 @@ function feedbackStart(feedback: string): string {
 }
 
 /**
- * Single suggestion row — renders the score, feedback, model, regenerate
+ * Single suggestion row — renders the score, feedback, date, regenerate
  * reason (if any), the "Used" marker, and a Use submit button posting to
  * `applyAiSuggestionAction`.
  */
@@ -226,7 +234,7 @@ function SuggestionRow({
   const [state, formAction, isPending] = useActionState<
     ApplyAiSuggestionState | null,
     FormData
-  >(applyAiSuggestionAction, null);
+  >(applyAiSuggestion, null);
   const locked = useGradeLocked();
 
   // An older suggestion's fix is not on the left, so its row can unfold it before the teacher uses it.
@@ -264,15 +272,12 @@ function SuggestionRow({
           </Badge>
         )}
         <span className="text-xs text-muted-foreground">
-          {suggestion.model}
-        </span>
-        <span className="text-xs text-muted-foreground">
-          {suggestion.generatedAt.toLocaleString()}
+          {formatVietnamDateTime(suggestion.generatedAt)}
         </span>
       </div>
 
       <pre className="whitespace-pre-wrap text-sm text-foreground">
-        {suggestion.feedback}
+        <FormulaText>{suggestion.feedback}</FormulaText>
       </pre>
 
       {isLatest && !isStale && fix && studentAnswer && (
@@ -303,7 +308,8 @@ function SuggestionRow({
 
       {suggestion.regenerateReason !== null && (
         <p className="text-xs text-muted-foreground">
-          {isPreview ? "Reason" : "Regen reason"}: {suggestion.regenerateReason}
+          {isPreview ? "Reason" : "Reason for asking again"}:{" "}
+          {suggestion.regenerateReason}
         </p>
       )}
 

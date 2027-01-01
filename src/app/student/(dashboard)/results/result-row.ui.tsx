@@ -15,7 +15,8 @@ export interface ResultRowData {
 
 /**
  * A result row: whole-number score out of 100, test name, course and the
- * link to the test. A redo over the result shows beside the score.
+ * link to the test. A redo over the result shows beside the score. On a phone
+ * the test name runs full width on a line of its own, over the score.
  * @param row - The row's data.
  */
 export function ResultRow({ row }: { row: ResultRowData }) {
@@ -31,14 +32,16 @@ export function ResultRow({ row }: { row: ResultRowData }) {
           </span>
           <span className="text-sm text-muted-foreground">/ 100</span>
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{row.title}</span>
+        <span className="min-w-0 max-md:order-first max-md:basis-full md:flex-1">
+          <span className="block font-medium wrap-anywhere md:truncate">
+            {row.title}
+          </span>
           <span className="block truncate text-sm text-muted-foreground">
             {row.courseTitle}
           </span>
         </span>
         {row.redoOpen && <Badge variant="warning">Redo requested</Badge>}
-        <span className="shrink-0 text-sm font-medium text-primary">
+        <span className="ml-auto shrink-0 text-sm font-medium text-primary">
           See result ›
         </span>
       </Link>

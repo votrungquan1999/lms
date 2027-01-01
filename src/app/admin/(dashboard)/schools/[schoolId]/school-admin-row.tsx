@@ -15,7 +15,13 @@ import {
 } from "src/components/ui/alert-dialog";
 import { Button } from "src/components/ui/button";
 import { CardContent, CardHeader } from "src/components/ui/card";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { removeSchoolAdminAction } from "../actions";
+
+const removeSchoolAdmin = catchFailedRequest(
+  removeSchoolAdminAction,
+  "The admin may not have been removed.",
+);
 
 /**
  * One school-admin row: server-rendered name/email (children) plus a
@@ -36,13 +42,13 @@ export function SchoolAdminRow({
   children: React.ReactNode;
 }) {
   const [state, formAction, isPending] = useActionState(
-    removeSchoolAdminAction,
+    removeSchoolAdmin,
     null,
   );
 
   return (
     <>
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-y-3">
         {children}
         <AlertDialog>
           <AlertDialogTrigger asChild>

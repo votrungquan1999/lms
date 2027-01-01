@@ -200,10 +200,15 @@ test.describe("Courses list", () => {
     // When they create a course
     await title.fill("First Course");
     await dialog.getByRole("button", { name: "Create course" }).click();
-    await expect(dialog.getByRole("status")).toBeVisible();
-    await page.keyboard.press("Escape");
 
-    // Then the first-run page gives way to the course's row
+    // Then the new course opens
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/);
+    await expect(
+      page.getByRole("heading", { name: "First Course" }),
+    ).toBeVisible();
+
+    // And back on Courses, the first-run page gives way to the course's row
+    await page.goto("/admin/courses");
     await expect(page.getByTestId("course-row")).toContainText("First Course");
     await expect(main.getByText("No courses yet")).toHaveCount(0);
     await page.close();

@@ -123,7 +123,7 @@ describe("Feature: the sidebar shows the teacher's current school and a switcher
  * So that I never act on the wrong school
  */
 describe("Feature: the admin shell names the active school once", () => {
-  it("shows the school name in the sidebar only, not in a top bar or the footer", async () => {
+  it("shows the school name in the sidebar, and beside it only in the bar phones get", async () => {
     const school = await addTestSchool("Riverside School");
     signInAs(
       new AdminSession({
@@ -139,7 +139,11 @@ describe("Feature: the admin shell names the active school once", () => {
     });
     render(ui);
 
-    expect(screen.getAllByText("Riverside School")).toHaveLength(1);
+    const names = screen.getAllByText("Riverside School");
+    expect(names).toHaveLength(2);
+    expect(
+      names.filter((name) => name.closest('[class~="md:hidden"]')),
+    ).toHaveLength(1);
     expect(screen.queryByTestId("school-badge")).not.toBeInTheDocument();
   });
 });

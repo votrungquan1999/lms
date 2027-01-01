@@ -8,9 +8,12 @@ import { SignedOutMessage } from "src/components/signed-out-message";
 import { Button } from "src/components/ui/button";
 import { Input } from "src/components/ui/input";
 import { Label } from "src/components/ui/label";
+import { catchFailedRequest } from "src/lib/failed-request";
 import { studentDashboardHref } from "../href";
 import { saveDisplayNameAction } from "./actions";
 import type { SignInWay } from "./sign-in-way";
+
+const saveDisplayName = catchFailedRequest(saveDisplayNameAction, "Not saved.");
 
 /**
  * The "Your name" form.
@@ -28,10 +31,7 @@ export function ProfileForm({
   signInWay: SignInWay;
 }) {
   const [name, setName] = useState(initialName);
-  const [result, formAction, pending] = useActionState(
-    saveDisplayNameAction,
-    null,
-  );
+  const [result, formAction, pending] = useActionState(saveDisplayName, null);
   // The saved value is collapsed, so the field shows it once the save lands
   const [shownResult, setShownResult] = useState(result);
   if (result !== shownResult) {

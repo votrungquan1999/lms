@@ -313,6 +313,8 @@ test.describe("Student phone layouts", () => {
   const EMPTY = { username: "phone-empty", name: "[phone] Empty Student" };
   const LONG_TITLE = `[phone] ${"averylongunbrokentesttitletoken".repeat(6)}`;
   const LONG_COURSE = `[phone] ${"averylongunbrokencoursetitletoken".repeat(6)}`;
+  const LONG_RESULT =
+    "[phone] Result 2 – Kiểm tra một tiết: Hàm số bậc hai và bất phương trình bậc hai";
   let fullState = "";
   let emptyState = "";
   let courseId = "";
@@ -364,7 +366,9 @@ test.describe("Student phone layouts", () => {
 
       // Four released results, the newest under an open redo
       for (let i = 0; i < 4; i++) {
-        const { testId, questionId } = await newTest(`[phone] Result ${i}`);
+        const { testId, questionId } = await newTest(
+          i === 2 ? LONG_RESULT : `[phone] Result ${i}`,
+        );
         const submittedAt = new Date(Date.now() - (i + 2) * day);
         await insertSubmission(db, {
           testId,
@@ -548,6 +552,47 @@ test.describe("Student phone layouts", () => {
     const row = page.getByRole("link", { name: /\[phone\] Waiting 0/ });
 
     await expectNotClipped(row.getByText("[phone] Waiting 0", { exact: true }));
+
+    await context.close();
+  });
+
+  test("on a phone Recent results shows a long test name whole", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      storageState: fullState,
+      viewport: PHONE,
+    });
+    const page = await context.newPage();
+    await page.goto("/student/dashboard");
+    const title = page.getByText(LONG_RESULT, { exact: true });
+
+    await expectNotClipped(title);
+    await expectWrapped(title);
+
+    await context.close();
+  });
+
+  test("on a phone All results gives each test name its own full line over its score", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      storageState: fullState,
+      viewport: PHONE,
+    });
+    const page = await context.newPage();
+    await page.goto("/student/results");
+    const row = page.getByRole("listitem").filter({ hasText: LONG_RESULT });
+    const title = row.getByText(LONG_RESULT, { exact: true });
+
+    await expectNotClipped(title);
+    await expectWrapped(title);
+    const titleBox = await title.boundingBox();
+    const score = await row.getByText("/ 100").boundingBox();
+    if (!titleBox || !score) throw new Error("Result row not laid out");
+    expect(score.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
+    await expectNoPageOverflow(page);
+    await expectTextInsideCards(page);
 
     await context.close();
   });

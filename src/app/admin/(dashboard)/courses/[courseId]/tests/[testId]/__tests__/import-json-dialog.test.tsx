@@ -10,7 +10,7 @@ vi.mock("../actions", () => ({
 }));
 
 /**
- * Feature: Import a JSON file dialog
+ * Feature: Import a questions file dialog
  * As an admin
  * I want the import form in a small dialog
  * So that the Questions tab has no always-visible import card
@@ -33,7 +33,7 @@ async function pickFileAndImport(): Promise<{
     />,
   );
   await user.upload(
-    screen.getByLabelText("JSON File"),
+    screen.getByLabelText("Questions file"),
     new File(["[]"], "questions.json", { type: "application/json" }),
   );
   // jsdom does not count a file set by upload() for the required check, so the form is submitted directly
@@ -45,7 +45,7 @@ async function pickFileAndImport(): Promise<{
   return { onImported, onOpenChange };
 }
 
-describe("Feature: Import a JSON file dialog", () => {
+describe("Feature: Import a questions file dialog", () => {
   it("reports the result line once and closes after a successful import", async () => {
     // Given the import succeeds
     vi.mocked(importQuestionsAction).mockResolvedValue({
@@ -69,7 +69,8 @@ describe("Feature: Import a JSON file dialog", () => {
     // Given the import is refused
     vi.mocked(importQuestionsAction).mockResolvedValue({
       success: false,
-      message: "Invalid JSON file",
+      message:
+        "This is not a questions file, or it is damaged. Choose another file.",
     });
 
     // When the admin picks a file and imports it
@@ -77,7 +78,7 @@ describe("Feature: Import a JSON file dialog", () => {
 
     // Then the refusal shows inside the dialog and nothing is reported or closed
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Invalid JSON file",
+      "This is not a questions file, or it is damaged. Choose another file.",
     );
     expect(onImported).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();

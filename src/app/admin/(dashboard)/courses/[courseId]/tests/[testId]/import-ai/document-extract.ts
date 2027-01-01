@@ -9,10 +9,16 @@
 import type mammoth from "mammoth";
 import { MediaContentType } from "src/lib/question-service";
 import { EXTENSION_BY_CONTENT_TYPE } from "../question-media.schema";
+import {
+  type LeftOutItem,
+  PICTURE_LEFT_OUT,
+  resolveEquationMarkers,
+  writeEquationsAsText,
+} from "./word-equations";
 
 type DocxInput = Parameters<typeof mammoth.convertToHtml>[0];
 
-/** Picture formats a question can show; anything else (e.g. an EMF equation) is left out. */
+/** Picture formats a question can show; anything else (e.g. an EMF drawing) is left out and reported. */
 const PICTURE_TYPES: string[] = [
   MediaContentType.PNG,
   MediaContentType.JPEG,
@@ -46,10 +52,12 @@ export interface DocumentPicture {
   file: File;
 }
 
-/** What import reads out of a document: its text, plus the pictures it tags. */
+/** What import reads out of a document: its text, plus the pictures it tags and what it could not read. */
 export interface ExtractedDocument {
   text: string;
   pictures: DocumentPicture[];
+  /** Equations and pictures missing from `text`, in reading order; only a Word file can say. */
+  leftOut?: LeftOutItem[];
 }
 
 /**
@@ -63,25 +71,26 @@ export async function extractDocx(file: File): Promise<ExtractedDocument> {
 
 /**
  * Reads a `.docx`'s text, keeping highlights as `<mark color="…">` tags —
- * teachers mark answer keys that way, and plain text would lose them. Split
+ * teachers mark answer keys that way, and plain text would lose them — and
+ * equations as LaTeX between dollar signs, which the LMS shows. Split
  * from `extractDocx` because mammoth's browser build reads `{ arrayBuffer }`
  * but its Node build (unit tests) only reads `{ buffer }`.
  * @param input - The document bytes in the shape mammoth's active build reads.
- * @returns The document's text with formatting markers, and its pictures.
+ * @returns The document's text with formatting markers, its pictures, and what was left out.
  */
 export async function readDocx(input: DocxInput): Promise<ExtractedDocument> {
   const mammoth = await import("mammoth");
   const captured: DocxElement[] = [];
   // extractRawText takes no options, so borrow convertToHtml's parse step for
   // the tree, then hand it an empty body so it skips all HTML/image work.
-  await mammoth.convertToHtml(input, {
+  await mammoth.convertToHtml(await withEquationsAsText(input), {
     transformDocument: (document: DocxElement) => {
       captured.push(document);
       return { ...document, children: [] };
     },
   });
   const document = captured[0];
-  if (!document) return { text: "", pictures: [] };
+  if (!document) return { text: "", pictures: [], leftOut: [] };
 
   const pictureNumbers = new Map<DocxElement, number>();
   const pictures: DocumentPicture[] = [];
@@ -109,8 +118,27 @@ export async function readDocx(input: DocxInput): Promise<ExtractedDocument> {
     pictureNumbers.set(image, number);
   }
 
-  const text = elementToMarkedText(document, pictureNumbers).trim();
-  return { text, pictures };
+  const { text, leftOut } = resolveEquationMarkers(
+    elementToMarkedText(document, pictureNumbers),
+  );
+  return { text: text.trim(), pictures, leftOut };
+}
+
+/**
+ * Swaps the document for one whose equations mammoth can read.
+ * @param input - The document bytes in the shape mammoth's active build reads.
+ * @returns The changed document in the same shape; the same one when it has no equation.
+ */
+async function withEquationsAsText(input: DocxInput): Promise<DocxInput> {
+  if ("arrayBuffer" in input) {
+    const arrayBuffer = await writeEquationsAsText(input.arrayBuffer);
+    return arrayBuffer ? { arrayBuffer } : input;
+  }
+  if ("buffer" in input) {
+    const changed = await writeEquationsAsText(input.buffer);
+    return changed ? { buffer: Buffer.from(changed) } : input;
+  }
+  return input;
 }
 
 /**
@@ -214,7 +242,10 @@ function collectSegments(
   // The tag tells the AI where the picture sat, so it can say which question owns it.
   if (element.type === "image") {
     const number = pictureNumbers.get(element);
-    if (number) segments.push({ text: `[image ${number}]`, highlight: null });
+    segments.push({
+      text: number ? `[image ${number}]` : PICTURE_LEFT_OUT,
+      highlight: null,
+    });
     return;
   }
   const childHighlight =

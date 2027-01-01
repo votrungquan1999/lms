@@ -36,7 +36,7 @@ test.describe("Course Join Request Flow", () => {
       .getByLabel("Description")
       .fill("Course used by the join-request e2e journey");
     await page.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 10000,
     });
 
@@ -103,19 +103,32 @@ test.describe("Course Join Request Flow", () => {
     await page.getByLabel("Password").fill(STUDENT_PASSWORD);
     await page.getByRole("button", { name: "Create account" }).click();
 
-    // Then the whole card becomes the success card, with a Sign in button
+    // Then they are signed in and see the request waiting on My courses
+    await page.waitForURL("**/student/dashboard", { timeout: 15000 });
     await expect(
-      page.getByRole("heading", { name: "You're signed up" }),
-    ).toBeVisible({ timeout: 10000 });
-    await expect(
-      page.getByText(
-        `Your request to join ${COURSE_TITLE} is waiting for your teacher to approve.`,
-      ),
+      page.getByRole("heading", { name: `Hi ${STUDENT_NAME}` }),
     ).toBeVisible();
-    await expect(
-      page.locator("section").getByRole("link", { name: "Sign in" }),
-    ).toBeVisible();
-    await expect(page.getByLabel("Username")).toHaveCount(0);
+    await expect(page.getByText(COURSE_TITLE)).toBeVisible();
+
+    await context.close();
+  });
+
+  test("a refused sign-up leaves nobody signed in", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: undefined });
+    const page = await context.newPage();
+    await page.goto(`${BASE_URL}${inviteJoinPath}`);
+
+    // When someone signs up with a username that already exists
+    await page.getByLabel("Full name").fill("Someone Else");
+    await page.getByLabel("Username").fill(STUDENT_USERNAME);
+    await page.getByLabel("Password").fill("another-password-1");
+    await page.getByRole("button", { name: "Create account" }).click();
+
+    // Then they are told so, and the browser holds no sign-in
+    await expect(page.getByText("already taken")).toBeVisible({
+      timeout: 10000,
+    });
+    expect(await context.cookies()).toEqual([]);
 
     await context.close();
   });

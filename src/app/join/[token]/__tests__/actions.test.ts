@@ -364,6 +364,51 @@ describe("Feature: a prospective student is stopped from taking a username someb
   });
 });
 
+describe("Feature: a username with spaces or accents is refused with one that works", () => {
+  const refusal =
+    "A username is 3 to 32 letters, numbers, dots, dashes or underscores, with no spaces or accents. Try “phuongthao”.";
+
+  async function inviteToken() {
+    const { courseService } = getTestServices();
+    const course = await courseService.createCourse({
+      title: "Toán 10",
+      description: "",
+      createdBy: "admin-1",
+    });
+    return courseService.getOrCreateInviteToken(course.id);
+  }
+
+  it("explains the rule on sign-up, the same whether or not the offered name is taken", async () => {
+    const formData = new FormData();
+    formData.set("token", await inviteToken());
+    formData.set("name", "Phương Thảo");
+    formData.set("username", "Phương Thảo");
+    formData.set("password", "secret1234");
+
+    const whileFree = await joinSignupAction(null, formData);
+    await getTestServices().studentService.createStudentDocument({
+      authUserId: "existing-auth-id",
+      username: "phuongthao",
+      name: "Existing",
+      createdBy: "admin-1",
+    });
+    const whileTaken = await joinSignupAction(null, formData);
+
+    expect(whileFree).toEqual({ success: false, message: refusal });
+    expect(whileTaken).toEqual(whileFree);
+  });
+
+  it("explains the rule when finishing a Google sign-up", async () => {
+    const formData = new FormData();
+    formData.set("token", await inviteToken());
+    formData.set("username", "Phương Thảo");
+
+    const result = await googleUsernameSignupAction(null, formData);
+
+    expect(result).toEqual({ success: false, message: refusal });
+  });
+});
+
 describe("Feature: self-signup refuses a password made only of spaces", () => {
   it("blocks account creation and names the password in the refusal message", async () => {
     // Given a course with a live invite link
@@ -687,6 +732,93 @@ describe("Feature: an existing student with no school yet is never provisioned a
       .find({ authUserId: user.id })
       .toArray();
     expect(studentDocs).toHaveLength(1);
+  });
+});
+
+/**
+ * Feature: sign-up reports whose sign-in the browser holds
+ * As a student signing up on a computer someone else is still signed in on
+ * I want the page to know that
+ * So that my new account and theirs never get mixed up
+ */
+describe("Feature: sign-up reports whose sign-in the browser holds", () => {
+  async function signUpForm() {
+    const { courseService } = getTestServices();
+    const course = await courseService.createCourse({
+      title: "Toán 10",
+      description: "",
+      createdBy: "admin-1",
+    });
+    const formData = new FormData();
+    formData.set(
+      "token",
+      await courseService.getOrCreateInviteToken(course.id),
+    );
+    formData.set("name", "Phương Thảo");
+    formData.set("username", "PhuongThao");
+    formData.set("password", "secret1234");
+    return formData;
+  }
+
+  async function cookieFor(email: string, password: string) {
+    const { headers: signedIn } = await (
+      authHolder.authService as AuthService
+    ).auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
+    return signedIn
+      .getSetCookie()
+      .map((entry) => entry.split(";")[0])
+      .join("; ");
+  }
+
+  it("names the new account and nobody else for a signed-out visitor", async () => {
+    const result = await joinSignupAction(null, await signUpForm());
+
+    expect(result).toMatchObject({
+      success: true,
+      username: "phuongthao",
+      otherAccountSignedIn: false,
+    });
+  });
+
+  it("flags another student still signed in, and leaves their sign-in working", async () => {
+    const authService = authHolder.authService as AuthService;
+    await authService.registerStudent({
+      name: "Bình",
+      username: "binh",
+      password: "secret1234",
+      createdBy: "admin-1",
+      schoolId: TEST_SCHOOL_ID,
+    });
+    const cookie = await cookieFor("binh@lms.internal", "secret1234");
+    vi.mocked(headers).mockResolvedValueOnce(new Headers({ cookie }));
+
+    const result = await joinSignupAction(null, await signUpForm());
+
+    expect(result).toMatchObject({
+      success: true,
+      username: "phuongthao",
+      otherAccountSignedIn: true,
+    });
+    expect(await authService.getSession(new Headers({ cookie }))).toMatchObject(
+      {
+        username: "binh",
+      },
+    );
+  });
+
+  it("does not count a Google sign-in that has no account here", async () => {
+    await (authHolder.authService as AuthService).auth.api.signUpEmail({
+      body: { email: "g@example.com", password: "secret1234", name: "G" },
+    });
+    const cookie = await cookieFor("g@example.com", "secret1234");
+    vi.mocked(headers).mockResolvedValueOnce(new Headers({ cookie }));
+
+    const result = await joinSignupAction(null, await signUpForm());
+
+    expect(result).toMatchObject({
+      success: true,
+      otherAccountSignedIn: false,
+    });
   });
 });
 

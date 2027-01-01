@@ -115,7 +115,7 @@ describe("Feature: Picture links in the Question Bank", () => {
     // When: the teacher types [image 2] in the content and saves
     await user.click(screen.getByRole("button", { name: /^edit$/i }));
     let dialog = await screen.findByRole("dialog", { name: /edit question/i });
-    fireEvent.change(within(dialog).getByLabelText(/^content/i), {
+    fireEvent.change(within(dialog).getByLabelText(/^question text/i), {
       target: { value: "Compare with [image 2]" },
     });
     await user.click(within(dialog).getByRole("button", { name: /^save$/i }));
@@ -134,7 +134,7 @@ describe("Feature: Picture links in the Question Bank", () => {
     rerender(await PoolDetailPage({ params }));
     await user.click(screen.getByRole("button", { name: /^edit$/i }));
     dialog = await screen.findByRole("dialog", { name: /edit question/i });
-    expect(within(dialog).getByLabelText(/^content/i)).toHaveValue(
+    expect(within(dialog).getByLabelText(/^question text/i)).toHaveValue(
       "Compare with [image 2]",
     );
     await user.click(
@@ -172,7 +172,7 @@ describe("Feature: Picture links in the Question Bank", () => {
     const dialog = await screen.findByRole("dialog", {
       name: /edit question/i,
     });
-    expect(within(dialog).getByLabelText(/^content/i)).toHaveValue(
+    expect(within(dialog).getByLabelText(/^question text/i)).toHaveValue(
       "See [image 2]",
     );
     await user.click(within(dialog).getByRole("button", { name: /^save$/i }));

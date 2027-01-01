@@ -80,7 +80,12 @@ describe("results-report download route", () => {
     isEnrolled.mockResolvedValue(true);
     getTest.mockResolvedValue({ id: "t", courseId: "c1", title: "T" });
     buildReport.mockResolvedValueOnce({
-      student: { id: "s1", username: "alice", name: "Alice" },
+      student: {
+        id: "s1",
+        username: "alice",
+        name: "Alice",
+        storedName: "Alice",
+      },
       tests: [],
     });
     renderResultsReportToBuffer.mockResolvedValueOnce(
@@ -102,6 +107,60 @@ describe("results-report download route", () => {
     expect((await res.arrayBuffer()).byteLength).toBeGreaterThan(0);
     expect(buildReport).toHaveBeenCalledWith("s1", ["A", "B"]);
   });
+
+  it.each([
+    [
+      "an accented name",
+      "Nguyễn Thị Phương Đào",
+      "Results report - Nguyen Thi Phuong Dao.pdf",
+      "Results report - Nguyễn Thị Phương Đào.pdf",
+    ],
+    [
+      "characters that break a header or a file name",
+      'O\'Neil "Bi"/\r\nX: (9A)',
+      "Results report - O'Neil Bi X (9A).pdf",
+      "Results report - O'Neil Bi X (9A).pdf",
+    ],
+    [
+      "a name with no Latin letters",
+      "李小龙",
+      "Results report.pdf",
+      "Results report - 李小龙.pdf",
+    ],
+  ])(
+    "names the file after a student with %s",
+    async (_case, storedName, plainName, fullName) => {
+      // Given an enrolled student with that typed name
+      requireAdminSession.mockResolvedValueOnce({
+        userId: "admin-1",
+        school: TEST_SCHOOL,
+      });
+      isEnrolled.mockResolvedValueOnce(true);
+      getTest.mockResolvedValueOnce({ id: "A", courseId: "c1", title: "T" });
+      buildReport.mockResolvedValueOnce({
+        student: { id: "s1", username: "s1", name: "Nickname", storedName },
+        tests: [],
+      });
+      renderResultsReportToBuffer.mockResolvedValueOnce(Buffer.from("%PDF-"));
+
+      // When the admin downloads the report
+      const res = await GET(
+        new Request(
+          "http://test/admin/courses/c1/results-report/download?studentId=s1&testId=A",
+        ),
+        { params: Promise.resolve({ courseId: "c1" }) },
+      );
+
+      // Then the header has a plain-letter name for old browsers and the encoded full name for the rest
+      const header = res.headers.get("content-disposition") ?? "";
+      const [, plain, encoded] =
+        header.match(
+          /^attachment; filename="([^"]*)"(?:; filename\*=UTF-8''([\w%.~-]+))?$/,
+        ) ?? [];
+      expect(plain).toBe(plainName);
+      expect(decodeURIComponent(encoded ?? "")).toBe(fullName);
+    },
+  );
 
   it("rejects an admin request that is missing the studentId with a non-PDF 400", async () => {
     // Given an admin session but a query with no studentId (route is directly

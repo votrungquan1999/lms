@@ -5,13 +5,13 @@
  * @param query - What the teacher typed; empty or whitespace matches everything.
  */
 export function matchesSearch(text: string, query: string): boolean {
-  const needle = normalize(query);
+  const needle = foldText(query);
   if (needle === "") return true;
-  return normalize(text).includes(needle);
+  return foldText(text).includes(needle);
 }
 
 /** Lower-case, accent-free, trimmed text; `đ` has no combining mark so it is mapped by hand. */
-function normalize(value: string): string {
+export function foldText(value: string): string {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

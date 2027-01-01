@@ -21,11 +21,10 @@ test.describe("Question pool → compose test flow", () => {
     await page.getByRole("button", { name: "New course" }).first().click();
     await page.getByLabel("Course Title").fill(COURSE_NAME);
     await page.getByRole("button", { name: "Create Course" }).click();
-    await expect(page.getByText("created successfully")).toBeVisible({
+    await expect(page).toHaveURL(/\/admin\/courses\/[^/]+$/, {
       timeout: 10000,
     });
 
-    await page.keyboard.press("Escape");
     await page.goto("/admin/courses");
     await page.getByText(COURSE_NAME).click();
     await page.getByRole("button", { name: "New test" }).click();
@@ -59,7 +58,7 @@ test.describe("Question pool → compose test flow", () => {
     await expect(page.getByRole("heading", { name: POOL_NAME })).toBeVisible();
 
     await page.getByLabel("Question Title").fill(POOL_QUESTION_TITLE);
-    await page.getByLabel("Content · Markdown").fill("Explain Big-O notation.");
+    await page.getByLabel("Question text").fill("Explain Big-O notation.");
     await page.getByRole("button", { name: "Add Question" }).click();
     await expect(page.getByText("Question added to pool")).toBeVisible({
       timeout: 10000,
